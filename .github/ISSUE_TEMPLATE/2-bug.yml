@@ -11,7 +11,6 @@ body:
     id: summary
     attributes:
       label: 무엇이 문제인가
-      description: 한두 줄로 적는다.
       placeholder: "예: 영수증 확인 화면에서 저장을 누르면 소비기한이 비어 있던 품목이 냉장고에 안 들어간다."
     validations:
       required: true
@@ -91,3 +90,8 @@ body:
     attributes:
       label: 관련 Issue나 PR
       placeholder: "예: #12"
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: 추가 메모
