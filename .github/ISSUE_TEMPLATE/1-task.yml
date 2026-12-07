@@ -29,10 +29,10 @@ body:
       multiple: true
       options:
         - FE (화면)
-        - BE (Next.js 서버, DB)
+        - BE (Next.js 서버·DB)
         - AI (AI 서버)
-        - 데이터 (레시피, 식재료 사전)
-        - 공통 (저장소, 배포, 설정)
+        - 데이터 (레시피·식재료 사전)
+        - 공통 (저장소·배포·설정)
     validations:
       required: true
 
@@ -43,7 +43,7 @@ body:
       options:
         - 작음 (반나절)
         - 보통 (하루)
-        - 큼 (이틀 이상, 나눌 수 있으면 나눈다)
+        - 큼 (이틀 이상. 나눌 수 있으면 나눈다)
     validations:
       required: true
 
