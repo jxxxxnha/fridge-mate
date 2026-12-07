@@ -1,0 +1,123 @@
+name: 작업
+description: 만들 기능이나 할 일 하나. Issue 하나에 PR 하나가 기본이다.
+title: "[작업번호] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Layer 작업 목록의 한 줄을 옮기거나, 새로 생긴 할 일을 적는다.
+        이 Issue를 보고 다른 팀원이나 AI 코딩 도구가 바로 작업을 시작할 수 있을 만큼 적는다.
+        제목은 `[DB-1] MVP 표 마이그레이션`처럼 작업 번호를 앞에 붙인다. 번호가 없는 작업이면 번호 없이 적는다.
+
+  - type: dropdown
+    id: layer
+    attributes:
+      label: 단계
+      options:
+        - Layer 1
+        - Layer 2
+        - Layer 3
+        - 베타 중 수정
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: 영역
+      description: 여러 개를 골라도 된다
+      multiple: true
+      options:
+        - FE (화면)
+        - BE (Next.js 서버, DB)
+        - AI (AI 서버)
+        - 데이터 (레시피, 식재료 사전)
+        - 공통 (저장소, 배포, 설정)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: size
+    attributes:
+      label: 예상 크기
+      options:
+        - 작음 (반나절)
+        - 보통 (하루)
+        - 큼 (이틀 이상, 나눌 수 있으면 나눈다)
+    validations:
+      required: true
+
+  - type: textarea
+    id: what
+    attributes:
+      label: 무엇을 하나
+      description: 만들 것을 구체적으로 적는다. 화면이면 무엇을 보여 주고 무엇을 누를 수 있는지, 서버면 무엇을 받아서 무엇을 돌려주는지 적는다.
+      placeholder: |
+        예: 인식 결과 확인 화면을 만든다.
+        - AI 서버가 준 품목 목록을 보여 준다
+        - "확인 필요" 품목은 눈에 띄게 표시한다
+    validations:
+      required: true
+
+  - type: textarea
+    id: why
+    attributes:
+      label: 왜 필요한가
+      description: 이 작업이 어떤 사용자 흐름의 어느 부분인지, 없으면 무엇이 안 되는지 한두 줄로 적는다.
+      placeholder: "예: 영수증 등록 흐름의 8번 단계다. 이 화면이 없으면 인식 결과를 냉장고에 저장할 수 없다."
+    validations:
+      required: true
+
+  - type: textarea
+    id: done
+    attributes:
+      label: 다 됐다고 보는 기준
+      description: 하나씩 확인할 수 있게 체크리스트로 적는다. PR을 합치기 전에 이 목록으로 확인한다.
+      value: |
+        - [ ]
+        - [ ]
+        - [ ] develop 미리보기 주소에서 동작한다
+    validations:
+      required: true
+
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: 이번에 하지 않는 것
+      description: 범위를 넘기 쉬운 부분을 적어 둔다. AI 코딩 도구가 일을 키우지 않게 막는 데도 쓴다.
+      placeholder: |
+        예:
+        - 디자인 다듬기 (Layer 3)
+        - 진짜 AI 인식 연결. 가짜 응답으로만 확인한다 (Layer 2)
+
+  - type: textarea
+    id: depends
+    attributes:
+      label: 먼저 필요한 작업
+      description: 이 작업을 시작하기 전에 끝나야 하는 Issue 번호. 없으면 비운다.
+      placeholder: "예: #3 (ADD-4 분석 요청), #7 (UI-2 공통 부품)"
+
+  - type: input
+    id: design-doc
+    attributes:
+      label: 설계 문서 참고
+      description: 관련된 설계 문서의 장 번호
+      placeholder: "예: 4장 영수증 등록 흐름, 6-4 인식 결과 양식"
+
+  - type: checkboxes
+    id: impact
+    attributes:
+      label: 이 작업이 건드리는 것
+      description: 해당하는 것만 체크한다. 체크한 항목은 같은 PR에서 같이 처리해야 한다.
+      options:
+        - label: DB 표나 칸을 바꾼다 (마이그레이션 파일을 만들고 타입을 다시 생성한다)
+        - label: 데이터 양식을 바꾼다 (설계 문서 6장을 같이 고친다)
+        - label: 새 환경 변수가 필요하다 (`.env.example`에 이름을 추가하고 Vercel·Railway에도 넣는다)
+        - label: 새 라이브러리가 필요하다 (PR 설명에 이유를 적고 팀 동의를 받는다)
+        - label: 다른 영역 담당과 맞춰야 한다 (아래 메모에 누구와 무엇을 맞출지 적는다)
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: 메모
+      description: 화면 시안 링크, 참고 자료, 아직 정하지 않은 점 등. 시안 이미지에 개인정보가 보이지 않게 한다.
