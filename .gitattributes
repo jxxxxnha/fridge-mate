@@ -1,0 +1,5 @@
+# Windows와 Mac이 섞여 있어서 줄바꿈을 LF로 통일한다
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
