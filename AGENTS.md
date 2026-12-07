@@ -24,7 +24,8 @@ fridge-mate/
 
 | 폴더 | 명령 | 메모 |
 |---|---|---|
-| web | (Next.js 생성 후 채움) | 키는 `vercel env pull .env.local`로 받는다 |
+| web | `npm install` 후 `npm run dev` | 키는 `vercel env pull .env.local`로 받는다. Node 20 이상 |
+| web 검사 | `npm run lint`, `npm run typecheck`, `npm run build` | PR을 올리기 전에 세 개가 모두 통과해야 한다 |
 | ai-server | (FastAPI 생성 후 채움) | FE/BE는 Railway에 올라간 가짜 응답 서버를 쓰고, 로컬 실행은 AI팀만 한다 |
 
 ## 꼭 지킬 규칙
@@ -61,9 +62,23 @@ fridge-mate/
 
 ### 라이브러리
 
-정해진 것: Next.js, Tailwind CSS, shadcn/ui, Supabase JS, FastAPI, Pydantic, PaddleOCR. 버전은 프로젝트를 만든 뒤 여기에 적는다.
+web (설치된 버전):
+
+| 라이브러리 | 버전 | 메모 |
+|---|---|---|
+| Next.js | 16.5 | App Router, `src/` 폴더 사용 |
+| React | 19.3 | |
+| TypeScript | 5 | |
+| Tailwind CSS | 4.3 | 설정 파일 없이 `src/app/globals.css`에서 설정한다 |
+| shadcn/ui | 4.24 | 기본 부품은 Base UI 기반이다 (Radix 아님). 부품은 `npx shadcn@latest add 이름`으로 추가한다 |
+| cn | 0.5 | 클래스 이름 합치기. clsx와 tailwind-merge 대신 쓴다 |
+| lucide-react | | 아이콘 |
+
+정해졌지만 아직 설치하지 않은 것: Supabase JS (web), FastAPI, Pydantic, PaddleOCR (ai-server). 설치하면 위 표에 버전을 적는다.
 
 이 목록에 없는 라이브러리는 마음대로 추가하지 않는다. 꼭 필요하면 PR 설명에 이유를 적고 팀의 동의를 받는다.
+
+`web/AGENTS.md`는 Next.js가 자동으로 만들고 관리하는 파일이다. 지우거나 고치지 않는다. Next.js 16은 예전 버전과 달라진 점이 많으니, AI 도구는 코드를 쓰기 전에 그 파일의 안내대로 `web/node_modules/next/dist/docs/`를 먼저 확인한다.
 
 ## 작업 방식
 
