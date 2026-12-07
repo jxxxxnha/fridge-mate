@@ -1,0 +1,70 @@
+name: 결정 요청
+description: 설계 문서에 없어서 팀이 정해야 하는 것
+title: "[결정] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        개발하다가 설계 문서에 없는 것을 정해야 할 때 쓴다. 혼자 추측해서 만들지 말고 여기에 올린다.
+        결정이 나면 맨 아래 "결정"을 채우고, 설계 문서를 고치는 PR을 올린 뒤 이 Issue를 닫는다.
+
+  - type: textarea
+    id: question
+    attributes:
+      label: 정해야 할 것
+      description: 질문 하나로 적는다.
+      placeholder: "예: 보관 위치를 바꿀 때 소비기한을 언제 다시 계산할까?"
+    validations:
+      required: true
+
+  - type: textarea
+    id: background
+    attributes:
+      label: 배경
+      description: 왜 이 질문이 생겼는지, 설계 문서에는 지금 뭐라고 적혀 있는지
+    validations:
+      required: true
+
+  - type: textarea
+    id: options
+    attributes:
+      label: 선택지
+      description: 선택지마다 좋은 점과 나쁜 점을 적는다.
+      value: |
+        A.
+        - 좋은 점:
+        - 나쁜 점:
+
+        B.
+        - 좋은 점:
+        - 나쁜 점:
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 제안
+      description: 올린 사람이 고르고 싶은 안과 그 이유
+    validations:
+      required: true
+
+  - type: input
+    id: deadline
+    attributes:
+      label: 언제까지 정해야 하나
+      placeholder: "예: 12월 10일 (FRIDGE-2 시작 전)"
+    validations:
+      required: true
+
+  - type: input
+    id: blocked
+    attributes:
+      label: 이 결정을 기다리는 작업
+      placeholder: "예: #15 (FRIDGE-2 재료 상세와 수정)"
+
+  - type: textarea
+    id: result
+    attributes:
+      label: 결정
+      description: 올릴 때는 비워 둔다. 결정이 나면 누가 언제 무엇으로 정했는지 적는다.
