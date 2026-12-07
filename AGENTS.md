@@ -27,6 +27,8 @@ fridge-mate/
 |---|---|---|
 | web | `npm install` 후 `npm run dev` | 키는 `web/.env.local`에 넣는다. 받는 방법은 `docs/시작_가이드.md` 6-2. Node 20 이상 |
 | web 검사 | `npm run lint`, `npm run typecheck`, `npm run build` | PR을 올리기 전에 세 개가 모두 통과해야 한다 |
+| DB 타입 | web 폴더에서 `npm run db:types` | 개발용 DB에서 `web/src/lib/supabase/database.types.ts`를 다시 만든다. 마이그레이션을 dev DB에 올린 뒤 실행하고 같은 PR에 넣는다. 처음 한 번 `npx supabase login`이 필요하다 |
+| DB 마이그레이션 | 저장소 맨 위 폴더에서 `npx supabase db push --remote` | `npx supabase link --project-ref`로 개발용 DB에 연결해 둔 상태에서 한다. 먼저 `--dry-run`으로 올라갈 파일을 확인한다. 베타용 DB에는 관리자만 올린다 |
 | ai-server | (FastAPI 생성 후 채움) | FE/BE는 Railway에 올라간 가짜 응답 서버를 쓰고, 로컬 실행은 AI팀만 한다 |
 
 ## 꼭 지킬 규칙
@@ -74,8 +76,15 @@ web (설치된 버전):
 | shadcn/ui | 4.24 | 기본 부품은 Base UI 기반이다 (Radix 아님). 부품은 `npx shadcn@latest add 이름`으로 추가한다 |
 | cn | 0.5 | 클래스 이름 합치기. clsx와 tailwind-merge 대신 쓴다 |
 | lucide-react | | 아이콘 |
+| @supabase/supabase-js | 2.120 | DB, 로그인, 사진 보관함 |
+| @supabase/ssr | 0.12 | Next.js에서 로그인 쿠키를 다루는 Supabase 연결 |
+| server-only | 0.0.1 | 서버 전용 파일을 화면 코드에서 불러오면 빌드가 실패하게 한다 |
 
-정해졌지만 아직 설치하지 않은 것: Supabase JS (web), FastAPI, Pydantic, PaddleOCR (ai-server). 설치하면 위 표에 버전을 적는다.
+Supabase 연결은 `web/src/lib/supabase/`에서만 만든다. 화면 코드는 `client.ts`, 서버 코드는 기본으로 `server.ts`를 쓴다. 비밀 열쇠를 쓰는 `admin.ts`는 RLS를 건너뛰니 꼭 필요할 때만 쓰고, 사용자 데이터를 다룰 때는 `user_id` 조건을 코드에서 직접 건다.
+
+Supabase CLI는 설치하지 않고 `npx supabase`로 쓴다 (3.5).
+
+정해졌지만 아직 설치하지 않은 것: FastAPI, Pydantic, PaddleOCR (ai-server). 설치하면 위 표에 버전을 적는다.
 
 이 목록에 없는 라이브러리는 마음대로 추가하지 않는다. 꼭 필요하면 PR 설명에 이유를 적고 팀의 동의를 받는다.
 
