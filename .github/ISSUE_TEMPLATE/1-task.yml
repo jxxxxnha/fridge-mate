@@ -1,4 +1,4 @@
-name: 작업
+name: 작업 요청
 description: 만들 기능이나 할 일 하나. Issue 하나에 PR 하나가 기본이다.
 title: "[작업번호] "
 body:
