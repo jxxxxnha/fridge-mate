@@ -1,3 +1,10 @@
+<!--
+PR 제목 형식: 타입(범위): 무엇을 했는지 [작업번호]
+예: feat(web): 인식 결과 확인 화면 추가 [ADD-5]
+타입: feat, fix, design, refactor, docs, chore, ci / 범위: web, ai, db, data (생략 가능)
+작업 번호는 있을 때만 맨 뒤에 붙인다. 자세한 규칙은 AGENTS.md "PR 제목과 커밋 메시지"
+-->
+
 ## 관련 Issue
 
 closes #
