@@ -194,3 +194,11 @@ class RecognizeRequest(BaseModel):
         description="Supabase Storage의 사진 임시 주소 (signed URL). AI 서버는 이 주소에서 사진을 받아 간다",
         examples=["https://example.supabase.co/storage/v1/object/sign/receipts/user-id/photo.jpg?token=..."],
     )
+    mock_scenario: Literal["normal", "empty", "no_food", "error", "timeout"] | None = Field(
+        default=None,
+        description=(
+            "가짜 응답 모드에서만 받는다. normal(기본)은 예시 결과, empty는 품목이 없는 결과, "
+            "no_food는 음식이 아닌 품목만 있는 결과, error는 500 오류, "
+            "timeout은 35초 뒤에 예시 결과를 돌려준다. 가짜 응답 모드가 아닐 때 넣으면 400으로 거절한다"
+        ),
+    )

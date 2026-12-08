@@ -3,10 +3,16 @@ from typing import Literal
 from fastapi import FastAPI
 from pydantic import BaseModel
 
-from app import recognize
+from app import mock, recognize
 from app.config import get_settings
 
 settings = get_settings()
+
+if settings.mock_mode:
+    # 예시 파일이 6-4 양식에 맞지 않으면 첫 요청이 아니라 서버가 뜰 때 바로 알게 한다
+    for source_type in ("receipt", "photo"):
+        mock.load_example(source_type)
+        mock.no_food_result(source_type)
 
 app = FastAPI(
     title="냉장고를 부탁해 AI 서버",

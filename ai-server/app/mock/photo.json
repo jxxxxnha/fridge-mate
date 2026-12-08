@@ -1,0 +1,64 @@
+{
+  "source_type": "photo",
+  "store_name": null,
+  "purchased_at": null,
+  "total_price": null,
+  "items": [
+    {
+      "raw_name": "우유 900ml 팩",
+      "name": "우유",
+      "unmatched": false,
+      "is_food": true,
+      "quantity": 1,
+      "unit": "팩",
+      "package_amount": 900,
+      "amount_unit": "ml",
+      "price": null,
+      "expires_at": "2026-12-15",
+      "needs_review": false,
+      "confidence": 0.9
+    },
+    {
+      "raw_name": "달걀",
+      "name": "달걀",
+      "unmatched": false,
+      "is_food": true,
+      "quantity": 6,
+      "unit": "개",
+      "package_amount": null,
+      "amount_unit": null,
+      "price": null,
+      "expires_at": null,
+      "needs_review": false,
+      "confidence": 0.85
+    },
+    {
+      "raw_name": "대파 한 단",
+      "name": "대파",
+      "unmatched": false,
+      "is_food": true,
+      "quantity": 1,
+      "unit": "단",
+      "package_amount": null,
+      "amount_unit": null,
+      "price": null,
+      "expires_at": null,
+      "needs_review": false,
+      "confidence": 0.7
+    },
+    {
+      "raw_name": "반찬통에 담긴 김치",
+      "name": "김치",
+      "unmatched": false,
+      "is_food": true,
+      "quantity": null,
+      "unit": null,
+      "package_amount": null,
+      "amount_unit": null,
+      "price": null,
+      "expires_at": null,
+      "needs_review": true,
+      "confidence": 0.45
+    }
+  ]
+}
