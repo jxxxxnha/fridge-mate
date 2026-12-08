@@ -90,7 +90,7 @@ ai-server (설치된 버전, `ai-server/requirements.txt`에 고정):
 |---|---|---|
 | Python | 3.12 | Docker 이미지 `python:3.12-slim`. PaddleOCR(paddlepaddle 3.3)이 지원하는 3.9~3.13 안에서 고른다 |
 | FastAPI | 0.165.2 | 앱 코드는 `ai-server/app/`. `/docs`에 API 문서가 자동으로 생긴다 |
-| Pydantic | 2.14.4 | 인식 결과 양식(설계 문서 6-4)을 정의한다 |
+| Pydantic | 2.14.4 | 인식 요청과 결과 양식(설계 문서 6-4)을 `ai-server/app/schemas.py`에 정의한다 |
 | uvicorn | 0.56.0 | FastAPI 실행. 포트는 환경 변수 `PORT`를 따른다 (Railway가 정해 준다) |
 
 설정은 환경 변수에서 `ai-server/app/config.py`로만 읽는다. 이름은 `ai-server/.env.example`을 따른다.

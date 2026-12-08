@@ -3,6 +3,7 @@ from typing import Literal
 from fastapi import FastAPI
 from pydantic import BaseModel
 
+from app import recognize
 from app.config import get_settings
 
 settings = get_settings()
@@ -12,6 +13,8 @@ app = FastAPI(
     description="영수증과 식재료 사진을 인식해 결과를 돌려준다. 저장은 Next.js 서버가 한다.",
     version="0.1.0",
 )
+
+app.include_router(recognize.router)
 
 
 class HealthResponse(BaseModel):
