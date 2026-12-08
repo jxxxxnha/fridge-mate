@@ -44,10 +44,9 @@ def validate(csv_path: Path, recipe_names_path: Path | None) -> list[str]:
             errors.append(f"{line}행: 잘못된 보관 위치: {storage!r}")
         for location in STORAGES:
             value = row[f"shelf_life_{location}_days"]
-            if location == storage and not value and name not in {"물", "소금"}:
-                errors.append(f"{line}행: 권장 위치의 기본 소비기한이 없습니다")
-            if location == storage and not value and name in {"물", "소금"} and "무기한" not in row["shelf_life_source"]:
-                errors.append(f"{line}행: 무기한 예외의 출처가 없습니다")
+            # 무기한 보관 품목(물, 소금)은 권장 위치 값을 비워 "기한 없음"으로 둔다. 출처에 "무기한"을 적어야 한다.
+            if location == storage and not value and "무기한" not in row["shelf_life_source"]:
+                errors.append(f"{line}행: 권장 위치의 기본 소비기한이 없습니다 (무기한 품목이면 출처에 '무기한'을 적는다)")
             if value and (not value.isdecimal() or int(value) < 1):
                 errors.append(f"{line}행: 소비기한은 양의 정수여야 합니다: {value!r}")
         if not row["shelf_life_source"].strip():
