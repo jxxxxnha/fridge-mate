@@ -1,0 +1,83 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { CookingPot, House, Plus, Refrigerator, User } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+const TABS = [
+  { href: "/home", label: "홈", icon: House },
+  { href: "/fridge", label: "내 냉장고", icon: Refrigerator },
+  { href: "/recipes", label: "레시피", icon: CookingPot },
+  { href: "/my", label: "마이페이지", icon: User },
+] as const;
+
+// 등록 버튼(+)은 IA대로 홈과 내 냉장고에만 보인다.
+const ADD_BUTTON_PATHS = ["/home", "/fridge"];
+
+// 하단 탭 바와 오른쪽 아래 등록 버튼.
+// 지금 주소를 읽어야 해서 브라우저에서 도는 컴포넌트("use client")로 만든다.
+export function TabBar() {
+  const pathname = usePathname();
+  const showAddButton = ADD_BUTTON_PATHS.includes(pathname);
+
+  return (
+    <>
+      {/*
+        화면 맨 아래에 탭 바(와 등록 버튼)만큼 빈 공간을 둔다.
+        탭 바는 화면에 고정돼 떠 있어서, 이 공간이 없으면 목록 마지막 줄이 그 밑에 깔린다.
+        등록 버튼이 있는 화면은 버튼 높이(3.5rem)와 간격(1rem)만큼 더 비운다.
+      */}
+      <div
+        aria-hidden
+        className={cn(
+          "shrink-0",
+          showAddButton
+            ? "h-[calc(8.5rem+env(safe-area-inset-bottom))]"
+            : "h-[calc(4rem+env(safe-area-inset-bottom))]",
+        )}
+      />
+
+      <div className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-[480px]">
+        {showAddButton && (
+          <Link
+            href="/add"
+            aria-label="식재료 등록"
+            className="absolute right-4 bottom-full mb-4 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg"
+          >
+            <Plus className="size-6" />
+          </Link>
+        )}
+
+        <nav
+          aria-label="하단 탭"
+          className="border-t border-border bg-background pb-[env(safe-area-inset-bottom)]"
+        >
+          <ul className="flex h-16">
+            {TABS.map(({ href, label, icon: Icon }) => {
+              const active =
+                pathname === href || pathname.startsWith(`${href}/`);
+              return (
+                <li key={href} className="flex-1">
+                  <Link
+                    href={href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "flex h-full flex-col items-center justify-center gap-1 text-xs",
+                      active
+                        ? "font-semibold text-foreground"
+                        : "text-muted-foreground",
+                    )}
+                  >
+                    <Icon className="size-6" />
+                    {label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      </div>
+    </>
+  );
+}

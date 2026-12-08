@@ -1,3 +1,21 @@
+## 주소 목록
+
+다른 FE 작업도 이 주소를 쓴다. 바꿀 때는 이 표도 같이 고친다.
+
+| 주소 | 화면 | 탭 바 | 폴더 |
+|---|---|---|---|
+| `/` | 냉장고(`/fridge`)로 보낸다 | | `src/app/page.tsx` |
+| `/home` | 홈 (Layer 1은 준비 중) | 있음 | `src/app/(tabs)/home` |
+| `/fridge` | 내 냉장고 (첫 화면) | 있음 | `src/app/(tabs)/fridge` |
+| `/recipes` | 레시피 | 있음 | `src/app/(tabs)/recipes` |
+| `/my` | 마이페이지 (Layer 1은 준비 중) | 있음 | `src/app/(tabs)/my` |
+| `/add` | 등록 방식 선택 | 없음 | `src/app/(no-tabs)/add` |
+
+- 탭 바가 있는 화면은 `src/app/(tabs)/`, 없는 화면(등록 흐름, 로그인, 온보딩)은 `src/app/(no-tabs)/`에 둔다. 괄호 폴더 이름은 주소에 들어가지 않는다.
+- 등록 버튼(오른쪽 아래 +)은 IA대로 홈과 내 냉장고에만 보이고 `/add`로 간다. `/add`의 뒤로 가기는 왔던 화면으로 돌아가고, 돌아갈 기록이 없으면 `/home`으로 간다.
+
+---
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
