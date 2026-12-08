@@ -2,9 +2,9 @@
 
 Python 3.10 이상과 식품안전나라 Open API 인증키가 필요하다. 추가 패키지는 설치하지 않는다.
 
-1. `scripts/.env.example`을 `scripts/.env`로 복사하고 `FOOD_SAFETY_API_KEY`에 키를 넣는다. 식품원재료 서비스에 다른 키를 받았다면 `FOOD_INGREDIENT_API_KEY`에도 넣는다. 실제 키는 채팅이나 Git에 올리지 않는다.
-2. 저장소 루트에서 `python3 scripts/download_food_data.py recipes`를 실행한다. 식품원재료 정보는 `python3 scripts/download_food_data.py ingredients`, 둘 다 받으려면 `python3 scripts/download_food_data.py all`을 실행한다.
-3. 중간에 멈추면 같은 명령을 다시 실행한다. 정상 저장된 페이지는 건너뛴다. 마지막에 `Complete ...: 저장 건수/API 전체 건수`가 같으면 완료다.
+1. `scripts/.env.example`을 `scripts/.env`로 복사하고 UTF-8로 저장한다. `FOOD_SAFETY_API_KEY`에 키를 넣는다. 식품원재료 서비스에 다른 키를 받았다면 `FOOD_INGREDIENT_API_KEY`에도 넣는다. 실제 키는 채팅이나 Git에 올리지 않는다.
+2. 저장소 루트에서 `python3 scripts/download_food_data.py recipes`를 실행한다. 식품원재료 정보는 `python3 scripts/download_food_data.py ingredients`, 둘 다 받으려면 `python3 scripts/download_food_data.py all`을 실행한다. Windows에서는 `python3` 대신 `py` 또는 `python`을 쓴다.
+3. 중간에 멈추면 같은 명령을 다시 실행한다. 시작할 때마다 API에 현재 전체 건수를 한 번 요청해 저장본과 비교하고, 같으면 정상 저장된 페이지를 건너뛴다. 마지막에 `Complete ...: 저장 건수/API 전체 건수`가 같으면 완료다.
 
 응답 JSON은 수정 없이 `scripts/output/recipes/`와 `scripts/output/ingredients/`에 페이지별로 저장한다. 이 폴더와 `scripts/.env`는 Git에서 제외된다. 파일을 임의로 수정하거나 삭제하면 건수 검증이 실패할 수 있다. 데이터가 수집 중 바뀌어 전체 건수가 달라졌다면 출력 폴더의 해당 서비스 페이지만 지우고 다시 받는다.
 

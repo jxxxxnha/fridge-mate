@@ -1,11 +1,11 @@
 """Download unchanged JSON pages from Food Safety Korea Open API."""
 
 import argparse
+import http.client
 import json
 import os
 import sys
 import tempfile
-import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -20,21 +20,31 @@ def load_local_env():
     path = Path(__file__).resolve().parent / ".env"
     if not path.exists():
         return
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
         line = line.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
         name, value = line.split("=", 1)
-        name = name.strip()
+        name = name.strip().removeprefix("export ").strip()
         if name in {"FOOD_SAFETY_API_KEY", "FOOD_INGREDIENT_API_KEY"}:
-            os.environ.setdefault(name, value.strip().strip('"').strip("'"))
+            value = value.strip()
+            if value.startswith(('"', "'")):
+                quote = value[0]
+                if value.endswith(quote) and len(value) >= 2:
+                    value = value[1:-1]
+            else:
+                value = value.split("#", 1)[0].strip()
+            os.environ.setdefault(name, value)
 
 
 def inspect(payload, service):
+    if not isinstance(payload, dict):
+        raise ValueError("API response is not an object")
     body = payload.get(service)
     if not isinstance(body, dict):
         result = payload.get("RESULT", {})
-        raise ValueError(f"API response has no {service} data (code: {result.get('CODE', 'unknown')})")
+        code = result.get("CODE", "unknown") if isinstance(result, dict) else "unknown"
+        raise ValueError(f"API response has no {service} data (code: {code})")
     result = body.get("RESULT")
     if isinstance(result, dict) and result.get("CODE") != "INFO-000":
         raise ValueError(f"API returned code {result.get('CODE', 'unknown')}")
@@ -43,6 +53,8 @@ def inspect(payload, service):
     if not isinstance(rows, list):
         raise ValueError("API rows are not a list")
     if rows:
+        if not isinstance(rows[0], dict):
+            raise ValueError("API first row is not an object")
         required = ({"RCP_NM", "RCP_PARTS_DTLS", "MANUAL01", "ATT_FILE_NO_MAIN", "RCP_PAT2", "RCP_WAY2"}
                     if service == "COOKRCP01" else {"RPRSNT_RAWMTRL_NM", "RAWMTRL_NCKNM"})
         missing = required - rows[0].keys()
@@ -57,7 +69,7 @@ def fetch(key, service, start, end):
     try:
         with urllib.request.urlopen(url, timeout=60) as response:
             raw = response.read()
-    except (urllib.error.URLError, TimeoutError) as exc:
+    except (OSError, http.client.HTTPException):
         # urllib exceptions can contain the complete URL and therefore the key.
         raise RuntimeError(f"Network request failed for {service} rows {start}-{end}") from None
     try:
@@ -70,26 +82,38 @@ def fetch(key, service, start, end):
 
 def save_atomic(path, raw):
     path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".page-", delete=False) as tmp:
-        temp_path = Path(tmp.name)
-        try:
+    temp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".page-", delete=False) as tmp:
+            temp_path = Path(tmp.name)
             tmp.write(raw)
             tmp.flush()
             os.fsync(tmp.fileno())
-        except Exception:
+        temp_path.replace(path)
+    except Exception:
+        if temp_path is not None:
             temp_path.unlink(missing_ok=True)
-            raise
-    temp_path.replace(path)
+        raise
 
 
 def run(name, key):
     service = SERVICES[name]
     folder = OUTPUT / name
-    total = None
+    _, current_payload = fetch(key, service, 1, 1)
+    total, _ = inspect(current_payload, service)
+    existing_pages = sorted(folder.glob("*.json"))
+    if existing_pages:
+        try:
+            saved_payload = json.loads(existing_pages[0].read_bytes())
+            saved_total, _ = inspect(saved_payload, service)
+        except (ValueError, KeyError, TypeError):
+            raise RuntimeError(f"Saved page is invalid: {existing_pages[0]}") from None
+        if saved_total != total:
+            raise RuntimeError(f"Saved {name} data is outdated (saved {saved_total}, API {total}); delete {folder} and download again")
     saved = 0
     start = 1
-    while total is None or start <= total:
-        end = start + PAGE_SIZE - 1 if total is None else min(start + PAGE_SIZE - 1, total)
+    while start <= total:
+        end = min(start + PAGE_SIZE - 1, total)
         path = folder / f"{start:08d}-{end:08d}.json"
         if path.exists():
             try:
@@ -97,18 +121,19 @@ def run(name, key):
                 page_total, count = inspect(payload, service)
             except (ValueError, KeyError, TypeError, json.JSONDecodeError):
                 raise RuntimeError(f"Saved page is invalid: {path}") from None
+            if page_total != total:
+                raise RuntimeError(f"Saved {name} data is outdated (saved {page_total}, API {total}); delete {folder} and download again")
             print(f"Skip saved page {name} {start}-{end}")
         else:
             raw, payload = fetch(key, service, start, end)
             page_total, count = inspect(payload, service)
-            if count != min(PAGE_SIZE, page_total - start + 1):
+            if page_total != total:
+                raise RuntimeError(f"API total changed during download: {total} -> {page_total}; delete {folder} and download again")
+            if count != end - start + 1:
                 raise RuntimeError(f"Unexpected row count for {name} {start}-{end}: {count}")
             save_atomic(path, raw)
             print(f"Saved {name} {start}-{end}")
-        if total is not None and page_total != total:
-            raise RuntimeError(f"API total changed during download: {total} -> {page_total}")
-        total = page_total
-        expected = min(PAGE_SIZE, total - start + 1)
+        expected = end - start + 1
         if count != expected:
             raise RuntimeError(f"Saved row count mismatch for {name} {start}-{end}: {count} != {expected}")
         saved += count
