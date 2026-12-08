@@ -19,7 +19,7 @@ ALIASES = {
     "계란": "달걀", "쇠고기": "소고기", "쇠고기안심": "소고기",
     "돼지고기살코기": "돼지고기", "소고기우둔살": "소고기",
     "저염간장": "간장", "진간장": "간장", "국간장": "간장",
-    "천일염": "소금", "소금(데치는용)": "소금",
+    "천일염": "소금",
     "건미역": "미역", "미역마른것": "미역", "건다시마": "다시마",
     "다시멸치": "멸치", "국멸치": "멸치", "파": "대파",
     "다진 마늘": "마늘", "다진마늘": "마늘", "마늘다진것": "마늘",
@@ -33,10 +33,9 @@ ALIASES = {
     "풋고추": "고추", "말린 청양고추": "청양고추",
     "바지락살": "바지락", "찬밥": "밥", "쌀밥": "밥",
     "배추김치": "김치", "묵은지": "김치", "미소된장": "된장",
-    "새우(대하)": "새우", "물전분": "전분", "참취": "취나물",
+    "물전분": "전분", "참취": "취나물",
     "삶은 달걀": "달걀", "다진 쇠고기 등심": "소고기",
-    "돼지고기(불고기용)": "돼지고기", "소고기(불고기용)": "소고기",
-    "소금(데치는용)": "소금", "새우(대하": "새우",
+    "레몬주스": "레몬즙",
     "와사비": "고추냉이", "가츠오부시": "가다랑어포",
     "메밀면": "메밀국수", "스파게티": "스파게티면",
     "조랭이 떡": "조랭이떡", "저염버터": "버터",
@@ -61,6 +60,9 @@ def split_parts(value):
 def quantity(value):
     fractions = {"½": 0.5, "¼": 0.25, "¾": 0.75, "⅓": 1 / 3, "⅔": 2 / 3, "⅛": 0.125}
     for symbol, number in fractions.items():
+        if value.endswith(symbol) and value != symbol:
+            return float(value[:-1]) + number
+    for symbol, number in fractions.items():
         value = value.replace(symbol, str(number))
     if "/" in value:
         left, right = value.split("/", 1)
@@ -71,7 +73,7 @@ def quantity(value):
 def parse_part(raw):
     raw = raw.strip()
     # Prefer the first amount; amounts in later parentheses are alternate measures.
-    match = re.match(r"^(.*?)\s*\(?\s*(\d+/\d+|\d+(?:\.\d+)?|[½¼¾⅓⅔⅛])\s*(kg|g|ml|L|개|장|마리|쪽|대|큰술|작은술|컵|Ts|ts|알)\b", raw)
+    match = re.match(r"^(.*?)\s*\(?\s*(\d+[½¼¾⅓⅔⅛]|\d+/\d+|\d+(?:\.\d+)?|[½¼¾⅓⅔⅛])\s*(kg|g|ml|L|개|장|마리|쪽|대|모|큰술|작은술|컵|Ts|ts|알)\b", raw)
     if match:
         name = match.group(1).strip()
         amount = quantity(match.group(2))
@@ -91,19 +93,38 @@ def parse_part(raw):
     if raw.startswith("게살(크래미)"):
         name = "게맛살"
     name = ALIASES.get(name, name)
+    if re.search(r"\d", name):
+        raise ValueError(f"재료 이름에 숫자가 남았습니다: {raw!r} -> {name!r}")
     return {"raw_text": raw, "ingredient_name": name,
             "quantity": amount, "unit": unit, "is_optional": bool(re.search(r"선택|기호에 따라", raw))}
 
 
+def merge_repeated_ingredients(parts):
+    merged = []
+    by_name = {}
+    for part in parts:
+        name = part["ingredient_name"]
+        if name not in by_name:
+            by_name[name] = part
+            merged.append(part)
+            continue
+        existing = by_name[name]
+        if existing["unit"] != part["unit"] or existing["quantity"] is None or part["quantity"] is None or existing["is_optional"] != part["is_optional"]:
+            raise ValueError(f"같은 재료를 합칠 수 없습니다: {existing!r}, {part!r}")
+        existing["raw_text"] += ", " + part["raw_text"]
+        existing["quantity"] += part["quantity"]
+    return merged
+
+
 def main():
     rows = [row for path in glob.glob(str(SOURCE / "*.json"))
-            for row in json.loads(Path(path).read_text())["COOKRCP01"]["row"]]
+            for row in json.loads(Path(path).read_text(encoding="utf-8"))["COOKRCP01"]["row"]]
     by_id = {int(row["RCP_SEQ"]): row for row in rows}
     assert len(IDS) == len(set(IDS)) == 50 and set(IDS) <= by_id.keys()
     recipes = []
     for source_id in IDS:
         row = by_id[source_id]
-        steps = [re.sub(r"^\d+\.\s*", "", row[f"MANUAL{i:02d}"].strip())
+        steps = [re.sub(r"\s*\n\s*", " ", re.sub(r"^\d+\.\s*", "", row[f"MANUAL{i:02d}"].strip()))
                  for i in range(1, 21) if row.get(f"MANUAL{i:02d}", "").strip()]
         recipe = {
             "title": row["RCP_NM"], "description": None, "steps": steps,
@@ -112,13 +133,14 @@ def main():
             "servings": None, "cook_time_min": None,
             "image_url": row["ATT_FILE_NO_MAIN"] or None,
             "source": "식품안전나라", "source_id": str(source_id),
-            "ingredients": [parse_part(part) for part in split_parts(row["RCP_PARTS_DTLS"])],
+            "ingredients": merge_repeated_ingredients(
+                [parse_part(part) for part in split_parts(row["RCP_PARTS_DTLS"])]),
         }
         recipes.append(recipe)
     DEST.mkdir(parents=True, exist_ok=True)
-    (DEST / "recipes.json").write_text(json.dumps(recipes, ensure_ascii=False, indent=2) + "\n")
+    (DEST / "recipes.json").write_text(json.dumps(recipes, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     names = sorted({part["ingredient_name"] for recipe in recipes for part in recipe["ingredients"]})
-    (DEST / "recipe-ingredient-names.json").write_text(json.dumps(names, ensure_ascii=False, indent=2) + "\n")
+    (DEST / "recipe-ingredient-names.json").write_text(json.dumps(names, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
