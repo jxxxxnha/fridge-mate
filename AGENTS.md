@@ -29,7 +29,7 @@ fridge-mate/
 | web 검사 | `npm run lint`, `npm run typecheck`, `npm run build` | PR을 올리기 전에 세 개가 모두 통과해야 한다 |
 | DB 타입 | web 폴더에서 `npm run db:types` | 개발용 DB에서 `web/src/lib/supabase/database.types.ts`를 다시 만든다. 마이그레이션을 dev DB에 올린 뒤 실행하고 같은 PR에 넣는다. 처음 한 번 `npx supabase login`이 필요하다 |
 | DB 마이그레이션 | 저장소 맨 위 폴더에서 `npx supabase db push --remote` | `npx supabase link --project-ref`로 개발용 DB에 연결해 둔 상태에서 한다. 먼저 `--dry-run`으로 올라갈 파일을 확인한다. 베타용 DB에는 관리자만 올린다 |
-| ai-server | (FastAPI 생성 후 채움) | FE/BE는 Railway에 올라간 가짜 응답 서버를 쓰고, 로컬 실행은 AI팀만 한다 |
+| ai-server | ai-server 폴더에서 `docker compose up --build` | `.env.example`을 복사해 `ai-server/.env`를 먼저 만든다. `localhost:8000/health`가 응답하고 `/docs`에 API 문서가 뜬다. 순서는 `docs/시작_가이드.md` 7장. FE/BE는 Railway에 올라간 가짜 응답 서버를 쓰고, 로컬 실행은 AI팀만 한다 |
 
 ## 꼭 지킬 규칙
 
@@ -84,7 +84,18 @@ Supabase 연결은 `web/src/lib/supabase/`에서만 만든다. 화면 코드는 
 
 Supabase CLI는 설치하지 않고 `npx supabase`로 쓴다 (3.5).
 
-정해졌지만 아직 설치하지 않은 것: FastAPI, Pydantic, PaddleOCR (ai-server). 설치하면 위 표에 버전을 적는다.
+ai-server (설치된 버전, `ai-server/requirements.txt`에 고정):
+
+| 라이브러리 | 버전 | 메모 |
+|---|---|---|
+| Python | 3.12 | Docker 이미지 `python:3.12-slim`. PaddleOCR(paddlepaddle 3.3)이 지원하는 3.9~3.13 안에서 고른다 |
+| FastAPI | 0.165.2 | 앱 코드는 `ai-server/app/`. `/docs`에 API 문서가 자동으로 생긴다 |
+| Pydantic | 2.14.4 | 인식 결과 양식(설계 문서 6-4)을 정의한다 |
+| uvicorn | 0.56.0 | FastAPI 실행. 포트는 환경 변수 `PORT`를 따른다 (Railway가 정해 준다) |
+
+설정은 환경 변수에서 `ai-server/app/config.py`로만 읽는다. 이름은 `ai-server/.env.example`을 따른다.
+
+정해졌지만 아직 설치하지 않은 것: PaddleOCR (ai-server, Layer 2). 설치하면 위 표에 버전을 적는다.
 
 이 목록에 없는 라이브러리는 마음대로 추가하지 않는다. 꼭 필요하면 PR 설명에 이유를 적고 팀의 동의를 받는다.
 
