@@ -112,7 +112,8 @@ def merge_repeated_ingredients(parts):
         if existing["unit"] != part["unit"] or existing["quantity"] is None or part["quantity"] is None or existing["is_optional"] != part["is_optional"]:
             raise ValueError(f"같은 재료를 합칠 수 없습니다: {existing!r}, {part!r}")
         existing["raw_text"] += ", " + part["raw_text"]
-        existing["quantity"] += part["quantity"]
+        # Round to avoid float artifacts such as 0.1 + 0.2 == 0.30000000000000004.
+        existing["quantity"] = round(existing["quantity"] + part["quantity"], 3)
     return merged
 
 
