@@ -1,4 +1,4 @@
-# DATA-1 레시피 50개
+# DATA-2 레시피 50개
 
 `recipes.json`은 식품안전나라 원본 `scripts/output/recipes/`에서 고른 50개다. 각 항목의 레시피 칸은 `recipes` 표와 같은 이름을 쓰고, `ingredients` 배열의 칸은 `recipe_ingredients` 표의 `raw_text`, `quantity`, `unit`, `is_optional`을 따른다. `ingredient_name`은 DATA-3 사전을 만들기 전 연결용 표준 이름이며 DB 칸이 아니다. DATA-6에서 사전 이름을 `ingredient_id`로 연결해야 한다. 원문에 양이 없으면 수량과 단위는 `null`이다.
 

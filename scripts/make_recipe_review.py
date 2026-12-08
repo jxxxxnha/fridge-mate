@@ -1,4 +1,4 @@
-"""Create a short, readable comparison sheet for the DATA-1 peer review."""
+"""Create a short, readable comparison sheet for the DATA-2 peer review."""
 
 import glob
 import json
@@ -17,7 +17,7 @@ def main():
         for row in json.loads(Path(path).read_text())["COOKRCP01"]["row"]
     }
     prepared = {recipe["source_id"]: recipe for recipe in json.loads((SEED / "recipes.json").read_text())}
-    lines = ["# DATA-1 원문 대조표", "", "원본 `RCP_PARTS_DTLS`와 정리 결과를 비교하세요. 각 재료가 빠짐없이 나뉘었는지, 원문·이름·수량·단위·선택 여부를 확인한 뒤 PR에 결과를 기록합니다.", ""]
+    lines = ["# DATA-2 원문 대조표", "", "원본 `RCP_PARTS_DTLS`와 정리 결과를 비교하세요. 각 재료가 빠짐없이 나뉘었는지, 원문·이름·수량·단위·선택 여부를 확인한 뒤 PR에 결과를 기록합니다.", ""]
     for source_id in REVIEW_IDS:
         row, recipe = original[str(source_id)], prepared[str(source_id)]
         lines += [f"## {source_id} {recipe['title']}", "", "**원본 재료 문장**", "", "```text", row["RCP_PARTS_DTLS"], "```", "", "**정리 결과**", "", "| 원문 (`raw_text`) | 표준 이름 | 수량 | 단위 | 선택 |", "|---|---|---:|---|---|"]

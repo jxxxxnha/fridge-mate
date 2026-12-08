@@ -1,4 +1,4 @@
-"""Build the DATA-1 review file from the downloaded Food Safety Korea recipes."""
+"""Build the DATA-2 review file from the downloaded Food Safety Korea recipes."""
 
 import glob
 import json
