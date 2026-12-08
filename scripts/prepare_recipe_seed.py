@@ -131,7 +131,7 @@ def main():
             "recipe_type": row["RCP_PAT2"] or None,
             "cook_method": row["RCP_WAY2"] or None,
             "servings": None, "cook_time_min": None,
-            "image_url": row["ATT_FILE_NO_MAIN"] or None,
+            "image_url": row["ATT_FILE_NO_MAIN"].replace("http://", "https://", 1) or None,
             "source": "식품안전나라", "source_id": str(source_id),
             "ingredients": merge_repeated_ingredients(
                 [parse_part(part) for part in split_parts(row["RCP_PARTS_DTLS"])]),
