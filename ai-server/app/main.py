@@ -3,7 +3,7 @@ from typing import Literal
 from fastapi import FastAPI
 from pydantic import BaseModel
 
-from app import mock, recognize
+from app import mock, recognize, security
 from app.config import get_settings
 
 settings = get_settings()
@@ -32,3 +32,7 @@ class HealthResponse(BaseModel):
 def health() -> HealthResponse:
     """서버가 살아 있는지, 가짜 응답 모드인지 알려 준다."""
     return HealthResponse(status="ok", mock_mode=settings.mock_mode)
+
+
+# 주소를 모두 만든 뒤에 확인한다. 이 줄은 파일 맨 끝에 둔다
+security.assert_all_routes_protected(app)
