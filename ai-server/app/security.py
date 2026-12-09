@@ -3,8 +3,10 @@
 import re
 import secrets
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import FastAPI, HTTPException, Request, Security, status
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader
 from pydantic import HttpUrl
 
@@ -12,9 +14,10 @@ from app.config import get_settings
 
 SECRET_HEADER = "X-AI-Server-Secret"
 SECRET_SCHEME_NAME = "AiServerSecret"
+UNAUTHORIZED_DETAIL = "비밀 값이 없거나 틀렸다"
 
-# 비밀 값 없이 열어 두는 주소. API 문서(/docs, /redoc, /openapi.json)는 FastAPI가 따로 만들어서 여기에 없다
-PUBLIC_PATHS = frozenset({"/health"})
+# 비밀 값 없이 열어 두는 주소. 나머지 주소는 새로 만들어도 모두 비밀 값이 있어야 응답한다
+PUBLIC_PATHS = frozenset({"/health", "/docs", "/docs/oauth2-redirect", "/redoc", "/openapi.json"})
 
 # 사진 임시 주소(signed URL)의 경로는 항상 이렇게 시작한다
 SIGNED_URL_PATH_PREFIX = "/storage/v1/object/sign/"
@@ -22,7 +25,7 @@ SIGNED_URL_PATH_PREFIX = "/storage/v1/object/sign/"
 # 인코딩된 / \ . 은 서버마다 다르게 풀어서 경로 검사를 피해 갈 수 있다. 정상 임시 주소에는 나오지 않는다
 _ENCODED_PATH_TRICKS = re.compile(r"%(2f|5c|2e)", re.IGNORECASE)
 
-# /docs의 Authorize 버튼으로 값을 넣어 시험할 수 있다
+# /docs의 Authorize 버튼과 자물쇠 표시를 만든다. 실제로 막는 일은 아래 미들웨어가 한다
 _secret_header = APIKeyHeader(
     name=SECRET_HEADER,
     scheme_name=SECRET_SCHEME_NAME,
@@ -31,37 +34,39 @@ _secret_header = APIKeyHeader(
 )
 
 
-def verify_secret(value: str | None = Depends(_secret_header)) -> None:
-    """헤더의 비밀 값이 없거나 틀리면 401. 값은 로그에 남기지 않는다."""
+def is_valid_secret(value: str | None) -> bool:
     expected = get_settings().ai_server_secret
     # 걸린 시간으로 값을 알아낼 수 없게 compare_digest로 비교한다. 한글 등이 섞여도 되게 bytes로 바꾼다
-    if value is None or not secrets.compare_digest(value.encode("utf-8"), expected.encode("utf-8")):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="비밀 값이 없거나 틀렸다",
-        )
+    return value is not None and secrets.compare_digest(value.encode("utf-8"), expected.encode("utf-8"))
 
 
-def assert_all_routes_protected(app: FastAPI) -> None:
-    """PUBLIC_PATHS를 뺀 모든 주소에 verify_secret이 붙어 있는지 서버가 뜰 때 확인한다.
+def verify_secret(value: str | None = Security(_secret_header)) -> None:
+    """라우터에 붙이는 비밀 값 확인. /docs에 Authorize 버튼을 보이게 하고, 미들웨어 뒤에서 한 번 더 확인한다."""
+    if not is_valid_secret(value):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=UNAUTHORIZED_DETAIL)
 
-    새 주소를 만들면서 비밀 값 확인을 빠뜨리면 서버가 시작하지 않는다.
-    API 문서에 실린 주소로 확인하므로, 새 주소를 include_in_schema=False로 숨기지 않는다.
-    """
-    unprotected = []
-    for path, operations in app.openapi().get("paths", {}).items():
-        if path in PUBLIC_PATHS:
-            continue
-        for method, operation in operations.items():
-            schemes = {name for requirement in operation.get("security", []) for name in requirement}
-            if SECRET_SCHEME_NAME not in schemes:
-                unprotected.append(f"{method.upper()} {path}")
-    if unprotected:
-        raise RuntimeError(
-            "비밀 값 확인(verify_secret)이 없는 주소가 있다: "
-            + ", ".join(unprotected)
-            + ". 라우터의 dependencies에 Depends(verify_secret)를 넣는다"
-        )
+
+async def _validation_error_without_input(request: Request, exc: RequestValidationError) -> JSONResponse:
+    # FastAPI 기본 422는 받은 값을 detail[].input에 다시 담는다. 사진 임시 주소에는 접근 토큰이 있어서 뺀다
+    errors = [{key: value for key, value in error.items() if key != "input"} for error in exc.errors()]
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        content={"detail": jsonable_encoder(errors)},
+    )
+
+
+def install(app: FastAPI) -> None:
+    """비밀 값 미들웨어와 422 처리기를 붙인다. main.py에서 한 번 부른다."""
+
+    @app.middleware("http")
+    async def require_secret(request: Request, call_next):
+        # 요청 본문을 읽기 전에 확인한다. 라우터의 의존성으로만 확인하면
+        # FastAPI가 JSON을 먼저 읽어서, 비밀 값이 없는 깨진 JSON에도 401 대신 422가 나간다
+        if request.url.path not in PUBLIC_PATHS and not is_valid_secret(request.headers.get(SECRET_HEADER)):
+            return JSONResponse(status_code=status.HTTP_401_UNAUTHORIZED, content={"detail": UNAUTHORIZED_DETAIL})
+        return await call_next(request)
+
+    app.add_exception_handler(RequestValidationError, _validation_error_without_input)
 
 
 def check_image_url(image_url: HttpUrl) -> None:

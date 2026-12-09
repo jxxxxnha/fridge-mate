@@ -5,6 +5,7 @@
 """
 
 import os
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 
@@ -15,6 +16,9 @@ _FALSE_VALUES = {"0", "false", "no", "off"}
 
 # secrets.token_urlsafe(32)로 만들면 43자다. 짧은 값은 맞혀 볼 수 있어서 막는다
 MIN_SECRET_LENGTH = 32
+
+# Supabase가 프로젝트마다 주는 주소. 사용자 지정 도메인을 쓰게 되면 여기와 설계 문서 6-4를 같이 고친다
+_SUPABASE_HOST = re.compile(r"[a-z0-9]+\.supabase\.co")
 
 
 def _read_bool(name: str, default: bool) -> bool:
@@ -66,9 +70,10 @@ def _read_supabase_url(name: str) -> HttpUrl:
         problems.append("사용자 이름이나 비밀번호가 들어 있다")
     if url.path not in (None, "", "/") or url.query or url.fragment:
         problems.append("경로나 ?, # 뒷부분이 붙어 있다")
-    if (url.host or "").endswith("."):
-        # 끝에 점이 붙으면 서버는 뜨지만 정상 사진 주소가 모두 거절된다
-        problems.append("호스트 끝에 점(.)이 붙어 있다")
+    if not _SUPABASE_HOST.fullmatch(url.host or "") or url.port != 443:
+        # 이 값이 사진 주소를 받을 곳을 정한다. Layer 2에서는 사진을 받아 올 곳이기도 하다.
+        # 다른 호스트나 포트(끝에 점이 붙은 경우 포함)를 넣으면 정상 사진이 모두 거절되거나 엉뚱한 곳을 믿게 된다
+        problems.append("Supabase 프로젝트 주소(<프로젝트 ID>.supabase.co, 기본 포트)가 아니다")
     if problems:
         raise ValueError(f"{name}이 잘못됐다: {', '.join(problems)}. {hint}")
     return url
@@ -76,7 +81,7 @@ def _read_supabase_url(name: str) -> HttpUrl:
 
 @dataclass(frozen=True)
 class Settings:
-    # Next.js 서버가 요청 헤더에 붙이는 비밀 값. /health를 뺀 주소는 이 값이 맞아야 응답한다
+    # Next.js 서버가 요청 헤더에 붙이는 비밀 값. /health와 API 문서를 뺀 주소는 이 값이 맞아야 응답한다
     ai_server_secret: str
     # 사진 임시 주소(image_url)를 이 Supabase 프로젝트의 것만 받는다
     supabase_url: HttpUrl
@@ -86,8 +91,8 @@ class Settings:
     vlm_api_key: str | None
 
     def __repr__(self) -> str:
-        # 실수로 설정을 로그에 찍어도 비밀 값이 나가지 않게 한다
-        return f"Settings(supabase_url={str(self.supabase_url)!r}, mock_mode={self.mock_mode}, ...)"
+        # 실수로 설정을 로그에 찍어도 환경 변수 값이 나가지 않게 한다. 참·거짓 값만 보인다
+        return f"Settings(mock_mode={self.mock_mode}, 나머지 값은 숨김)"
 
 
 @lru_cache

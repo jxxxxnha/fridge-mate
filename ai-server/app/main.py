@@ -20,6 +20,9 @@ app = FastAPI(
     version="0.1.0",
 )
 
+# PUBLIC_PATHS(/health, API 문서)를 뺀 모든 주소는 비밀 값이 있어야 응답한다
+security.install(app)
+
 app.include_router(recognize.router)
 
 
@@ -32,7 +35,3 @@ class HealthResponse(BaseModel):
 def health() -> HealthResponse:
     """서버가 살아 있는지, 가짜 응답 모드인지 알려 준다."""
     return HealthResponse(status="ok", mock_mode=settings.mock_mode)
-
-
-# 주소를 모두 만든 뒤에 확인한다. 이 줄은 파일 맨 끝에 둔다
-security.assert_all_routes_protected(app)

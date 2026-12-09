@@ -44,7 +44,8 @@ fridge-mate/
 
 - 화면은 AI 서버나 LLM을 직접 부르지 않는다. 항상 Next.js 서버를 거친다.
 - AI 서버는 DB에 저장하지 않는다. 인식 결과만 돌려주고, 저장은 Next.js 서버가 한다.
-- AI 서버는 요청 헤더 `X-AI-Server-Secret`에 붙은 비밀 값(`AI_SERVER_SECRET`)이 맞을 때만 응답한다. `/health`와 API 문서(`/docs`, `/redoc`, `/openapi.json`)만 예외다. 새 주소를 만들 때는 라우터의 `dependencies`에 `Depends(verify_secret)`를 넣는다. 빠뜨리면 서버가 시작하지 않는다.
+- AI 서버는 요청 헤더 `X-AI-Server-Secret`에 붙은 비밀 값(`AI_SERVER_SECRET`)이 맞을 때만 응답한다. `/health`와 API 문서(`/docs`, `/redoc`, `/openapi.json`)만 예외다. 확인은 미들웨어(`ai-server/app/security.py`)가 요청 본문을 읽기 전에 하고, 새로 만든 주소도 자동으로 막힌다. 공개 주소를 늘릴 때만 `PUBLIC_PATHS`를 고친다. 새 라우터의 `dependencies`에 `Depends(verify_secret)`를 넣으면 `/docs`에 Authorize 표시가 붙는다.
+- AI 서버의 422 응답에는 받은 값(`input`)을 다시 넣지 않는다. 사진 임시 주소에 접근 토큰이 들어 있기 때문이다.
 - AI 서버는 우리 Supabase 프로젝트의 사진 임시 주소(signed URL)만 받는다. 다른 주소를 받아 가게 하지 않는다 (설계 문서 6-4).
 - 레시피 추천은 Next.js 서버에서 계산한다. 추천할 때 LLM을 부르지 않는다.
 - 사진은 화면에서 Supabase Storage로 바로 올린다. Next.js 서버를 거치지 않는다.

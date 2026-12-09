@@ -10,8 +10,9 @@ from app.config import get_settings
 from app.schemas import RecognitionResult, RecognizeRequest
 from app.security import check_image_url, verify_secret
 
-# 인식 주소는 모두 비밀 값이 맞아야 응답한다. 요청 본문을 검사하기 전에 먼저 확인한다
-router = APIRouter(prefix="/recognize", tags=["인식"], dependencies=[Depends(verify_secret)])
+# 비밀 값은 미들웨어(security.install)가 요청 본문을 읽기 전에 확인한다.
+# 여기 붙인 verify_secret은 /docs에 Authorize 버튼을 보이게 하고, 같은 확인을 한 번 더 한다
+router =APIRouter(prefix="/recognize", tags=["인식"], dependencies=[Depends(verify_secret)])
 
 # 화면의 로딩 표시를 확인할 수 있게 실제처럼 늦게 답한다 (초)
 MOCK_DELAY_SECONDS = (1.0, 2.0)
