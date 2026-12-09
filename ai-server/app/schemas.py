@@ -191,7 +191,10 @@ class RecognizeRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     image_url: HttpUrl = Field(
-        description="Supabase Storage의 사진 임시 주소 (signed URL). AI 서버는 이 주소에서 사진을 받아 간다",
+        description=(
+            "Supabase Storage의 사진 임시 주소 (signed URL). AI 서버는 이 주소에서 사진을 받아 간다. "
+            "https이고, 우리 Supabase 프로젝트(SUPABASE_URL)의 /storage/v1/object/sign/ 주소만 받는다"
+        ),
         examples=["https://example.supabase.co/storage/v1/object/sign/receipts/user-id/photo.jpg?token=..."],
     )
     mock_scenario: Literal["normal", "empty", "no_food", "error", "timeout"] | None = Field(

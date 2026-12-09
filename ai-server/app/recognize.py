@@ -3,13 +3,16 @@
 import asyncio
 import random
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from app import mock
 from app.config import get_settings
 from app.schemas import RecognitionResult, RecognizeRequest
+from app.security import check_image_url, verify_secret
 
-router = APIRouter(prefix="/recognize", tags=["인식"])
+# 비밀 값은 미들웨어(security.install)가 요청 본문을 읽기 전에 확인한다.
+# 여기 붙인 verify_secret은 /docs에 Authorize 버튼을 보이게 하고, 같은 확인을 한 번 더 한다
+router =APIRouter(prefix="/recognize", tags=["인식"], dependencies=[Depends(verify_secret)])
 
 # 화면의 로딩 표시를 확인할 수 있게 실제처럼 늦게 답한다 (초)
 MOCK_DELAY_SECONDS = (1.0, 2.0)
@@ -21,6 +24,9 @@ _RESPONSES = {
     status.HTTP_400_BAD_REQUEST: {
         "description": "가짜 응답 모드가 아닌데 mock_scenario를 넣었다",
     },
+    status.HTTP_401_UNAUTHORIZED: {
+        "description": "X-AI-Server-Secret 헤더의 비밀 값이 없거나 틀렸다",
+    },
     status.HTTP_500_INTERNAL_SERVER_ERROR: {
         "description": "인식 중 오류. 가짜 응답 모드에서는 mock_scenario=error일 때 돌려준다",
     },
@@ -31,6 +37,8 @@ _RESPONSES = {
 
 
 async def _recognize(source_type: mock.SourceType, request: RecognizeRequest) -> RecognitionResult:
+    check_image_url(request.image_url)
+
     if not get_settings().mock_mode:
         if request.mock_scenario is not None:
             raise HTTPException(

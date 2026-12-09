@@ -3,7 +3,7 @@ from typing import Literal
 from fastapi import FastAPI
 from pydantic import BaseModel
 
-from app import mock, recognize
+from app import mock, recognize, security
 from app.config import get_settings
 
 settings = get_settings()
@@ -19,6 +19,9 @@ app = FastAPI(
     description="영수증과 식재료 사진을 인식해 결과를 돌려준다. 저장은 Next.js 서버가 한다.",
     version="0.1.0",
 )
+
+# PUBLIC_PATHS(/health, API 문서)를 뺀 모든 주소는 비밀 값이 있어야 응답한다
+security.install(app)
 
 app.include_router(recognize.router)
 
