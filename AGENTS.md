@@ -12,6 +12,7 @@
 fridge-mate/
 ├── AGENTS.md        이 파일
 ├── CLAUDE.md        Claude Code가 이 파일을 읽게 연결해 둔 파일
+├── DESIGN.md        화면 디자인 규칙
 ├── docs/            설계 문서, 시작 가이드, 협업 가이드
 ├── web/             Next.js. 화면과 일반 서버(로그인 확인, 저장, 레시피 추천 계산)
 ├── ai-server/       FastAPI. 영수증 인식(PaddleOCR + LLM), 식재료 사진 인식(VLM)
@@ -32,6 +33,13 @@ fridge-mate/
 | ai-server | ai-server 폴더에서 `docker compose up --build` | `.env.example`을 복사해 `ai-server/.env`를 먼저 만든다. `localhost:8000/health`가 응답하고 `/docs`에 API 문서가 뜬다. 순서는 `docs/시작_가이드.md` 7장. FE/BE는 Railway에 올라간 가짜 응답 서버를 쓰고, 로컬 실행은 AI팀만 한다 |
 
 ## 꼭 지킬 규칙
+
+### 화면 디자인
+
+- 화면을 만들거나 모양을 바꾸기 전에 [DESIGN.md](DESIGN.md)를 먼저 읽고 그대로 따른다.
+- 불필요한 보조 라벨과 설명을 넣지 않는다. 레이아웃이 설명하게 한다. 지워도 잃는 정보가 없는 글자는 지운다.
+- 화면 문구에 `~예요`, `~가 있어요`, `~해 보세요` 같은 해요체 안내 문장을 쓰지 않는다.
+- 화면을 넘기기 전에 DESIGN.md 7장 점검표를 확인한다.
 
 ### 비밀 키
 
