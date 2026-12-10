@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { BackButton } from "@/components/back-button";
+import { calcExpiryDate } from "@/lib/expiry";
 import { IngredientCard } from "@/components/ingredient/ingredient-card";
 import {
   IngredientSearch,
@@ -36,12 +37,30 @@ const SAMPLE_ALIASES = [
   { ingredient_id: 6, alias: "쇠고기" },
 ];
 
+// 단위와 기본 소비기한은 supabase/seed-data/ingredients.csv 값 그대로다.
+// 추정 날짜는 실제로 "산 날 + 사전 기본값"을 계산한다. 포장지·직접 입력 날짜, 수량, 산 날은 견본 값이다.
 const SAMPLE_CARDS = [
-  { name: "우유", quantity: 1, unit: "개", expiresAt: "2026-12-13", expiresSource: "package" },
-  { name: "두부", quantity: 1, unit: "모", expiresAt: "2026-12-15", expiresSource: "estimated" },
-  { name: "대파", quantity: 0.5, unit: "단", expiresAt: "2026-12-17", expiresSource: "estimated" },
+  // 포장지 날짜가 이미 지남
+  { name: "우유", quantity: 1000, unit: "ml", expiresAt: "2026-12-13", expiresSource: "package" },
+  // 냉장 1일 → 어제 사면 오늘까지
+  {
+    name: "두부", quantity: 300, unit: "g", expiresSource: "estimated",
+    expiresAt: calcExpiryDate("2026-12-14", "fridge", { shelf_life_fridge_days: 1, shelf_life_freezer_days: 150, shelf_life_room_days: null }),
+  },
+  // 냉장 7일 → 12-10에 사면 D-2
+  {
+    name: "대파", quantity: 2, unit: "개", expiresSource: "estimated",
+    expiresAt: calcExpiryDate("2026-12-10", "fridge", { shelf_life_fridge_days: 7, shelf_life_freezer_days: 300, shelf_life_room_days: 30 }),
+  },
+  // 사용자가 직접 넣은 날짜
   { name: "달걀", quantity: 10, unit: "개", expiresAt: "2026-12-25", expiresSource: "user" },
-  { name: "간장", quantity: 1, unit: "병", expiresAt: null, expiresSource: null },
+  // 사전에는 실온 값(180일)만 있다 → 냉장에 두면 소비기한 모름
+  {
+    name: "간장", quantity: 500, unit: "ml", expiresSource: null,
+    expiresAt: calcExpiryDate("2026-12-14", "fridge", { shelf_life_fridge_days: null, shelf_life_freezer_days: null, shelf_life_room_days: 180 }),
+  },
+  // 기한 없음(무기한) → 표기 안 함
+  { name: "소금", quantity: 500, unit: "g", expiresAt: null, expiresSource: null, noExpiry: true },
 ];
 
 export default function IngredientPreviewPage() {
