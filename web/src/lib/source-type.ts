@@ -6,8 +6,8 @@ export const SOURCE_TYPES = ["receipt", "photo"] as const;
 export type SourceType = (typeof SOURCE_TYPES)[number];
 
 export const SOURCE_TYPE_LABELS: Record<SourceType, string> = {
-  receipt: "영수증 찍기",
-  photo: "식재료 사진 찍기",
+  receipt: "영수증",
+  photo: "식재료 사진",
 };
 
 export function isSourceType(value: unknown): value is SourceType {

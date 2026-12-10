@@ -17,7 +17,7 @@ export default function AddPhotoPage() {
           <PhotoTitle />
         </Suspense>
       </header>
-      <p className="p-6 text-center text-muted-foreground">준비 중이에요</p>
+      <p className="p-6 text-center text-muted-foreground">준비 중</p>
     </div>
   );
 }

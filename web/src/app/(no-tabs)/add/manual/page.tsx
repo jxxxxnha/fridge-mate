@@ -8,7 +8,7 @@ export default function AddManualPage() {
         <BackButton fallback="/add" />
         <h1 className="text-lg font-semibold">직접 입력</h1>
       </header>
-      <p className="p-6 text-center text-muted-foreground">준비 중이에요</p>
+      <p className="p-6 text-center text-muted-foreground">준비 중</p>
     </div>
   );
 }

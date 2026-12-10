@@ -9,25 +9,11 @@ const photoHref = (sourceType: SourceType) =>
 
 // 등록 방식 세 가지. 영수증과 식재료 사진은 같은 사진 화면(/add/photo)으로 가고,
 // 어느 쪽인지는 source_type(설계 문서 6장, recognitions.source_type과 같은 값)으로 넘긴다.
+// DESIGN.md 1장대로 선택지마다 설명을 붙이지 않고 아이콘 + 이름만 둔다.
 const METHODS = [
-  {
-    href: photoHref("receipt"),
-    title: SOURCE_TYPE_LABELS.receipt,
-    description: "마트 영수증으로 산 재료를 한 번에 등록",
-    icon: ReceiptText,
-  },
-  {
-    href: photoHref("photo"),
-    title: SOURCE_TYPE_LABELS.photo,
-    description: "재료나 포장지를 찍어서 등록",
-    icon: Camera,
-  },
-  {
-    href: "/add/manual",
-    title: "직접 입력",
-    description: "사전에서 찾아서 하나씩 등록",
-    icon: PencilLine,
-  },
+  { href: photoHref("receipt"), label: SOURCE_TYPE_LABELS.receipt, icon: ReceiptText },
+  { href: photoHref("photo"), label: SOURCE_TYPE_LABELS.photo, icon: Camera },
+  { href: "/add/manual", label: "직접 입력", icon: PencilLine },
 ] as const;
 
 // 등록 방식 선택 화면 (+ 버튼으로 들어온다).
@@ -40,22 +26,16 @@ export default function AddPage() {
         <h1 className="text-lg font-semibold">식재료 등록</h1>
       </header>
 
-      <ul className="flex flex-col gap-3 px-4 pt-2">
-        {METHODS.map(({ href, title, description, icon: Icon }) => (
+      {/* 카드로 감싸지 않고 구분선 있는 목록으로 둔다 (DESIGN.md 3장). 한 줄 높이 56px */}
+      <ul className="divide-y divide-border border-y border-border">
+        {METHODS.map(({ href, label, icon: Icon }) => (
           <li key={href}>
             <Link
               href={href}
-              className="flex items-center gap-4 rounded-xl border border-border p-4 active:bg-muted"
+              className="flex h-14 items-center gap-3 px-4 text-base active:bg-muted"
             >
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-muted">
-                <Icon className="size-6" />
-              </span>
-              <span className="flex flex-col gap-0.5">
-                <span className="font-semibold">{title}</span>
-                <span className="text-sm text-muted-foreground">
-                  {description}
-                </span>
-              </span>
+              <Icon className="size-6" />
+              {label}
             </Link>
           </li>
         ))}
