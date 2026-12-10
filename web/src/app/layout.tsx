@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Suspense } from "react";
+import { HistoryTracker } from "@/components/history-tracker";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -33,6 +35,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col">
           {children}
         </div>
+        {/*
+          뒤로 가기 버튼이 앱 안에서 돌아갈 화면이 있는지 알 수 있게 이동 기록을 센다.
+          주소의 ?값을 읽어서 미리 그릴 수 없으므로 Suspense로 감싼다. 화면에는 아무것도 그리지 않는다.
+        */}
+        <Suspense fallback={null}>
+          <HistoryTracker />
+        </Suspense>
       </body>
     </html>
   );
