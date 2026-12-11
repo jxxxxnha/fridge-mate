@@ -1,0 +1,55 @@
+/** 식재료 사전(ingredients) 행. DB 행을 그대로 넘겨도 된다 */
+export type DictionaryIngredient = { id: number; name: string };
+/** 별명 사전(ingredient_aliases) 행. DB 행을 그대로 넘겨도 된다 */
+export type DictionaryAlias = { ingredient_id: number; alias: string };
+
+export type SearchResult = {
+  id: number;
+  name: string;
+  /** 별명으로 찾았으면 그 별명 ("계란 → 달걀"의 계란) */
+  matchedAlias: string | null;
+};
+
+const MAX_RESULTS = 20;
+
+/**
+ * 부분 일치 검색. 재료 하나당 결과 하나.
+ * 순서: 표준 이름이 검색어로 시작 → 표준 이름에 포함 → 별명에서 찾음.
+ */
+export function searchIngredients(
+  query: string,
+  ingredients: readonly DictionaryIngredient[],
+  aliases: readonly DictionaryAlias[],
+): SearchResult[] {
+  const q = normalize(query);
+  if (q === "") return [];
+
+  const startsWith: SearchResult[] = [];
+  const includes: SearchResult[] = [];
+  const found = new Set<number>();
+
+  for (const ing of ingredients) {
+    const name = normalize(ing.name);
+    if (!name.includes(q)) continue;
+    const result = { id: ing.id, name: ing.name, matchedAlias: null };
+    (name.startsWith(q) ? startsWith : includes).push(result);
+    found.add(ing.id);
+  }
+
+  const byId = new Map(ingredients.map((ing) => [ing.id, ing]));
+  const byAlias: SearchResult[] = [];
+  for (const a of aliases) {
+    if (found.has(a.ingredient_id) || !normalize(a.alias).includes(q)) continue;
+    const ing = byId.get(a.ingredient_id);
+    if (!ing) continue; // 사전에 없는 번호를 가리키는 별명은 건너뛴다
+    byAlias.push({ id: ing.id, name: ing.name, matchedAlias: a.alias });
+    found.add(ing.id);
+  }
+
+  return [...startsWith, ...includes, ...byAlias].slice(0, MAX_RESULTS);
+}
+
+// 띄어쓰기와 영문 대소문자는 무시한다 ("방울 토마토" = "방울토마토")
+function normalize(text: string): string {
+  return text.replace(/\s+/g, "").toLowerCase();
+}
