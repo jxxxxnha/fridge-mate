@@ -655,6 +655,10 @@ values ((select id from public.ingredients where name = '당근'), '개', 200, '
 on conflict (ingredient_id, unit) do update set amount = excluded.amount, base_unit = excluded.base_unit;
 
 insert into public.ingredient_unit_conversions (ingredient_id, unit, amount, base_unit)
+values ((select id from public.ingredients where name = '대파'), '개', 70, 'g')
+on conflict (ingredient_id, unit) do update set amount = excluded.amount, base_unit = excluded.base_unit;
+
+insert into public.ingredient_unit_conversions (ingredient_id, unit, amount, base_unit)
 values ((select id from public.ingredients where name = '대파'), '대', 70, 'g')
 on conflict (ingredient_id, unit) do update set amount = excluded.amount, base_unit = excluded.base_unit;
 
