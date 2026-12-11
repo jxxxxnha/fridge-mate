@@ -1,3 +1,9 @@
+# DATA-4 식재료 별명 샘플
+
+`aliases.csv`는 `alias,ingredient_name` 두 칸으로 된 별명 샘플이다. `ingredient_name`은 `ingredients.csv`의 `name`과 같은 표준 이름이며 DB 칸이 아니다. DATA-6에서 표준 이름으로 `ingredients.id`를 찾아 `ingredient_aliases.alias`와 `ingredient_aliases.ingredient_id`에 적재한다. `ingredient_aliases.id`는 DB가 만든다. 레시피 데이터에서 합의한 `파` → `대파`, 일반 `홍고추`·`청고추` → `고추`, `크래미` → `게맛살` 기준을 적용했다. 전체 별명 사전은 Layer 2에서 채운다.
+
+식약처 [식품원료 목록의 버섯 검색 결과](https://www.foodsafetykorea.go.kr/portal/safefoodlife/foodMeterial/foodMeterialDB.do?menu_grp=MENUNEW04&menu_no=2968&page=16&query=%EB%B2%84%EC%84%AF&search_type=1)에서 `표고버섯`의 기타명칭 `표고`·`마고`, `팽이버섯`의 기타명칭 `팽나무버섯`을 확인했다. [식품원료 상세 목록](https://www.foodsafetykorea.go.kr/popup/safefoodlife/food/foodRvlv/foodRvlvDetail.do?rvlv_no=814)에서는 `느타리버섯`의 기타명칭 `느타리`를 확인했다. 나머지는 일상 표현과 상품 표기 샘플이며 식약처 이명으로 검증했다고 보지 않는다.
+
 # DATA-2 레시피 50개
 
 `recipes.json`은 식품안전나라 원본 `scripts/output/recipes/`에서 고른 50개다. 각 항목의 레시피 칸은 `recipes` 표와 같은 이름을 쓰고, `ingredients` 배열의 칸은 `recipe_ingredients` 표의 `raw_text`, `quantity`, `unit`, `is_optional`을 따른다. `ingredient_name`은 DATA-3 사전을 만들기 전 연결용 표준 이름이며 DB 칸이 아니다. DATA-6에서 사전 이름을 `ingredient_id`로 연결해야 한다. 원문에 양이 없으면 수량과 단위는 `null`이다.
