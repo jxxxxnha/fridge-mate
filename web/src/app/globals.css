@@ -39,6 +39,11 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-kakao: var(--kakao);
+  --color-kakao-foreground: var(--kakao-foreground);
+  --color-google: var(--google);
+  --color-google-foreground: var(--google-foreground);
+  --color-google-border: var(--google-border);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -81,9 +86,22 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  /*
+    로그인 버튼 색. 우리 앱 색이 아니라 각 회사가 정한 버튼 색이라 바꾸지 않는다.
+    카카오: 카카오 로그인 디자인 가이드, 구글: Sign in with Google 브랜드 가이드라인
+  */
+  --kakao: #fee500;
+  --kakao-foreground: rgb(0 0 0 / 85%);
+  --google: #ffffff;
+  --google-foreground: #1f1f1f;
+  --google-border: #747775;
 }
 
 .dark {
+  /* 카카오 버튼은 다크 모드에서도 같은 색이다. 구글은 다크 테마 버튼 색이 따로 있다 */
+  --google: #131314;
+  --google-foreground: #e3e3e3;
+  --google-border: #8e918f;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
