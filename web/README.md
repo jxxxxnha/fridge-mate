@@ -8,10 +8,12 @@
 | `/home` | 홈 (Layer 1은 준비 중) | 있음 | `src/app/(tabs)/home` |
 | `/fridge` | 내 냉장고 (첫 화면) | 있음 | `src/app/(tabs)/fridge` |
 | `/recipes` | 레시피 | 있음 | `src/app/(tabs)/recipes` |
-| `/my` | 마이페이지 (Layer 1은 준비 중) | 있음 | `src/app/(tabs)/my` |
+| `/my` | 마이페이지 (Layer 1은 로그인 확인용 임시 로그아웃·로그인 버튼만) | 있음 | `src/app/(tabs)/my` |
 | `/add` | 등록 방식 선택 | 없음 | `src/app/(no-tabs)/add` |
 | `/add/photo?source_type=receipt` 또는 `=photo` | 사진 찍기와 올리기 (ADD-3에서 채움) | 없음 | `src/app/(no-tabs)/add/photo` |
 | `/add/manual` | 직접 입력. "저장"은 `/fridge`로 간다 | 없음 | `src/app/(no-tabs)/add/manual` |
+| `/login?next=/돌아갈주소` | 카카오·구글 로그인. `next`가 없으면 로그인 뒤 `/fridge`로 간다 | 없음 | `src/app/(no-tabs)/login` |
+| `/auth/callback` | 화면 없음. 로그인을 마치고 돌아오는 주소 (Supabase Redirect URLs에 등록된 주소여야 한다) | - | `src/app/auth/callback` |
 
 - 탭 바가 있는 화면은 `src/app/(tabs)/`, 없는 화면(등록 흐름, 로그인, 온보딩)은 `src/app/(no-tabs)/`에 둔다. 괄호 폴더 이름은 주소에 들어가지 않는다.
 - 등록 버튼(오른쪽 아래 +)은 IA대로 홈과 내 냉장고에만 보이고 `/add`로 간다. `/add`의 닫기(X)는 왔던 화면으로 돌아가고, 돌아갈 기록이 없으면 `/`(첫 화면)로 간다.
