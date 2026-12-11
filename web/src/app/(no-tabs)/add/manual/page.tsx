@@ -3,6 +3,7 @@ import { BackButton } from "@/components/back-button";
 import { getTodayKST } from "@/lib/expiry";
 import { createClient } from "@/lib/supabase/server";
 import { ManualEntryForm } from "./manual-entry-form";
+import { RetryButton } from "./retry-button";
 
 // 직접 입력 화면 (ADD-2). 사전에서 재료를 찾아 하나씩 등록한다.
 export default function AddManualPage() {
@@ -35,7 +36,13 @@ async function ManualEntry() {
 
   if (ingredients.error || aliases.error) {
     console.error("직접 입력: 사전 읽기 실패", ingredients.error ?? aliases.error);
-    return <p className="px-4">사전을 불러오지 못함</p>;
+    // 오류는 원인 + 다음 행동 (DESIGN.md 2장)
+    return (
+      <div className="flex items-center justify-between gap-3 px-4">
+        <p role="alert">사전을 불러오지 못함</p>
+        <RetryButton />
+      </div>
+    );
   }
 
   return (

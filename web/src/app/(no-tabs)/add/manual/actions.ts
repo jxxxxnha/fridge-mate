@@ -19,6 +19,8 @@ export type SaveState =
       errors: ManualEntryErrors & { ingredient?: string };
       /** 칸에 붙지 않는 이유 (로그인, 저장 실패) */
       message?: string;
+      /** 로그인하지 않아 거절했는지. 화면이 [로그인] 버튼을 보여 준다 */
+      needsLogin?: boolean;
     }
   | {
       status: "saved";
@@ -44,7 +46,7 @@ export async function saveManualEntry(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { status: "error", errors: {}, message: "로그인 필요" };
+  if (!user) return { status: "error", errors: {}, message: "로그인 필요", needsLogin: true };
 
   const ingredientId = Number(text("ingredient_id"));
   if (!Number.isInteger(ingredientId) || ingredientId <= 0) {

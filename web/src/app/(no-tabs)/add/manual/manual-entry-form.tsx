@@ -10,6 +10,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import Link from "next/link";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -109,6 +110,7 @@ function EntryFields({
   const visible = state === dismissed ? INITIAL_STATE : state;
   const errors = visible.status === "error" ? visible.errors : {};
   const message = visible.status === "error" ? visible.message : undefined;
+  const needsLogin = visible.status === "error" && visible.needsLogin === true;
 
   useEffect(() => {
     if (focusSearchOnMount) {
@@ -291,9 +293,20 @@ function EntryFields({
 
           <div className="flex flex-col gap-2">
             {message && (
-              <p role="alert" className="text-destructive">
-                {message}
-              </p>
+              <div className="flex items-center justify-between gap-3">
+                <p role="alert" className="text-destructive">
+                  {message}
+                </p>
+                {/* 오류는 원인 + 다음 행동 (DESIGN.md 2장). 로그인한 뒤 이 화면으로 돌아온다 */}
+                {needsLogin && (
+                  <Link
+                    href="/login?next=/add/manual"
+                    className="flex h-11 shrink-0 items-center rounded-lg border border-border px-4 text-base active:bg-muted"
+                  >
+                    로그인
+                  </Link>
+                )}
+              </div>
             )}
             <div className="grid grid-cols-2 gap-2">
               <Button
