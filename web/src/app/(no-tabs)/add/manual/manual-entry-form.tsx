@@ -18,7 +18,7 @@ import {
   IngredientSearch,
   type DictionaryAlias,
 } from "@/components/ingredient/ingredient-search";
-import { isStorageType, type StorageType } from "@/lib/expiry";
+import { getTodayKST, isStorageType, type StorageType } from "@/lib/expiry";
 import { UNITS } from "@/lib/units";
 import { previewExpiry } from "@/lib/manual-entry";
 import { saveManualEntry, type SaveState } from "./actions";
@@ -68,7 +68,9 @@ export function ManualEntryForm({
         key={formKey}
         ingredients={ingredients}
         aliases={aliases}
-        today={today}
+        // 처음에는 서버가 계산한 오늘을 쓴다 (서버·브라우저 날짜가 어긋나지 않게).
+        // "저장하고 하나 더"로 칸을 비울 때는 브라우저에서만 일어나니, 그 사이 자정이 지났을 수 있어 다시 계산한다
+        today={formKey === 0 ? today : getTodayKST()}
         state={state}
         formAction={formAction}
         pending={pending}
@@ -125,21 +127,31 @@ function EntryFields({
     }
   }, [state]);
 
+  // 누른 저장 버튼. 기다리는 동안 그 버튼에만 "저장 중"을 보여 준다
+  const [pendingIntent, setPendingIntent] = useState<string | null>(null);
+
+  // 미리 보기와 산 날 최대값은 그릴 때마다 브라우저에서 오늘을 다시 계산한다.
+  // 화면을 연 날(today)을 쓰면 자정이 지난 뒤 서버가 계산하는 날짜와 하루 어긋나고, 달력에서 새 오늘을 고를 수 없다.
+  // 이 칸들은 재료를 고른 뒤(브라우저에서만)에 보이므로 서버에서 그린 화면과 어긋나지 않는다.
+  const liveToday = selected ? getTodayKST() : today;
+
   // 소비기한을 비워 두면 저장할 때 채워질 날짜. 보관 위치·산 날을 바꾸면 따라 바뀐다.
   // 직접 넣은 날짜는 보관 위치를 바꿔도 그대로 둔다 (설계 문서 6-3)
   const estimated =
     selected && expiresAt === ""
-      ? previewExpiry(purchasedAt, storageType, selected, today)
+      ? previewExpiry(purchasedAt, storageType, selected, liveToday)
       : null;
 
   // React 19는 <form action={함수}>가 끝나면 결과와 상관없이 form.reset()을 부른다.
   // 그러면 단위 select와 보관 위치 라디오가 화면에서만 처음 값으로 돌아가, 보이는 값과 저장될 값이 달라진다.
   // 그래서 action 대신 onSubmit에서 직접 부르고, 누른 버튼(intent)은 submitter로 담는다.
+  // 저장할 값은 이 순간의 값이다. 기다리는 동안 고친 값은 저장되지 않으니 아래 fieldset으로 칸을 잠근다.
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     const formData = new FormData(event.currentTarget, submitter);
+    setPendingIntent(formData.get("intent")?.toString() ?? null);
     startTransition(() => formAction(formData));
   }
 
@@ -157,7 +169,13 @@ function EntryFields({
     ids.filter(Boolean).join(" ") || undefined;
 
   return (
-    <form ref={formRef} onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
+    <form ref={formRef} onSubmit={handleSubmit} noValidate aria-busy={pending}>
+      {/*
+        저장 응답을 기다리는 동안 칸, 보관 위치, [변경], 저장 버튼을 모두 잠근다.
+        잠그지 않으면 기다리는 사이 고친 값은 저장되지 않는데, 저장이 끝나면 칸이 비워지거나(하나 더)
+        냉장고로 넘어가서(저장) 고친 값이 말없이 사라진다.
+      */}
+      <fieldset disabled={pending} className="flex min-w-0 flex-col gap-6">
       <div className="flex flex-col gap-1">
         {/*
           고르면 검색 칸을 고른 재료 이름으로 바꾼다.
@@ -261,7 +279,7 @@ function EntryFields({
               id={`${id}-purchased`}
               type="date"
               name="purchased_at"
-              max={today}
+              max={liveToday}
               value={purchasedAt}
               onChange={(e) => setPurchasedAt(e.target.value)}
               aria-invalid={errors.purchasedAt ? true : undefined}
@@ -317,7 +335,7 @@ function EntryFields({
                 disabled={pending}
                 className="h-12 text-base"
               >
-                저장하고 하나 더
+                {pending && pendingIntent === "more" ? "저장 중" : "저장하고 하나 더"}
               </Button>
               <Button
                 type="submit"
@@ -326,12 +344,13 @@ function EntryFields({
                 disabled={pending}
                 className="h-12 text-base"
               >
-                저장
+                {pending && pendingIntent === "done" ? "저장 중" : "저장"}
               </Button>
             </div>
           </div>
         </>
       )}
+      </fieldset>
     </form>
   );
 }
