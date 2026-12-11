@@ -1,8 +1,8 @@
 # 단위 환산표 샘플
 
-`unit_conversions.csv`는 `ingredient_unit_conversions` 표의 초기 데이터 20행이다. `ingredient_name`은 `ingredients.csv`의 `name`과 정확히 일치하며 DB 칸이 아니다. DATA-6은 적재할 때 이 이름으로 `ingredients.id`를 찾아 `ingredient_id`에 넣는다. 나머지 `unit`, `amount`, `base_unit`은 DB 칸과 같다. `id`는 DB가 만든다. `amount`는 `unit` 1단위당 `base_unit`의 양이다. 모든 값은 크기와 제품에 따라 달라지는 **대략적인 기준값**이다.
+`unit_conversions.csv`는 `ingredient_unit_conversions` 표의 초기 데이터 21행이다. `ingredient_name`은 `ingredients.csv`의 `name`과 정확히 일치하며 DB 칸이 아니다. DATA-6은 적재할 때 이 이름으로 `ingredients.id`를 찾아 `ingredient_id`에 넣는다. 나머지 `unit`, `amount`, `base_unit`은 DB 칸과 같다. `id`는 DB가 만든다. `amount`는 `unit` 1단위당 `base_unit`의 양이다. 모든 값은 크기와 제품에 따라 달라지는 **대략적인 기준값**이다.
 
-샘플 레시피 50개의 필수 재료 중 비중량 단위로 나온 조합 10개를 모두 넣고, 사전에 있는 주재료 10개 조합을 더했다. 조미료(`sauce`)와 팩·봉 같은 포장 단위는 제외했다. 큰술·작은술·컵은 설계 문서 6-2에 따라 CALC-2에서 처리한다. 이 파일은 표의 구조나 설계 문서 6장의 데이터 양식을 바꾸지 않는다.
+샘플 레시피 50개의 필수 재료 중 비중량 단위로 나온 조합 10개를 모두 넣고, 사전에 있는 주재료 10개 조합을 더했다. 대파는 사전 기본 단위가 `개`라서, 냉장고에 `개`로 들어간 대파도 바꿀 수 있게 `대파 1개`를 `대파 1대`와 같은 값으로 한 줄 더 넣었다. 조미료(`sauce`)와 팩·봉 같은 포장 단위는 제외했다. 큰술·작은술·컵은 설계 문서 6-2에 따라 CALC-2에서 처리한다. 이 파일은 표의 구조나 설계 문서 6장의 데이터 양식을 바꾸지 않는다.
 
 ## 수치별 출처
 
@@ -15,6 +15,7 @@ PR 설명에도 아래 각 행의 출처와 기준을 적는다. 인용한 수�
 | 깻잎 1장 | 2g | [CookDB 계량 단위 사전](https://cookdb.net/wiki/units/), 1장 약 2g |
 | 달걀 1개 | 60g | [식약처 어린이 급식관리지침서](https://www.foodsafetykorea.go.kr/upload/20150804/20150804111802_1438654682476.pdf), 계란 1개 60g |
 | 당근 1개 | 200g | [CookDB 계량 단위 사전](https://cookdb.net/wiki/units/), 1개 약 200g |
+| 대파 1개 | 70g | 대파 1대와 같은 값. 사전 기본 단위(`개`)로 등록한 대파를 바꾸기 위한 행 |
 | 대파 1대 | 70g | [CookDB 계량 단위 사전](https://cookdb.net/wiki/units/), 1대 약 70g |
 | 두부 1모 | 300g | [CookDB 계량 단위 사전](https://cookdb.net/wiki/units/), 1모 약 300g. 팩·봉 단위는 넣지 않음 |
 | 마늘 1쪽 | 5g | [CookDB 계량 단위 사전](https://cookdb.net/wiki/units/), 1쪽 약 5g |

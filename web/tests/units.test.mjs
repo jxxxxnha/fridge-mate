@@ -62,3 +62,17 @@ test("샘플 레시피의 단위가 모두 목록에 있다", () => {
   ));
   for (const unit of usedUnits) assert.ok(UNITS.includes(unit), `${unit} is missing`);
 });
+
+test("단위 환산표의 단위가 모두 목록에 있고 바꿀 수 있다", () => {
+  const rows = fs
+    .readFileSync(path.join(__dirname, "../../supabase/seed-data/unit_conversions.csv"), "utf8")
+    .trim()
+    .split(/\r?\n/)
+    .slice(1)
+    .map((line) => line.split(","));
+  for (const [name, unit, amountText, baseUnit] of rows) {
+    assert.ok(UNITS.includes(unit), `${name} ${unit} is missing`);
+    const conversions = [{ ingredient_id: 1, unit, amount: Number(amountText), base_unit: baseUnit }];
+    assert.equal(convertToBase(amount(1, unit), conversions).status, "converted", `${name} ${unit}`);
+  }
+});
