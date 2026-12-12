@@ -1,12 +1,13 @@
 import { Suspense } from "react";
 import { BackButton } from "@/components/back-button";
 import { PhotoTitle } from "./photo-title";
+import { PhotoUploader } from "./photo-uploader";
 
-// 사진 찍기와 올리기 화면. 내용은 ADD-3에서 채운다.
+// 사진 찍기와 올리기 화면 (ADD-3).
 // 등록 방식 선택(/add)에서 source_type=receipt 또는 photo를 붙여서 온다.
 export default function AddPhotoPage() {
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-1 flex-col">
       <header className="flex h-14 items-center gap-1 px-2">
         <BackButton fallback="/add" />
         {/*
@@ -17,7 +18,10 @@ export default function AddPhotoPage() {
           <PhotoTitle />
         </Suspense>
       </header>
-      <p className="p-6 text-center text-muted-foreground">준비 중</p>
+      {/* 올리기 부분도 주소의 source_type을 읽어서 같은 이유로 Suspense로 감싼다 */}
+      <Suspense>
+        <PhotoUploader />
+      </Suspense>
     </div>
   );
 }
