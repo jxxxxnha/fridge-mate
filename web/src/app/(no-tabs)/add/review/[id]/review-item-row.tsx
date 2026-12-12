@@ -12,7 +12,9 @@ export function ReviewItemRow({ draft }: { draft: ReviewDraft }) {
   const issues = reviewIssues(draft);
   // 미등록이면 이름 자리에 원문을 보여 준다
   const title = draft.name ?? draft.raw_name ?? "";
-  const showRawName = draft.name !== null && draft.raw_name !== null;
+  // 원문이 표준 이름과 같으면("달걀" / "달걀") 지워도 잃는 정보가 없어서 숨긴다 (DESIGN.md 1장)
+  const showRawName =
+    draft.name !== null && draft.raw_name !== null && draft.raw_name.trim() !== draft.name;
 
   const amount =
     draft.quantity === null ? "수량 없음" : `${formatQuantity(draft.quantity)}${draft.unit ?? ""}`;
