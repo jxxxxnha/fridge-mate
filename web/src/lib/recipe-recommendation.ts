@@ -87,11 +87,14 @@ export function recommendRecipes(
     const score = coverage * COVERAGE_WEIGHT
       + uses_expiring_ids.length * EXPIRING_WEIGHT
       - missingPenalty;
-    const missingNames = missingCore.map((id) => {
-      const name = input.ingredient_names[id];
-      if (!name) throw new Error(`재료 ${id}의 이름이 없다`);
-      return name;
-    });
+    // 부족한 재료 이름은 추천 이유와 화면 목록에 쓴다. 이름이 빠진 레시피는 이 레시피만 건너뛰고,
+    // 나머지 추천은 그대로 돌려준다.
+    const unnamed = missing_ingredient_ids.filter((id) => !input.ingredient_names[id]);
+    if (unnamed.length > 0) {
+      console.warn(`레시피 ${recipe.recipe_id} 건너뜀: 재료 ${unnamed.join(", ")}의 이름이 없다`);
+      continue;
+    }
+    const missingNames = missingCore.map((id) => input.ingredient_names[id]);
     const names = missingNames.length > 0 ? `(${missingNames.join(", ")})` : "";
 
     recipes.push({
