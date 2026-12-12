@@ -9,6 +9,8 @@
 //
 // 돌려주는 값은 lib/recognition-transform.ts의 AnalyzeResponse다.
 
+import { isAuthRetryableFetchError, StorageApiError } from "@supabase/supabase-js"
+
 import {
   callRecognize,
   isMockScenario,
@@ -48,6 +50,10 @@ function fail(reason: AnalyzeFailureReason, recognitionId?: number) {
   return Response.json(body, { status: FAILURE_STATUS[reason] })
 }
 
+function isClientStorageError(error: unknown): boolean {
+  return error instanceof StorageApiError && error.status >= 400 && error.status < 500
+}
+
 type AnalyzeRequest = {
   imagePath: string
   sourceType: SourceType
@@ -73,7 +79,13 @@ export async function POST(request: Request) {
   // 1. 로그인 확인. getUser()는 Supabase 서버에 물어서 확인하므로 쿠키를 꾸며도 통과하지 못한다
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser()
+  // 인증 서버의 5xx나 네트워크 장애는 로그인 문제가 아니라 잠깐의 장애라서 "오류"로 돌려준다 (photo-upload.ts와 같은 기준)
+  if (isAuthRetryableFetchError(authError)) {
+    console.error("분석 요청: 인증 서버 일시 장애", authError.status)
+    return fail("error")
+  }
   if (!user) return fail("not_logged_in")
 
   let input: AnalyzeRequest | null
@@ -92,9 +104,16 @@ export async function POST(request: Request) {
     .from(RECOGNITION_BUCKET)
     .createSignedUrl(input.imagePath, SIGNED_URL_SECONDS)
   if (signed.error || !signed.data) {
-    // 사진이 없는 경로 등. 경로는 기록하지 않는다
-    console.error("분석 요청: 사진 임시 주소 만들기 실패", signed.error?.message)
-    return fail("bad_request")
+    // 경로와 임시 주소는 기록하지 않는다. 오류 종류와 상태만 남긴다
+    const { error } = signed
+    console.error(
+      "분석 요청: 사진 임시 주소 만들기 실패",
+      error?.name,
+      error instanceof StorageApiError ? `${error.status} ${error.statusCode}` : "",
+    )
+    // Storage가 4xx로 답했으면 요청이 틀린 것이다 (사진이 없는 경로는 여기로 온다).
+    // 5xx나 네트워크 장애(StorageUnknownError)는 잠깐의 장애라서 "오류"로 돌려준다
+    return fail(isClientStorageError(error) ? "bad_request" : "error")
   }
 
   // 3. AI 서버 부르기 (30초 제한)

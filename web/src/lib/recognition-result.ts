@@ -58,6 +58,10 @@ class ShapeError extends Error {}
  * - 칸이 모두 있어야 하고, 표에 없는 칸이 있으면 안 된다 (AI 서버는 기본값 칸도 항상 보낸다)
  * - 숫자·참거짓 칸은 형식을 바꿔 주지 않는다 ("5800"은 숫자가 아니다)
  * - source_type은 요청한 종류와 같아야 한다
+ * - 칸끼리의 규칙(checkConsistency)도 지켜야 한다
+ *
+ * AI 서버는 칸끼리 맞지 않는 값을 null로 비우거나 표시를 바꿔서 보낸다 (schemas.py의 model_validator).
+ * 그래서 받는 쪽에서 규칙이 깨져 있으면 고쳐 쓰지 않고 양식 위반으로 본다. AI 원본은 받은 그대로 저장해야 하기 때문이다.
  */
 export function parseRecognitionResult(value: unknown, expected: SourceType): ParseResult {
   try {
@@ -69,20 +73,50 @@ export function parseRecognitionResult(value: unknown, expected: SourceType): Pa
     }
     if (!Array.isArray(obj.items)) throw new ShapeError("items가 목록이 아님")
 
-    return {
-      ok: true,
-      result: {
-        source_type: expected,
-        store_name: optionalText(obj.store_name, "store_name"),
-        purchased_at: optionalDate(obj.purchased_at, "purchased_at"),
-        total_price: optionalWon(obj.total_price, "total_price"),
-        items: obj.items.map((item, i) => parseItem(item, `items[${i}]`)),
-      },
+    const result: RecognitionResult = {
+      source_type: expected,
+      store_name: optionalText(obj.store_name, "store_name"),
+      purchased_at: optionalDate(obj.purchased_at, "purchased_at"),
+      total_price: optionalWon(obj.total_price, "total_price"),
+      items: obj.items.map((item, i) => parseItem(item, `items[${i}]`)),
     }
+    checkConsistency(result)
+    return { ok: true, result }
   } catch (error) {
     if (error instanceof ShapeError) return { ok: false, reason: error.message }
     throw error
   }
+}
+
+/** 칸끼리의 규칙 (설계 문서 6-4 "이 양식에서 꼭 지킬 것", schemas.py의 model_validator) */
+function checkConsistency(result: RecognitionResult) {
+  if (result.source_type === "photo") {
+    // 사진에는 영수증에만 있는 칸이 없다
+    if (result.store_name !== null) throw new ShapeError("사진인데 store_name이 있음")
+    if (result.purchased_at !== null) throw new ShapeError("사진인데 purchased_at이 있음")
+    if (result.total_price !== null) throw new ShapeError("사진인데 total_price가 있음")
+  }
+
+  result.items.forEach((item, i) => {
+    const where = `items[${i}]`
+    if (result.source_type === "photo" && item.price !== null) {
+      throw new ShapeError(`사진인데 ${where}.price가 있음`)
+    }
+    // 영수증에는 포장지 소비기한이 없다
+    if (result.source_type === "receipt" && item.expires_at !== null) {
+      throw new ShapeError(`영수증인데 ${where}.expires_at이 있음`)
+    }
+    // 포장 용량은 숫자와 단위가 같이 있거나 같이 비어 있어야 한다
+    if ((item.package_amount === null) !== (item.amount_unit === null)) {
+      throw new ShapeError(`${where}.package_amount와 amount_unit 중 하나만 있음`)
+    }
+    if (item.is_food && item.name === null && !item.unmatched) {
+      throw new ShapeError(`${where}: 음식인데 name이 없고 unmatched가 false`)
+    }
+    if (item.is_food && (item.name === null || item.quantity === null) && !item.needs_review) {
+      throw new ShapeError(`${where}: 음식인데 name이나 quantity가 없고 needs_review가 false`)
+    }
+  })
 }
 
 function parseItem(value: unknown, where: string): RecognitionItem {
