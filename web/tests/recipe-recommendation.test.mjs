@@ -55,6 +55,16 @@ test("임박 재료가 점수를 올리고 양념은 부족 목록에만 들어�
   assert.equal(result.recipes[0].coverage, 0.5);
 });
 
+test("체크하지 않았어도 냉장고에 있는 기본 양념은 부족 목록에 넣지 않는다", () => {
+  const result = recommendRecipes(input({
+    inventory: [item(1), item(40)],
+    basic_seasoning_ids: [40, 41, 43],
+    recipes: [recipe(1, [1, 40, 41, 43])],
+  }), TODAY);
+  assert.deepEqual(result.recipes[0].missing_ingredient_ids, [41]);
+  assert.equal(result.recipes[0].reason, "임박 재료 0개 활용 · 부족 재료 0개");
+});
+
 test("빈 냉장고, 지난 재료, 필수 재료 0개를 처리한다", () => {
   assert.deepEqual(recommendRecipes(input({ inventory: [], recipes: [recipe(1, [1])] }), TODAY), { recipes: [] });
   const result = recommendRecipes(input({

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { recommendRecipes, type RecommendationInput, type RecommendedRecipe } from "@/lib/recipe-recommendation";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import { createClient } from "@/lib/supabase/server";
 
 export type DisplayRecipe = RecommendedRecipe & {
@@ -22,9 +23,13 @@ export async function getRecipeRecommendations(): Promise<DisplayRecommendationR
   const [inventoryResult, prefsResult, ingredientsResult, recipesResult, recipeIngredientsResult] = await Promise.all([
     supabase.from("inventory").select("ingredient_id, quantity, unit, expires_at").eq("user_id", user.id).eq("status", "active"),
     supabase.from("user_ingredient_prefs").select("ingredient_id, kind").eq("user_id", user.id),
-    supabase.from("ingredients").select("id, name, is_basic_seasoning"),
-    supabase.from("recipes").select("id, title, image_url"),
-    supabase.from("recipe_ingredients").select("recipe_id, ingredient_id, is_optional"),
+    // 사전·레시피 표는 1000행을 넘을 수 있어 나눠 읽는다.
+    fetchAllRows((from, to) => supabase.from("ingredients")
+      .select("id, name, is_basic_seasoning", { count: "exact" }).order("id").range(from, to)),
+    fetchAllRows((from, to) => supabase.from("recipes")
+      .select("id, title, image_url", { count: "exact" }).order("id").range(from, to)),
+    fetchAllRows((from, to) => supabase.from("recipe_ingredients")
+      .select("recipe_id, ingredient_id, is_optional", { count: "exact" }).order("id").range(from, to)),
   ]);
 
   if (inventoryResult.error || prefsResult.error || ingredientsResult.error || recipesResult.error || recipeIngredientsResult.error) {

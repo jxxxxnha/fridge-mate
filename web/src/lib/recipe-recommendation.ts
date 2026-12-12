@@ -77,8 +77,9 @@ export function recommendRecipes(
     if (coverage < MIN_COVERAGE) continue;
 
     const missingCore = core.filter((id) => !available.has(id));
+    // 체크하지 않았어도 냉장고에 넣어 둔 양념은 있는 것으로 본다 (레시피 상세와 같은 기준).
     const missingSeasonings = required.filter((id) =>
-      basicSeasonings.has(id) && id !== input.water_ingredient_id && !staples.has(id));
+      basicSeasonings.has(id) && id !== input.water_ingredient_id && !staples.has(id) && !available.has(id));
     const missing_ingredient_ids = [...missingCore, ...missingSeasonings];
     const uses_expiring_ids = owned.filter((id) => expiring.has(id));
     // 감점은 0.1 미만으로 제한해, 같은 가진 비율에서는 임박 재료 1개의 가점이 항상 더 크다.
