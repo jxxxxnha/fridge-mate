@@ -77,8 +77,9 @@ export function recommendRecipes(
     if (coverage < MIN_COVERAGE) continue;
 
     const missingCore = core.filter((id) => !available.has(id));
+    // 체크하지 않았어도 냉장고에 넣어 둔 양념은 있는 것으로 본다 (레시피 상세와 같은 기준).
     const missingSeasonings = required.filter((id) =>
-      basicSeasonings.has(id) && id !== input.water_ingredient_id && !staples.has(id));
+      basicSeasonings.has(id) && id !== input.water_ingredient_id && !staples.has(id) && !available.has(id));
     const missing_ingredient_ids = [...missingCore, ...missingSeasonings];
     const uses_expiring_ids = owned.filter((id) => expiring.has(id));
     // 감점은 0.1 미만으로 제한해, 같은 가진 비율에서는 임박 재료 1개의 가점이 항상 더 크다.
@@ -86,11 +87,14 @@ export function recommendRecipes(
     const score = coverage * COVERAGE_WEIGHT
       + uses_expiring_ids.length * EXPIRING_WEIGHT
       - missingPenalty;
-    const missingNames = missingCore.map((id) => {
-      const name = input.ingredient_names[id];
-      if (!name) throw new Error(`재료 ${id}의 이름이 없다`);
-      return name;
-    });
+    // 부족한 재료 이름은 추천 이유와 화면 목록에 쓴다. 이름이 빠진 레시피는 이 레시피만 건너뛰고,
+    // 나머지 추천은 그대로 돌려준다.
+    const unnamed = missing_ingredient_ids.filter((id) => !input.ingredient_names[id]);
+    if (unnamed.length > 0) {
+      console.warn(`레시피 ${recipe.recipe_id} 건너뜀: 재료 ${unnamed.join(", ")}의 이름이 없다`);
+      continue;
+    }
+    const missingNames = missingCore.map((id) => input.ingredient_names[id]);
     const names = missingNames.length > 0 ? `(${missingNames.join(", ")})` : "";
 
     recipes.push({
