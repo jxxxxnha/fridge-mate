@@ -1,0 +1,168 @@
+// 분석 요청 (ADD-4): POST /api/recognitions/analyze
+// 화면이 사진 보관함에 올린 사진을 AI 서버에 보내 인식하고, 확인 화면(ADD-5)이 쓸 결과를 돌려준다.
+// 영수증 등록 흐름(설계 문서 4장)의 3~8번이다. 화면은 AI 서버를 직접 부르지 않는다 (AGENTS.md).
+//
+// 받는 본문: { image_path, source_type, mock_scenario? }
+// - image_path: ADD-3이 올린 사진의 보관함 안 경로 ({user_id}/{YYYY-MM-DD}/{UUID}.jpg)
+// - source_type: receipt 또는 photo
+// - mock_scenario: 가짜 응답 시험용. 베타(Production)에서는 무시한다
+//
+// 돌려주는 값은 lib/recognition-transform.ts의 AnalyzeResponse다.
+
+import {
+  callRecognize,
+  isMockScenario,
+  type MockScenario,
+} from "@/lib/ai-server"
+import { getTodayKST } from "@/lib/expiry"
+import { isOwnPhotoPath, RECOGNITION_BUCKET } from "@/lib/photo-path"
+import { parseRecognitionResult } from "@/lib/recognition-result"
+import {
+  transformRecognition,
+  type AnalyzeFailure,
+  type AnalyzeFailureReason,
+  type AnalyzeSuccess,
+} from "@/lib/recognition-transform"
+import { isSourceType, type SourceType } from "@/lib/source-type"
+import type { Json } from "@/lib/supabase/database.types"
+import { createClient } from "@/lib/supabase/server"
+
+// AI 서버를 30초까지 기다리고, 그 앞뒤로 임시 주소 만들기와 저장이 있다
+export const maxDuration = 60
+
+// 사진 임시 주소(signed URL)의 유효 시간. AI 서버가 이 안에 사진을 받아 간다
+const SIGNED_URL_SECONDS = 10 * 60
+
+const FAILURE_STATUS: Record<AnalyzeFailureReason, number> = {
+  not_logged_in: 401,
+  bad_request: 400,
+  forbidden: 403,
+  no_food: 422,
+  error: 502,
+  unreachable: 504,
+}
+
+function fail(reason: AnalyzeFailureReason, recognitionId?: number) {
+  const body: AnalyzeFailure =
+    recognitionId === undefined ? { ok: false, reason } : { ok: false, reason, recognition_id: recognitionId }
+  return Response.json(body, { status: FAILURE_STATUS[reason] })
+}
+
+type AnalyzeRequest = {
+  imagePath: string
+  sourceType: SourceType
+  mockScenario?: MockScenario
+}
+
+function readRequest(body: unknown): AnalyzeRequest | null {
+  if (typeof body !== "object" || body === null) return null
+  const { image_path, source_type, mock_scenario } = body as Record<string, unknown>
+  if (typeof image_path !== "string" || !isSourceType(source_type)) return null
+  if (mock_scenario !== undefined && !isMockScenario(mock_scenario)) return null
+  return {
+    imagePath: image_path,
+    sourceType: source_type,
+    // 베타에서는 가짜 응답 값을 넘기지 않는다. 진짜 인식 서버에서는 400으로 거절되기 때문이다
+    mockScenario: process.env.VERCEL_ENV === "production" ? undefined : mock_scenario,
+  }
+}
+
+export async function POST(request: Request) {
+  const supabase = await createClient()
+
+  // 1. 로그인 확인. getUser()는 Supabase 서버에 물어서 확인하므로 쿠키를 꾸며도 통과하지 못한다
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return fail("not_logged_in")
+
+  let input: AnalyzeRequest | null
+  try {
+    input = readRequest(await request.json())
+  } catch {
+    input = null
+  }
+  if (!input) return fail("bad_request")
+
+  // 받은 사진 경로의 첫 폴더가 본인 id인지 본다. 남의 사진을 분석하게 하지 않는다
+  if (!isOwnPhotoPath(input.imagePath, user.id)) return fail("forbidden")
+
+  // 2. 사진 임시 주소. 로그인한 사용자 권한으로 만든다 (보관함의 "본인 폴더 읽기" 규칙)
+  const signed = await supabase.storage
+    .from(RECOGNITION_BUCKET)
+    .createSignedUrl(input.imagePath, SIGNED_URL_SECONDS)
+  if (signed.error || !signed.data) {
+    // 사진이 없는 경로 등. 경로는 기록하지 않는다
+    console.error("분석 요청: 사진 임시 주소 만들기 실패", signed.error?.message)
+    return fail("bad_request")
+  }
+
+  // 3. AI 서버 부르기 (30초 제한)
+  const ai = await callRecognize(input.sourceType, signed.data.signedUrl, input.mockScenario)
+  if (!ai.ok) {
+    console.error("분석 요청:", ai.detail)
+    return fail(ai.reason)
+  }
+
+  // 4. 양식 검사. 맞지 않으면 저장하지 않고 오류로 본다
+  const parsed = parseRecognitionResult(ai.body, input.sourceType)
+  if (!parsed.ok) {
+    console.error("분석 요청: AI 결과 양식 위반 -", parsed.reason)
+    return fail("error")
+  }
+  const result = parsed.result
+
+  // 받은 그대로 recognitions에 저장한다. 확인 화면을 거치기 전 원본이라 정확도를 재는 기준이 된다 (설계 문서 4장 7번)
+  const saved = await supabase
+    .from("recognitions")
+    .insert({
+      user_id: user.id,
+      source_type: input.sourceType,
+      image_path: input.imagePath,
+      // 양식 검사를 통과했으니 객체다
+      ai_result: ai.body as NonNullable<Json>,
+      store_name: result.store_name,
+      purchased_at: result.purchased_at,
+      total_price: result.total_price,
+    })
+    .select("id")
+    .single()
+  if (saved.error) {
+    console.error("분석 요청: 인식 기록 저장 실패", saved.error)
+    return fail("error")
+  }
+  const recognitionId = saved.data.id
+
+  // 5. 확인 화면용으로 바꾸기. 사전은 Layer 1 기준 100개 남짓이라 한 번에 읽는다
+  const [ingredients, aliases] = await Promise.all([
+    supabase
+      .from("ingredients")
+      .select("id, name, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days"),
+    supabase.from("ingredient_aliases").select("ingredient_id, alias"),
+  ])
+  if (ingredients.error || aliases.error) {
+    console.error("분석 요청: 사전 읽기 실패", ingredients.error ?? aliases.error)
+    return fail("error", recognitionId)
+  }
+
+  const { items, non_food_count } = transformRecognition(
+    result,
+    ingredients.data,
+    aliases.data,
+    getTodayKST(),
+  )
+  // 음식 품목이 없으면 실패로 돌려준다. 인식 기록은 저장해 둔다 (인식 실패 비율을 볼 수 있게)
+  if (items.length === 0) return fail("no_food", recognitionId)
+
+  // 6. 인식 기록 번호와 바꾼 결과만 넘긴다. AI 원본은 넘기지 않는다
+  const body: AnalyzeSuccess = {
+    ok: true,
+    recognition_id: recognitionId,
+    source_type: input.sourceType,
+    store_name: result.store_name,
+    purchased_at: result.purchased_at,
+    items,
+    non_food_count,
+  }
+  return Response.json(body)
+}
