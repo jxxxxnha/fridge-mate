@@ -525,7 +525,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      save_recognition: {
+        Args: { p_inventory: Json; p_items: Json; p_recognition_id: number }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never
