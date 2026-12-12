@@ -4,22 +4,14 @@
 
 import { isAuthRetryableFetchError } from "@supabase/supabase-js"
 
-import { getTodayKST } from "@/lib/expiry"
+import { buildPhotoPath, RECOGNITION_BUCKET } from "@/lib/photo-path"
 import { createClient } from "@/lib/supabase/client"
-
-export const RECOGNITION_BUCKET = "recognition-images"
 
 export class NotLoggedInError extends Error {
   constructor() {
     super("로그인 필요")
     this.name = "NotLoggedInError"
   }
-}
-
-// 경로 규칙: {user_id}/{YYYY-MM-DD}/{임의 이름}.jpg (DB-3)
-// 날짜는 한국 시간 기준이다. 보관함은 같은 이름으로 덮어쓸 수 없어서 매번 새 이름을 만든다.
-export function buildPhotoPath(userId: string, now: Date = new Date()): string {
-  return `${userId}/${getTodayKST(now)}/${crypto.randomUUID()}.jpg`
 }
 
 /** 올린 사진의 보관함 안 경로를 돌려준다. 분석 요청(ADD-4)에 이 경로를 넘긴다. */
