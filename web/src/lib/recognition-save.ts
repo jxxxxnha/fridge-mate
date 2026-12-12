@@ -3,7 +3,7 @@
 
 import { calcExpiryDate, isStorageType, type StorageType } from "@/lib/expiry"
 import { isUnit, isValidDate, MAX_QUANTITY, toStoredAmount } from "@/lib/manual-entry"
-import type { RecognitionResult } from "@/lib/recognition-result"
+import type { RecognitionItem, RecognitionResult } from "@/lib/recognition-result"
 import type { DictionaryIngredient } from "@/lib/recognition-transform"
 import type { Unit } from "@/lib/units"
 
@@ -171,13 +171,15 @@ export type InventoryBuildResult = { ok: true; rows: InventoryRow[] } | { ok: fa
  * save_recognition의 p_inventory. 화면이 확정한 값을 쓰되, 아래는 서버가 다시 맞춘다.
  * - ai_index는 AI 음식 품목을 가리켜야 한다
  * - 재료는 사전에 있어야 한다
- * - kg·L는 g·ml로 바꾼다 (설계 문서 6-2)
+ * - 수량과 단위는 냉장고에 넣을 모양으로 바꾼다 (toInventoryQuantity). 바꾼 수량이 0 이하면 거절한다
  * - "추정" 소비기한은 화면 값이 아니라 사전에서 다시 계산한다 (ADD-2와 같다)
  * - "포장지" 소비기한은 그 AI 품목의 포장지 날짜와 같아야 한다
  */
 export function buildInventoryRows(
   items: readonly SaveItemInput[],
   result: RecognitionResult,
+  /** AI 품목 순서 → 분석 요청과 같은 방법으로 찾은 사전 번호 (미등록이면 null) */
+  ingredientIdByAiIndex: ReadonlyMap<number, number | null>,
   ingredients: ReadonlyMap<number, DictionaryIngredient>,
   today: string,
 ): InventoryBuildResult {
@@ -199,7 +201,12 @@ export function buildInventoryRows(
       return { ok: false, reason: "포장지 소비기한이 AI 결과와 다름" }
     }
 
-    const amount = toStoredAmount(item.quantity, item.unit)
+    const aiIngredientId = item.ai_index === null ? undefined : ingredientIdByAiIndex.get(item.ai_index)
+    const amount = toInventoryQuantity(item, aiItem, aiIngredientId)
+    // 0.0000001kg → 0g처럼 바꾼 뒤 0이 되는 값은 "0보다 커야 함" 검사를 피해 가므로 막는다 (manual-entry.ts와 같다)
+    if (!Number.isFinite(amount.quantity) || amount.quantity <= 0) {
+      return { ok: false, reason: "바꾼 수량이 0 이하" }
+    }
     rows.push({
       ai_index: item.ai_index,
       ingredient_id: item.ingredient_id,
@@ -212,6 +219,35 @@ export function buildInventoryRows(
     })
   }
   return { ok: true, rows }
+}
+
+// 양을 재는 단위. 이 단위로 넣은 수량에는 포장 용량을 곱하지 않는다.
+// g·ml은 이미 바뀐 값이고(분석 요청이 "서울우유 2팩"을 2000ml로 넘긴다), kg·L는 g·ml로만 바꾸고, 큰술·작은술·컵은 그대로 둔다.
+// 그 밖의 단위(개, 팩, 봉, 단, 모 등)는 개수를 세는 단위라 포장 용량을 곱한다.
+const MEASURE_UNITS: ReadonlySet<Unit> = new Set<Unit>(["g", "ml", "kg", "L", "큰술", "작은술", "컵"])
+
+/**
+ * 냉장고에 넣을 수량과 단위 (설계 문서 6-2: 포장 용량을 알면 g이나 ml로).
+ * - AI 품목에 포장 용량이 있고, 사용자가 세는 단위(팩, 봉 등)로 넣었으면 수량 × 포장 용량.
+ *   "풀무원 부침두부 300g"을 2팩으로 넣으면 600g이다
+ * - 단, 사용자가 AI가 찾은 재료를 다른 재료로 바꿨으면 포장 용량을 쓰지 않는다. 다른 상품일 수 있어서다.
+ *   미등록 품목(AI 사전 번호 null)에서 재료를 고른 경우는 같은 상품이라 포장 용량을 쓴다
+ * - 나머지는 kg → g, L → ml만 바꾼다 (toStoredAmount)
+ */
+export function toInventoryQuantity(
+  item: Pick<SaveItemInput, "quantity" | "unit" | "ingredient_id">,
+  aiItem: Pick<RecognitionItem, "package_amount" | "amount_unit"> | undefined,
+  /** 그 AI 품목에서 찾은 사전 번호. 미등록이면 null, 사용자가 추가한 재료면 undefined */
+  aiIngredientId: number | null | undefined,
+): { quantity: number; unit: string } {
+  const packageAmount = aiItem?.package_amount ?? null
+  const amountUnit = aiItem?.amount_unit ?? null
+  const sameProduct = aiIngredientId === null || aiIngredientId === item.ingredient_id
+  if (packageAmount !== null && amountUnit !== null && sameProduct && !MEASURE_UNITS.has(item.unit)) {
+    // 1.1 × 1000 = 1100.0000000000002 같은 소수 오차를 없앤다 (toStoredAmount와 같다)
+    return { quantity: Math.round(item.quantity * packageAmount * 1000) / 1000, unit: amountUnit }
+  }
+  return toStoredAmount(item.quantity, item.unit)
 }
 
 function isPositiveInt(value: unknown): value is number {

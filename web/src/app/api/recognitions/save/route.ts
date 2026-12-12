@@ -110,7 +110,7 @@ export async function POST(request: Request) {
   const itemRows = buildRecognitionItemRows(parsed.result, ingredientIdByAiIndex)
 
   const dictionary = new Map<number, DictionaryIngredient>(ingredients.data.map((ing) => [ing.id, ing]))
-  const inventory = buildInventoryRows(input.items, parsed.result, dictionary, today)
+  const inventory = buildInventoryRows(input.items, parsed.result, ingredientIdByAiIndex, dictionary, today)
   if (!inventory.ok) {
     console.error("저장: 받은 재료가 맞지 않음 -", inventory.reason)
     return fail("bad_request")
