@@ -2,6 +2,8 @@
 // 화면 코드에서만 부른다. Vercel 서버는 4.5MB가 넘는 파일을 받기 어려워서 Next.js 서버를 거치지 않는다 (설계 문서 4장).
 // 남의 폴더에 올리는 것은 보관함 규칙(DB-3)이 막는다. 여기서 경로를 맞추는 건 규칙을 통과하기 위해서다.
 
+import { isAuthRetryableFetchError } from "@supabase/supabase-js"
+
 import { getTodayKST } from "@/lib/expiry"
 import { createClient } from "@/lib/supabase/client"
 
@@ -25,7 +27,10 @@ export async function uploadRecognitionPhoto(photo: Blob): Promise<string> {
   const supabase = createClient()
 
   // getClaims()는 로그인 토큰을 확인해서 사용자 id를 준다. 만료됐으면 새로 받는다.
+  // 토큰을 새로 받거나 서명 확인용 키를 받을 때 인증 서버를 부르므로, 네트워크가 끊기거나 서버가 5xx로 답하면 실패한다.
+  // 이건 로그인 문제가 아니라 잠깐의 장애라서 그대로 던져 "올리지 못함" + [다시 시도]로 보낸다.
   const { data, error: authError } = await supabase.auth.getClaims()
+  if (isAuthRetryableFetchError(authError)) throw authError
   const userId = data?.claims.sub
   if (authError || !userId) throw new NotLoggedInError()
 
