@@ -4,7 +4,8 @@ import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 
-// 사전을 불러오지 못했을 때의 [다시 시도]. 이 화면의 서버 부분을 다시 그려서 사전을 다시 읽는다.
+// 서버에서 읽기에 실패했을 때의 [다시 시도]. 지금 화면의 서버 부분을 다시 그려서 다시 읽는다.
+// 직접 입력(사전 읽기), 인식 결과 확인(인식 기록 읽기)에서 쓴다.
 export function RetryButton() {
   const router = useRouter();
   const [pending, startTransition] = useTransition();

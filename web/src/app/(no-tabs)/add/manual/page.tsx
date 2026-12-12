@@ -3,7 +3,7 @@ import { BackButton } from "@/components/back-button";
 import { getTodayKST } from "@/lib/expiry";
 import { createClient } from "@/lib/supabase/server";
 import { ManualEntryForm } from "./manual-entry-form";
-import { RetryButton } from "./retry-button";
+import { RetryButton } from "@/components/retry-button";
 
 // 직접 입력 화면 (ADD-2). 사전에서 재료를 찾아 하나씩 등록한다.
 export default function AddManualPage() {
