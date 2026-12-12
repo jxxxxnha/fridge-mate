@@ -32,7 +32,7 @@ const recipe = (recipe_id, ids, optional = []) => ({
 const input = (overrides = {}) => ({
   inventory: [item(1), item(2, "2026-12-14")],
   basic_seasoning_ids: [40, 43], staple_ids: [], excluded_ids: [], water_ingredient_id: 43,
-  recipes: [], ingredient_names: { 1: "달걀", 2: "대파", 3: "양파", 4: "두부" },
+  recipes: [], ingredient_names: { 1: "달걀", 2: "대파", 3: "양파", 4: "두부", 40: "참기름", 41: "간장" },
   ...overrides,
 });
 
@@ -53,6 +53,16 @@ test("임박 재료가 점수를 올리고 양념은 부족 목록에만 들어�
   assert.deepEqual(result.recipes[0].uses_expiring_ids, [2]);
   assert.equal(result.recipes[0].reason, "임박 재료 1개 활용 · 부족 재료 1개(양파)");
   assert.equal(result.recipes[0].coverage, 0.5);
+});
+
+test("체크하지 않았어도 냉장고에 있는 기본 양념은 부족 목록에 넣지 않는다", () => {
+  const result = recommendRecipes(input({
+    inventory: [item(1), item(40)],
+    basic_seasoning_ids: [40, 41, 43],
+    recipes: [recipe(1, [1, 40, 41, 43])],
+  }), TODAY);
+  assert.deepEqual(result.recipes[0].missing_ingredient_ids, [41]);
+  assert.equal(result.recipes[0].reason, "임박 재료 0개 활용 · 부족 재료 0개");
 });
 
 test("빈 냉장고, 지난 재료, 필수 재료 0개를 처리한다", () => {
@@ -83,10 +93,16 @@ test("같은 가진 비율에서는 부족 재료가 더 많아도 임박 재료
   assert.deepEqual(result.recipes.map((r) => r.recipe_id), [10, 2]);
 });
 
-test("부족한 필수 재료의 이름이 없으면 이유 문장을 만들지 않는다", () => {
-  assert.throws(() => recommendRecipes(input({
-    ingredient_names: {}, recipes: [recipe(1, [1, 3])],
-  }), TODAY), /재료 3의 이름이 없다/);
+test("부족한 재료의 이름이 없는 레시피만 건너뛰고 나머지는 추천한다", (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  const result = recommendRecipes(input({
+    basic_seasoning_ids: [40, 41, 43],
+    ingredient_names: { 2: "대파" },
+    recipes: [recipe(1, [1, 3]), recipe(2, [1, 41]), recipe(3, [1, 2])],
+  }), TODAY);
+  assert.deepEqual(result.recipes.map((r) => r.recipe_id), [3]);
+  assert.equal(warn.mock.callCount(), 2);
+  assert.match(warn.mock.calls[0].arguments[0], /레시피 1 건너뜀: 재료 3의 이름이 없다/);
 });
 
 test("설계 문서 6-5의 입력 예시와 출력 예시가 일치한다", () => {
