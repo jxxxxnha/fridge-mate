@@ -1,0 +1,79 @@
+import "server-only";
+
+import { recommendRecipes, type RecommendationInput, type RecommendedRecipe } from "@/lib/recipe-recommendation";
+import { createClient } from "@/lib/supabase/server";
+
+export type DisplayRecipe = RecommendedRecipe & {
+  title: string;
+  image_url: string | null;
+  missing_ingredients: { ingredient_id: number; name: string }[];
+};
+
+export type DisplayRecommendationResult = { has_inventory: boolean; recipes: DisplayRecipe[] };
+
+export class RecommendationUnauthorizedError extends Error {}
+
+export async function getRecipeRecommendations(): Promise<DisplayRecommendationResult> {
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) throw new RecommendationUnauthorizedError("로그인 필요");
+
+  // 사용자별 행은 RLS에 더해 user_id로 한 번 더 제한한다. 캐시하지 않아 상태 변경을 즉시 반영한다.
+  const [inventoryResult, prefsResult, ingredientsResult, recipesResult, recipeIngredientsResult] = await Promise.all([
+    supabase.from("inventory").select("ingredient_id, quantity, unit, expires_at").eq("user_id", user.id).eq("status", "active"),
+    supabase.from("user_ingredient_prefs").select("ingredient_id, kind").eq("user_id", user.id),
+    supabase.from("ingredients").select("id, name, is_basic_seasoning"),
+    supabase.from("recipes").select("id, title, image_url"),
+    supabase.from("recipe_ingredients").select("recipe_id, ingredient_id, is_optional"),
+  ]);
+
+  if (inventoryResult.error || prefsResult.error || ingredientsResult.error || recipesResult.error || recipeIngredientsResult.error) {
+    throw new Error("추천 데이터 조회 실패", {
+      cause: inventoryResult.error ?? prefsResult.error ?? ingredientsResult.error ?? recipesResult.error ?? recipeIngredientsResult.error,
+    });
+  }
+
+  const ingredients = ingredientsResult.data;
+  const water = ingredients.find((item) => item.name === "물");
+  if (!water) throw new Error("사전에 물 재료가 없다");
+
+  const ingredient_names = Object.fromEntries(ingredients.map(({ id, name }) => [id, name]));
+  const recipeIngredientsById = new Map<number, { ingredient_id: number | null; is_optional: boolean }[]>();
+  for (const item of recipeIngredientsResult.data) {
+    const rows = recipeIngredientsById.get(item.recipe_id) ?? [];
+    rows.push({ ingredient_id: item.ingredient_id, is_optional: item.is_optional });
+    recipeIngredientsById.set(item.recipe_id, rows);
+  }
+
+  const input: RecommendationInput = {
+    inventory: inventoryResult.data,
+    basic_seasoning_ids: ingredients.filter((item) => item.is_basic_seasoning).map((item) => item.id),
+    staple_ids: prefsResult.data.filter((item) => item.kind === "staple").map((item) => item.ingredient_id),
+    excluded_ids: prefsResult.data.filter((item) => item.kind === "excluded").map((item) => item.ingredient_id),
+    water_ingredient_id: water.id,
+    recipes: recipesResult.data.map((recipe) => ({
+      recipe_id: recipe.id,
+      ingredients: recipeIngredientsById.get(recipe.id) ?? [],
+    })),
+    ingredient_names,
+  };
+
+  const recipeById = new Map(recipesResult.data.map((recipe) => [recipe.id, recipe]));
+  return {
+    has_inventory: inventoryResult.data.length > 0,
+    recipes: recommendRecipes(input).recipes.map((result) => {
+      const recipe = recipeById.get(result.recipe_id);
+      if (!recipe) throw new Error(`레시피 ${result.recipe_id}의 정보가 없다`);
+      return {
+        ...result,
+        title: recipe.title,
+        image_url: recipe.image_url,
+        missing_ingredients: result.missing_ingredient_ids.map((ingredient_id) => {
+          const name = ingredient_names[ingredient_id];
+          if (!name) throw new Error(`재료 ${ingredient_id}의 이름이 없다`);
+          return { ingredient_id, name };
+        }),
+      };
+    }),
+  };
+}
