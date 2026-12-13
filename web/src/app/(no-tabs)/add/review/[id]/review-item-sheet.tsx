@@ -123,7 +123,8 @@ function SheetBody({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 flex-col gap-0.5 px-4 pt-4">
         <DrawerTitle className="text-lg font-semibold">{title}</DrawerTitle>
-        {draft.raw_name && draft.raw_name.trim() !== draft.name && (
+        {/* 제목이 이미 원문이면(재료를 고르기 전 미등록 품목) 원문 줄을 다시 쓰지 않는다 */}
+        {draft.name !== null && draft.raw_name && draft.raw_name.trim() !== draft.name && (
           <p className="text-sm text-muted-foreground">{draft.raw_name}</p>
         )}
       </div>
@@ -176,7 +177,11 @@ function SheetBody({
               inputMode="decimal"
               autoComplete="off"
               value={quantityText}
-              onChange={(e) => setQuantityText(e.target.value)}
+              onChange={(e) => {
+                setQuantityText(e.target.value);
+                // 고치기 시작하면 앞의 오류는 지운다. 다시 틀리면 [완료]를 누를 때 다시 알려 준다
+                setErrors((prev) => ({ ...prev, quantity: undefined }));
+              }}
               aria-invalid={errors.quantity ? true : undefined}
               aria-describedby={errors.quantity ? `${id}-quantity-error` : preview ? `${id}-preview` : undefined}
               className="h-11 text-base tabular-nums"
@@ -198,10 +203,13 @@ function SheetBody({
               aria-describedby={errors.unit ? `${id}-unit-error` : undefined}
               className={selectClass}
             >
-              {/* 단위 목록에 없는 단위가 왔으면 빈칸으로 두고 고르게 한다 (결정 로그 L1-12) */}
-              <option value="" disabled>
-                {draft.unit ?? "선택"}
-              </option>
+              {/* 단위가 비었거나 목록에 없는 단위가 왔으면 빈칸으로 두고 고르게 한다 (결정 로그 L1-12).
+                  빈칸에는 받은 단위를 보여 준다. 목록 안의 단위면 빈칸 줄을 두지 않는다 */}
+              {(draft.unit === null || !isUnit(draft.unit)) && (
+                <option value="" disabled>
+                  {draft.unit ?? "선택"}
+                </option>
+              )}
               {UNITS.map((option) => (
                 <option key={option} value={option}>
                   {option}
