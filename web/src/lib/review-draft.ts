@@ -1,9 +1,11 @@
 // 인식 결과 확인 화면(ADD-5)의 상태를 다루는 순수 함수. DB를 부르지 않는다.
 // 분석 결과(RecognizedItem)를 화면이 고칠 수 있는 품목(ReviewDraft)으로 바꾸고, 저장해도 되는지 본다.
 
-import { getTodayKST, type StorageType } from "@/lib/expiry"
-import { isUnit } from "@/lib/manual-entry"
+import { calcExpiryDate, getTodayKST, isStorageType, type ShelfLife, type StorageType } from "@/lib/expiry"
+import { isUnit, isValidDate, MAX_QUANTITY } from "@/lib/manual-entry"
+import { toInventoryQuantity, type SaveItemInput } from "@/lib/recognition-save"
 import type { RecognizedItem } from "@/lib/recognition-transform"
+import type { Unit } from "@/lib/units"
 
 export const STORAGE_TYPE_LABELS: Record<StorageType, string> = {
   fridge: "냉장",
@@ -30,6 +32,19 @@ export type ReviewDraft = {
   purchased_at: string
   expires_at: string | null
   expires_source: "package" | "estimated" | "user" | null
+  /** 아래 셋은 화면에서 고치지 않는다. 포장 단위로 넣은 수량이 몇 g·ml로 저장될지 미리 보여 줄 때 쓴다 */
+  package_amount: number | null
+  amount_unit: "g" | "ml" | null
+  /** AI 품목에서 처음 찾은 사전 번호. 사용자가 다른 재료로 바꿨는지 볼 때 쓴다 (미등록이면 null) */
+  ai_ingredient_id: number | null
+}
+
+/** 화면에 넘기는 사전 행 */
+export type ReviewIngredient = ShelfLife & {
+  id: number
+  name: string
+  default_unit: string
+  storage_type: string
 }
 
 export function fromRecognized(items: readonly RecognizedItem[]): ReviewDraft[] {
@@ -46,7 +61,157 @@ export function fromRecognized(items: readonly RecognizedItem[]): ReviewDraft[] 
     purchased_at: item.purchased_at,
     expires_at: item.expires_at,
     expires_source: item.expires_source,
+    package_amount: item.package_amount,
+    amount_unit: item.amount_unit,
+    ai_ingredient_id: item.ingredient_id,
   }))
+}
+
+/** [재료 추가]로 만드는 빈 품목. 재료를 고르면 selectIngredient로 기본값을 채운다 */
+export function blankDraft(seq: number, purchasedAt: string): ReviewDraft {
+  return {
+    key: `new-${seq}`,
+    ai_index: null,
+    raw_name: null,
+    ingredient_id: null,
+    name: null,
+    needs_review: false,
+    quantity: null,
+    unit: null,
+    storage_type: null,
+    purchased_at: purchasedAt,
+    expires_at: null,
+    expires_source: null,
+    package_amount: null,
+    amount_unit: null,
+    ai_ingredient_id: null,
+  }
+}
+
+/** 소비기한 기본값 (산 날 + 그 위치의 기본 일수). 기본값이 없으면 날짜·출처 모두 null */
+function estimate(
+  purchasedAt: string,
+  storageType: StorageType,
+  shelfLife: ShelfLife,
+): Pick<ReviewDraft, "expires_at" | "expires_source"> {
+  const date = calcExpiryDate(purchasedAt, storageType, shelfLife)
+  return date === null ? { expires_at: null, expires_source: null } : { expires_at: date, expires_source: "estimated" }
+}
+
+// 포장지 날짜와 사용자가 넣은 날짜는 정확한 날짜라 기본값으로 덮어쓰지 않는다 (설계 문서 6-3, 결정 로그 L1-3)
+function keepsExpiry(draft: ReviewDraft): boolean {
+  return draft.expires_source === "package" || draft.expires_source === "user"
+}
+
+/**
+ * 재료를 고르거나 바꿀 때. 사전의 권장 보관 위치를 넣고, 정확한 날짜가 아니면 소비기한을 다시 계산한다.
+ * 단위가 비었거나 단위 목록 밖이면 사전 기본 단위를 넣는다. 수량은 사용자가 넣은 값을 둔다.
+ */
+export function selectIngredient(draft: ReviewDraft, ingredient: ReviewIngredient): ReviewDraft {
+  const storageType = isStorageType(ingredient.storage_type) ? ingredient.storage_type : "fridge"
+  const unit =
+    draft.unit !== null && isUnit(draft.unit)
+      ? draft.unit
+      : isUnit(ingredient.default_unit)
+        ? ingredient.default_unit
+        : draft.unit
+  return {
+    ...draft,
+    ingredient_id: ingredient.id,
+    name: ingredient.name,
+    unit,
+    storage_type: storageType,
+    ...(keepsExpiry(draft) ? {} : estimate(draft.purchased_at, storageType, ingredient)),
+  }
+}
+
+/**
+ * 보관 위치를 바꿀 때. 출처가 "추정"인 소비기한만 새 위치 기준으로 다시 계산한다 (설계 문서 6-3).
+ * 날짜를 모르던 품목(출처 없음)도 새 위치의 기본값이 있으면 채운다.
+ */
+export function changeStorage(
+  draft: ReviewDraft,
+  storageType: StorageType,
+  ingredient: ShelfLife | undefined,
+): ReviewDraft {
+  const next = { ...draft, storage_type: storageType }
+  if (keepsExpiry(draft) || !ingredient) return next
+  return { ...next, ...estimate(draft.purchased_at, storageType, ingredient) }
+}
+
+/**
+ * 소비기한 칸을 고칠 때. 날짜를 넣으면 출처가 "직접 입력"이 되어 "추정" 표시가 없어진다.
+ * 칸을 비우면 기본값(추정)으로 돌아간다 (직접 입력 화면과 같다).
+ */
+export function changeExpiry(
+  draft: ReviewDraft,
+  date: string,
+  ingredient: ShelfLife | undefined,
+): ReviewDraft {
+  if (date !== "") return { ...draft, expires_at: date, expires_source: "user" }
+  if (!ingredient || draft.storage_type === null) return { ...draft, expires_at: null, expires_source: null }
+  return { ...draft, ...estimate(draft.purchased_at, draft.storage_type, ingredient) }
+}
+
+// 수량은 숫자만 받는다 ("2", "0.5"). Number()는 "1e3", "0x10"도 숫자로 읽어서 먼저 모양을 거른다 (직접 입력과 같다)
+const QUANTITY_PATTERN = /^\d+(\.\d+)?$/
+
+/** 수량 칸 글자 → 숫자. 틀리면 이유 */
+export function parseQuantityInput(text: string): { ok: true; value: number } | { ok: false; error: string } {
+  const trimmed = text.trim()
+  if (trimmed === "") return { ok: false, error: "수량 없음" }
+  if (!QUANTITY_PATTERN.test(trimmed)) return { ok: false, error: "숫자가 아님" }
+  const value = Number(trimmed)
+  if (value <= 0) return { ok: false, error: "0보다 커야 함" }
+  if (value > MAX_QUANTITY) return { ok: false, error: `${MAX_QUANTITY} 이하여야 함` }
+  return { ok: true, value }
+}
+
+/** 소비기한 칸이 저장할 수 있는 날짜인지 (비우면 기본값으로 채우므로 괜찮다) */
+export function isExpiryInputValid(text: string): boolean {
+  return text === "" || isValidDate(text)
+}
+
+/**
+ * 포장 단위로 넣은 수량이 실제로 몇 g·ml로 저장될지. 저장 서버와 같은 함수(toInventoryQuantity)로 계산한다.
+ * "풀무원 부침두부 300g"을 2팩으로 넣으면 "600g". 포장 용량을 쓰지 않는 경우는 null.
+ */
+export function packagePreview(
+  draft: Pick<ReviewDraft, "package_amount" | "amount_unit" | "ai_index" | "ai_ingredient_id">,
+  quantity: number,
+  unit: Unit,
+  ingredientId: number,
+): string | null {
+  if (draft.ai_index === null || draft.package_amount === null || draft.amount_unit === null) return null
+  const stored = toInventoryQuantity(
+    { quantity, unit, ingredient_id: ingredientId },
+    { package_amount: draft.package_amount, amount_unit: draft.amount_unit },
+    draft.ai_ingredient_id,
+  )
+  if (stored.unit === unit) return null
+  return `${formatReviewQuantity(stored.quantity)}${stored.unit}`
+}
+
+/** 저장 전에 고쳐야 하는 첫 품목의 순서. 없으면 -1 */
+export function firstBlockingIndex(drafts: readonly ReviewDraft[]): number {
+  return drafts.findIndex(hasBlockingIssue)
+}
+
+/** 저장 요청(api/recognitions/save)에 넣을 값. 먼저 firstBlockingIndex로 막을 품목이 없는지 확인한다 */
+export function toSaveItems(drafts: readonly ReviewDraft[]): SaveItemInput[] {
+  return drafts.map((draft) => {
+    if (hasBlockingIssue(draft)) throw new Error(`저장할 수 없는 품목: ${draft.key}`)
+    return {
+      ai_index: draft.ai_index,
+      ingredient_id: draft.ingredient_id as number,
+      quantity: draft.quantity as number,
+      unit: draft.unit as Unit,
+      storage_type: draft.storage_type as StorageType,
+      purchased_at: draft.purchased_at,
+      expires_at: draft.expires_at,
+      expires_source: draft.expires_source,
+    }
+  })
 }
 
 /**

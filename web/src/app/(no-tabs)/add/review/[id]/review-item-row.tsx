@@ -12,7 +12,8 @@ import { cn } from "@/lib/utils";
 // 이름 아래에 원문(raw_name)을 작게 보여 줘서 AI가 맞게 읽었는지 바로 비교하게 한다.
 // "확인 필요"와 "미등록"은 배경과 아이콘 + 글자로 구분한다. 색만으로 상태를 전하지 않는다 (DESIGN.md 5장).
 // 경고색 토큰이 없어서 새 색을 만들지 않고 bg-muted를 쓴다.
-export function ReviewItemRow({ draft }: { draft: ReviewDraft }) {
+// 줄 전체가 버튼이다. 누르면 편집 시트가 열린다.
+export function ReviewItemRow({ draft, onSelect }: { draft: ReviewDraft; onSelect: () => void }) {
   const highlight = highlightOf(draft);
   const issues = reviewIssues(draft);
   // 미등록이면 이름 자리에 원문을 보여 준다
@@ -26,7 +27,16 @@ export function ReviewItemRow({ draft }: { draft: ReviewDraft }) {
   const storage = draft.storage_type ? STORAGE_TYPE_LABELS[draft.storage_type] : null;
 
   return (
-    <li className={cn("flex items-start justify-between gap-4 px-4 py-3", highlight && "bg-muted")}>
+    <li id={`review-${draft.key}`}>
+      <button
+        type="button"
+        onClick={onSelect}
+        // 누르는 곳은 44px 이상, 누르면 바로 반응이 보이게 (DESIGN.md 5장)
+        className={cn(
+          "flex min-h-14 w-full items-start justify-between gap-4 px-4 py-3 text-left active:bg-accent",
+          highlight && "bg-muted",
+        )}
+      >
       <div className="min-w-0">
         <p className="flex items-center gap-1.5 font-medium">
           {highlight && <CircleAlert className="size-4 shrink-0" aria-hidden />}
@@ -47,6 +57,7 @@ export function ReviewItemRow({ draft }: { draft: ReviewDraft }) {
         )}
         <span>{draft.expires_at ?? "소비기한 모름"}</span>
       </div>
+      </button>
     </li>
   );
 }

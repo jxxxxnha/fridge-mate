@@ -166,11 +166,12 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
   // 구매일이 없을 때(사진, 구매일을 못 읽은 영수증) 산 날로 쓰는 날짜는 인식 기록을 만든 날(한국 날짜)이다.
   // 화면을 연 날을 쓰면 다음 날 다시 열 때마다 산 날과 추정 소비기한이 하루씩 밀린다.
   // 분석 요청(ADD-4)도 분석한 날을 썼으므로 그때 화면에 넘긴 값과 같다. 영수증 구매일이 있으면 그 날짜가 먼저다
+  const recognitionDate = recognitionDateKST(createdAt) ?? getTodayKST();
   const { items, non_food_count } = transformRecognition(
     parsed.result,
     ingredients.data,
     aliases.data,
-    recognitionDateKST(createdAt) ?? getTodayKST(),
+    recognitionDate,
   );
   if (items.length === 0) {
     return (
@@ -190,11 +191,15 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
     <>
       <Header title={title} />
       <ReviewForm
+        recognitionId={recognitionId}
         sourceType={sourceType}
         storeName={parsed.result.store_name}
         purchasedAt={parsed.result.purchased_at}
+        defaultPurchasedAt={parsed.result.purchased_at ?? recognitionDate}
         items={items}
         nonFoodCount={non_food_count}
+        ingredients={ingredients.data}
+        aliases={aliases.data}
       />
     </>
   );
