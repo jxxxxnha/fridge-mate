@@ -1,12 +1,12 @@
 "use client";
 
 import {
-  startTransition,
-  useActionState,
+  useCallback,
   useEffect,
   useId,
   useRef,
   useState,
+  useTransition,
   type FormEvent,
   type ReactNode,
 } from "react";
@@ -74,7 +74,9 @@ export function DetailForm({
   const pathname = usePathname();
   const id = useId();
   const formRef = useRef<HTMLFormElement>(null);
-  const [state, formAction, pending] = useActionState(action, INITIAL_STATE);
+  // 저장 결과 중 화면에 남길 것(오류)만 둔다. 성공하면 바로 목록으로 가므로 남기지 않는다
+  const [state, setState] = useState<UpdateState>(INITIAL_STATE);
+  const [pending, startSaving] = useTransition();
 
   const [quantity, setQuantity] = useState(formatReviewQuantity(current.quantity));
   const [unit, setUnit] = useState(current.unit);
@@ -98,11 +100,10 @@ export function DetailForm({
 
   // 저장에 성공하면 목록으로 돌아간다. 서버가 목록 화면을 새로 그리게 해 두어서 고친 값이 바로 보인다.
   // 주소를 직접 쳐서 들어와 돌아갈 화면이 없으면 냉장고로 간다 (뒤로 가기 버튼과 같다)
-  useEffect(() => {
-    if (state.status !== "saved") return;
+  const goToList = useCallback(() => {
     if (canGoBackInApp()) router.back();
     else router.replace("/fridge");
-  }, [state, router]);
+  }, [router]);
 
   // 칸 오류가 오면 첫 오류 칸으로 들어간다. 칸에 붙지 않는 오류는 role="alert"가 읽어 준다
   useEffect(() => {
@@ -112,7 +113,11 @@ export function DetailForm({
   }, [state, localErrors]);
 
   // React 19는 <form action>이 끝나면 form.reset()을 불러 select·라디오가 화면에서만 처음 값으로 돌아간다.
-  // 직접 입력 화면처럼 onSubmit에서 직접 부른다
+  // 그래서 onSubmit에서 저장 서버를 직접 부른다.
+  // 목록으로 가는 것도 여기서 한다. "저장됨" 상태를 보고 효과(useEffect)에서 가면 두 가지가 깨진다.
+  // - 저장한 값이 바뀌면 page.tsx가 폼을 새로 만들어서(key) "저장됨" 상태가 사라지고 화면에 남는다
+  // - Next.js 16은 떠난 화면을 숨겨 두었다가(Activity) 다시 보여 줄 때 효과를 다시 돌려서,
+  //   같은 재료 상세에 다시 들어오자마자 목록으로 튕겨 나간다 (node_modules/next/dist/docs/app/guides/preserving-ui-state.md)
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
@@ -128,7 +133,11 @@ export function DetailForm({
     }
     setLocalErrors(null);
     const formData = new FormData(event.currentTarget);
-    startTransition(() => formAction(formData));
+    startSaving(async () => {
+      const saved = await action(state, formData);
+      if (saved.status === "saved") goToList();
+      else setState(saved);
+    });
   }
 
   const errorId = (field: string) => `${id}-${field}-error`;

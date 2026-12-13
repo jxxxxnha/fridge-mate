@@ -6,7 +6,7 @@
 |---|---|---|---|
 | `/` | 냉장고(`/fridge`)로 보낸다 | | `src/app/page.tsx` |
 | `/home` | 홈 (Layer 1은 준비 중) | 있음 | `src/app/(tabs)/home` |
-| `/fridge` | 내 냉장고 (첫 화면) | 있음 | `src/app/(tabs)/fridge` |
+| `/fridge` | 내 냉장고 (첫 화면). `tab`은 `fridge`·`freezer`·`room`, 없으면 전체 | 있음 | `src/app/(tabs)/fridge` |
 | `/recipes` | 레시피 | 있음 | `src/app/(tabs)/recipes` |
 | `/my` | 마이페이지 (Layer 1은 로그인 확인용 임시 로그아웃 버튼만) | 있음 | `src/app/(tabs)/my` |
 | `/add` | 등록 방식 선택 | 없음 | `src/app/(no-tabs)/add` |
