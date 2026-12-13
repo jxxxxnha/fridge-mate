@@ -1,10 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { BackButton } from "@/components/back-button";
 import { RetryButton } from "@/components/retry-button";
 import { getTodayKST } from "@/lib/expiry";
 import { parseRecognitionResult } from "@/lib/recognition-result";
 import { transformRecognition } from "@/lib/recognition-transform";
+import { recognitionDateKST } from "@/lib/review-draft";
 import { isSourceType, SOURCE_TYPE_LABELS } from "@/lib/source-type";
 import { createClient } from "@/lib/supabase/server";
 import { ReviewForm } from "./review-form";
@@ -83,7 +85,13 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
   const supabase = await createClient();
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
+  // 인증 서버의 5xx나 네트워크 장애는 로그인 문제가 아니라 잠깐의 장애다 (분석 요청·저장과 같은 기준)
+  if (isAuthRetryableFetchError(authError)) {
+    console.error("확인 화면: 인증 서버 일시 장애", authError.status);
+    return <Notice title="인식 결과" message="불러오지 못함" action={<RetryButton />} />;
+  }
   if (!user) {
     return (
       <Notice
@@ -103,7 +111,7 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
   const [recognition, savedItems] = await Promise.all([
     supabase
       .from("recognitions")
-      .select("source_type, ai_result")
+      .select("source_type, ai_result, created_at")
       .eq("id", recognitionId)
       .maybeSingle(),
     supabase.from("recognition_items").select("id").eq("recognition_id", recognitionId).limit(1),
@@ -114,7 +122,7 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
   }
   if (!recognition.data) return notFound;
 
-  const { source_type: sourceType, ai_result: aiResult } = recognition.data;
+  const { source_type: sourceType, ai_result: aiResult, created_at: createdAt } = recognition.data;
   if (!isSourceType(sourceType)) return notFound;
   const title = SOURCE_TYPE_LABELS[sourceType];
 
@@ -155,12 +163,14 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
     return <Notice title={title} message="불러오지 못함" action={<RetryButton />} />;
   }
 
-  // DB를 읽은 뒤(요청 때)라 여기서 오늘을 계산해도 된다
+  // 구매일이 없을 때(사진, 구매일을 못 읽은 영수증) 산 날로 쓰는 날짜는 인식 기록을 만든 날(한국 날짜)이다.
+  // 화면을 연 날을 쓰면 다음 날 다시 열 때마다 산 날과 추정 소비기한이 하루씩 밀린다.
+  // 분석 요청(ADD-4)도 분석한 날을 썼으므로 그때 화면에 넘긴 값과 같다. 영수증 구매일이 있으면 그 날짜가 먼저다
   const { items, non_food_count } = transformRecognition(
     parsed.result,
     ingredients.data,
     aliases.data,
-    getTodayKST(),
+    recognitionDateKST(createdAt) ?? getTodayKST(),
   );
   if (items.length === 0) {
     return (

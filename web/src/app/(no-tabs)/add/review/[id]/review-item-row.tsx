@@ -1,6 +1,11 @@
 import { CircleAlert } from "lucide-react";
-import { formatQuantity } from "@/components/ingredient/format";
-import { highlightOf, reviewIssues, STORAGE_TYPE_LABELS, type ReviewDraft } from "@/lib/review-draft";
+import {
+  formatReviewQuantity,
+  highlightOf,
+  reviewIssues,
+  STORAGE_TYPE_LABELS,
+  type ReviewDraft,
+} from "@/lib/review-draft";
 import { cn } from "@/lib/utils";
 
 // 확인 화면의 품목 한 줄 (ADD-5).
@@ -17,7 +22,7 @@ export function ReviewItemRow({ draft }: { draft: ReviewDraft }) {
     draft.name !== null && draft.raw_name !== null && draft.raw_name.trim() !== draft.name;
 
   const amount =
-    draft.quantity === null ? "수량 없음" : `${formatQuantity(draft.quantity)}${draft.unit ?? ""}`;
+    draft.quantity === null ? "수량 없음" : `${formatReviewQuantity(draft.quantity)}${draft.unit ?? ""}`;
   const storage = draft.storage_type ? STORAGE_TYPE_LABELS[draft.storage_type] : null;
 
   return (

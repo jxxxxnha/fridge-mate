@@ -1,7 +1,7 @@
 // 인식 결과 확인 화면(ADD-5)의 상태를 다루는 순수 함수. DB를 부르지 않는다.
 // 분석 결과(RecognizedItem)를 화면이 고칠 수 있는 품목(ReviewDraft)으로 바꾸고, 저장해도 되는지 본다.
 
-import type { StorageType } from "@/lib/expiry"
+import { getTodayKST, type StorageType } from "@/lib/expiry"
 import { isUnit } from "@/lib/manual-entry"
 import type { RecognizedItem } from "@/lib/recognition-transform"
 
@@ -87,4 +87,29 @@ export function highlightOf(draft: ReviewDraft): "unmatched" | "review" | null {
   if (issues.unmatched) return "unmatched"
   if (draft.needs_review || hasBlockingIssue(draft)) return "review"
   return null
+}
+
+/**
+ * 인식 기록을 만든 시각(recognitions.created_at, timestamptz) → 한국 날짜 YYYY-MM-DD.
+ * "2026-12-12T15:30:00+00:00"은 한국 시간 12월 13일 0시 30분이라 "2026-12-13"이다.
+ * 읽을 수 없는 값이면 null.
+ */
+export function recognitionDateKST(createdAt: string): string | null {
+  const date = new Date(createdAt)
+  return Number.isNaN(date.getTime()) ? null : getTodayKST(date)
+}
+
+/**
+ * 확인 화면의 수량 표시. 저장될 수량을 그대로 보여 준다.
+ * 공통 formatQuantity(소수 둘째 자리 반올림)를 쓰면 0.004g이 "0"으로 보여서 따로 둔다.
+ * - 소수 끝의 0은 붙이지 않는다: 2000, 1.125, 0.004
+ * - 1100.0000000000002 같은 계산 오차는 유효숫자 12자리로 정리한다
+ * - 아주 작은 값도 지수(1e-7) 대신 소수로 쓴다
+ * 수량 값 자체는 바꾸지 않는다.
+ */
+export function formatReviewQuantity(quantity: number): string {
+  return Number(quantity.toPrecision(12)).toLocaleString("en-US", {
+    useGrouping: false,
+    maximumFractionDigits: 20,
+  })
 }
