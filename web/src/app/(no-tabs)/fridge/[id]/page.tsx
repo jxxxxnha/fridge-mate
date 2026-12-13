@@ -135,6 +135,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
     <>
       <Header title={name} />
       <DetailForm
+        inventoryId={row.id}
         // 저장한 뒤 다시 들어오면 새 값으로 칸을 채운다
         key={`${row.quantity}-${row.unit}-${row.storage_type}-${row.expires_at}-${row.expires_source}`}
         action={updateInventoryItem.bind(null, row.id)}

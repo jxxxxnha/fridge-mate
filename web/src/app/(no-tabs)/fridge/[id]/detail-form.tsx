@@ -3,10 +3,12 @@
 import {
   startTransition,
   useActionState,
+  useCallback,
   useEffect,
   useId,
   useRef,
   useState,
+  useTransition,
   type FormEvent,
   type ReactNode,
 } from "react";
@@ -27,7 +29,9 @@ import {
   type InventoryEditCurrent,
   type InventoryEditErrors,
 } from "@/lib/inventory-edit";
+import { finishInventoryItem, type FinishStatus } from "@/lib/inventory-status-actions";
 import { formatReviewQuantity, STORAGE_TYPE_LABELS } from "@/lib/review-draft";
+import { setPendingUndo } from "@/lib/undo-store";
 import { UNITS } from "@/lib/units";
 import type { UpdateState } from "./actions";
 
@@ -51,6 +55,7 @@ function toQuantityText(value: string): string {
  * 저장하면 냉장고 목록으로 돌아간다 (보던 탭 그대로).
  */
 export function DetailForm({
+  inventoryId,
   action,
   current,
   shelfLife,
@@ -58,6 +63,7 @@ export function DetailForm({
   source,
   rawName,
 }: {
+  inventoryId: number;
   action: (prev: UpdateState, formData: FormData) => Promise<UpdateState>;
   current: InventoryEditCurrent & { quantity: number; unit: string };
   shelfLife: ShelfLife;
@@ -73,7 +79,13 @@ export function DetailForm({
   const pathname = usePathname();
   const id = useId();
   const formRef = useRef<HTMLFormElement>(null);
-  const [state, formAction, pending] = useActionState(action, INITIAL_STATE);
+  const [state, formAction, saving] = useActionState(action, INITIAL_STATE);
+  // 다 먹음·버림 처리 (FRIDGE-3). 누른 버튼과 실패 이유
+  const [finishing, startFinish] = useTransition();
+  const [finishingStatus, setFinishingStatus] = useState<FinishStatus | null>(null);
+  const [finishError, setFinishError] = useState<string | null>(null);
+  // 저장이든 처리든 서버를 기다리는 동안은 칸과 버튼을 모두 잠근다
+  const pending = saving || finishing;
 
   const [quantity, setQuantity] = useState(formatReviewQuantity(current.quantity));
   const [unit, setUnit] = useState(current.unit);
@@ -88,8 +100,12 @@ export function DetailForm({
 
   const serverErrors = state.status === "error" ? state.errors : {};
   const errors = localErrors ?? serverErrors;
-  const message = localErrors === null && state.status === "error" ? state.message : undefined;
-  const needsLogin = localErrors === null && state.status === "error" && state.needsLogin === true;
+  const message =
+    finishError ?? (localErrors === null && state.status === "error" ? state.message : undefined);
+  const needsLogin =
+    finishError !== null
+      ? finishError === "로그인 필요"
+      : localErrors === null && state.status === "error" && state.needsLogin === true;
 
   // 저장 서버와 같은 규칙으로 보여 준다. 보관 위치를 바꾸면 추정 날짜가 따라 바뀐다
   const expiry = resolveExpiry(current, storageType, expiresText, shelfLife);
@@ -97,11 +113,31 @@ export function DetailForm({
 
   // 저장에 성공하면 목록으로 돌아간다. 서버가 목록 화면을 새로 그리게 해 두어서 고친 값이 바로 보인다.
   // 주소를 직접 쳐서 들어와 돌아갈 화면이 없으면 냉장고로 간다 (뒤로 가기 버튼과 같다)
-  useEffect(() => {
-    if (state.status !== "saved") return;
+  const goToList = useCallback(() => {
     if (canGoBackInApp()) router.back();
     else router.replace("/fridge");
-  }, [state, router]);
+  }, [router]);
+
+  useEffect(() => {
+    if (state.status === "saved") goToList();
+  }, [state, goToList]);
+
+  // 다 먹음·버림: 확인 창 없이 바로 처리하고 목록으로 돌아간다. 실수는 목록 아래 [되돌리기]로 고친다 (5초).
+  // 고치던 칸의 값은 저장하지 않는다
+  function finish(status: FinishStatus) {
+    if (pending) return;
+    setFinishError(null);
+    setFinishingStatus(status);
+    startFinish(async () => {
+      const result = await finishInventoryItem(inventoryId, status);
+      if (!result.ok) {
+        setFinishError(result.message);
+        return;
+      }
+      setPendingUndo({ inventoryId, name: result.name, status });
+      goToList();
+    });
+  }
 
   // 칸 오류가 오면 첫 오류 칸으로 들어간다. 칸에 붙지 않는 오류는 role="alert"가 읽어 준다
   useEffect(() => {
@@ -115,6 +151,7 @@ export function DetailForm({
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
+    setFinishError(null);
     // 서버와 같은 함수로 먼저 본다. 막히면 서버에 보내지 않는다
     const result = buildInventoryUpdate(
       current,
@@ -274,7 +311,7 @@ export function DetailForm({
         </dl>
       </fieldset>
 
-      {/* 아래 고정 바. 주 버튼은 [저장] 하나다. 다 먹음·버림은 FRIDGE-3에서 연결한다 */}
+      {/* 아래 고정 바. 주 버튼은 [저장] 하나다. 다 먹음·버림은 테두리 버튼으로 둔다 */}
       <div className="sticky bottom-0 flex flex-col gap-2 border-t border-border bg-background px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)]">
         {message && (
           <div className="flex items-center justify-between gap-3">
@@ -292,15 +329,27 @@ export function DetailForm({
           </div>
         )}
         <div className="grid grid-cols-2 gap-2">
-          <Button type="button" variant="outline" disabled className="h-11 text-base">
-            다 먹음
+          <Button
+            type="button"
+            variant="outline"
+            disabled={pending}
+            onClick={() => finish("consumed")}
+            className="h-11 text-base"
+          >
+            {finishing && finishingStatus === "consumed" ? "처리 중" : "다 먹음"}
           </Button>
-          <Button type="button" variant="outline" disabled className="h-11 text-base">
-            버림
+          <Button
+            type="button"
+            variant="outline"
+            disabled={pending}
+            onClick={() => finish("discarded")}
+            className="h-11 text-base"
+          >
+            {finishing && finishingStatus === "discarded" ? "처리 중" : "버림"}
           </Button>
         </div>
         <Button type="submit" disabled={pending} className="h-12 text-base">
-          {pending ? "저장 중" : "저장"}
+          {saving ? "저장 중" : "저장"}
         </Button>
       </div>
     </form>
