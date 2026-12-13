@@ -73,6 +73,19 @@ export const MAX_SAVE_ITEMS = 100
 
 const MIN_DATE = "2000-01-01"
 const MAX_DATE = "2099-12-31"
+
+/**
+ * 저장할 수 있는 날짜인지: YYYY-MM-DD로 실제 있는 날짜이고 2000~2099년 안.
+ * 9999년처럼 잘못 친 값을 막는다. 확인 화면(ADD-5)도 이 함수로 검사해서 화면과 서버의 기준을 맞춘다.
+ */
+export function isStorableDate(value: string): boolean {
+  return isValidDate(value) && value >= MIN_DATE && value <= MAX_DATE
+}
+
+/** 저장할 수 있는 산 날인지: 저장할 수 있는 날짜이고 오늘(한국 기준)보다 늦지 않다 */
+export function isStorablePurchaseDate(value: string, today: string): boolean {
+  return isStorableDate(value) && value <= today
+}
 const EXPIRES_SOURCES = ["package", "estimated", "user"] as const
 
 /**
@@ -116,7 +129,7 @@ function parseItem(value: unknown, today: string): SaveItemInput | null {
   if (typeof v.storage_type !== "string" || !isStorageType(v.storage_type)) return null
 
   const purchasedAt = optionalDate(v.purchased_at)
-  if (purchasedAt === undefined || (purchasedAt !== null && purchasedAt > today)) return null
+  if (purchasedAt === undefined || (purchasedAt !== null && !isStorablePurchaseDate(purchasedAt, today))) return null
   const expiresAt = optionalDate(v.expires_at)
   if (expiresAt === undefined) return null
 
@@ -257,7 +270,6 @@ function isPositiveInt(value: unknown): value is number {
 /** null이면 null, 범위 안의 YYYY-MM-DD면 그 값, 틀리면 undefined */
 function optionalDate(value: unknown): string | null | undefined {
   if (value === null) return null
-  if (typeof value !== "string" || !isValidDate(value)) return undefined
-  if (value < MIN_DATE || value > MAX_DATE) return undefined
+  if (typeof value !== "string" || !isStorableDate(value)) return undefined
   return value
 }
