@@ -1,8 +1,6 @@
 "use client";
 
 import {
-  startTransition,
-  useActionState,
   useCallback,
   useEffect,
   useId,
@@ -22,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import type { ShelfLife, StorageType } from "@/lib/expiry";
 import {
   buildInventoryUpdate,
+  convertQuantityText,
   EXPIRES_SOURCE_LABELS,
   INVENTORY_SOURCE_LABELS,
   QUANTITY_NOT_POSITIVE,
@@ -38,6 +37,12 @@ import type { UpdateState } from "./actions";
 const STORAGE_OPTIONS = Object.entries(STORAGE_TYPE_LABELS) as [StorageType, string][];
 
 const INITIAL_STATE: UpdateState = { status: "idle" };
+
+/** 다 먹음·버림에 실패한 이유와, 같이 보여 줄 다음 행동 */
+type FinishError = { message: string; needsLogin: boolean; notFound: boolean };
+
+const outlineLink =
+  "flex h-11 shrink-0 items-center rounded-lg border border-border px-4 text-base active:bg-muted";
 
 // 보관 위치·단위 버튼. 고른 것은 채운 색이다
 const choiceClass =
@@ -79,11 +84,13 @@ export function DetailForm({
   const pathname = usePathname();
   const id = useId();
   const formRef = useRef<HTMLFormElement>(null);
-  const [state, formAction, saving] = useActionState(action, INITIAL_STATE);
+  // 저장 결과 중 화면에 남길 것(오류)만 둔다. 성공하면 바로 목록으로 가므로 남기지 않는다
+  const [state, setState] = useState<UpdateState>(INITIAL_STATE);
+  const [saving, startSaving] = useTransition();
   // 다 먹음·버림 처리 (FRIDGE-3). 누른 버튼과 실패 이유
   const [finishing, startFinish] = useTransition();
   const [finishingStatus, setFinishingStatus] = useState<FinishStatus | null>(null);
-  const [finishError, setFinishError] = useState<string | null>(null);
+  const [finishError, setFinishError] = useState<FinishError | null>(null);
   // 저장이든 처리든 서버를 기다리는 동안은 칸과 버튼을 모두 잠근다
   const pending = saving || finishing;
 
@@ -100,12 +107,12 @@ export function DetailForm({
 
   const serverErrors = state.status === "error" ? state.errors : {};
   const errors = localErrors ?? serverErrors;
-  const message =
-    finishError ?? (localErrors === null && state.status === "error" ? state.message : undefined);
-  const needsLogin =
-    finishError !== null
-      ? finishError === "로그인 필요"
-      : localErrors === null && state.status === "error" && state.needsLogin === true;
+  // 칸에 붙지 않는 이유와 다음 행동 버튼 (DESIGN.md 2장: 원인 + 다음 행동). 마지막에 누른 것의 결과를 보여 준다
+  const saveError = localErrors === null && state.status === "error" ? state : null;
+  const message = finishError?.message ?? saveError?.message;
+  const needsLogin = finishError ? finishError.needsLogin : saveError?.needsLogin === true;
+  // 다른 탭이나 기기에서 이미 처리한 재료. 이 화면에서 더 할 일이 없으니 목록으로 보낸다
+  const notFound = finishError ? finishError.notFound : saveError?.notFound === true;
 
   // 저장 서버와 같은 규칙으로 보여 준다. 보관 위치를 바꾸면 추정 날짜가 따라 바뀐다
   const expiry = resolveExpiry(current, storageType, expiresText, shelfLife);
@@ -118,10 +125,6 @@ export function DetailForm({
     else router.replace("/fridge");
   }, [router]);
 
-  useEffect(() => {
-    if (state.status === "saved") goToList();
-  }, [state, goToList]);
-
   // 다 먹음·버림: 확인 창 없이 바로 처리하고 목록으로 돌아간다. 실수는 목록 아래 [되돌리기]로 고친다 (5초).
   // 고치던 칸의 값은 저장하지 않는다
   function finish(status: FinishStatus) {
@@ -129,13 +132,23 @@ export function DetailForm({
     setFinishError(null);
     setFinishingStatus(status);
     startFinish(async () => {
-      const result = await finishInventoryItem(inventoryId, status);
-      if (!result.ok) {
-        setFinishError(result.message);
-        return;
+      try {
+        const result = await finishInventoryItem(inventoryId, status);
+        if (!result.ok) {
+          setFinishError({
+            message: result.message,
+            needsLogin: result.needsLogin === true,
+            notFound: result.notFound === true,
+          });
+          return;
+        }
+        setPendingUndo({ inventoryId, name: result.name, status });
+        goToList();
+      } catch (error) {
+        // 서버에 닿지 못함 (인터넷 끊김 등). 그대로 두면 화면 전체가 오류 화면으로 바뀐다
+        console.error("재료 처리: 요청 실패", error);
+        setFinishError({ message: "처리 실패", needsLogin: false, notFound: false });
       }
-      setPendingUndo({ inventoryId, name: result.name, status });
-      goToList();
     });
   }
 
@@ -147,7 +160,11 @@ export function DetailForm({
   }, [state, localErrors]);
 
   // React 19는 <form action>이 끝나면 form.reset()을 불러 select·라디오가 화면에서만 처음 값으로 돌아간다.
-  // 직접 입력 화면처럼 onSubmit에서 직접 부른다
+  // 그래서 onSubmit에서 저장 서버를 직접 부른다.
+  // 목록으로 가는 것도 여기서 한다. "저장됨" 상태를 보고 효과(useEffect)에서 가면 두 가지가 깨진다.
+  // - 저장한 값이 바뀌면 page.tsx가 폼을 새로 만들어서(key) "저장됨" 상태가 사라지고 화면에 남는다
+  // - Next.js 16은 떠난 화면을 숨겨 두었다가(Activity) 다시 보여 줄 때 효과를 다시 돌려서,
+  //   같은 재료 상세에 다시 들어오자마자 목록으로 튕겨 나간다 (node_modules/next/dist/docs/app/guides/preserving-ui-state.md)
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
@@ -164,7 +181,17 @@ export function DetailForm({
     }
     setLocalErrors(null);
     const formData = new FormData(event.currentTarget);
-    startTransition(() => formAction(formData));
+    startSaving(async () => {
+      try {
+        const saved = await action(state, formData);
+        if (saved.status === "saved") goToList();
+        else setState(saved);
+      } catch (error) {
+        // 서버에 닿지 못함 (인터넷 끊김 등). 입력한 값은 그대로 둔다
+        console.error("재료 수정: 저장 요청 실패", error);
+        setState({ status: "error", errors: {}, message: "저장 실패" });
+      }
+    });
   }
 
   const errorId = (field: string) => `${id}-${field}-error`;
@@ -218,15 +245,20 @@ export function DetailForm({
             이 재료에 흔한 단위를 먼저 보여 준다 (suggested-units.ts). 보관 위치와 같은 버튼 줄이다.
             마트마다 파는 단위가 달라서(바나나 kg, 배 봉) [기타]로 단위 목록 전체를 열고 [접기]로 닫는다
           */}
-          <div className={showAllUnits ? "grid grid-cols-4 gap-2" : "flex gap-2"}>
+          {/* 접었을 때도 펼쳤을 때와 같은 4칸이다. 흔한 단위가 많으면 다음 줄로 가서 375px에서도 좁아지지 않는다 */}
+          <div className="grid grid-cols-4 gap-2">
             {(showAllUnits ? UNITS : shortUnits).map((value) => (
-              <label key={value} className={cn(choiceClass, !showAllUnits && "flex-1")}>
+              <label key={value} className={choiceClass}>
                 <input
                   type="radio"
                   name="unit"
                   value={value}
                   checked={unit === value}
-                  onChange={() => setUnit(value)}
+                  onChange={() => {
+                    // g↔kg, ml↔L이면 양이 그대로가 되게 수량 숫자도 바꾼다 (2000g → 2kg)
+                    setQuantity((text) => convertQuantityText(text, unit, value));
+                    setUnit(value);
+                  }}
                   className="sr-only"
                 />
                 {value}
@@ -239,7 +271,7 @@ export function DetailForm({
               className={cn(
                 choiceClass,
                 "gap-1 text-muted-foreground",
-                showAllUnits ? "col-span-4" : "flex-1",
+                showAllUnits && "col-span-4",
               )}
             >
               {showAllUnits ? "접기" : "기타"}
@@ -319,12 +351,15 @@ export function DetailForm({
               {message}
             </p>
             {needsLogin && (
-              <Link
-                href={`/login?next=${encodeURIComponent(pathname)}`}
-                className="flex h-11 shrink-0 items-center rounded-lg border border-border px-4 text-base active:bg-muted"
-              >
+              <Link href={`/login?next=${encodeURIComponent(pathname)}`} className={outlineLink}>
                 로그인
               </Link>
+            )}
+            {notFound && (
+              // 찾을 수 없는 재료 화면의 버튼과 같은 이름이다
+              <button type="button" onClick={goToList} className={outlineLink}>
+                냉장고
+              </button>
             )}
           </div>
         )}

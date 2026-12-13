@@ -11,11 +11,19 @@ import { createClient } from "@/lib/supabase/server";
 /** 처리할 때 고르는 상태 (설계 문서 6-3) */
 export type FinishStatus = "consumed" | "discarded";
 
-export type FinishResult =
-  | { ok: true; name: string }
-  | { ok: false; message: string };
+/** 처리·되돌리기에 실패했을 때. 화면은 이유에 맞는 다음 행동 버튼을 같이 보여 준다 */
+export type StatusFailure = {
+  ok: false;
+  message: string;
+  /** 로그인이 풀렸다. [로그인] */
+  needsLogin?: boolean;
+  /** 남의 재료이거나 이미 처리했다. [냉장고] */
+  notFound?: boolean;
+};
 
-export type RestoreResult = { ok: true } | { ok: false; message: string };
+export type FinishResult = { ok: true; name: string } | StatusFailure;
+
+export type RestoreResult = { ok: true } | StatusFailure;
 
 function isFinishStatus(value: unknown): value is FinishStatus {
   return value === "consumed" || value === "discarded";
@@ -27,7 +35,7 @@ function isInventoryId(value: unknown): value is number {
 
 async function getUserId(): Promise<
   | { supabase: Awaited<ReturnType<typeof createClient>>; userId: string; message: null }
-  | { supabase: null; userId: null; message: string }
+  | { supabase: null; userId: null; message: string; needsLogin: boolean }
 > {
   const supabase = await createClient();
   // user_id는 요청 값이 아니라 로그인 세션에서 가져온다
@@ -37,9 +45,9 @@ async function getUserId(): Promise<
   } = await supabase.auth.getUser();
   if (isAuthRetryableFetchError(error)) {
     console.error("재료 처리: 인증 서버 일시 장애", error.status);
-    return { supabase: null, userId: null, message: "처리 실패" };
+    return { supabase: null, userId: null, message: "처리 실패", needsLogin: false };
   }
-  if (!user) return { supabase: null, userId: null, message: "로그인 필요" };
+  if (!user) return { supabase: null, userId: null, message: "로그인 필요", needsLogin: true };
   return { supabase, userId: user.id, message: null };
 }
 
@@ -53,7 +61,7 @@ export async function finishInventoryItem(
     return { ok: false, message: "처리 실패" };
   }
   const auth = await getUserId();
-  if (auth.userId === null) return { ok: false, message: auth.message };
+  if (auth.userId === null) return { ok: false, message: auth.message, needsLogin: auth.needsLogin };
   const { supabase, userId } = auth;
 
   // 남의 재료와 이미 처리한 재료는 고친 행이 없다
@@ -68,7 +76,11 @@ export async function finishInventoryItem(
     console.error("재료 처리: 저장 실패", error);
     return { ok: false, message: "처리 실패" };
   }
-  if (data.length === 0) return { ok: false, message: "찾을 수 없음" };
+  // 다른 탭이나 기기에서 이미 처리했다. 이 탭이 기억해 둔 목록에는 아직 남아 있으니 새로 그리게 한다
+  if (data.length === 0) {
+    revalidatePath("/fridge");
+    return { ok: false, message: "찾을 수 없음", notFound: true };
+  }
 
   revalidatePath("/fridge");
   return { ok: true, name: data[0].ingredients.name };
@@ -86,7 +98,11 @@ export async function restoreInventoryItem(
     return { ok: false, message: "되돌리기 실패" };
   }
   const auth = await getUserId();
-  if (auth.userId === null) return { ok: false, message: auth.message };
+  if (auth.userId === null) {
+    return auth.needsLogin
+      ? { ok: false, message: auth.message, needsLogin: true }
+      : { ok: false, message: "되돌리기 실패" };
+  }
   const { supabase, userId } = auth;
 
   const { data, error } = await supabase
@@ -100,7 +116,11 @@ export async function restoreInventoryItem(
     console.error("재료 되돌리기: 저장 실패", error);
     return { ok: false, message: "되돌리기 실패" };
   }
-  if (data.length === 0) return { ok: false, message: "되돌리기 실패" };
+  // 다른 탭에서 이미 되돌렸거나 상태가 바뀌었다. 목록을 지금 상태로 다시 그린다
+  if (data.length === 0) {
+    revalidatePath("/fridge");
+    return { ok: false, message: "되돌리기 실패" };
+  }
 
   // 목록이 다시 그려져 재료가 정렬 순서대로 원래 자리에 돌아온다
   revalidatePath("/fridge");

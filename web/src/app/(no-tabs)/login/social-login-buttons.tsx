@@ -16,7 +16,7 @@ const ERROR_MESSAGES: Record<LoginError, string> = {
 };
 
 // 카카오·구글 로그인 버튼. 누르면 각 회사 로그인 화면으로 넘어간다.
-// 주소의 ?next=는 로그인 뒤 돌아갈 화면 (AUTH-2에서 붙여 보낸다), ?error=는 콜백에서 실패했을 때 붙는다.
+// 주소의 ?next=는 로그인 뒤 돌아갈 화면 (로그인 안 한 사용자를 보낼 때 proxy.ts가 붙인다), ?error=는 콜백에서 실패했을 때 붙는다.
 // 주소를 읽으므로 page.tsx에서 Suspense로 감싼다.
 export function SocialLoginButtons() {
   const searchParams = useSearchParams();

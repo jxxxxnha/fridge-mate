@@ -10,7 +10,7 @@ import {
 } from "@/lib/inventory-edit";
 import { createClient } from "@/lib/supabase/server";
 
-// 재료 수정 저장 (FRIDGE-2). 상세 화면의 폼이 useActionState로 부른다.
+// 재료 수정 저장 (FRIDGE-2). 상세 화면의 폼이 [저장]을 누를 때 직접 부른다.
 
 export type UpdateState =
   | { status: "idle" }
@@ -22,10 +22,12 @@ export type UpdateState =
       message?: string;
       /** 로그인하지 않아 거절했는지. 화면이 [로그인] 버튼을 보여 준다 */
       needsLogin?: boolean;
+      /** 남의 재료이거나 이미 다 먹음·버림 처리했다. 화면이 [냉장고] 버튼을 보여 준다 */
+      notFound?: boolean;
     }
   | {
       status: "saved";
-      /** 저장할 때마다 바뀌는 값. 화면이 목록으로 돌아가는 기준으로 쓴다 */
+      /** 저장한 시각(ms) */
       savedAt: number;
     };
 
@@ -40,7 +42,7 @@ export async function updateInventoryItem(
   };
 
   if (!Number.isSafeInteger(inventoryId) || inventoryId <= 0) {
-    return { status: "error", errors: {}, message: "찾을 수 없음" };
+    return { status: "error", errors: {}, message: "찾을 수 없음", notFound: true };
   }
 
   const supabase = await createClient();
@@ -70,7 +72,11 @@ export async function updateInventoryItem(
     console.error("재료 수정: 읽기 실패", readError);
     return { status: "error", errors: {}, message: "저장 실패" };
   }
-  if (!row) return { status: "error", errors: {}, message: "찾을 수 없음" };
+  // 다른 탭이나 기기에서 이미 처리했다. 이 탭이 기억해 둔 목록에는 아직 남아 있으니 새로 그리게 한다
+  if (!row) {
+    revalidatePath("/fridge");
+    return { status: "error", errors: {}, message: "찾을 수 없음", notFound: true };
+  }
   if (!isStorageType(row.storage_type)) {
     console.error("재료 수정: 보관 위치 코드가 맞지 않음", row.storage_type);
     return { status: "error", errors: {}, message: "저장 실패" };
@@ -107,7 +113,11 @@ export async function updateInventoryItem(
     console.error("재료 수정: 저장 실패", updateError);
     return { status: "error", errors: {}, message: "저장 실패" };
   }
-  if (updated.length === 0) return { status: "error", errors: {}, message: "찾을 수 없음" };
+  // 다른 탭이나 기기에서 이미 처리했다. 이 탭이 기억해 둔 목록에는 아직 남아 있으니 새로 그리게 한다
+  if (updated.length === 0) {
+    revalidatePath("/fridge");
+    return { status: "error", errors: {}, message: "찾을 수 없음", notFound: true };
+  }
 
   // 냉장고 목록과 이 상세가 고친 값을 보여 주도록 미리 받아 둔 화면을 버린다
   revalidatePath("/fridge");

@@ -82,6 +82,12 @@ export function markUndoShown(key: number) {
   update({ ...pending, shownAt: Date.now() });
 }
 
+/** 5초를 지금부터 다시 센다. 되돌리기에 실패했을 때 [다시 시도]를 누를 시간을 준다 */
+export function restartUndoTimer(key: number) {
+  if (pending?.key !== key) return;
+  update({ ...pending, shownAt: Date.now() });
+}
+
 /** 알림을 닫는다. key를 주면 그 알림일 때만 닫는다 (그 사이 다른 재료를 처리했으면 그대로 둔다) */
 export function clearPendingUndo(key?: number) {
   if (key !== undefined && pending?.key !== key) return;
