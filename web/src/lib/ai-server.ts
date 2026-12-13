@@ -7,18 +7,11 @@
 
 import "server-only"
 
+import type { MockScenario } from "@/lib/mock-scenario"
 import type { SourceType } from "@/lib/source-type"
 
 /** AI 서버를 기다리는 최대 시간. 넘으면 끊고 "응답 없음"으로 본다 */
 export const AI_TIMEOUT_MS = 30_000
-
-/** 가짜 응답 모드(설계 문서 8-4)에서 실패 경우를 흉내 내는 값 */
-export const MOCK_SCENARIOS = ["normal", "empty", "no_food", "error", "timeout"] as const
-export type MockScenario = (typeof MOCK_SCENARIOS)[number]
-
-export function isMockScenario(value: unknown): value is MockScenario {
-  return typeof value === "string" && (MOCK_SCENARIOS as readonly string[]).includes(value)
-}
 
 export type AiCallResult =
   | { ok: true; body: unknown }

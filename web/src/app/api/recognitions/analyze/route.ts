@@ -11,12 +11,9 @@
 
 import { isAuthRetryableFetchError, StorageApiError } from "@supabase/supabase-js"
 
-import {
-  callRecognize,
-  isMockScenario,
-  type MockScenario,
-} from "@/lib/ai-server"
+import { callRecognize } from "@/lib/ai-server"
 import { getTodayKST } from "@/lib/expiry"
+import { isMockScenario, type MockScenario } from "@/lib/mock-scenario"
 import { isOwnPhotoPath, RECOGNITION_BUCKET } from "@/lib/photo-path"
 import { parseRecognitionResult } from "@/lib/recognition-result"
 import {
