@@ -73,8 +73,35 @@ export type InventoryEditResult =
 export const QUANTITY_NOT_POSITIVE = "0보다 커야 함"
 
 // 수량은 숫자만 받는다. Number()는 "1e3", "0x10"도 숫자로 읽어서 먼저 모양을 거른다.
-// 앞의 "-"는 모양에서 받아 두고 "0보다 커야 함"으로 알려 준다 (직접 입력과 같다)
-const QUANTITY_PATTERN = /^-?\d+(\.\d+)?$/
+// 앞의 "-"는 모양에서 받아 두고 "0보다 커야 함"으로 알려 준다 (직접 입력과 같다).
+// 수량 칸은 숫자와 소수점을 받으므로 ".5"(0.5)와 "1."(1)도 숫자로 받는다
+const QUANTITY_PATTERN = /^-?(\d+\.?\d*|\.\d+)$/
+
+// 같은 묶음 안에서 단위를 바꿀 때 곱할 수. 저장은 늘 g·ml로 하므로 kg·L만 1000이다
+const SAME_GROUP_FACTOR: Record<string, { group: string; factor: number }> = {
+  g: { group: "g", factor: 1 },
+  kg: { group: "g", factor: 1000 },
+  ml: { group: "ml", factor: 1 },
+  L: { group: "ml", factor: 1000 },
+}
+
+/**
+ * 단위 버튼을 바꿀 때 수량 칸에 넣을 글자. g↔kg, ml↔L처럼 같은 묶음이면 양이 그대로가 되게 숫자를 바꾼다.
+ * 2000g에서 [kg]을 누르면 "2"가 된다. 숫자만 두면 2000kg(2,000,000g)으로 저장된다.
+ * 다른 묶음(g → 개)이거나 칸이 숫자가 아니면 글자를 그대로 둔다.
+ */
+export function convertQuantityText(text: string, from: string, to: string): string {
+  const source = SAME_GROUP_FACTOR[from]
+  const target = SAME_GROUP_FACTOR[to]
+  if (!source || !target || source.group !== target.group || source.factor === target.factor) return text
+  const trimmed = text.trim()
+  if (!QUANTITY_PATTERN.test(trimmed)) return text
+  // 저장할 때 g·ml은 소수 셋째 자리까지라서, kg·L로 바꿀 때는 여섯째 자리까지 남긴다 (0.5g → 0.0005kg).
+  // 1.1 × 1000 = 1100.0000000000002 같은 소수 오차도 반올림으로 없앤다
+  const value = (Number(trimmed) * source.factor) / target.factor
+  const rounded = Math.round(value * 1e6) / 1e6
+  return String(rounded)
+}
 
 /**
  * 소비기한을 다시 계산할 때 기준이 되는 산 날.

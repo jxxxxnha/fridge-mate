@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import type { ShelfLife, StorageType } from "@/lib/expiry";
 import {
   buildInventoryUpdate,
+  convertQuantityText,
   EXPIRES_SOURCE_LABELS,
   INVENTORY_SOURCE_LABELS,
   QUANTITY_NOT_POSITIVE,
@@ -181,15 +182,20 @@ export function DetailForm({
             이 재료에 흔한 단위를 먼저 보여 준다 (suggested-units.ts). 보관 위치와 같은 버튼 줄이다.
             마트마다 파는 단위가 달라서(바나나 kg, 배 봉) [기타]로 단위 목록 전체를 열고 [접기]로 닫는다
           */}
-          <div className={showAllUnits ? "grid grid-cols-4 gap-2" : "flex gap-2"}>
+          {/* 접었을 때도 펼쳤을 때와 같은 4칸이다. 흔한 단위가 많으면 다음 줄로 가서 375px에서도 좁아지지 않는다 */}
+          <div className="grid grid-cols-4 gap-2">
             {(showAllUnits ? UNITS : shortUnits).map((value) => (
-              <label key={value} className={cn(choiceClass, !showAllUnits && "flex-1")}>
+              <label key={value} className={choiceClass}>
                 <input
                   type="radio"
                   name="unit"
                   value={value}
                   checked={unit === value}
-                  onChange={() => setUnit(value)}
+                  onChange={() => {
+                    // g↔kg, ml↔L이면 양이 그대로가 되게 수량 숫자도 바꾼다 (2000g → 2kg)
+                    setQuantity((text) => convertQuantityText(text, unit, value));
+                    setUnit(value);
+                  }}
                   className="sr-only"
                 />
                 {value}
@@ -202,7 +208,7 @@ export function DetailForm({
               className={cn(
                 choiceClass,
                 "gap-1 text-muted-foreground",
-                showAllUnits ? "col-span-4" : "flex-1",
+                showAllUnits && "col-span-4",
               )}
             >
               {showAllUnits ? "접기" : "기타"}
