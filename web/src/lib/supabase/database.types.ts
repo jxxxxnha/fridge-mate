@@ -525,6 +525,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      complete_onboarding: {
+        Args: { p_excluded_ids: number[]; p_staple_ids: number[] }
+        Returns: Json
+      }
       save_recognition: {
         Args: { p_inventory: Json; p_items: Json; p_recognition_id: number }
         Returns: Json

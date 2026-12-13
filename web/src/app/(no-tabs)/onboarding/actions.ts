@@ -1,0 +1,61 @@
+"use server";
+
+import { redirect, RedirectType } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+// 온보딩 저장 (AUTH-3). [완료]나 [건너뛰기]를 누르면 화면이 부른다.
+// 고른 양념, 못 먹는 재료, 온보딩 완료 시각을 DB 함수 하나(complete_onboarding)로 한 번에 저장한다.
+// 하나라도 실패하면 아무것도 저장되지 않는다 (supabase/migrations/20261213120101_complete_onboarding.sql).
+
+export type OnboardingResult = {
+  status: "error";
+  message: string;
+  /** 로그인하지 않아 거절했는지. 화면이 [로그인] 버튼을 보여 준다 */
+  needsLogin?: boolean;
+};
+
+/** 사전은 Layer 1 기준 100개 남짓이다. 이보다 많이 오면 화면이 보낸 값이 아니다 */
+const MAX_IDS = 1000;
+
+export async function completeOnboarding(
+  stapleIds: unknown,
+  excludedIds: unknown,
+): Promise<OnboardingResult> {
+  const staples = toIdList(stapleIds);
+  const excluded = toIdList(excludedIds);
+  if (!staples || !excluded) return { status: "error", message: "저장 실패" };
+
+  const supabase = await createClient();
+
+  // getUser()는 Supabase 서버에 물어서 확인하므로 쿠키를 꾸며도 통과하지 못한다.
+  // DB 함수도 로그인을 다시 확인하지만, 로그인 오류를 먼저 알아보려고 여기서도 묻는다
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { status: "error", message: "로그인 필요", needsLogin: true };
+
+  const { error } = await supabase.rpc("complete_onboarding", {
+    p_staple_ids: staples,
+    p_excluded_ids: excluded,
+  });
+  if (error) {
+    // 28000 로그인 안 함: 위에서 확인한 사이 로그인이 풀린 경우
+    if (error.code === "28000") {
+      return { status: "error", message: "로그인 필요", needsLogin: true };
+    }
+    // 22023 사전에 없는 재료, P0002 profiles 행 없음 등. 사용자가 고칠 수 있는 일이 아니라 모두 저장 실패로 보여 준다
+    console.error("온보딩: 저장 실패", error);
+    return { status: "error", message: "저장 실패" };
+  }
+
+  // "saved"와 "already_onboarded"(두 번 누름, 다른 탭에서 이미 마침) 모두 냉장고로 간다.
+  // 온보딩 화면 기록을 냉장고로 바꿔서, 뒤로 가기로 온보딩에 다시 오지 않게 한다
+  redirect("/fridge", RedirectType.replace);
+}
+
+// 화면이 보낸 값은 믿지 않는다. 양의 정수 배열만 받고, 겹치는 번호는 하나로 줄인다
+function toIdList(value: unknown): number[] | null {
+  if (!Array.isArray(value) || value.length > MAX_IDS) return null;
+  if (!value.every((id) => Number.isSafeInteger(id) && id > 0)) return null;
+  return [...new Set(value as number[])];
+}
