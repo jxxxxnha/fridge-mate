@@ -16,6 +16,13 @@ export type SessionResult = {
   /** 인증 서버 일시 장애로 로그인 여부를 알 수 없는지. 이때는 로그아웃으로 보지 않는다 */
   isAuthUnavailable: boolean
   /**
+   * 인증 서버에 물어서(getUser) 세션이 아직 살아 있는지 다시 확인한다. 장애로 답을 못 받으면 false.
+   * getClaims()는 토큰 서명만 보므로, 다른 기기에서 전체 로그아웃해 세션이 취소돼도 토큰이 만료될 때까지(최대 1시간) 로그인으로 본다.
+   * 저장 기능은 getUser()로 확인해서 "로그인 필요"를 띄우니, 로그인 화면에서 돌려보낼 때는 같은 기준으로 다시 본다.
+   * 요청마다 인증 서버를 부르면 느려지므로 꼭 필요한 곳(로그인 화면)에서만 쓴다.
+   */
+  confirmWithAuthServer: () => Promise<boolean>
+  /**
    * 다른 응답(로그인 화면으로 보내기, 401)으로 바꿀 때 쓴다.
    * 새 토큰 쿠키와 캐시 금지 헤더를 그 응답에 옮겨 붙인다. 빠뜨리면 갱신된 토큰을 잃는다.
    */
@@ -63,6 +70,12 @@ export async function updateSession(request: NextRequest): Promise<SessionResult
     response,
     isLoggedIn: Boolean(data?.claims),
     isAuthUnavailable: isAuthRetryableFetchError(error),
+    async confirmWithAuthServer() {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+      return user !== null
+    },
     carryTo(other) {
       for (const cookie of response.cookies.getAll()) {
         other.cookies.set(cookie)
