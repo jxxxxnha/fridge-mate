@@ -26,6 +26,11 @@ export type IngredientSearchProps = {
   onSelect: (ingredient: SelectedIngredient) => void;
   /** 입력 칸 위에 보이는 이름 */
   label?: string;
+  /**
+   * 고른 뒤 칸을 비울지. 여러 재료를 이어서 고르는 화면(온보딩의 못 먹는 재료)에서 쓴다.
+   * 끄면(기본) 고른 재료 이름이 칸에 남는다.
+   */
+  clearOnSelect?: boolean;
 };
 
 /**
@@ -37,6 +42,7 @@ export function IngredientSearch({
   aliases,
   onSelect,
   label = "재료 이름",
+  clearOnSelect = false,
 }: IngredientSearchProps) {
   const inputId = useId();
   const [query, setQuery] = useState("");
@@ -57,11 +63,18 @@ export function IngredientSearch({
         items={results}
         filter={null}
         inputValue={query}
-        onInputValueChange={setQuery}
+        // 비우는 화면에서는 고를 때 칸에 재료 이름을 채우려는 것을 받지 않는다
+        onInputValueChange={(value, details) =>
+          setQuery(clearOnSelect && details.reason === "item-press" ? "" : value)
+        }
+        // 비우는 화면에서는 고른 값을 들고 있지 않는다. 들고 있으면 같은 재료를 빼고 다시 고를 때 반응하지 않는다
+        {...(clearOnSelect ? { value: null } : {})}
         itemToStringLabel={(item) => item.name}
         isItemEqualToValue={(a, b) => a.id === b.id}
         onValueChange={(item) => {
-          if (item) onSelect({ id: item.id, name: item.name });
+          if (!item) return;
+          onSelect({ id: item.id, name: item.name });
+          if (clearOnSelect) setQuery("");
         }}
       >
         <ComboboxInput
