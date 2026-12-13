@@ -131,8 +131,16 @@ function Uploader({
     const result = await requestAnalyze(path, sourceType, mockScenario);
     if (visit !== visitRef.current) return;
 
+    // 분석 중 상태를 그대로 둔 채 넘어간다. replace라서 확인 화면에서 뒤로 가면 등록 방식 선택으로 간다
     if (result.ok) {
-      // 분석 중 상태를 그대로 둔 채 넘어간다. replace라서 확인 화면에서 뒤로 가면 등록 방식 선택으로 간다
+      router.replace(`/add/review/${result.recognition_id}`);
+      return;
+    }
+    // AI 원본은 인식 기록에 저장됐는데 그 뒤(사전 읽기)에서 실패하면 기록 번호가 같이 온다.
+    // 이때는 분석을 다시 요청하지 않고 확인 화면으로 간다. 다시 요청하면 같은 사진의 기록이 하나 더 생기고 AI 비용도 다시 든다.
+    // 확인 화면은 인식 기록을 다시 읽고, 거기서도 사전을 못 읽으면 자기 [다시 시도]를 준다.
+    // no_food도 기록 번호가 오지만 확인할 품목이 없으니 아래 실패 화면으로 보낸다
+    if (result.reason === "error" && result.recognition_id !== undefined) {
       router.replace(`/add/review/${result.recognition_id}`);
       return;
     }
