@@ -95,24 +95,28 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
     }
     if (!row.is_optional && ingredient.category !== "sauce") {
       const stockUnit = stock[0].unit;
-      const sameStockUnit = stock.every((item) => item.unit === stockUnit);
       const stockBase = convertToBase({ ingredientId: ingredient.id, quantity: 1, unit: stockUnit }, conversions);
       const recipeBase = convertToBase({ ingredientId: ingredient.id, quantity: row.quantity, unit: row.unit }, conversions);
-      const canConvert = sameStockUnit && stockBase.status === "converted" && recipeBase.status === "converted"
-        && stockBase.unit === recipeBase.unit && stockBase.quantity > 0;
+      const heldBases = stock.map((item) => convertToBase({ ingredientId: ingredient.id, quantity: item.quantity, unit: item.unit }, conversions));
+      const canConvert = stockBase.status === "converted" && recipeBase.status === "converted"
+        && stockBase.unit === recipeBase.unit && stockBase.quantity > 0
+        && heldBases.every((item) => item.status === "converted" && item.unit === recipeBase.unit);
+      const sameStockUnit = stock.every((item) => item.unit === stockUnit);
+      const displayUnit = canConvert ? (sameStockUnit ? stockUnit : recipeBase.unit) : null;
+      const displayQuantity = canConvert ? (sameStockUnit ? recipeBase.quantity / stockBase.quantity : recipeBase.quantity) : null;
       const previous = cooking.get(ingredient.id);
       if (!previous) {
         cooking.set(ingredient.id, {
           ingredientId: ingredient.id, name: ingredient.name,
           mode: canConvert ? "quantity" : "all",
-          quantity: canConvert ? recipeBase.quantity / stockBase.quantity : null,
-          unit: canConvert ? stockUnit : null,
+          quantity: displayQuantity,
+          unit: displayUnit,
           convertible: canConvert,
         });
       } else if (!canConvert || !previous.convertible) {
         cooking.set(ingredient.id, { ...previous, mode: "all", quantity: null, unit: null, convertible: false });
       } else {
-        cooking.set(ingredient.id, { ...previous, quantity: (previous.quantity ?? 0) + recipeBase.quantity / stockBase.quantity });
+        cooking.set(ingredient.id, { ...previous, quantity: (previous.quantity ?? 0) + (displayQuantity ?? 0) });
       }
     }
     // 양념·소스는 보유 여부만 판단한다. 주재료의 환산 불가 행도 보유 여부만 보여 준다.

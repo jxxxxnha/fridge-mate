@@ -22,7 +22,7 @@ export function CookingConfirmation({ recipeId, ingredients }: Props) {
   const [fieldErrors, setFieldErrors] = useState<Record<number, string>>({});
   const [saved, setSaved] = useState(false);
   const [amounts, setAmounts] = useState<Record<number, string>>(() =>
-    Object.fromEntries(ingredients.map((item) => [item.ingredientId, item.quantity == null ? "" : String(Math.round(item.quantity * 100) / 100)])),
+    Object.fromEntries(ingredients.map((item) => [item.ingredientId, item.quantity == null ? "" : String(Number(item.quantity.toPrecision(12)))])),
   );
   const [finished, setFinished] = useState<Record<number, boolean>>({});
 
@@ -106,7 +106,7 @@ export function CookingConfirmation({ recipeId, ingredients }: Props) {
         <DrawerHeader className="text-left">
           <DrawerTitle className="text-lg font-semibold">사용량 확인</DrawerTitle>
         </DrawerHeader>
-        <fieldset disabled={saving || uncertain} className="min-h-0 overflow-y-auto px-4 py-4">
+        <fieldset disabled={saving || uncertain} className="min-h-0 min-w-0 w-full overflow-y-auto px-4 py-4">
           {ingredients.length === 0 ? <p className="py-6 text-base text-muted-foreground">차감할 재료 없음</p> : (
             <ul className="divide-y divide-border">
               {ingredients.map((item) => (

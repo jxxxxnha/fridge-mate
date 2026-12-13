@@ -533,6 +533,13 @@ export type Database = {
         Args: { p_excluded_ids: number[]; p_staple_ids: number[] }
         Returns: Json
       }
+      cooking_unit_factor: {
+        Args: { p_ingredient_id: number; p_unit: string }
+        Returns: {
+          base_unit: string
+          factor: number
+        }[]
+      }
       save_recognition: {
         Args: { p_inventory: Json; p_items: Json; p_recognition_id: number }
         Returns: Json
