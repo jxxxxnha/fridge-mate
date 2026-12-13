@@ -74,7 +74,15 @@ export function PhotoUploader() {
     );
   }
 
-  return <Uploader sourceType={sourceType} mockScenario={mockScenario} />;
+  // 주소의 물음표 뒤만 바뀌면 화면이 그대로 남아서 지난 종류의 실패 화면이 이어진다.
+  // 종류나 시험 값이 바뀌면 처음 상태로 새로 그린다
+  return (
+    <Uploader
+      key={`${sourceType}:${mockScenario ?? ""}`}
+      sourceType={sourceType}
+      mockScenario={mockScenario}
+    />
+  );
 }
 
 function Uploader({
