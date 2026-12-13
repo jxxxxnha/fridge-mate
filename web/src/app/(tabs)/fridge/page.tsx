@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { RetryButton } from "@/components/retry-button";
+import { UndoToast } from "@/components/undo-toast";
 import { getTodayKST, isStorageType } from "@/lib/expiry";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import { createClient } from "@/lib/supabase/server";
@@ -21,6 +22,8 @@ export default function FridgePage({ searchParams }: PageProps<"/fridge">) {
       <Suspense fallback={<p className="px-4 text-muted-foreground">불러오는 중</p>}>
         <Inventory searchParams={searchParams} />
       </Suspense>
+      {/* 상세에서 다 먹음·버림을 누르고 돌아오면 5초 동안 되돌리기를 보여 준다 (FRIDGE-3) */}
+      <UndoToast />
     </div>
   );
 }
