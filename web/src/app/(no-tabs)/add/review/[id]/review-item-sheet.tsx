@@ -5,12 +5,16 @@ import { IngredientSearch, type DictionaryAlias } from "@/components/ingredient/
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
-import type { StorageType } from "@/lib/expiry";
+import { getTodayKST, type StorageType } from "@/lib/expiry";
 import { isUnit } from "@/lib/manual-entry";
 import {
   changeExpiry,
+  changePurchase,
   changeStorage,
   isExpiryInputValid,
+  isPurchaseInputValid,
+  isStorableAmount,
+  storedAmount,
   packagePreview,
   parseQuantityInput,
   reviewIssues,
@@ -21,7 +25,7 @@ import {
 } from "@/lib/review-draft";
 import { UNITS } from "@/lib/units";
 
-type Errors = Partial<Record<"ingredient" | "quantity" | "unit" | "storage" | "expires", string>>;
+type Errors = Partial<Record<"ingredient" | "quantity" | "unit" | "storage" | "purchase" | "expires", string>>;
 
 const STORAGE_OPTIONS = Object.entries(STORAGE_TYPE_LABELS) as [StorageType, string][];
 
@@ -95,7 +99,10 @@ function SheetBody({
   const [searching, setSearching] = useState(initial.ingredient_id === null);
   const [quantityText, setQuantityText] = useState(initial.quantity === null ? "" : String(initial.quantity));
   const [expiresText, setExpiresText] = useState(initial.expires_at ?? "");
-  const [errors, setErrors] = useState<Errors>(() => (showIssues ? issuesToErrors(initial) : {}));
+  const [purchaseText, setPurchaseText] = useState(initial.purchased_at);
+  // 산 날이 오늘보다 늦은지 볼 때 쓴다. 저장 서버도 한국 기준 오늘로 본다
+  const [today] = useState(() => getTodayKST());
+  const [errors, setErrors] = useState<Errors>(() => (showIssues ? issuesToErrors(initial, today) : {}));
 
   const ingredient = ingredients.find((row) => row.id === draft.ingredient_id);
   const parsedQuantity = parseQuantityInput(quantityText);
@@ -104,13 +111,25 @@ function SheetBody({
       ? packagePreview(draft, parsedQuantity.value, draft.unit, draft.ingredient_id)
       : null;
 
+  // [완료] 검사는 저장 서버와 같은 함수를 쓴다. 화면에서 통과한 값이 저장에서 거절되지 않게 하기 위해서다
   function handleDone() {
     const next: Errors = {};
     if (draft.ingredient_id === null) next.ingredient = "재료를 고르지 않음";
     if (!parsedQuantity.ok) next.quantity = parsedQuantity.error;
     if (draft.unit === null || !isUnit(draft.unit)) next.unit = "단위 목록에서 고르기";
+    // 0.0000001kg → 0g처럼 바꾼 뒤 0이 되는 수량
+    if (
+      parsedQuantity.ok &&
+      draft.unit !== null &&
+      isUnit(draft.unit) &&
+      draft.ingredient_id !== null &&
+      !isStorableAmount(storedAmount(draft, parsedQuantity.value, draft.unit, draft.ingredient_id))
+    ) {
+      next.quantity = "너무 작음";
+    }
     if (draft.storage_type === null) next.storage = "보관 위치 없음";
-    if (!isExpiryInputValid(expiresText)) next.expires = "날짜 형식 오류";
+    if (!isPurchaseInputValid(purchaseText, today)) next.purchase = purchaseError(purchaseText, today);
+    if (!isExpiryInputValid(expiresText)) next.expires = "2000~2099년 날짜가 아님";
     setErrors(next);
     if (Object.keys(next).length > 0 || !parsedQuantity.ok) return;
     // 사람이 보고 [완료]를 눌렀으니 AI의 "확인 필요" 표시는 지운다
@@ -254,6 +273,33 @@ function SheetBody({
           <FieldError id={`${id}-storage`} message={errors.storage} />
         </fieldset>
 
+        {/* 산 날. 영수증 구매일을 잘못 읽었을 때(오늘보다 늦은 날 등) 고칠 수 있게 둔다 */}
+        <div className="flex flex-col gap-2">
+          <label htmlFor={`${id}-purchase`} className="text-sm font-medium">
+            산 날
+          </label>
+          <Input
+            id={`${id}-purchase`}
+            type="date"
+            min="2000-01-01"
+            max={today}
+            value={purchaseText}
+            onChange={(e) => {
+              setPurchaseText(e.target.value);
+              setErrors((prev) => ({ ...prev, purchase: undefined }));
+              if (isPurchaseInputValid(e.target.value, today)) {
+                const next = changePurchase(draft, e.target.value, ingredient);
+                setDraft(next);
+                if (next.expires_source !== "user") setExpiresText(next.expires_at ?? "");
+              }
+            }}
+            aria-invalid={errors.purchase ? true : undefined}
+            aria-describedby={errors.purchase ? `${id}-purchase-error` : undefined}
+            className="h-11 text-base tabular-nums"
+          />
+          <FieldError id={`${id}-purchase-error`} message={errors.purchase} />
+        </div>
+
         <div className="flex flex-col gap-2">
           <label htmlFor={`${id}-expires`} className="text-sm font-medium">
             소비기한
@@ -261,9 +307,12 @@ function SheetBody({
           <Input
             id={`${id}-expires`}
             type="date"
+            min="2000-01-01"
+            max="2099-12-31"
             value={expiresText}
             onChange={(e) => {
               setExpiresText(e.target.value);
+              setErrors((prev) => ({ ...prev, expires: undefined }));
               if (isExpiryInputValid(e.target.value)) setDraft(changeExpiry(draft, e.target.value, ingredient));
             }}
             aria-invalid={errors.expires ? true : undefined}
@@ -305,12 +354,19 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   );
 }
 
-function issuesToErrors(draft: ReviewDraft): Errors {
-  const issues = reviewIssues(draft);
+function purchaseError(text: string, today: string): string {
+  if (text === "") return "산 날 없음";
+  return text > today ? "오늘보다 늦음" : "2000년 이후 날짜가 아님";
+}
+
+function issuesToErrors(draft: ReviewDraft, today: string): Errors {
+  const issues = reviewIssues(draft, today);
   return {
     ingredient: issues.unmatched ? "재료를 고르지 않음" : undefined,
-    quantity: issues.noQuantity ? "수량 없음" : undefined,
+    quantity: issues.noQuantity ? "수량 없음" : issues.badAmount ? "너무 작음" : undefined,
     unit: issues.badUnit ? "단위 목록에서 고르기" : undefined,
     storage: issues.noStorage && !issues.unmatched ? "보관 위치 없음" : undefined,
+    purchase: issues.badPurchase ? purchaseError(draft.purchased_at, today) : undefined,
+    expires: issues.badExpiry ? "2000~2099년 날짜가 아님" : undefined,
   };
 }

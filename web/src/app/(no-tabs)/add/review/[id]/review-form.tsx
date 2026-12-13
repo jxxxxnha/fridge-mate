@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import type { DictionaryAlias } from "@/components/ingredient/ingredient-search";
 import { Button } from "@/components/ui/button";
-import type { SaveResponse } from "@/lib/recognition-save";
+import { getTodayKST } from "@/lib/expiry";
+import { MAX_SAVE_ITEMS, type SaveResponse } from "@/lib/recognition-save";
 import type { RecognizedItem } from "@/lib/recognition-transform";
 import {
   blankDraft,
@@ -73,6 +74,8 @@ export function ReviewForm({
 
   // 영수증이면 가게 이름과 구매일. 사진에는 없다
   const receiptMeta = sourceType === "receipt" ? [storeName, purchasedAt].filter(Boolean) : [];
+  // 저장 서버는 한 번에 100개까지 받는다 (MAX_SAVE_ITEMS). 지운 품목은 세지 않는다
+  const liveCount = entries.filter((entry) => !entry.deleted).length;
   const sheetDraft =
     sheet?.kind === "edit" ? (entries.find((e) => e.draft.key === sheet.key)?.draft ?? null) : (sheet?.draft ?? null);
 
@@ -98,8 +101,14 @@ export function ReviewForm({
       setSaveError({ message: "저장할 재료 없음" });
       return;
     }
-    // 미등록·수량 빈 품목이 있으면 저장을 막고 그 품목으로 이동해서 알려 준다 (결정 로그 L1-10)
-    const blocking = firstBlockingIndex(live);
+    if (live.length > MAX_SAVE_ITEMS) {
+      setSaveError({ message: `${MAX_SAVE_ITEMS}개까지 저장` });
+      return;
+    }
+    // 미등록·수량 빈 품목 등이 있으면 저장을 막고 그 품목으로 이동해서 알려 준다 (결정 로그 L1-10).
+    // 검사 기준은 저장 서버와 같다 (reviewIssues). 저장할 때와 같은 "오늘"로 본다
+    const today = getTodayKST();
+    const blocking = firstBlockingIndex(live, today);
     if (blocking !== -1) {
       const key = live[blocking].key;
       document.getElementById(`review-${key}`)?.scrollIntoView({ block: "center" });
@@ -113,7 +122,7 @@ export function ReviewForm({
       const response = await fetch("/api/recognitions/save", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ recognition_id: recognitionId, items: toSaveItems(live) }),
+        body: JSON.stringify({ recognition_id: recognitionId, items: toSaveItems(live, today) }),
       });
       const result = (await response.json()) as SaveResponse;
       if (result.ok) {
@@ -171,6 +180,8 @@ export function ReviewForm({
             <Button
               type="button"
               variant="outline"
+              // 100개가 차면 더 넣지 못한다. 저장 서버가 그보다 많으면 거절한다
+              disabled={liveCount >= MAX_SAVE_ITEMS}
               onClick={() =>
                 setSheet({ kind: "add", draft: blankDraft(nextSeq.current++, defaultPurchasedAt) })
               }

@@ -2,8 +2,13 @@
 // 분석 결과(RecognizedItem)를 화면이 고칠 수 있는 품목(ReviewDraft)으로 바꾸고, 저장해도 되는지 본다.
 
 import { calcExpiryDate, getTodayKST, isStorageType, type ShelfLife, type StorageType } from "@/lib/expiry"
-import { isUnit, isValidDate, MAX_QUANTITY } from "@/lib/manual-entry"
-import { toInventoryQuantity, type SaveItemInput } from "@/lib/recognition-save"
+import { isUnit, MAX_QUANTITY } from "@/lib/manual-entry"
+import {
+  isStorableDate,
+  isStorablePurchaseDate,
+  toInventoryQuantity,
+  type SaveItemInput,
+} from "@/lib/recognition-save"
 import type { RecognizedItem } from "@/lib/recognition-transform"
 import type { Unit } from "@/lib/units"
 
@@ -167,9 +172,55 @@ export function parseQuantityInput(text: string): { ok: true; value: number } | 
   return { ok: true, value }
 }
 
-/** 소비기한 칸이 저장할 수 있는 날짜인지 (비우면 기본값으로 채우므로 괜찮다) */
+/**
+ * 소비기한 칸이 저장할 수 있는 날짜인지 (비우면 기본값으로 채우므로 괜찮다).
+ * 저장 서버와 같은 함수(isStorableDate)라서 2000~2099년 밖이면 화면에서도 막는다.
+ */
 export function isExpiryInputValid(text: string): boolean {
-  return text === "" || isValidDate(text)
+  return text === "" || isStorableDate(text)
+}
+
+/** 산 날 칸이 저장할 수 있는 날짜인지. 저장 서버와 같은 기준: 2000~2099년 안이고 오늘보다 늦지 않다 */
+export function isPurchaseInputValid(text: string, today: string): boolean {
+  return isStorablePurchaseDate(text, today)
+}
+
+/**
+ * 산 날을 고칠 때 (영수증 구매일을 잘못 읽었을 때 등).
+ * 정확한 날짜(포장지·직접 입력)가 아니면 소비기한을 새 산 날 기준으로 다시 계산한다.
+ */
+export function changePurchase(
+  draft: ReviewDraft,
+  date: string,
+  ingredient: ShelfLife | undefined,
+): ReviewDraft {
+  const next = { ...draft, purchased_at: date }
+  if (keepsExpiry(draft) || !ingredient || draft.storage_type === null) return next
+  return { ...next, ...estimate(date, draft.storage_type, ingredient) }
+}
+
+/**
+ * 냉장고에 실제로 저장될 수량과 단위. 저장 서버와 같은 함수(toInventoryQuantity)로 계산한다.
+ * kg·L는 g·ml로, 포장 단위는 포장 용량을 곱한다. 계산에 필요한 값이 비었으면 null.
+ */
+export function storedAmount(
+  draft: Pick<ReviewDraft, "package_amount" | "amount_unit" | "ai_index" | "ai_ingredient_id">,
+  quantity: number,
+  unit: Unit,
+  ingredientId: number,
+): { quantity: number; unit: string } {
+  const aiItem =
+    draft.ai_index === null ? undefined : { package_amount: draft.package_amount, amount_unit: draft.amount_unit }
+  return toInventoryQuantity(
+    { quantity, unit, ingredient_id: ingredientId },
+    aiItem,
+    draft.ai_index === null ? undefined : draft.ai_ingredient_id,
+  )
+}
+
+/** 바꾼 뒤의 수량을 저장할 수 있는지. 0.0000001kg → 0g처럼 0이 되면 저장 서버가 거절한다 */
+export function isStorableAmount(amount: { quantity: number }): boolean {
+  return Number.isFinite(amount.quantity) && amount.quantity > 0
 }
 
 /**
@@ -183,24 +234,20 @@ export function packagePreview(
   ingredientId: number,
 ): string | null {
   if (draft.ai_index === null || draft.package_amount === null || draft.amount_unit === null) return null
-  const stored = toInventoryQuantity(
-    { quantity, unit, ingredient_id: ingredientId },
-    { package_amount: draft.package_amount, amount_unit: draft.amount_unit },
-    draft.ai_ingredient_id,
-  )
+  const stored = storedAmount(draft, quantity, unit, ingredientId)
   if (stored.unit === unit) return null
   return `${formatReviewQuantity(stored.quantity)}${stored.unit}`
 }
 
 /** 저장 전에 고쳐야 하는 첫 품목의 순서. 없으면 -1 */
-export function firstBlockingIndex(drafts: readonly ReviewDraft[]): number {
-  return drafts.findIndex(hasBlockingIssue)
+export function firstBlockingIndex(drafts: readonly ReviewDraft[], today: string = getTodayKST()): number {
+  return drafts.findIndex((draft) => hasBlockingIssue(draft, today))
 }
 
 /** 저장 요청(api/recognitions/save)에 넣을 값. 먼저 firstBlockingIndex로 막을 품목이 없는지 확인한다 */
-export function toSaveItems(drafts: readonly ReviewDraft[]): SaveItemInput[] {
+export function toSaveItems(drafts: readonly ReviewDraft[], today: string = getTodayKST()): SaveItemInput[] {
   return drafts.map((draft) => {
-    if (hasBlockingIssue(draft)) throw new Error(`저장할 수 없는 품목: ${draft.key}`)
+    if (hasBlockingIssue(draft, today)) throw new Error(`저장할 수 없는 품목: ${draft.key}`)
     return {
       ai_index: draft.ai_index,
       ingredient_id: draft.ingredient_id as number,
@@ -220,25 +267,41 @@ export function toSaveItems(drafts: readonly ReviewDraft[]): SaveItemInput[] {
  * - noQuantity: 수량이 비어 있음 (inventory.quantity는 비울 수 없다)
  * - badUnit: 단위가 비었거나 단위 목록(UNITS)에 없음
  * - noStorage: 보관 위치가 없음 (미등록 품목은 재료를 고를 때 채워진다)
+ * - badPurchase: 산 날이 저장할 수 없는 날짜 (AI가 구매일을 오늘보다 늦게 읽음 등)
+ * - badExpiry: 소비기한이 저장할 수 없는 날짜 (2000~2099년 밖)
+ * - badAmount: 바꾼 뒤의 수량이 0 이하 (0.0000001kg → 0g)
+ * 아래 셋은 저장 서버(parseSaveRequest, buildInventoryRows)와 같은 함수로 본다. 화면에서 통과한 값이 저장에서 거절되지 않게 하기 위해서다.
  */
 export type ReviewIssues = {
   unmatched: boolean
   noQuantity: boolean
   badUnit: boolean
   noStorage: boolean
+  badPurchase: boolean
+  badExpiry: boolean
+  badAmount: boolean
 }
 
-export function reviewIssues(draft: ReviewDraft): ReviewIssues {
+/** today: 한국 기준 오늘 (getTodayKST). 산 날이 오늘보다 늦은지 볼 때 쓴다 */
+export function reviewIssues(draft: ReviewDraft, today: string = getTodayKST()): ReviewIssues {
+  const badUnit = draft.unit === null || !isUnit(draft.unit)
+  const amount =
+    draft.quantity !== null && !badUnit && draft.ingredient_id !== null
+      ? storedAmount(draft, draft.quantity, draft.unit as Unit, draft.ingredient_id)
+      : null
   return {
     unmatched: draft.ingredient_id === null,
     noQuantity: draft.quantity === null,
-    badUnit: draft.unit === null || !isUnit(draft.unit),
+    badUnit,
     noStorage: draft.storage_type === null,
+    badPurchase: !isStorablePurchaseDate(draft.purchased_at, today),
+    badExpiry: draft.expires_at !== null && !isStorableDate(draft.expires_at),
+    badAmount: amount !== null && !isStorableAmount(amount),
   }
 }
 
-export function hasBlockingIssue(draft: ReviewDraft): boolean {
-  return Object.values(reviewIssues(draft)).some(Boolean)
+export function hasBlockingIssue(draft: ReviewDraft, today: string = getTodayKST()): boolean {
+  return Object.values(reviewIssues(draft, today)).some(Boolean)
 }
 
 /**
