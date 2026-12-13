@@ -65,7 +65,7 @@ async function Inventory({ searchParams }: Pick<PageProps<"/fridge">, "searchPar
     supabase
       .from("inventory")
       .select(
-        "id, quantity, unit, expires_at, expires_source, storage_type, ingredients (name, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days)",
+        "id, quantity, unit, expires_at, expires_source, storage_type, ingredients (name, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, ingredient_aliases (alias))",
         { count: "exact" },
       )
       .eq("user_id", user.id)
@@ -90,6 +90,8 @@ async function Inventory({ searchParams }: Pick<PageProps<"/fridge">, "searchPar
       expiresAt: row.expires_at,
       expiresSource: row.expires_source,
       storageType: row.storage_type,
+      // 검색할 때 이름과 같이 본다 ("계란" → 달걀). 별명은 재료 사전에 딸린 공용 데이터다 (DATA-4)
+      aliases: ingredient.ingredient_aliases.map(({ alias }) => alias),
       // 물·소금처럼 사전에 어느 위치의 기본 소비기한도 없는 재료는 "기한 없음"이다 (ingredients-README.md).
       // 소비기한을 직접 넣었으면 그 날짜를 보여 준다
       noExpiry:
