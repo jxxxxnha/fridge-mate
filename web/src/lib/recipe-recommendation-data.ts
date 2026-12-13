@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { recommendRecipes, type RecommendationInput, type RecommendedRecipe } from "@/lib/recipe-recommendation";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import { createClient } from "@/lib/supabase/server";
@@ -17,6 +18,9 @@ export class RecommendationUnauthorizedError extends Error {}
 export async function getRecipeRecommendations(): Promise<DisplayRecommendationResult> {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
+  // 인증 서버의 5xx나 네트워크 장애는 로그인 문제가 아니라 잠깐의 장애다 (냉장고 목록, 분석 요청과 같은 기준).
+  // 로그인 필요로 보지 않아서, 목록 화면은 [다시 시도]를 보여 주고 추천 API는 401 대신 500을 돌려준다
+  if (isAuthRetryableFetchError(authError)) throw new Error("인증 서버 일시 장애", { cause: authError });
   if (authError || !user) throw new RecommendationUnauthorizedError("로그인 필요");
 
   // 사용자별 행은 RLS에 더해 user_id로 한 번 더 제한한다. 캐시하지 않아 상태 변경을 즉시 반영한다.

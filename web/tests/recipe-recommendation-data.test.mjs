@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import test from "node:test";
 import ts from "typescript";
 import { fileURLToPath } from "node:url";
 
 const srcDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../src");
+// 인증 오류 종류를 가리는 함수는 가짜로 만들지 않고 실제 패키지를 쓴다
+const supabaseJs = createRequire(import.meta.url)("@supabase/supabase-js");
 
 function loadModule(relativePath, mocks, cache = new Map()) {
   if (cache.has(relativePath)) return cache.get(relativePath).exports;
@@ -17,6 +20,7 @@ function loadModule(relativePath, mocks, cache = new Map()) {
   cache.set(relativePath, mod);
   new Function("module", "exports", "require", js)(mod, mod.exports, (specifier) => {
     if (specifier === "server-only") return {};
+    if (specifier === "@supabase/supabase-js") return supabaseJs;
     if (specifier in mocks) return mocks[specifier];
     if (specifier.startsWith("@/")) return loadModule(specifier.slice(2), mocks, cache);
     throw new Error(`읽지 못하는 경로: ${specifier}`);
@@ -103,6 +107,25 @@ test("비로그인은 추천 데이터를 읽지 않고 거절한다", async () 
     "@/lib/supabase/server": { createClient: async () => client },
   });
   await assert.rejects(getRecipeRecommendations(), RecommendationUnauthorizedError);
+  assert.equal(queried, false);
+});
+
+test("인증 서버 일시 장애는 로그인 필요로 보지 않는다", async () => {
+  let queried = false;
+  const client = clientFor(null, []);
+  client.auth.getUser = async () => ({
+    data: { user: null },
+    error: new supabaseJs.AuthRetryableFetchError("fetch failed", 0),
+  });
+  client.from = () => { queried = true; throw new Error("조회하면 안 됨"); };
+  const { getRecipeRecommendations, RecommendationUnauthorizedError } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => client },
+  });
+  await assert.rejects(getRecipeRecommendations(), (error) => {
+    assert.ok(!(error instanceof RecommendationUnauthorizedError));
+    assert.ok(supabaseJs.isAuthRetryableFetchError(error.cause));
+    return true;
+  });
   assert.equal(queried, false);
 });
 
