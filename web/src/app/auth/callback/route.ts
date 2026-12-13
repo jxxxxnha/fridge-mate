@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 
-import { DEFAULT_AFTER_LOGIN, safeNextPath } from "@/lib/safe-next-path"
+import { DEFAULT_AFTER_LOGIN, onboardingPath, safeNextPath } from "@/lib/safe-next-path"
 import { createClient } from "@/lib/supabase/server"
 
 // 카카오·구글 로그인을 마치고 돌아오는 주소.
@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient()
     const { data, error } = await supabase.auth.exchangeCodeForSession(code)
     if (!error) {
-      // 온보딩을 마치지 않았으면 온보딩으로 보낸다 (AUTH-3). 마치면 냉장고로 간다.
+      // 온보딩을 마치지 않았으면 온보딩으로 보낸다 (AUTH-3). 원래 가려던 주소를 붙여 보내서, 마치면 거기로 간다.
       // 확인에 실패하면 로그인까지 막지 않고 원래 가려던 화면으로 보낸다. 다음 로그인 때 다시 확인한다
       const { data: profile, error: profileError } = await supabase
         .from("profiles")
@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
         .maybeSingle()
       if (profileError) console.error("로그인: 온보딩 여부 확인 실패", profileError)
       if (profile && profile.onboarded_at === null) {
-        return NextResponse.redirect(new URL("/onboarding", origin))
+        return NextResponse.redirect(new URL(onboardingPath(next), origin))
       }
       return NextResponse.redirect(new URL(next, origin))
     }

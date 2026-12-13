@@ -1,16 +1,22 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { RetryButton } from "@/components/retry-button";
+import { safeNextPath } from "@/lib/safe-next-path";
 import { createClient } from "@/lib/supabase/server";
 import { OnboardingFlow } from "./onboarding-flow";
 
-// 온보딩 (AUTH-3). 처음 로그인했을 때만 보인다 (auth/callback이 보낸다).
-// 1단계 집에 있는 기본 양념, 2단계 못 먹는 재료. 마치거나 건너뛰면 한 번에 저장하고 냉장고로 간다.
-export default function OnboardingPage() {
+// 온보딩 (AUTH-3). 마치거나 건너뛸 때까지 보인다. 로그인할 때(auth/callback)와 냉장고를 열 때(fridge/layout.tsx) 여기로 보낸다.
+// 1단계 집에 있는 기본 양념, 2단계 못 먹는 재료. 마치거나 건너뛰면 한 번에 저장하고 ?next= 주소로 간다.
+// ?next=는 로그인 전에 가려던 화면이다 (공유받은 레시피 등). 없으면 냉장고로 간다.
+export default function OnboardingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
   return (
-    // 사전과 온보딩 여부는 요청 때 DB에서 읽으므로 Suspense로 감싼다 (Cache Components)
+    // 사전과 온보딩 여부, 주소의 ?next=는 요청 때 읽으므로 Suspense로 감싼다 (Cache Components)
     <Suspense fallback={<p className="p-4 text-muted-foreground">불러오는 중</p>}>
-      <Onboarding />
+      <Onboarding searchParams={searchParams} />
     </Suspense>
   );
 }
@@ -20,12 +26,20 @@ export default function OnboardingPage() {
 // 이름으로 찾는 것은 추천(recipe-recommendation-data.ts)과 같은 임시 방법이다. 물을 알아보는 방법이 정해지면(#104) 함께 바꾼다
 const WATER_NAME = "물";
 
-async function Onboarding() {
+async function Onboarding({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const nextParam = (await searchParams).next;
+  const next = safeNextPath(typeof nextParam === "string" ? nextParam : null);
+
   const supabase = await createClient();
 
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims?.sub;
-  if (!userId) redirect("/login?next=/onboarding");
+  // 로그인하면 콜백이 온보딩 여부를 다시 보고 여기로 보낸다
+  if (!userId) redirect(`/login?${new URLSearchParams({ next })}`);
 
   // 사전은 Layer 1 기준 100개 남짓이라 한 번에 받아 화면에서 거른다 (UI-2 재료 검색 부품의 방식)
   const [profile, ingredients, aliases] = await Promise.all([
@@ -35,7 +49,11 @@ async function Onboarding() {
   ]);
 
   // 이미 마쳤으면 다시 보여 주지 않는다 (주소를 직접 치거나 뒤로 가기로 온 경우)
-  if (profile.data?.onboarded_at) redirect("/fridge");
+  if (profile.data?.onboarded_at) redirect(next);
+
+  // profiles 행이 없으면 저장(complete_onboarding)이 늘 실패한다 (P0002). 탭 바가 없는 화면이라 나갈 길도 없으니 보내 버린다.
+  // 행은 가입할 때 자동으로 만들고(DB-5), 콜백도 행이 없으면 여기로 보내지 않아서, 주소를 직접 쳤을 때만 생긴다
+  if (!profile.error && !profile.data) redirect(next);
 
   if (profile.error || ingredients.error || aliases.error) {
     console.error("온보딩: 읽기 실패", profile.error ?? ingredients.error ?? aliases.error);
@@ -57,6 +75,7 @@ async function Onboarding() {
         .map(({ id, name }) => ({ id, name }))}
       ingredients={choosable.map(({ id, name }) => ({ id, name }))}
       aliases={aliases.data}
+      next={next}
     />
   );
 }

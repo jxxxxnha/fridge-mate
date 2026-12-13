@@ -17,12 +17,15 @@ export function OnboardingFlow({
   seasonings,
   ingredients,
   aliases,
+  next,
 }: {
   /** 사전에서 기본 양념으로 표시한 재료 (물 제외). 체크 목록 */
   seasonings: readonly Item[];
   /** 못 먹는 재료로 고를 수 있는 사전 전체 (물 제외) */
   ingredients: readonly Item[];
   aliases: readonly DictionaryAlias[];
+  /** 마친 뒤 갈 주소 (page.tsx가 safeNextPath로 거른 값) */
+  next: string;
 }) {
   const [step, setStep] = useState<1 | 2>(1);
   // 처음에는 모두 빈 칸이다. 체크하지 않아도 추천 수는 줄지 않는다 (설계 문서 4장 레시피 추천 2번)
@@ -47,17 +50,18 @@ export function OnboardingFlow({
     });
   }
 
-  // [완료]와 [건너뛰기] 모두 그때까지 고른 것을 저장하고 냉장고로 간다
+  // [완료]와 [건너뛰기] 모두 그때까지 고른 것을 저장하고 next 주소(기본은 냉장고)로 간다
   function save() {
     if (saving) return;
     setSaveError(null);
     startSaving(async () => {
-      // 성공하면 서버가 냉장고로 보내므로 돌아오는 값이 없다. 실패했을 때만 이유가 온다.
+      // 성공하면 서버가 next 주소로 보내므로 돌아오는 값이 없다. 실패했을 때만 이유가 온다.
       // 고른 것은 그대로 둔다. 다시 누르면 같은 값으로 저장한다
       try {
         const result = await completeOnboarding(
           [...staples],
           excluded.map((item) => item.id),
+          next,
         );
         if (result?.status === "error") setSaveError(result);
       } catch (error) {
@@ -186,7 +190,8 @@ export function OnboardingFlow({
             </p>
             {saveError.needsLogin && (
               <Link
-                href="/login?next=/onboarding"
+                // 다시 로그인하면 콜백이 온보딩 여부를 보고 온보딩으로 보낸다. next는 그 뒤에 갈 곳이다
+                href={`/login?${new URLSearchParams({ next })}`}
                 className="flex h-11 shrink-0 items-center rounded-lg border border-border px-4 text-base active:bg-muted"
               >
                 로그인

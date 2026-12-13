@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect, RedirectType } from "next/navigation";
+import { safeNextPath } from "@/lib/safe-next-path";
 import { createClient } from "@/lib/supabase/server";
 
 // 온보딩 저장 (AUTH-3). [완료]나 [건너뛰기]를 누르면 화면이 부른다.
@@ -20,6 +21,8 @@ const MAX_IDS = 1000;
 export async function completeOnboarding(
   stapleIds: unknown,
   excludedIds: unknown,
+  /** 마친 뒤 갈 주소. 화면이 보낸 값이라 다시 거른다 */
+  next: unknown,
 ): Promise<OnboardingResult> {
   const staples = toIdList(stapleIds);
   const excluded = toIdList(excludedIds);
@@ -48,9 +51,9 @@ export async function completeOnboarding(
     return { status: "error", message: "저장 실패" };
   }
 
-  // "saved"와 "already_onboarded"(두 번 누름, 다른 탭에서 이미 마침) 모두 냉장고로 간다.
-  // 온보딩 화면 기록을 냉장고로 바꿔서, 뒤로 가기로 온보딩에 다시 오지 않게 한다
-  redirect("/fridge", RedirectType.replace);
+  // "saved"와 "already_onboarded"(두 번 누름, 다른 탭에서 이미 마침) 모두 next 주소로 간다. 없으면 냉장고다.
+  // 온보딩 화면 기록을 그 주소로 바꿔서, 뒤로 가기로 온보딩에 다시 오지 않게 한다
+  redirect(safeNextPath(typeof next === "string" ? next : null), RedirectType.replace);
 }
 
 // 화면이 보낸 값은 믿지 않는다. 양의 정수 배열만 받고, 겹치는 번호는 하나로 줄인다
