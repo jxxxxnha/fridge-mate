@@ -1,4 +1,6 @@
 import Image from "next/image";
+import { Suspense } from "react";
+import { io } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { getRecipeDetail, RecipeDetailUnauthorizedError, type DetailIngredient } from "@/lib/recipe-detail-data";
 import { CookingConfirmation } from "./cooking-confirmation";
@@ -26,7 +28,14 @@ function IngredientList({ items }: { items: DetailIngredient[] }) {
   );
 }
 
-export default async function RecipeDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default function RecipeDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  return <Suspense fallback={<div className="px-5 py-6 text-base">레시피 불러오는 중</div>}>
+    <RecipeDetailContent params={params} />
+  </Suspense>;
+}
+
+async function RecipeDetailContent({ params }: { params: Promise<{ id: string }> }) {
+  await io();
   const { id } = await params;
   if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) notFound();
   let detail;
@@ -68,7 +77,7 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
         </section>
       </div>
       <div className="fixed inset-x-0 bottom-0 border-t border-border bg-background px-5 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-4">
-        <CookingConfirmation ingredients={detail.cookingIngredients} />
+        <CookingConfirmation key={JSON.stringify(detail.cookingIngredients)} recipeId={Number(id)} ingredients={detail.cookingIngredients} />
       </div>
     </article>
   );

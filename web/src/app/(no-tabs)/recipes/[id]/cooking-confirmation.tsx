@@ -1,27 +1,112 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
 import type { CookingIngredient } from "@/lib/recipe-detail-data";
 
-type Props = { ingredients: CookingIngredient[] };
+type Props = { recipeId: number; ingredients: CookingIngredient[] };
+type CompletionItem =
+  | { ingredient_id: number; mode: "all" }
+  | { ingredient_id: number; mode: "quantity"; quantity: number; unit: string };
 
-export function CookingConfirmation({ ingredients }: Props) {
+export function CookingConfirmation({ recipeId, ingredients }: Props) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const requestIdRef = useRef<string | null>(null);
+  const pendingBodyRef = useRef<string | null>(null);
+  const [uncertain, setUncertain] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<number, string>>({});
+  const [saved, setSaved] = useState(false);
   const [amounts, setAmounts] = useState<Record<number, string>>(() =>
     Object.fromEntries(ingredients.map((item) => [item.ingredientId, item.quantity == null ? "" : String(Math.round(item.quantity * 100) / 100)])),
   );
   const [finished, setFinished] = useState<Record<number, boolean>>({});
 
+  function validateAmount(value: string): string | null {
+    const number = Number(value);
+    return value.trim() !== "" && Number.isFinite(number) && number >= 0 ? null : "0 이상 입력";
+  }
+
+  async function submit() {
+    if (savingRef.current) return;
+    if (!pendingBodyRef.current) {
+      const errors: Record<number, string> = {};
+      for (const item of ingredients) {
+        if (item.mode !== "quantity") continue;
+        const problem = validateAmount(amounts[item.ingredientId] ?? "");
+        if (problem) errors[item.ingredientId] = problem;
+      }
+      setFieldErrors(errors);
+      if (Object.keys(errors).length > 0) return;
+
+      const items: CompletionItem[] = [];
+      for (const item of ingredients) {
+        if (item.mode === "all") {
+          if (finished[item.ingredientId]) items.push({ ingredient_id: item.ingredientId, mode: "all" });
+          continue;
+        }
+        const quantity = Number(amounts[item.ingredientId]);
+        if (quantity > 0 && item.unit) items.push({ ingredient_id: item.ingredientId, mode: "quantity", quantity, unit: item.unit });
+      }
+      requestIdRef.current = crypto.randomUUID();
+      pendingBodyRef.current = JSON.stringify({ request_id: requestIdRef.current, recipe_id: recipeId, ingredients: items });
+    }
+
+    savingRef.current = true;
+    setSaving(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/recipes/complete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: pendingBodyRef.current,
+      });
+      const result = await response.json() as { ok: boolean; reason?: string };
+      if (result.ok) {
+        requestIdRef.current = null;
+        pendingBodyRef.current = null;
+        setUncertain(false);
+        setSaved(true);
+        setOpen(false);
+        router.refresh();
+        return;
+      }
+      if (result.reason === "bad_request" || result.reason === "not_found" || result.reason === "not_logged_in") {
+        requestIdRef.current = null;
+        pendingBodyRef.current = null;
+        setUncertain(false);
+        if (result.reason === "not_found") router.refresh();
+      } else {
+        setUncertain(true);
+      }
+      setError(result.reason === "not_logged_in" ? "로그인 필요" :
+        result.reason === "not_found" ? "재고가 바뀜 · 다시 확인" :
+        result.reason === "bad_request" ? "사용량 또는 재고 확인" : "저장 실패 · 다시 시도");
+    } catch (cause) {
+      console.error("요리 완료 요청 실패", cause);
+      setUncertain(true);
+      setError("저장 실패 · 다시 시도");
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  }
+
   return (
-    <Drawer>
+    <Drawer open={open} onOpenChange={(next) => !saving && setOpen(next)}>
       <DrawerTrigger className="mx-auto block min-h-11 w-full max-w-2xl rounded-lg bg-primary px-4 font-semibold text-primary-foreground active:opacity-80">
         요리 완료
       </DrawerTrigger>
+      {saved && <p role="status" className="mt-2 text-center text-sm text-muted-foreground">재고 반영됨</p>}
       <DrawerContent>
         <DrawerHeader className="text-left">
           <DrawerTitle className="text-lg font-semibold">사용량 확인</DrawerTitle>
         </DrawerHeader>
-        <div className="min-h-0 overflow-y-auto px-4 py-4">
+        <fieldset disabled={saving || uncertain} className="min-h-0 overflow-y-auto px-4 py-4">
           {ingredients.length === 0 ? <p className="py-6 text-base text-muted-foreground">차감할 재료 없음</p> : (
             <ul className="divide-y divide-border">
               {ingredients.map((item) => (
@@ -29,7 +114,8 @@ export function CookingConfirmation({ ingredients }: Props) {
                   {item.mode === "quantity" ? (
                     <>
                       <label htmlFor={`used-${item.ingredientId}`} className="min-w-0 flex-1 break-words text-base font-medium">{item.name}</label>
-                      <div className="flex shrink-0 items-center gap-2">
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <div className="flex items-center gap-2">
                         <input
                           id={`used-${item.ingredientId}`}
                           type="number"
@@ -37,10 +123,19 @@ export function CookingConfirmation({ ingredients }: Props) {
                           step="any"
                           inputMode="decimal"
                           value={amounts[item.ingredientId] ?? ""}
-                          onChange={(event) => setAmounts((current) => ({ ...current, [item.ingredientId]: event.target.value }))}
+                          onChange={(event) => {
+                            setAmounts((current) => ({ ...current, [item.ingredientId]: event.target.value }));
+                            setFieldErrors((current) => ({ ...current, [item.ingredientId]: "" }));
+                            setSaved(false);
+                          }}
+                          onBlur={(event) => setFieldErrors((current) => ({ ...current, [item.ingredientId]: validateAmount(event.target.value) ?? "" }))}
+                          aria-invalid={Boolean(fieldErrors[item.ingredientId])}
+                          aria-describedby={fieldErrors[item.ingredientId] ? `used-error-${item.ingredientId}` : undefined}
                           className="h-11 w-20 rounded-md border border-input bg-background px-2 text-right text-base tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         />
                         <span className="w-6 text-base">{item.unit}</span>
+                        </div>
+                        {fieldErrors[item.ingredientId] && <span id={`used-error-${item.ingredientId}`} className="text-sm text-destructive">{fieldErrors[item.ingredientId]}</span>}
                       </div>
                     </>
                   ) : (
@@ -50,7 +145,10 @@ export function CookingConfirmation({ ingredients }: Props) {
                         <input
                           type="checkbox"
                           checked={finished[item.ingredientId] ?? false}
-                          onChange={(event) => setFinished((current) => ({ ...current, [item.ingredientId]: event.target.checked }))}
+                          onChange={(event) => {
+                            setFinished((current) => ({ ...current, [item.ingredientId]: event.target.checked }));
+                            setSaved(false);
+                          }}
                           className="size-5 accent-primary"
                         />
                         다 썼어요
@@ -61,10 +159,11 @@ export function CookingConfirmation({ ingredients }: Props) {
               ))}
             </ul>
           )}
-        </div>
+        </fieldset>
         <div className="border-t border-border px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+16px)]">
-          <button type="button" disabled className="min-h-11 w-full rounded-lg bg-muted px-4 font-semibold text-muted-foreground">
-            완료
+          {error && <p role="alert" className="mb-3 text-sm text-destructive">{error}</p>}
+          <button type="button" disabled={saving} onClick={submit} className="min-h-11 w-full rounded-lg bg-primary px-4 font-semibold text-primary-foreground active:opacity-80 disabled:opacity-50">
+            {saving ? "저장 중" : "완료"}
           </button>
         </div>
       </DrawerContent>
