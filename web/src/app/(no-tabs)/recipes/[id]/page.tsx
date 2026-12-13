@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import { getRecipeDetail, RecipeDetailUnauthorizedError, type DetailIngredient } from "@/lib/recipe-detail-data";
+import { CookingConfirmation } from "./cooking-confirmation";
 
 // 사용자별 냉장고 상태를 요청할 때마다 다시 읽는다.
 export const instant = false;
@@ -67,9 +68,7 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
         </section>
       </div>
       <div className="fixed inset-x-0 bottom-0 border-t border-border bg-background px-5 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-4">
-        <button type="button" disabled className="mx-auto block min-h-11 w-full max-w-2xl rounded-lg bg-muted px-4 font-semibold text-muted-foreground">
-          요리 완료
-        </button>
+        <CookingConfirmation ingredients={detail.cookingIngredients} />
       </div>
     </article>
   );
