@@ -1,0 +1,171 @@
+// 재료 수정(FRIDGE-2)의 규칙. DB를 부르지 않는 순수 함수만 둔다.
+// 상세 화면(미리 보기·저장 전 검사)과 저장 서버 코드가 같이 쓴다. 서버는 화면이 보낸 날짜를 믿지 않고 이 함수로 다시 계산한다.
+
+import { calcExpiryDate, getTodayKST, isStorageType, type ShelfLife, type StorageType } from "@/lib/expiry"
+import { isUnit, MAX_QUANTITY, toStoredAmount } from "@/lib/manual-entry"
+import { isStorableDate } from "@/lib/recognition-save"
+import type { Unit } from "@/lib/units"
+
+export type ExpiresSource = "package" | "estimated" | "user"
+
+/** 소비기한 출처 표시 (설계 문서 6-3) */
+export const EXPIRES_SOURCE_LABELS: Record<ExpiresSource, string> = {
+  package: "포장지",
+  estimated: "추정",
+  user: "직접 입력",
+}
+
+/** 등록 경로 표시 (설계 문서 6-3) */
+export const INVENTORY_SOURCE_LABELS: Record<string, string> = {
+  receipt: "영수증",
+  photo: "식재료 사진",
+  manual: "직접 입력",
+}
+
+export function isExpiresSource(value: unknown): value is ExpiresSource {
+  return value === "package" || value === "estimated" || value === "user"
+}
+
+/** 지금 DB에 있는 행 중 수정 규칙에 필요한 칸 */
+export type InventoryEditCurrent = {
+  storage_type: StorageType
+  purchased_at: string | null
+  /** 냉장고에 넣은 시각 (timestamptz). 산 날이 비었을 때 다시 계산의 기준일로 쓴다 */
+  created_at: string
+  expires_at: string | null
+  expires_source: ExpiresSource | null
+}
+
+/** 화면에서 받은 값 (모두 글자) */
+export type InventoryEditInput = {
+  quantity: string
+  unit: string
+  storageType: string
+  /**
+   * 소비기한 칸을 사용자가 건드렸을 때만 그 글자. 건드리지 않았으면 null.
+   * 비운 칸("")은 "기본값으로 다시 계산"이다 (직접 입력·확인 화면과 같다).
+   */
+  expiresAt: string | null
+}
+
+export type InventoryEditField = "quantity" | "unit" | "storageType" | "expiresAt"
+export type InventoryEditErrors = Partial<Record<InventoryEditField, string>>
+
+/** inventory에 고쳐 넣을 칸 */
+export type InventoryUpdate = {
+  quantity: number
+  unit: string
+  storage_type: StorageType
+  expires_at: string | null
+  expires_source: ExpiresSource | null
+}
+
+export type InventoryEditResult =
+  | {
+      ok: true
+      update: InventoryUpdate
+      /** 보관 위치를 바꿨지만 포장지·직접 입력 날짜라 소비기한을 그대로 둔 경우. 화면이 "소비기한 유지"를 알린다 */
+      expiryKept: boolean
+    }
+  | { ok: false; errors: InventoryEditErrors }
+
+/** 수량 0 이하를 막을 때의 이유. 화면은 이 이유일 때 다 먹음 처리를 안내한다 */
+export const QUANTITY_NOT_POSITIVE = "0보다 커야 함"
+
+// 수량은 숫자만 받는다. Number()는 "1e3", "0x10"도 숫자로 읽어서 먼저 모양을 거른다.
+// 앞의 "-"는 모양에서 받아 두고 "0보다 커야 함"으로 알려 준다 (직접 입력과 같다)
+const QUANTITY_PATTERN = /^-?\d+(\.\d+)?$/
+
+/**
+ * 소비기한을 다시 계산할 때 기준이 되는 산 날.
+ * 산 날이 비었으면 냉장고에 넣은 날(한국 날짜)을 쓴다. 오늘을 쓰면 고칠 때마다 추정 날짜가 하루씩 밀린다.
+ */
+export function baseDateOf(current: Pick<InventoryEditCurrent, "purchased_at" | "created_at">): string {
+  if (current.purchased_at) return current.purchased_at
+  const created = new Date(current.created_at)
+  return Number.isNaN(created.getTime()) ? getTodayKST() : getTodayKST(created)
+}
+
+function estimate(
+  baseDate: string,
+  storageType: StorageType,
+  shelfLife: ShelfLife,
+): Pick<InventoryUpdate, "expires_at" | "expires_source"> {
+  const date = calcExpiryDate(baseDate, storageType, shelfLife)
+  return date === null ? { expires_at: null, expires_source: null } : { expires_at: date, expires_source: "estimated" }
+}
+
+/**
+ * 소비기한 칸에 보여 줄 값과 출처. 화면이 그릴 때마다 부른다.
+ * 저장할 때와 같은 규칙(resolveExpiry)이라, 화면에 보인 날짜가 그대로 저장된다.
+ */
+export function resolveExpiry(
+  current: InventoryEditCurrent,
+  storageType: StorageType,
+  expiresAt: string | null,
+  shelfLife: ShelfLife,
+): Pick<InventoryUpdate, "expires_at" | "expires_source"> & { expiryKept: boolean } {
+  // 사용자가 날짜를 넣었으면 그 날짜, 출처는 직접 입력
+  if (expiresAt !== null && expiresAt !== "") {
+    return { expires_at: expiresAt, expires_source: "user", expiryKept: false }
+  }
+  // 칸을 비웠으면 새 위치의 기본값으로 다시 계산한다
+  if (expiresAt === "") return { ...estimate(baseDateOf(current), storageType, shelfLife), expiryKept: false }
+
+  // 날짜를 건드리지 않았고 위치도 그대로면 지금 값을 둔다
+  if (storageType === current.storage_type) {
+    return { expires_at: current.expires_at, expires_source: current.expires_source, expiryKept: false }
+  }
+  // 위치를 바꿨을 때: 포장지·직접 입력 날짜는 정확한 날짜라 그대로 둔다 (설계 문서 6-3)
+  if (current.expires_source === "package" || current.expires_source === "user") {
+    return { expires_at: current.expires_at, expires_source: current.expires_source, expiryKept: true }
+  }
+  // 추정이거나 날짜를 몰랐으면 새 위치의 기본값으로 다시 계산한다.
+  // 새 위치에 기본값이 없으면(달걀 냉동 등) "소비기한 모름"이 된다 (확인 화면과 같다)
+  return { ...estimate(baseDateOf(current), storageType, shelfLife), expiryKept: false }
+}
+
+/**
+ * 입력을 검사하고 inventory에 고쳐 넣을 값으로 바꾼다.
+ * shelfLife는 이 재료의 사전 행이다. 서버에서는 DB에서 다시 읽은 행을 넘긴다.
+ * 단위는 단위 목록(UNITS) 안이면 받는다. 마트마다 파는 단위가 달라서 재료별로 막지 않는다.
+ */
+export function buildInventoryUpdate(
+  current: InventoryEditCurrent,
+  input: InventoryEditInput,
+  shelfLife: ShelfLife,
+): InventoryEditResult {
+  const errors: InventoryEditErrors = {}
+
+  const quantityText = input.quantity.trim()
+  const quantity = Number(quantityText)
+  if (quantityText === "") errors.quantity = "수량 없음"
+  else if (!QUANTITY_PATTERN.test(quantityText)) errors.quantity = "숫자가 아님"
+  else if (quantity <= 0) errors.quantity = QUANTITY_NOT_POSITIVE
+  else if (quantity > MAX_QUANTITY) errors.quantity = `${MAX_QUANTITY} 이하여야 함`
+
+  if (!isUnit(input.unit)) errors.unit = "단위 목록에 없음"
+  if (!isStorageType(input.storageType)) errors.storageType = "보관 위치 오류"
+
+  const expiresAt = input.expiresAt === null ? null : input.expiresAt.trim()
+  if (expiresAt !== null && expiresAt !== "") {
+    if (!isStorableDate(expiresAt)) errors.expiresAt = "날짜 오류"
+    else if (current.purchased_at && expiresAt < current.purchased_at) errors.expiresAt = "산 날보다 빠름"
+  }
+
+  // kg은 g으로, L는 ml로 바꿔서 저장한다 (설계 문서 6-2)
+  const stored = errors.quantity || errors.unit ? null : toStoredAmount(quantity, input.unit as Unit)
+  // 0.0000004kg처럼 바꾼 뒤 0이 되는 값은 "0보다 커야 함"을 피해 가므로 막는다
+  if (stored && stored.quantity <= 0) errors.quantity = "너무 작음"
+
+  if (!stored || Object.keys(errors).length > 0) return { ok: false, errors }
+
+  const storageType = input.storageType as StorageType
+  const { expiryKept, ...expiry } = resolveExpiry(current, storageType, expiresAt, shelfLife)
+
+  return {
+    ok: true,
+    update: { quantity: stored.quantity, unit: stored.unit, storage_type: storageType, ...expiry },
+    expiryKept,
+  }
+}
