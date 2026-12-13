@@ -1,8 +1,8 @@
 import { Suspense } from "react";
-import Link from "next/link";
+import { redirect } from "next/navigation";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { RetryButton } from "@/components/retry-button";
-import { getTodayKST } from "@/lib/expiry";
+import { getTodayKST, isStorageType } from "@/lib/expiry";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import { createClient } from "@/lib/supabase/server";
 import { FridgeList, type FridgeItem } from "./fridge-list";
@@ -11,7 +11,7 @@ import { FridgeList, type FridgeItem } from "./fridge-list";
 // 상태가 있음(active)인 내 재료만 소비기한 가까운 순으로 보여 준다.
 // 등록 직후 돌아왔을 때 새 재료가 바로 보이도록 캐시하지 않고 요청마다 읽는다.
 // 등록 쪽(직접 입력, 인식 결과 저장)도 저장 후 revalidatePath("/fridge")를 부른다.
-export default function FridgePage() {
+export default function FridgePage({ searchParams }: PageProps<"/fridge">) {
   return (
     <div className="flex flex-1 flex-col">
       <header className="flex h-14 items-center px-4">
@@ -19,14 +19,11 @@ export default function FridgePage() {
       </header>
       {/* 로그인 쿠키로 DB를 읽어서 Suspense로 감싼다 (Cache Components). 제목은 먼저 뜬다 */}
       <Suspense fallback={<p className="px-4 text-muted-foreground">불러오는 중</p>}>
-        <Inventory />
+        <Inventory searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
-
-const linkButton =
-  "flex h-11 shrink-0 items-center rounded-lg border border-border px-4 text-base active:bg-muted";
 
 // 원인 + 다음 행동 (DESIGN.md 2장)
 function Notice({ message, action }: { message: string; action: React.ReactNode }) {
@@ -38,7 +35,7 @@ function Notice({ message, action }: { message: string; action: React.ReactNode 
   );
 }
 
-async function Inventory() {
+async function Inventory({ searchParams }: Pick<PageProps<"/fridge">, "searchParams">) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -49,17 +46,13 @@ async function Inventory() {
     console.error("냉장고 목록: 인증 서버 일시 장애", authError.status);
     return <Notice message="불러오지 못함" action={<RetryButton />} />;
   }
+  // 로그인하지 않은 사용자는 proxy가 먼저 로그인 화면으로 보낸다 (AUTH-2).
+  // 여기 오는 것은 다른 기기에서 로그아웃해 세션이 취소됐는데 토큰이 아직 남은 경우뿐이다.
+  // 로그인 화면으로 보내고, 로그인하면 보던 탭으로 돌아오게 한다
   if (!user) {
-    return (
-      <Notice
-        message="로그인 필요"
-        action={
-          <Link href="/login?next=/fridge" className={linkButton}>
-            로그인
-          </Link>
-        }
-      />
-    );
+    const { tab } = await searchParams;
+    const next = typeof tab === "string" && isStorageType(tab) ? `/fridge?tab=${tab}` : "/fridge";
+    redirect(`/login?${new URLSearchParams({ next })}`);
   }
 
   // 사용자별 행은 RLS에 더해 user_id로 한 번 더 제한한다.

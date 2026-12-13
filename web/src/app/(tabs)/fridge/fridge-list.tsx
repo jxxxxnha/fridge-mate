@@ -97,18 +97,16 @@ export function FridgeList({ items, today }: { items: FridgeItem[]; today: strin
         <ul className="flex flex-col gap-2 p-4">
           {visible.map((item) => (
             <li key={item.id}>
-              {/* 재료 상세(FRIDGE-2)로 간다 */}
-              <Link href={`/fridge/${item.id}`} className="block rounded-lg active:bg-muted">
-                <IngredientCard
-                  name={item.name}
-                  quantity={item.quantity}
-                  unit={item.unit}
-                  expiresAt={item.expiresAt}
-                  expiresSource={item.expiresSource}
-                  noExpiry={item.noExpiry}
-                  today={today}
-                />
-              </Link>
+              {/* 상세 화면(FRIDGE-2)이 합쳐질 때 링크를 단다. 지금 달면 404가 뜬다 */}
+              <IngredientCard
+                name={item.name}
+                quantity={item.quantity}
+                unit={item.unit}
+                expiresAt={item.expiresAt}
+                expiresSource={item.expiresSource}
+                noExpiry={item.noExpiry}
+                today={today}
+              />
             </li>
           ))}
         </ul>
