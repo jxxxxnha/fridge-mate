@@ -127,11 +127,18 @@ begin
 
   -- A는 자기 것을 본다
   insert into rls_result (test, expected, actual) values
-    ('A가 자기 냉장고를 봄', 'ok 1', pg_temp.rls_try(a, 'select * from public.inventory')),
+    ('A가 자기 냉장고를 봄', 'ok 1', pg_temp.rls_try(a, format(
+      $q$select * from public.inventory where ingredient_id = %s$q$, ing))),
     ('A가 자기 인식 품목을 봄', 'ok 1', pg_temp.rls_try(a, 'select * from public.recognition_items')),
     ('A가 profiles에서 자기 것만 봄', 'ok 1', pg_temp.rls_try(a, 'select * from public.profiles')),
     ('A가 자기 온보딩 완료 표시', 'ok 1', pg_temp.rls_try(a, format(
-      $q$update public.profiles set onboarded_at = now() where id = %L$q$, a)));
+      $q$update public.profiles set onboarded_at = now() where id = %L$q$, a))),
+    ('A가 자기 알림 설정 고치기', 'ok 1', pg_temp.rls_try(a, format(
+      $q$update public.profiles set notify_days_before = 5, notify_enabled = false where id = %L$q$, a))),
+    ('알림 시작 0일은 거절', 'denied', pg_temp.rls_try(a, format(
+      $q$update public.profiles set notify_days_before = 0 where id = %L$q$, a))),
+    ('알림 시작 11일은 거절', 'denied', pg_temp.rls_try(a, format(
+      $q$update public.profiles set notify_days_before = 11 where id = %L$q$, a)));
 
   -- B는 A 것을 못 본다
   insert into rls_result (test, expected, actual) values
@@ -157,6 +164,8 @@ begin
     ('B가 A 냉장고 지우기 (0행)', 'ok 0', pg_temp.rls_try(b, 'delete from public.inventory')),
     ('B가 A profiles 고치기 (0행)', 'ok 0', pg_temp.rls_try(b, format(
       $q$update public.profiles set nickname = '해킹' where id = %L$q$, a))),
+    ('B가 A 알림 설정 고치기 (0행)', 'ok 0', pg_temp.rls_try(b, format(
+      $q$update public.profiles set notify_days_before = 1, notify_enabled = false where id = %L$q$, a))),
     ('B가 A user_id로 행동 기록', 'denied', pg_temp.rls_try(b, format(
       $q$insert into public.event_logs (user_id, event_name) values (%L, 'x')$q$, a))),
     ('A가 자기 냉장고 주인을 B로 바꾸기', 'denied', pg_temp.rls_try(a, format(
