@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -9,23 +9,34 @@ import { createClient } from "@/lib/supabase/server";
 // page.tsx가 아니라 이 파일에 두는 것은 냉장고 목록 작업(FRIDGE)과 같은 파일을 고치지 않기 위해서다.
 export default function FridgeLayout({ children }: LayoutProps<"/fridge">) {
   return (
-    <>
-      {/* 로그인 쿠키로 DB를 읽어서 Suspense로 감싼다 (Cache Components). 그동안 냉장고는 그대로 그린다 */}
-      <Suspense fallback={null}>
-        <OnboardingCheck />
-      </Suspense>
-      {children}
-    </>
+    // 온보딩 여부를 확인한 뒤에 냉장고를 그린다. 같이 그리면 온보딩으로 넘어가기 전에 냉장고가 잠깐 보인다.
+    // 로그인 쿠키로 DB를 읽어서 Suspense로 감싼다 (Cache Components)
+    <Suspense fallback={<FridgeShell />}>
+      <OnboardingGate>{children}</OnboardingGate>
+    </Suspense>
   );
 }
 
-async function OnboardingCheck() {
+// 확인하는 동안 보이는 모양. 냉장고 화면(page.tsx)이 처음 그리는 모양(제목 + 불러오는 중)과 같게 두어
+// 확인이 끝나고 냉장고로 바뀔 때 화면이 덜컹이지 않게 한다
+function FridgeShell() {
+  return (
+    <div className="flex flex-1 flex-col">
+      <header className="flex h-14 items-center px-4">
+        <h1 className="text-lg font-semibold">내 냉장고</h1>
+      </header>
+      <p className="px-4 text-muted-foreground">불러오는 중</p>
+    </div>
+  );
+}
+
+async function OnboardingGate({ children }: { children: ReactNode }) {
   const supabase = await createClient();
 
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims?.sub;
   // 로그인하지 않았으면 여기서 할 일이 없다 (로그인 확인은 proxy, AUTH-2)
-  if (!userId) return null;
+  if (!userId) return children;
 
   const { data: profile, error } = await supabase
     .from("profiles")
@@ -36,11 +47,11 @@ async function OnboardingCheck() {
   // 행이 없으면 온보딩 저장이 늘 실패하니 보내지 않는다 (콜백, 온보딩 화면과 같은 기준)
   if (error) {
     console.error("냉장고: 온보딩 여부 확인 실패", error);
-    return null;
+    return children;
   }
   if (profile && profile.onboarded_at === null) {
     // 마치면 냉장고로 돌아온다 (next가 없으면 냉장고)
     redirect("/onboarding");
   }
-  return null;
+  return children;
 }
