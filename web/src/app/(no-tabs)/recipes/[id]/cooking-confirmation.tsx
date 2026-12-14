@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
+import { formatCookingAmount } from "@/lib/cooking-amount";
 import type { CookingIngredient } from "@/lib/recipe-detail-data";
 
 type Props = { recipeId: number; ingredients: CookingIngredient[] };
@@ -35,7 +36,8 @@ function CookingConfirmationForm({ recipeId, ingredients, onSaved, onStart }: Pr
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<number, string>>({});
   const [amounts, setAmounts] = useState<Record<number, string>>(() =>
-    Object.fromEntries(ingredients.map((item) => [item.ingredientId, item.quantity == null ? "" : String(Number(item.quantity.toPrecision(12)))])),
+    // 재고 단위로 바꾼 긴 소수(0.333333…개)가 칸을 넘지 않게 줄여서 넣는다 (cooking-amount.ts)
+    Object.fromEntries(ingredients.map((item) => [item.ingredientId, formatCookingAmount(item.quantity)])),
   );
   const [finished, setFinished] = useState<Record<number, boolean>>({});
 
