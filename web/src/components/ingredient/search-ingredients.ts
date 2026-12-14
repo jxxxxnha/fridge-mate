@@ -21,7 +21,7 @@ export function searchIngredients(
   ingredients: readonly DictionaryIngredient[],
   aliases: readonly DictionaryAlias[],
 ): SearchResult[] {
-  const q = normalize(query);
+  const q = normalizeSearchText(query);
   if (q === "") return [];
 
   const startsWith: SearchResult[] = [];
@@ -29,7 +29,7 @@ export function searchIngredients(
   const found = new Set<number>();
 
   for (const ing of ingredients) {
-    const name = normalize(ing.name);
+    const name = normalizeSearchText(ing.name);
     if (!name.includes(q)) continue;
     const result = { id: ing.id, name: ing.name, matchedAlias: null };
     (name.startsWith(q) ? startsWith : includes).push(result);
@@ -39,7 +39,7 @@ export function searchIngredients(
   const byId = new Map(ingredients.map((ing) => [ing.id, ing]));
   const byAlias: SearchResult[] = [];
   for (const a of aliases) {
-    if (found.has(a.ingredient_id) || !normalize(a.alias).includes(q)) continue;
+    if (found.has(a.ingredient_id) || !normalizeSearchText(a.alias).includes(q)) continue;
     const ing = byId.get(a.ingredient_id);
     if (!ing) continue; // 사전에 없는 번호를 가리키는 별명은 건너뛴다
     byAlias.push({ id: ing.id, name: ing.name, matchedAlias: a.alias });
@@ -49,7 +49,8 @@ export function searchIngredients(
   return [...startsWith, ...includes, ...byAlias].slice(0, MAX_RESULTS);
 }
 
-// 띄어쓰기와 영문 대소문자는 무시한다 ("방울 토마토" = "방울토마토")
-function normalize(text: string): string {
+// 띄어쓰기와 영문 대소문자는 무시한다 ("방울 토마토" = "방울토마토").
+// 냉장고 목록 검색(FRIDGE-4)도 같은 규칙을 쓴다
+export function normalizeSearchText(text: string): string {
   return text.replace(/\s+/g, "").toLowerCase();
 }

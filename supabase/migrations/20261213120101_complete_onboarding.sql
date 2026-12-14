@@ -89,6 +89,7 @@ begin
   return jsonb_build_object('status', 'saved');
 end;
 $$;
+
 -- 로그인한 사용자만 부를 수 있게 한다. Supabase는 public 스키마의 새 함수를 anon에게도 열어 두기 때문이다.
 revoke execute on function public.complete_onboarding(bigint[], bigint[]) from public, anon;
 grant execute on function public.complete_onboarding(bigint[], bigint[]) to authenticated;

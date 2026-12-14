@@ -6,15 +6,19 @@
 |---|---|---|---|
 | `/` | 냉장고(`/fridge`)로 보낸다 | | `src/app/page.tsx` |
 | `/home` | 홈 (Layer 1은 준비 중) | 있음 | `src/app/(tabs)/home` |
-| `/fridge` | 내 냉장고 (첫 화면) | 있음 | `src/app/(tabs)/fridge` |
+| `/fridge` | 내 냉장고 (첫 화면). `tab`은 `fridge`·`freezer`·`room`, 없으면 전체. 위 검색칸은 재료 이름과 별명으로 거르고 주소에 남기지 않는다 | 있음 | `src/app/(tabs)/fridge` |
 | `/recipes` | 레시피 | 있음 | `src/app/(tabs)/recipes` |
-| `/my` | 마이페이지 (Layer 1은 로그인 확인용 임시 로그아웃·로그인 버튼만) | 있음 | `src/app/(tabs)/my` |
+| `/my` | 마이페이지 (Layer 1은 로그인 확인용 임시 로그아웃 버튼만) | 있음 | `src/app/(tabs)/my` |
 | `/add` | 등록 방식 선택 | 없음 | `src/app/(no-tabs)/add` |
 | `/add/photo?source_type=receipt` 또는 `=photo` | 사진 찍기와 올리기 (ADD-3에서 채움) | 없음 | `src/app/(no-tabs)/add/photo` |
 | `/add/manual` | 직접 입력. "저장"은 `/fridge`로 간다 | 없음 | `src/app/(no-tabs)/add/manual` |
-| `/login?next=/돌아갈주소` | 카카오·구글 로그인. `next`가 없으면 로그인 뒤 `/fridge`로 간다 | 없음 | `src/app/(no-tabs)/login` |
+| `/fridge/{inventory.id}` | 재료 상세와 수정. "저장"하면 목록으로 돌아간다. 남의 재료, 다 먹음·버림 재료는 "찾을 수 없음" | 없음 | `src/app/(no-tabs)/fridge/[id]` |
+| `/login?next=/돌아갈주소` | 카카오·구글 로그인. `next`가 없으면 로그인 뒤 `/fridge`로 간다. 이미 로그인했으면 `next`로 보낸다 (없으면 `/fridge`) | 없음 | `src/app/(no-tabs)/login` |
 | `/auth/callback` | 화면 없음. 로그인을 마치고 돌아오는 주소 (Supabase Redirect URLs에 등록된 주소여야 한다) | - | `src/app/auth/callback` |
+| `/onboarding` | 온보딩 (기본 양념, 못 먹는 재료). 로그인했는데 `profiles.onboarded_at`이 비어 있으면 `/auth/callback`이 `/onboarding?next=원래주소`로 보낸다. 마치면 `next`(없으면 `/fridge`)로 가고, 이미 마쳤거나 `profiles` 행이 없으면 바로 `next`로 보낸다. `next`에 온보딩 주소는 받지 않는다. 온보딩을 마치지 않았으면 냉장고(`/fridge`)를 열 때도 여기로 보낸다 (`src/app/(tabs)/fridge/layout.tsx`) | 없음 | `src/app/(no-tabs)/onboarding` |
 
+- `/login`과 `/auth/callback`만 로그인 없이 들어올 수 있다. 나머지 화면은 로그인하지 않았으면 `/login?next=원래주소`로 보내고, `/api/...`는 401을 돌려준다 (`src/proxy.ts`). 새 화면과 API는 따로 할 일 없이 막힌다. 공개 주소를 늘릴 때만 `PUBLIC_PATHS`를 고친다.
+- Server Action(`"use server"` 함수)은 proxy가 막지 않는다. 새 Server Action은 액션 안에서 `getUser()`로 로그인을 직접 확인한다 (예: `src/app/(no-tabs)/add/manual/actions.ts`).
 - 탭 바가 있는 화면은 `src/app/(tabs)/`, 없는 화면(등록 흐름, 로그인, 온보딩)은 `src/app/(no-tabs)/`에 둔다. 괄호 폴더 이름은 주소에 들어가지 않는다.
 - 등록 버튼(오른쪽 아래 +)은 IA대로 홈과 내 냉장고에만 보이고 `/add`로 간다. `/add`의 닫기(X)는 왔던 화면으로 돌아가고, 돌아갈 기록이 없으면 `/`(첫 화면)로 간다.
 - `/add/photo`의 `source_type`은 영수증인지 식재료 사진인지를 나타낸다. DB `recognitions.source_type`과 같은 값(`receipt`, `photo`)을 쓴다. `/add/photo`와 `/add/manual`의 뒤로 가기는 돌아갈 기록이 없으면 `/add`로 간다.
