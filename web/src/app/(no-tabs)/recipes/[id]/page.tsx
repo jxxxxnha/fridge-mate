@@ -1,6 +1,9 @@
 import Image from "next/image";
+import { Suspense } from "react";
+import { io } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { getRecipeDetail, RecipeDetailUnauthorizedError, type DetailIngredient } from "@/lib/recipe-detail-data";
+import { CookingConfirmation } from "./cooking-confirmation";
 
 // 사용자별 냉장고 상태를 요청할 때마다 다시 읽는다.
 export const instant = false;
@@ -25,7 +28,14 @@ function IngredientList({ items }: { items: DetailIngredient[] }) {
   );
 }
 
-export default async function RecipeDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default function RecipeDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  return <Suspense fallback={<div className="px-5 py-6 text-base">레시피 불러오는 중</div>}>
+    <RecipeDetailContent params={params} />
+  </Suspense>;
+}
+
+async function RecipeDetailContent({ params }: { params: Promise<{ id: string }> }) {
+  await io();
   const { id } = await params;
   if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) notFound();
   let detail;
@@ -67,9 +77,7 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
         </section>
       </div>
       <div className="fixed inset-x-0 bottom-0 border-t border-border bg-background px-5 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-4">
-        <button type="button" disabled className="mx-auto block min-h-11 w-full max-w-2xl rounded-lg bg-muted px-4 font-semibold text-muted-foreground">
-          요리 완료
-        </button>
+        <CookingConfirmation recipeId={Number(id)} ingredients={detail.cookingIngredients} />
       </div>
     </article>
   );
