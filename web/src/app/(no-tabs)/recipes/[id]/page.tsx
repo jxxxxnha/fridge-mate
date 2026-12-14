@@ -77,7 +77,7 @@ async function RecipeDetailContent({ params }: { params: Promise<{ id: string }>
         </section>
       </div>
       <div className="fixed inset-x-0 bottom-0 border-t border-border bg-background px-5 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-4">
-        <CookingConfirmation key={JSON.stringify(detail.cookingIngredients)} recipeId={Number(id)} ingredients={detail.cookingIngredients} />
+        <CookingConfirmation recipeId={Number(id)} ingredients={detail.cookingIngredients} />
       </div>
     </article>
   );
