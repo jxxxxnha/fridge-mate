@@ -14,8 +14,11 @@ import {
 
 const STATUS_LABELS = { consumed: "다 먹음", discarded: "버림" } as const;
 
-/** 되돌리기에 실패한 알림과 이유. 로그인이 풀렸으면 [다시 시도] 대신 [로그인]을 준다 */
-type RestoreFailure = { key: number; message: string; needsLogin: boolean };
+/**
+ * 되돌리기에 실패한 알림과 이유. 로그인이 풀렸으면 [다시 시도] 대신 [로그인]을 준다.
+ * 다른 곳에서 상태가 바뀌어 되돌릴 수 없으면(notFound) 버튼 없이 이유만 보이고 5초 뒤 닫힌다
+ */
+type RestoreFailure = { key: number; message: string; needsLogin: boolean; notFound: boolean };
 
 /**
  * 냉장고 목록 아래의 되돌리기 알림. 상세 화면에서 다 먹음·버림을 누르고 돌아오면 5초 동안 보인다.
@@ -63,7 +66,12 @@ export function UndoToast() {
         clearPendingUndo(key);
         return;
       }
-      setFailure({ key, message: result.message, needsLogin: result.needsLogin === true });
+      setFailure({
+        key,
+        message: result.message,
+        needsLogin: result.needsLogin === true,
+        notFound: result.notFound === true,
+      });
       // 처음 뜬 때부터 세면 실패 알림이 뜨자마자 닫힐 수 있다 (4초에 눌러 2초 걸려 실패)
       restartUndoTimer(key);
     });
@@ -84,14 +92,16 @@ export function UndoToast() {
         <p className="min-w-0 truncate">
           {failed ? failed.message : `${pending.name} ${STATUS_LABELS[pending.status]}`}
         </p>
-        <button
-          type="button"
-          onClick={failed?.needsLogin ? goToLogin : restore}
-          disabled={restoring}
-          className="flex h-11 shrink-0 items-center rounded-md px-3 font-semibold active:bg-background/20 disabled:opacity-60"
-        >
-          {failed?.needsLogin ? "로그인" : failed ? "다시 시도" : "되돌리기"}
-        </button>
+        {!failed?.notFound && (
+          <button
+            type="button"
+            onClick={failed?.needsLogin ? goToLogin : restore}
+            disabled={restoring}
+            className="flex h-11 shrink-0 items-center rounded-md px-3 font-semibold active:bg-background/20 disabled:opacity-60"
+          >
+            {failed?.needsLogin ? "로그인" : failed ? "다시 시도" : "되돌리기"}
+          </button>
+        )}
       </div>
     </div>
   );
