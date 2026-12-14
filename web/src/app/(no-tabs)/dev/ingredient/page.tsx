@@ -47,7 +47,7 @@ const SAMPLE_CARDS = [
     name: "두부", quantity: 300, unit: "g", expiresSource: "estimated",
     expiresAt: calcExpiryDate("2026-12-14", "fridge", { shelf_life_fridge_days: 1, shelf_life_freezer_days: 150, shelf_life_room_days: null }),
   },
-  // 냉장 7일 → 12-10에 사면 D-2
+  // 냉장 7일 → 12-10에 사면 2일 남음
   {
     name: "대파", quantity: 2, unit: "개", expiresSource: "estimated",
     expiresAt: calcExpiryDate("2026-12-10", "fridge", { shelf_life_fridge_days: 7, shelf_life_freezer_days: 300, shelf_life_room_days: 30 }),

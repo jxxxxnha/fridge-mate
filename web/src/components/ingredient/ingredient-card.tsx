@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
-import { getDaysLeft, getExpiryStatus } from "@/lib/expiry";
-import { formatDaysLeft, formatQuantity } from "./format";
+import { formatDaysLeft, getDaysLeft, getExpiryStatus } from "@/lib/expiry";
+import { formatQuantity } from "./format";
 
 export type IngredientCardProps = {
   name: string;
