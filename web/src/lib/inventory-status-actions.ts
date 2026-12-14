@@ -116,10 +116,23 @@ export async function restoreInventoryItem(
     console.error("재료 되돌리기: 저장 실패", error);
     return { ok: false, message: "되돌리기 실패" };
   }
-  // 다른 탭에서 이미 되돌렸거나 상태가 바뀌었다. 목록을 지금 상태로 다시 그린다
+  // 고친 행이 없다. 다른 탭에서 이미 되돌렸거나 상태가 바뀌었다. 목록을 지금 상태로 다시 그린다
   if (data.length === 0) {
     revalidatePath("/fridge");
-    return { ok: false, message: "되돌리기 실패" };
+    const { data: row, error: readError } = await supabase
+      .from("inventory")
+      .select("status")
+      .eq("id", inventoryId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (readError) {
+      console.error("재료 되돌리기: 상태 읽기 실패", readError);
+      return { ok: false, message: "되돌리기 실패" };
+    }
+    // 이미 있음으로 돌아와 있으면 바라던 상태라 성공으로 본다
+    if (row?.status === "active") return { ok: true };
+    // 다시 시도해도 되돌릴 수 없다 (다른 상태로 바뀜). 화면은 [다시 시도]를 주지 않는다
+    return { ok: false, message: "찾을 수 없음", notFound: true };
   }
 
   // 목록이 다시 그려져 재료가 정렬 순서대로 원래 자리에 돌아온다
