@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { Check, ChevronLeft, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -65,6 +66,9 @@ export function OnboardingFlow({
         );
         if (result?.status === "error") setSaveError(result);
       } catch (error) {
+        // 저장에 성공하면 서버의 redirect가 Next.js 내부 신호(NEXT_REDIRECT)를 던져서 여기로 온다.
+        // 실패가 아니니 Next.js에 돌려준다. 잡아 두면 화면이 넘어가면서 "저장 실패"가 같이 뜬다
+        unstable_rethrow(error);
         // 서버에 닿지 못함 (인터넷 끊김 등)
         console.error("온보딩: 저장 요청 실패", error);
         setSaveError({ status: "error", message: "저장 실패" });
