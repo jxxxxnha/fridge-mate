@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { unstable_rethrow } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
+import { canGoBackInApp } from "@/components/history-tracker";
 import { Button } from "@/components/ui/button";
 import { consentPath } from "@/lib/image-consent";
 import { giveImageConsent, type ConsentResult } from "./actions";
@@ -11,6 +12,15 @@ import { giveImageConsent, type ConsentResult } from "./actions";
 export function ConsentForm({ next, laterHref }: { next: string; laterHref: string }) {
   const [saving, startSaving] = useTransition();
   const [saveError, setSaveError] = useState<ConsentResult | null>(null);
+  const router = useRouter();
+
+  // [나중에]는 왔던 화면(등록 방식)으로 돌아간다. 사진 화면 기록은 동의 화면으로 바뀌어 있어서,
+  // 뒤로 가면 등록 방식 화면이 나온다. 새 기록을 쌓으면 [닫기]를 눌러도 같은 화면이 한 번 더 나온다.
+  // 돌아갈 기록이 없으면(주소를 직접 침) 등록 방식 화면으로 바꾼다 (BackButton과 같은 방식)
+  function later() {
+    if (canGoBackInApp()) router.back();
+    else router.replace(laterHref);
+  }
 
   function consent() {
     if (saving) return;
@@ -51,14 +61,9 @@ export function ConsentForm({ next, laterHref }: { next: string; laterHref: stri
       <Button type="button" onClick={consent} disabled={saving} className="h-12 text-base">
         {saving ? "저장 중" : "동의"}
       </Button>
-      <Link
-        href={laterHref}
-        replace
-        aria-disabled={saving}
-        className="flex h-12 items-center justify-center rounded-lg text-base active:bg-muted aria-disabled:pointer-events-none aria-disabled:opacity-50"
-      >
+      <Button type="button" variant="ghost" onClick={later} disabled={saving} className="h-12 text-base">
         나중에
-      </Link>
+      </Button>
     </div>
   );
 }
