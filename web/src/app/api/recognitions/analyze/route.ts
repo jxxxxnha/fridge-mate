@@ -8,6 +8,7 @@
 // - mock_scenario: 가짜 응답 시험용. 베타(Production)에서는 무시한다
 //
 // 돌려주는 값은 lib/recognition-transform.ts의 AnalyzeResponse다.
+// 사진 보관에 동의하지 않았으면 403 consent_required로 거절한다 (PRIV-2).
 
 import { isAuthRetryableFetchError, StorageApiError } from "@supabase/supabase-js"
 
@@ -36,6 +37,7 @@ const FAILURE_STATUS: Record<AnalyzeFailureReason, number> = {
   not_logged_in: 401,
   bad_request: 400,
   forbidden: 403,
+  consent_required: 403,
   no_food: 422,
   error: 502,
   unreachable: 504,
@@ -84,6 +86,15 @@ export async function POST(request: Request) {
     return fail("error")
   }
   if (!user) return fail("not_logged_in")
+
+  // 사진 보관에 동의했는지 본다 (PRIV-2). AI 서버를 부르기 전에 막는다.
+  // 동의 여부의 기준은 profiles.image_consent_at 하나다. 읽지 못하면 막지도 통과시키지도 않고 "오류"로 돌려준다
+  const consent = await supabase.from("profiles").select("image_consent_at").eq("id", user.id).maybeSingle()
+  if (consent.error) {
+    console.error("분석 요청: 동의 여부 확인 실패", consent.error)
+    return fail("error")
+  }
+  if (!consent.data?.image_consent_at) return fail("consent_required")
 
   let input: AnalyzeRequest | null
   try {

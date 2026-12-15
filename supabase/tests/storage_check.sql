@@ -1,4 +1,7 @@
--- 사진 보관함 규칙 확인 (DB-3)
+-- 사진 보관함 규칙 확인 (DB-3, PRIV-2)
+--
+-- PRIV-2부터 올리기는 사진 보관에 동의한 사람(profiles.image_consent_at이 있음)만 된다.
+-- 시험 안에서 A는 동의한 사람, B는 동의하지 않은 사람으로 잠깐 바꿨다가 끝에 되돌린다.
 --
 -- 쓰는 법
 -- 1. Supabase 대시보드 Authentication > Users에 test-a@example.com, test-b@example.com이 있어야 한다.
@@ -80,12 +83,18 @@ begin
   begin
     -- 준비: A의 사진 한 장이 이미 있는 상태 (관리자 권한으로)
     insert into storage.objects (bucket_id, name) values ('recognition-images', a || '/2026-12-08/__storage_test__a.jpg');
+    -- 준비: A는 사진 보관에 동의함, B는 동의하지 않음 (PRIV-2). 끝에 되돌린다
+    update public.profiles set image_consent_at = now() where id = a::uuid;
+    update public.profiles set image_consent_at = null where id = b::uuid;
 
     t := t || 'A가 본인 폴더에 올리기'::text; e := e || 'ok 1'::text;
     r := r || pg_temp.rls_try(a, format($q$insert into storage.objects (bucket_id, name) values ('recognition-images', %L)$q$, a || '/2026-12-08/__storage_test__new.jpg'));
 
     t := t || 'A가 본인 사진 읽기'::text; e := e || 'ok 1'::text;
     r := r || pg_temp.rls_try(a, $q$select * from storage.objects where bucket_id = 'recognition-images' and name like '%__storage_test__a.jpg'$q$);
+
+    t := t || '동의 안 한 B가 본인 폴더에 올리기 (PRIV-2)'::text; e := e || 'denied'::text;
+    r := r || pg_temp.rls_try(b, format($q$insert into storage.objects (bucket_id, name) values ('recognition-images', %L)$q$, b || '/2026-12-08/__storage_test__b.jpg'));
 
     t := t || 'A가 B 폴더에 올리기'::text; e := e || 'denied'::text;
     r := r || pg_temp.rls_try(a, format($q$insert into storage.objects (bucket_id, name) values ('recognition-images', %L)$q$, b || '/2026-12-08/__storage_test__x.jpg'));
