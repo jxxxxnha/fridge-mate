@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { BackButton } from "@/components/back-button";
+import { RetryButton } from "@/components/retry-button";
 import { consentPath } from "@/lib/image-consent";
 import { isSourceType } from "@/lib/source-type";
 import { createClient } from "@/lib/supabase/server";
@@ -39,7 +40,10 @@ export default function AddPhotoPage({ searchParams }: { searchParams: SearchPar
 }
 
 // 동의 여부의 기준은 profiles.image_consent_at 하나다 (PRIV-2).
-// 여기서는 화면만 돌려보낸다. 사진 보관함과 분석 API에서 막는 일은 서버가 따로 한다
+// 동의가 확인된 경우에만 사진 고르기를 그린다. 확인하지 못하면(로그인 정보 없음, 읽기 실패, profiles 행 없음)
+// 업로더를 내주지 않고 오류와 [다시 시도]를 보여 준다. 사진 보관함 규칙은 아직 본인 폴더인지만 보므로,
+// 여기서 업로더를 내주면 동의하지 않은 사람의 사진이 실제로 저장될 수 있기 때문이다.
+// 보관함과 분석 API에서 막는 일은 다음 PR에서 서버가 따로 한다
 async function ConsentGate({
   searchParams,
   children,
@@ -51,25 +55,33 @@ async function ConsentGate({
 
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims?.sub;
-  // 로그인하지 않았으면 여기서 할 일이 없다 (로그인 확인은 proxy, AUTH-2)
-  if (!userId) return children;
+  // 보통은 proxy가 로그인 화면으로 먼저 보낸다(AUTH-2). 인증 서버 장애로 proxy가 통과시킨 경우가 여기로 온다
+  if (!userId) return <ConsentCheckFailed />;
 
   const { data: profile, error } = await supabase
     .from("profiles")
     .select("image_consent_at")
     .eq("id", userId)
     .maybeSingle();
-  // 확인에 실패하면 화면을 막지 않는다. 올리기와 분석은 서버가 다시 확인한다.
-  // 행이 없으면 동의를 저장할 수 없으니 보내지 않는다 (온보딩과 같은 기준)
-  if (error) {
-    console.error("사진 등록: 동의 여부 확인 실패", error);
-    return children;
+  if (error || !profile) {
+    console.error("사진 등록: 동의 여부 확인 실패", error ?? "profiles 행 없음");
+    return <ConsentCheckFailed />;
   }
-  if (profile && profile.image_consent_at === null) {
+  if (profile.image_consent_at === null) {
     // 동의하면 같은 종류의 사진 화면으로 돌아온다
     const sourceType = (await searchParams).source_type;
     const next = isSourceType(sourceType) ? `/add/photo?source_type=${sourceType}` : "/add/photo";
     redirect(consentPath(next));
   }
   return children;
+}
+
+// 오류는 원인 + 다음 행동 (DESIGN.md 2장)
+function ConsentCheckFailed() {
+  return (
+    <div className="flex items-center justify-between gap-3 p-4">
+      <p role="alert">불러오지 못함</p>
+      <RetryButton />
+    </div>
+  );
 }

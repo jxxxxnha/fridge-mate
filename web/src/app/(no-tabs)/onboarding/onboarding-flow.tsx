@@ -42,6 +42,10 @@ export function OnboardingFlow({
   const step = steps[stepIndex];
   // [동의]는 누르는 즉시 저장한다. 양념·못 먹는 재료 저장(saving)과 따로 센다
   const [consenting, startConsenting] = useTransition();
+  // 동의가 저장되면 동의 단계로 돌아갈 수 없게 한다. 돌아가서 [나중에]를 누르면
+  // 동의가 취소된 것처럼 보이지만 실제로는 저장된 채로 남기 때문이다. [나중에]로 넘어간 경우만 돌아갈 수 있다
+  const [consentSaved, setConsentSaved] = useState(false);
+  const canGoBack = stepIndex > 0 && !(consentSaved && steps[stepIndex - 1] === "consent");
   // 처음에는 모두 빈 칸이다. 체크하지 않아도 추천 수는 줄지 않는다 (설계 문서 4장 레시피 추천 2번)
   const [staples, setStaples] = useState<ReadonlySet<number>>(new Set());
   // 고른 순서대로 칩을 쌓는다
@@ -63,7 +67,10 @@ export function OnboardingFlow({
       try {
         const result = await giveImageConsentInOnboarding();
         if (result.status === "error") setSaveError(result);
-        else setStepIndex(stepIndex + 1);
+        else {
+          setConsentSaved(true);
+          setStepIndex(stepIndex + 1);
+        }
       } catch (error) {
         // 서버에 닿지 못함 (인터넷 끊김 등)
         console.error("온보딩: 동의 저장 요청 실패", error);
@@ -116,7 +123,7 @@ export function OnboardingFlow({
     <div className="flex flex-1 flex-col">
       <header className="flex h-14 items-center justify-between px-2">
         <div className="flex items-center gap-1">
-          {stepIndex > 0 ? (
+          {canGoBack ? (
             <button
               type="button"
               aria-label="뒤로 가기"
