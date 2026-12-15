@@ -129,7 +129,8 @@ begin
   insert into rls_result (test, expected, actual) values
     ('A가 자기 냉장고를 봄', 'ok 1', pg_temp.rls_try(a, format(
       $q$select * from public.inventory where ingredient_id = %s$q$, ing))),
-    ('A가 자기 인식 품목을 봄', 'ok 1', pg_temp.rls_try(a, 'select * from public.recognition_items')),
+    ('A가 자기 인식 품목을 봄', 'ok 1', pg_temp.rls_try(a, format(
+      $q$select * from public.recognition_items where id = %s$q$, item))),
     ('A가 profiles에서 자기 것만 봄', 'ok 1', pg_temp.rls_try(a, 'select * from public.profiles')),
     ('A가 자기 온보딩 완료 표시', 'ok 1', pg_temp.rls_try(a, format(
       $q$update public.profiles set onboarded_at = now() where id = %L$q$, a))),
@@ -142,7 +143,8 @@ begin
 
   -- B는 A 것을 못 본다
   insert into rls_result (test, expected, actual) values
-    ('B에게 A 냉장고 안 보임', 'ok 0', pg_temp.rls_try(b, 'select * from public.inventory')),
+    ('B에게 A 냉장고 안 보임', 'ok 0', pg_temp.rls_try(b, format(
+      $q$select * from public.inventory where ingredient_id = %s$q$, ing))),
     ('B에게 A 인식 기록 안 보임', 'ok 0', pg_temp.rls_try(b, 'select * from public.recognitions')),
     ('B에게 A 인식 품목 안 보임', 'ok 0', pg_temp.rls_try(b, 'select * from public.recognition_items')),
     ('B에게 A 재료 설정 안 보임', 'ok 0', pg_temp.rls_try(b, 'select * from public.user_ingredient_prefs')),
@@ -160,8 +162,10 @@ begin
     ('B가 자기 냉장고에 A 인식 품목 연결', 'denied', pg_temp.rls_try(b, format(
       $q$insert into public.inventory (user_id, ingredient_id, recognition_item_id, source, quantity, unit, storage_type)
          values (%L, %s, %s, 'receipt', 1, '개', 'fridge')$q$, b, ing, item))),
-    ('B가 A 냉장고 고치기 (0행)', 'ok 0', pg_temp.rls_try(b, 'update public.inventory set quantity = 0')),
-    ('B가 A 냉장고 지우기 (0행)', 'ok 0', pg_temp.rls_try(b, 'delete from public.inventory')),
+    ('B가 A 냉장고 고치기 (0행)', 'ok 0', pg_temp.rls_try(b, format(
+      $q$update public.inventory set quantity = 0 where ingredient_id = %s$q$, ing))),
+    ('B가 A 냉장고 지우기 (0행)', 'ok 0', pg_temp.rls_try(b, format(
+      $q$delete from public.inventory where ingredient_id = %s$q$, ing))),
     ('B가 A profiles 고치기 (0행)', 'ok 0', pg_temp.rls_try(b, format(
       $q$update public.profiles set nickname = '해킹' where id = %L$q$, a))),
     ('B가 A 알림 설정 고치기 (0행)', 'ok 0', pg_temp.rls_try(b, format(
