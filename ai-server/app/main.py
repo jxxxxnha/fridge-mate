@@ -5,6 +5,7 @@ from pydantic import BaseModel
 
 from app import mock, recognize, security
 from app.config import get_settings
+from app.image_fetch import ImageFetchError, image_fetch_error_handler
 
 settings = get_settings()
 
@@ -22,6 +23,8 @@ app = FastAPI(
 
 # PUBLIC_PATHS(/health, API 문서)를 뺀 모든 주소는 비밀 값이 있어야 응답한다
 security.install(app)
+# 사진을 받지 못하면 주소를 빼고 500으로 답한다 (AI-8)
+app.add_exception_handler(ImageFetchError, image_fetch_error_handler)
 
 app.include_router(recognize.router)
 

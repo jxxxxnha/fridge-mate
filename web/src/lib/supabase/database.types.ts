@@ -233,6 +233,8 @@ export type Database = {
           id: string
           image_consent_at: string | null
           nickname: string | null
+          notify_days_before: number
+          notify_enabled: boolean
           notify_hour: number
           onboarded_at: string | null
         }
@@ -242,6 +244,8 @@ export type Database = {
           id: string
           image_consent_at?: string | null
           nickname?: string | null
+          notify_days_before?: number
+          notify_enabled?: boolean
           notify_hour?: number
           onboarded_at?: string | null
         }
@@ -250,6 +254,8 @@ export type Database = {
           id?: string
           image_consent_at?: string | null
           nickname?: string | null
+          notify_days_before?: number
+          notify_enabled?: boolean
           notify_hour?: number
           onboarded_at?: string | null
         }
