@@ -6,7 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { OnboardingFlow } from "./onboarding-flow";
 
 // 온보딩 (AUTH-3). 마치거나 건너뛸 때까지 보인다. 로그인할 때(auth/callback)와 냉장고를 열 때(fridge/layout.tsx) 여기로 보낸다.
-// 1단계 집에 있는 기본 양념, 2단계 못 먹는 재료. 마치거나 건너뛰면 한 번에 저장하고 ?next= 주소로 간다.
+// 사진 보관 동의(PRIV-2, 아직 동의하지 않았을 때만), 집에 있는 기본 양념, 못 먹는 재료 순서다.
+// 동의는 누르는 즉시 저장하고, 양념과 못 먹는 재료는 마치거나 건너뛸 때 한 번에 저장하고 ?next= 주소로 간다.
 // ?next=는 로그인 전에 가려던 화면이다 (공유받은 레시피 등). 없으면 냉장고로 간다.
 export default function OnboardingPage({
   searchParams,
@@ -43,7 +44,7 @@ async function Onboarding({
 
   // 사전은 Layer 1 기준 100개 남짓이라 한 번에 받아 화면에서 거른다 (UI-2 재료 검색 부품의 방식)
   const [profile, ingredients, aliases] = await Promise.all([
-    supabase.from("profiles").select("onboarded_at").eq("id", userId).maybeSingle(),
+    supabase.from("profiles").select("onboarded_at, image_consent_at").eq("id", userId).maybeSingle(),
     supabase.from("ingredients").select("id, name, is_basic_seasoning").order("name"),
     supabase.from("ingredient_aliases").select("ingredient_id, alias"),
   ]);
@@ -76,6 +77,8 @@ async function Onboarding({
       ingredients={choosable.map(({ id, name }) => ({ id, name }))}
       aliases={aliases.data}
       next={next}
+      // 이미 동의했으면(다른 기기에서 동의한 뒤 온보딩을 다시 보는 경우) 동의 단계를 건너뛴다 (PRIV-2)
+      askConsent={profile.data?.image_consent_at === null}
     />
   );
 }

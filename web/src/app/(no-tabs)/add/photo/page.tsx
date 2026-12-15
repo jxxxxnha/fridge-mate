@@ -1,11 +1,18 @@
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
+import { redirect } from "next/navigation";
 import { BackButton } from "@/components/back-button";
+import { consentPath } from "@/lib/image-consent";
+import { isSourceType } from "@/lib/source-type";
+import { createClient } from "@/lib/supabase/server";
 import { PhotoTitle } from "./photo-title";
 import { PhotoUploader } from "./photo-uploader";
 
+type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
+
 // 사진 찍기와 올리기 화면 (ADD-3).
 // 등록 방식 선택(/add)에서 source_type=receipt 또는 photo를 붙여서 온다.
-export default function AddPhotoPage() {
+// 사진 보관에 동의하지 않았으면 동의 화면으로 보낸다 (PRIV-2).
+export default function AddPhotoPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="flex flex-1 flex-col">
       <header className="flex h-14 items-center gap-1 px-2">
@@ -18,10 +25,51 @@ export default function AddPhotoPage() {
           <PhotoTitle />
         </Suspense>
       </header>
-      {/* 올리기 부분도 주소의 source_type을 읽어서 같은 이유로 Suspense로 감싼다 */}
+      {/*
+        올리기 부분도 주소의 source_type을 읽어서 같은 이유로 Suspense로 감싼다.
+        동의 여부를 확인한 뒤에 그린다. 같이 그리면 동의 화면으로 넘어가기 전에 사진 고르기가 잠깐 보인다
+      */}
       <Suspense>
-        <PhotoUploader />
+        <ConsentGate searchParams={searchParams}>
+          <PhotoUploader />
+        </ConsentGate>
       </Suspense>
     </div>
   );
+}
+
+// 동의 여부의 기준은 profiles.image_consent_at 하나다 (PRIV-2).
+// 여기서는 화면만 돌려보낸다. 사진 보관함과 분석 API에서 막는 일은 서버가 따로 한다
+async function ConsentGate({
+  searchParams,
+  children,
+}: {
+  searchParams: SearchParams;
+  children: ReactNode;
+}) {
+  const supabase = await createClient();
+
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  // 로그인하지 않았으면 여기서 할 일이 없다 (로그인 확인은 proxy, AUTH-2)
+  if (!userId) return children;
+
+  const { data: profile, error } = await supabase
+    .from("profiles")
+    .select("image_consent_at")
+    .eq("id", userId)
+    .maybeSingle();
+  // 확인에 실패하면 화면을 막지 않는다. 올리기와 분석은 서버가 다시 확인한다.
+  // 행이 없으면 동의를 저장할 수 없으니 보내지 않는다 (온보딩과 같은 기준)
+  if (error) {
+    console.error("사진 등록: 동의 여부 확인 실패", error);
+    return children;
+  }
+  if (profile && profile.image_consent_at === null) {
+    // 동의하면 같은 종류의 사진 화면으로 돌아온다
+    const sourceType = (await searchParams).source_type;
+    const next = isSourceType(sourceType) ? `/add/photo?source_type=${sourceType}` : "/add/photo";
+    redirect(consentPath(next));
+  }
+  return children;
 }
