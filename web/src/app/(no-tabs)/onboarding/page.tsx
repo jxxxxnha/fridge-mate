@@ -23,8 +23,6 @@ export default function OnboardingPage({
 
 // 물은 기본 양념이지만 누구나 집에 있다고 보므로 체크 목록에 넣지 않는다 (설계 문서 4장 레시피 추천 2번).
 // 못 먹는 재료로 고를 일도 없어서 검색에서도 뺀다.
-// 이름으로 찾는 것은 추천(recipe-recommendation-data.ts)과 같은 임시 방법이다. 물을 알아보는 방법이 정해지면(#104) 함께 바꾼다
-const WATER_NAME = "물";
 
 async function Onboarding({
   searchParams,
@@ -44,7 +42,7 @@ async function Onboarding({
   // 사전은 Layer 1 기준 100개 남짓이라 한 번에 받아 화면에서 거른다 (UI-2 재료 검색 부품의 방식)
   const [profile, ingredients, aliases] = await Promise.all([
     supabase.from("profiles").select("onboarded_at").eq("id", userId).maybeSingle(),
-    supabase.from("ingredients").select("id, name, is_basic_seasoning").order("name"),
+    supabase.from("ingredients").select("id, name, is_basic_seasoning, is_always_available").order("name"),
     supabase.from("ingredient_aliases").select("ingredient_id, alias"),
   ]);
 
@@ -66,7 +64,7 @@ async function Onboarding({
     );
   }
 
-  const choosable = ingredients.data.filter((item) => item.name !== WATER_NAME);
+  const choosable = ingredients.data.filter((item) => !item.is_always_available);
 
   return (
     <OnboardingFlow

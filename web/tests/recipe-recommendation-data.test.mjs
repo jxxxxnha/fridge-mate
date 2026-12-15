@@ -55,9 +55,9 @@ function clientFor(userId, inventories, overrides = {}) {
     inventory: inventories,
     user_ingredient_prefs: [],
     ingredients: [
-      { id: 1, name: "달걀", is_basic_seasoning: false },
-      { id: 2, name: "대파", is_basic_seasoning: false },
-      { id: 3, name: "물", is_basic_seasoning: true },
+      { id: 1, name: "달걀", is_basic_seasoning: false, is_always_available: false },
+      { id: 2, name: "대파", is_basic_seasoning: false, is_always_available: false },
+      { id: 3, name: "물", is_basic_seasoning: true, is_always_available: true },
     ],
     recipes: [{ id: 10, title: "달걀 요리", image_url: null }],
     recipe_ingredients: [
@@ -135,6 +135,26 @@ test("재고는 있지만 추천이 없으면 빈 냉장고와 구분한다", as
     "@/lib/supabase/server": { createClient: async () => clientFor("a", [item]) },
   });
   assert.deepEqual(await getRecipeRecommendations(), { has_inventory: true, recipes: [] });
+});
+
+test("항상 있는 재료 칸으로 물 번호를 정해 부족 목록에서 뺀다", async () => {
+  const client = clientFor("a", [inventory("a")], {
+    ingredients: [
+      { id: 1, name: "달걀", is_basic_seasoning: false, is_always_available: false },
+      { id: 2, name: "물", is_basic_seasoning: true, is_always_available: false },
+      { id: 3, name: "상시 재료", is_basic_seasoning: true, is_always_available: true },
+    ],
+    recipe_ingredients: [
+      { id: 1, recipe_id: 10, ingredient_id: 1, is_optional: false },
+      { id: 2, recipe_id: 10, ingredient_id: 2, is_optional: false },
+      { id: 3, recipe_id: 10, ingredient_id: 3, is_optional: false },
+    ],
+  });
+  const { getRecipeRecommendations } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => client },
+  });
+  const result = await getRecipeRecommendations();
+  assert.deepEqual(result.recipes[0].missing_ingredients, [{ ingredient_id: 2, name: "물" }]);
 });
 
 test("레시피 재료가 1000행을 넘어도 잘리지 않고 끝까지 읽는다", async () => {
