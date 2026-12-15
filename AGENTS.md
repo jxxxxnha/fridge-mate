@@ -31,7 +31,7 @@ fridge-mate/
 | DB 타입 | web 폴더에서 `npm run db:types` | 개발용 DB에서 `web/src/lib/supabase/database.types.ts`를 다시 만든다. 마이그레이션을 dev DB에 올린 뒤 실행하고 같은 PR에 넣는다. 처음 한 번 `npx supabase login`이 필요하다 |
 | DB 마이그레이션 | 저장소 맨 위 폴더에서 `npx supabase db push --remote` | `npx supabase link --project-ref`로 개발용 DB에 연결해 둔 상태에서 한다. 먼저 `--dry-run`으로 올라갈 파일을 확인한다. 베타용 DB에는 관리자만 올린다 |
 | ai-server | ai-server 폴더에서 `docker compose up --build` | `.env.example`을 복사해 `ai-server/.env`를 먼저 만든다. `localhost:8000/health`가 응답하고 `/docs`에 API 문서가 뜬다. 순서는 `docs/시작_가이드.md` 7장. FE/BE는 Railway에 올라간 가짜 응답 서버를 쓰고, 로컬 실행은 AI팀만 한다 |
-| ai-server 시험 | ai-server 폴더에서 `python -m unittest discover -s tests` | 파이썬 기본 `unittest`를 쓴다. 지금은 라이브러리 없이 도는 시험(개인정보 가리기)만 있다 |
+| ai-server 시험 | ai-server 폴더에서 `python -m unittest discover -s tests` | 파이썬 기본 `unittest`를 쓴다. requirements.txt를 설치한 가상환경에서 돌린다 (처음 한 번 `python -m venv .venv` 후 `.venv`의 pip로 `pip install -r requirements.txt`) |
 
 ## 꼭 지킬 규칙
 
