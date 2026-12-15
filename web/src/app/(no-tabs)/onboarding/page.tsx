@@ -21,9 +21,6 @@ export default function OnboardingPage({
   );
 }
 
-// 물은 기본 양념이지만 누구나 집에 있다고 보므로 체크 목록에 넣지 않는다 (설계 문서 4장 레시피 추천 2번).
-// 못 먹는 재료로 고를 일도 없어서 검색에서도 뺀다.
-
 async function Onboarding({
   searchParams,
 }: {
@@ -64,6 +61,7 @@ async function Onboarding({
     );
   }
 
+  // 항상 있는 재료(물)는 기본 양념 체크 목록과 못 먹는 재료 검색에서 뺀다.
   const choosable = ingredients.data.filter((item) => !item.is_always_available);
 
   return (
