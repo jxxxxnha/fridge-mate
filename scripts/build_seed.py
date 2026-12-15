@@ -71,7 +71,7 @@ def main():
     ingredients = read_csv("ingredients.csv", [
         "name", "category", "default_unit", "storage_type", "shelf_life_fridge_days",
         "shelf_life_freezer_days", "shelf_life_room_days", "shelf_life_source",
-        "is_basic_seasoning",
+        "is_basic_seasoning", "is_always_available",
     ])
     aliases = read_csv("aliases.csv", ["alias", "ingredient_name"])
     conversions = read_csv("unit_conversions.csv", ["ingredient_name", "unit", "amount", "base_unit"])
@@ -96,7 +96,7 @@ def main():
         columns = list(row)
         values = [
             number(row[col]) if col.startswith("shelf_life_") and col.endswith("_days")
-            else boolean(row[col]) if col == "is_basic_seasoning"
+            else boolean(row[col]) if col in ("is_basic_seasoning", "is_always_available")
             else literal(row[col])
             for col in columns
         ]

@@ -1,6 +1,6 @@
 import { getExpiryStatus, getTodayKST } from "@/lib/expiry";
 
-// 회의 전 임시 가중치. 임박 기준은 expiry.ts의 EXPIRING_DAYS를 그대로 쓴다.
+// 결정 로그 L2-6. 임박 기준은 expiry.ts의 EXPIRING_DAYS를 그대로 쓴다.
 const COVERAGE_WEIGHT = 0.6;
 const EXPIRING_WEIGHT = 0.3;
 const MISSING_WEIGHT = 0.1;
@@ -85,7 +85,7 @@ export function recommendRecipes(
     // 감점은 0.1 미만으로 제한해, 같은 가진 비율에서는 임박 재료 1개의 가점이 항상 더 크다.
     const missingPenalty = MISSING_WEIGHT * missingCore.length / (missingCore.length + 1);
     const score = coverage * COVERAGE_WEIGHT
-      + uses_expiring_ids.length * EXPIRING_WEIGHT
+      + (uses_expiring_ids.length > 0 ? EXPIRING_WEIGHT : 0)
       - missingPenalty;
     // 부족한 재료 이름은 추천 이유와 화면 목록에 쓴다. 이름이 빠진 레시피는 이 레시피만 건너뛰고,
     // 나머지 추천은 그대로 돌려준다.

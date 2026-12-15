@@ -12,7 +12,7 @@ DEFAULT_RECIPE_NAMES = ROOT / "supabase/seed-data/recipe-ingredient-names.json"
 COLUMNS = [
     "name", "category", "default_unit", "storage_type",
     "shelf_life_fridge_days", "shelf_life_freezer_days",
-    "shelf_life_room_days", "shelf_life_source", "is_basic_seasoning",
+    "shelf_life_room_days", "shelf_life_source", "is_basic_seasoning", "is_always_available",
 ]
 CATEGORIES = {
     "vegetable", "fruit", "meat", "seafood", "egg_dairy", "tofu_bean",
@@ -53,6 +53,10 @@ def validate(csv_path: Path, recipe_names_path: Path | None) -> list[str]:
             errors.append(f"{line}행: 소비기한 출처가 없습니다")
         if row["is_basic_seasoning"] not in {"true", "false"}:
             errors.append(f"{line}행: 기본 양념 값이 true/false가 아닙니다")
+        if row["is_always_available"] not in {"true", "false"}:
+            errors.append(f"{line}행: 항상 있는 재료 값이 true/false가 아닙니다")
+        if (row["is_always_available"] == "true") != (name == "물"):
+            errors.append(f"{line}행: 물만 항상 있는 재료여야 합니다")
 
     if recipe_names_path is not None:
         recipe_names = json.loads(recipe_names_path.read_text(encoding="utf-8"))

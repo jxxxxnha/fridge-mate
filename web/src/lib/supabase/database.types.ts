@@ -112,6 +112,7 @@ export type Database = {
           category: string
           default_unit: string
           id: number
+          is_always_available: boolean
           is_basic_seasoning: boolean
           name: string
           shelf_life_freezer_days: number | null
@@ -125,6 +126,7 @@ export type Database = {
           category: string
           default_unit: string
           id?: never
+          is_always_available?: boolean
           is_basic_seasoning?: boolean
           name: string
           shelf_life_freezer_days?: number | null
@@ -137,6 +139,7 @@ export type Database = {
           category?: string
           default_unit?: string
           id?: never
+          is_always_available?: boolean
           is_basic_seasoning?: boolean
           name?: string
           shelf_life_freezer_days?: number | null

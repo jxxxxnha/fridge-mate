@@ -52,7 +52,7 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
   const [recipeResult, rowsResult, inventoryResult, prefsResult] = await Promise.all([
     supabase.from("recipes").select("title, image_url, servings, steps").eq("id", id).maybeSingle(),
     supabase.from("recipe_ingredients")
-      .select("id, ingredient_id, raw_text, quantity, unit, is_optional, ingredient:ingredients(id, name, category, is_basic_seasoning, ingredient_unit_conversions(ingredient_id, unit, amount, base_unit))")
+      .select("id, ingredient_id, raw_text, quantity, unit, is_optional, ingredient:ingredients(id, name, category, is_basic_seasoning, is_always_available, ingredient_unit_conversions(ingredient_id, unit, amount, base_unit))")
       .eq("recipe_id", id).order("id"),
     supabase.from("inventory").select("ingredient_id, quantity, unit, expires_at").eq("user_id", user.id).eq("status", "active"),
     supabase.from("user_ingredient_prefs").select("ingredient_id, kind").eq("user_id", user.id),
@@ -80,7 +80,7 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
       unknown.push({ ...base, state: "unknown" });
       continue;
     }
-    if (ingredient.name === "물") {
+    if (ingredient.is_always_available) {
       have.push({ ...base, state: "water" });
       continue;
     }
