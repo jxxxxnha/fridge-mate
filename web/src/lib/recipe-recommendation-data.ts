@@ -29,7 +29,7 @@ export async function getRecipeRecommendations(): Promise<DisplayRecommendationR
     supabase.from("user_ingredient_prefs").select("ingredient_id, kind").eq("user_id", user.id),
     // 사전·레시피 표는 1000행을 넘을 수 있어 나눠 읽는다.
     fetchAllRows((from, to) => supabase.from("ingredients")
-      .select("id, name, is_basic_seasoning", { count: "exact" }).order("id").range(from, to)),
+      .select("id, name, is_basic_seasoning, is_always_available", { count: "exact" }).order("id").range(from, to)),
     fetchAllRows((from, to) => supabase.from("recipes")
       .select("id, title, image_url", { count: "exact" }).order("id").range(from, to)),
     fetchAllRows((from, to) => supabase.from("recipe_ingredients")
@@ -43,8 +43,8 @@ export async function getRecipeRecommendations(): Promise<DisplayRecommendationR
   }
 
   const ingredients = ingredientsResult.data;
-  const water = ingredients.find((item) => item.name === "물");
-  if (!water) throw new Error("사전에 물 재료가 없다");
+  const water = ingredients.find((item) => item.is_always_available);
+  if (!water) throw new Error("사전에 항상 있는 재료가 없다");
 
   const ingredient_names = Object.fromEntries(ingredients.map(({ id, name }) => [id, name]));
   const recipeIngredientsById = new Map<number, { ingredient_id: number | null; is_optional: boolean }[]>();
