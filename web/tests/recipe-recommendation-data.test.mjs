@@ -1,0 +1,173 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+import test from "node:test";
+import ts from "typescript";
+import { fileURLToPath } from "node:url";
+
+const srcDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../src");
+// 인증 오류 종류를 가리는 함수는 가짜로 만들지 않고 실제 패키지를 쓴다
+const supabaseJs = createRequire(import.meta.url)("@supabase/supabase-js");
+
+function loadModule(relativePath, mocks, cache = new Map()) {
+  if (cache.has(relativePath)) return cache.get(relativePath).exports;
+  const source = fs.readFileSync(path.join(srcDir, `${relativePath}.ts`), "utf8");
+  const js = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const mod = { exports: {} };
+  cache.set(relativePath, mod);
+  new Function("module", "exports", "require", js)(mod, mod.exports, (specifier) => {
+    if (specifier === "server-only") return {};
+    if (specifier === "@supabase/supabase-js") return supabaseJs;
+    if (specifier in mocks) return mocks[specifier];
+    if (specifier.startsWith("@/")) return loadModule(specifier.slice(2), mocks, cache);
+    throw new Error(`읽지 못하는 경로: ${specifier}`);
+  });
+  return mod.exports;
+}
+
+// Supabase처럼 한 번에 maxRows행까지만 돌려주는 가짜 연결
+function fakeTables(rows, maxRows = 1000) {
+  return (table) => {
+    let selected = rows[table];
+    let withCount = false;
+    let from = 0;
+    let to = Infinity;
+    const query = {
+      select(_columns, options) { withCount = options?.count === "exact"; return query; },
+      eq(column, value) { selected = selected.filter((row) => row[column] === value); return query; },
+      order(column) { selected = [...selected].sort((a, b) => a[column] - b[column]); return query; },
+      range(start, end) { from = start; to = end; return query; },
+      then(resolve, reject) {
+        const page = selected.slice(from, Math.min(to + 1, from + maxRows));
+        const count = withCount ? selected.length : null;
+        return Promise.resolve({ data: page, error: null, count }).then(resolve, reject);
+      },
+    };
+    return query;
+  };
+}
+
+function clientFor(userId, inventories, overrides = {}) {
+  const rows = {
+    inventory: inventories,
+    user_ingredient_prefs: [],
+    ingredients: [
+      { id: 1, name: "달걀", is_basic_seasoning: false },
+      { id: 2, name: "대파", is_basic_seasoning: false },
+      { id: 3, name: "물", is_basic_seasoning: true },
+    ],
+    recipes: [{ id: 10, title: "달걀 요리", image_url: null }],
+    recipe_ingredients: [
+      { id: 1, recipe_id: 10, ingredient_id: 1, is_optional: false },
+      { id: 2, recipe_id: 10, ingredient_id: 2, is_optional: false },
+    ],
+    ...overrides,
+  };
+  return {
+    auth: { getUser: async () => ({ data: { user: userId ? { id: userId } : null }, error: null }) },
+    from: fakeTables(rows),
+  };
+}
+
+const inventory = (user_id, status = "active") => ({
+  user_id, status, ingredient_id: 1, quantity: 1, unit: "개", expires_at: null,
+});
+
+test("로그인한 사용자 행만 계산하고 상태 변경을 다음 요청에 반영한다", async () => {
+  const inventories = [inventory("a"), inventory("b", "consumed")];
+  let userId = "a";
+  const client = clientFor(userId, inventories);
+  client.auth.getUser = async () => ({ data: { user: { id: userId } }, error: null });
+  const { getRecipeRecommendations } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => client },
+  });
+
+  const first = await getRecipeRecommendations();
+  assert.equal(first.recipes.length, 1);
+  assert.equal(first.has_inventory, true);
+  assert.equal(first.recipes[0].title, "달걀 요리");
+  assert.equal(first.recipes[0].image_url, null);
+  assert.deepEqual(first.recipes[0].missing_ingredients, [{ ingredient_id: 2, name: "대파" }]);
+
+  userId = "b";
+  assert.deepEqual(await getRecipeRecommendations(), { has_inventory: false, recipes: [] });
+  userId = "a";
+  inventories[0].status = "consumed";
+  assert.deepEqual(await getRecipeRecommendations(), { has_inventory: false, recipes: [] });
+});
+
+test("비로그인은 추천 데이터를 읽지 않고 거절한다", async () => {
+  let queried = false;
+  const client = clientFor(null, []);
+  client.from = () => { queried = true; throw new Error("조회하면 안 됨"); };
+  const { getRecipeRecommendations, RecommendationUnauthorizedError } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => client },
+  });
+  await assert.rejects(getRecipeRecommendations(), RecommendationUnauthorizedError);
+  assert.equal(queried, false);
+});
+
+test("인증 서버 일시 장애는 로그인 필요로 보지 않는다", async () => {
+  let queried = false;
+  const client = clientFor(null, []);
+  client.auth.getUser = async () => ({
+    data: { user: null },
+    error: new supabaseJs.AuthRetryableFetchError("fetch failed", 0),
+  });
+  client.from = () => { queried = true; throw new Error("조회하면 안 됨"); };
+  const { getRecipeRecommendations, RecommendationUnauthorizedError } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => client },
+  });
+  await assert.rejects(getRecipeRecommendations(), (error) => {
+    assert.ok(!(error instanceof RecommendationUnauthorizedError));
+    assert.ok(supabaseJs.isAuthRetryableFetchError(error.cause));
+    return true;
+  });
+  assert.equal(queried, false);
+});
+
+test("재고는 있지만 추천이 없으면 빈 냉장고와 구분한다", async () => {
+  const item = { ...inventory("a"), ingredient_id: 3 };
+  const { getRecipeRecommendations } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => clientFor("a", [item]) },
+  });
+  assert.deepEqual(await getRecipeRecommendations(), { has_inventory: true, recipes: [] });
+});
+
+test("레시피 재료가 1000행을 넘어도 잘리지 않고 끝까지 읽는다", async () => {
+  // 레시피 1200개 × 재료 2개 = 2400행. 1000행에서 잘리면 뒤쪽 레시피가 추천에서 빠진다.
+  const recipes = Array.from({ length: 1200 }, (_, index) => ({ id: index + 1, title: `레시피${index + 1}`, image_url: null }));
+  const recipe_ingredients = recipes.flatMap((recipe, index) => [
+    { id: index * 2 + 1, recipe_id: recipe.id, ingredient_id: 1, is_optional: false },
+    { id: index * 2 + 2, recipe_id: recipe.id, ingredient_id: 2, is_optional: false },
+  ]);
+  const { getRecipeRecommendations } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => clientFor("a", [inventory("a")], { recipes, recipe_ingredients }) },
+  });
+  const result = await getRecipeRecommendations();
+  assert.equal(result.recipes.length, 1200);
+  assert.ok(result.recipes.every((recipe) => recipe.coverage === 0.5));
+});
+
+test("서버 상한이 쪽 크기보다 작아 행이 빠지면 조용히 넘어가지 않고 오류를 낸다", async () => {
+  const { fetchAllRows } = loadModule("lib/supabase/fetch-all-rows", {});
+  const from = fakeTables({ items: Array.from({ length: 1500 }, (_, index) => ({ id: index + 1 })) }, 500);
+  const result = await fetchAllRows((start, end) => from("items").select("id", { count: "exact" }).order("id").range(start, end));
+  assert.equal(result.data, null);
+  assert.match(result.error.message, /1000\/1500/);
+});
+
+test("API가 비로그인에 401을 반환한다", async () => {
+  const { GET } = loadModule("app/api/recipes/recommend/route", {
+    "next/server": { connection: async () => {} },
+    "@/lib/recipe-recommendation-data": {
+      getRecipeRecommendations: async () => { throw new Error("unauthorized"); },
+      RecommendationUnauthorizedError: Error,
+    },
+  });
+  const response = await GET();
+  assert.equal(response.status, 401);
+});

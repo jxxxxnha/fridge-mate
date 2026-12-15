@@ -1,0 +1,202 @@
+-- RLS 규칙 확인 (DB-2)
+--
+-- 쓰는 법
+-- 1. Supabase 대시보드 Authentication > Users에서 테스트 사용자 두 명을 만든다.
+--    test-a@example.com, test-b@example.com
+-- 2. SQL Editor에 이 파일 전체를 붙여 넣고 Run을 누른다.
+-- 3. 결과 표의 pass 칸이 모두 true면 통과다.
+--
+-- 두 계정으로 번갈아 데이터를 넣고 읽어 본다. 끝나면 이 파일이 넣은 데이터를 모두 지운다.
+-- 사전에 넣는 테스트 재료 이름은 '__rls_test__'로 시작한다.
+-- 개발용 DB에서만 돌린다. 베타용 DB에서는 돌리지 않는다.
+
+
+-- 역할과 사용자를 바꿔서 SQL 한 줄을 실행하고 결과를 글자로 돌려준다.
+-- 'ok 숫자': 실행됐고 숫자만큼 행이 읽히거나 바뀌었다
+-- 'denied': 권한이나 규칙에 막혔다
+create or replace function pg_temp.rls_try(who text, q text)
+returns text
+language plpgsql
+as $$
+declare
+  n int;
+  result text;
+begin
+  begin
+    if who = 'anon' then
+      perform set_config('request.jwt.claim.sub', '', true);
+      perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+      perform set_config('role', 'anon', true);
+    else
+      perform set_config('request.jwt.claim.sub', who, true);
+      perform set_config('request.jwt.claims', json_build_object('sub', who, 'role', 'authenticated')::text, true);
+      perform set_config('role', 'authenticated', true);
+    end if;
+    execute q;
+    get diagnostics n = row_count;
+    result := 'ok ' || n;
+    -- 결과와 상관없이 이 안에서 한 일을 되돌리려고 일부러 오류를 낸다.
+    raise exception using errcode = 'P0001', message = '__rls_try_done__';
+  exception
+    when others then
+      if sqlerrm <> '__rls_try_done__' then
+        result := 'denied';
+      end if;
+  end;
+  return result;
+end;
+$$;
+
+-- 위 함수는 한 일을 항상 되돌린다. 데이터를 남겨야 하는 준비 단계는 아래 함수로 한다.
+create or replace function pg_temp.rls_keep(who text, q text)
+returns text
+language plpgsql
+as $$
+declare
+  n int;
+  prev_role text := current_setting('role');
+begin
+  perform set_config('request.jwt.claim.sub', who, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', who, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  execute q;
+  get diagnostics n = row_count;
+  perform set_config('role', prev_role, true);
+  return 'ok ' || n;
+exception
+  when others then
+    perform set_config('role', prev_role, true);
+    return 'denied: ' || sqlerrm;
+end;
+$$;
+
+create temp table rls_result (
+  no serial,
+  test text,
+  expected text,
+  actual text,
+  pass boolean generated always as (expected = actual) stored
+);
+
+do $$
+declare
+  a text;
+  b text;
+  ing bigint;
+  rec bigint;
+  item bigint;
+  made_a boolean := false;
+  made_b boolean := false;
+begin
+  select id::text into a from auth.users where email = 'test-a@example.com';
+  select id::text into b from auth.users where email = 'test-b@example.com';
+  if a is null or b is null then
+    raise exception 'Authentication > Users에서 test-a@example.com, test-b@example.com을 먼저 만든다';
+  end if;
+
+  -- 준비: profiles 행과 테스트용 사전·레시피 (관리자 권한으로)
+  insert into public.profiles (id) values (a::uuid) on conflict do nothing;
+  made_a := found;
+  insert into public.profiles (id) values (b::uuid) on conflict do nothing;
+  made_b := found;
+  insert into public.ingredients (name, category, default_unit, storage_type)
+    values ('__rls_test__달걀', 'egg_dairy', '개', 'fridge') returning id into ing;
+  insert into public.recipes (title, source, source_id) values ('__rls_test__달걀말이', '__rls_test__', '1');
+
+  -- A가 자기 데이터를 만든다
+  insert into rls_result (test, expected, actual) values
+    ('A 인식 기록 추가', 'ok 1', pg_temp.rls_keep(a, format(
+      $q$insert into public.recognitions (user_id, source_type, ai_result) values (%L, 'receipt', '{}')$q$, a)));
+  select id into rec from public.recognitions where user_id = a::uuid order by id desc limit 1;
+
+  insert into rls_result (test, expected, actual) values
+    ('A 인식 품목 추가', 'ok 1', pg_temp.rls_keep(a, format(
+      $q$insert into public.recognition_items (recognition_id, raw_name) values (%s, '__rls_test__우유')$q$, rec)));
+  select id into item from public.recognition_items where recognition_id = rec;
+
+  insert into rls_result (test, expected, actual) values
+    ('A 냉장고 추가 (인식 품목 연결)', 'ok 1', pg_temp.rls_keep(a, format(
+      $q$insert into public.inventory (user_id, ingredient_id, recognition_item_id, source, quantity, unit, storage_type)
+         values (%L, %s, %s, 'receipt', 2, '개', 'fridge')$q$, a, ing, item))),
+    ('A 재료 설정 추가', 'ok 1', pg_temp.rls_keep(a, format(
+      $q$insert into public.user_ingredient_prefs (user_id, ingredient_id, kind) values (%L, %s, 'staple')$q$, a, ing))),
+    ('A 알림 기기 추가', 'ok 1', pg_temp.rls_keep(a, format(
+      $q$insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values (%L, 'https://__rls_test__', 'p', 'k')$q$, a))),
+    ('A 행동 기록 남기기', 'ok 1', pg_temp.rls_keep(a, format(
+      $q$insert into public.event_logs (user_id, event_name) values (%L, '__rls_test__')$q$, a)));
+
+  -- A는 자기 것을 본다
+  insert into rls_result (test, expected, actual) values
+    ('A가 자기 냉장고를 봄', 'ok 1', pg_temp.rls_try(a, 'select * from public.inventory')),
+    ('A가 자기 인식 품목을 봄', 'ok 1', pg_temp.rls_try(a, 'select * from public.recognition_items')),
+    ('A가 profiles에서 자기 것만 봄', 'ok 1', pg_temp.rls_try(a, 'select * from public.profiles')),
+    ('A가 자기 온보딩 완료 표시', 'ok 1', pg_temp.rls_try(a, format(
+      $q$update public.profiles set onboarded_at = now() where id = %L$q$, a)));
+
+  -- B는 A 것을 못 본다
+  insert into rls_result (test, expected, actual) values
+    ('B에게 A 냉장고 안 보임', 'ok 0', pg_temp.rls_try(b, 'select * from public.inventory')),
+    ('B에게 A 인식 기록 안 보임', 'ok 0', pg_temp.rls_try(b, 'select * from public.recognitions')),
+    ('B에게 A 인식 품목 안 보임', 'ok 0', pg_temp.rls_try(b, 'select * from public.recognition_items')),
+    ('B에게 A 재료 설정 안 보임', 'ok 0', pg_temp.rls_try(b, 'select * from public.user_ingredient_prefs')),
+    ('B에게 A 알림 기기 안 보임', 'ok 0', pg_temp.rls_try(b, 'select * from public.push_subscriptions')),
+    ('B에게 A profiles 안 보임', 'ok 0', pg_temp.rls_try(b, format(
+      $q$select * from public.profiles where id = %L$q$, a)));
+
+  -- B가 A 이름으로 만들거나 A 것을 고치려 하면 막힌다
+  insert into rls_result (test, expected, actual) values
+    ('B가 A user_id로 냉장고 추가', 'denied', pg_temp.rls_try(b, format(
+      $q$insert into public.inventory (user_id, ingredient_id, source, quantity, unit, storage_type)
+         values (%L, %s, 'manual', 1, '개', 'fridge')$q$, a, ing))),
+    ('B가 A 인식 기록에 품목 추가', 'denied', pg_temp.rls_try(b, format(
+      $q$insert into public.recognition_items (recognition_id, raw_name) values (%s, '가짜')$q$, rec))),
+    ('B가 자기 냉장고에 A 인식 품목 연결', 'denied', pg_temp.rls_try(b, format(
+      $q$insert into public.inventory (user_id, ingredient_id, recognition_item_id, source, quantity, unit, storage_type)
+         values (%L, %s, %s, 'receipt', 1, '개', 'fridge')$q$, b, ing, item))),
+    ('B가 A 냉장고 고치기 (0행)', 'ok 0', pg_temp.rls_try(b, 'update public.inventory set quantity = 0')),
+    ('B가 A 냉장고 지우기 (0행)', 'ok 0', pg_temp.rls_try(b, 'delete from public.inventory')),
+    ('B가 A profiles 고치기 (0행)', 'ok 0', pg_temp.rls_try(b, format(
+      $q$update public.profiles set nickname = '해킹' where id = %L$q$, a))),
+    ('B가 A user_id로 행동 기록', 'denied', pg_temp.rls_try(b, format(
+      $q$insert into public.event_logs (user_id, event_name) values (%L, 'x')$q$, a))),
+    ('A가 자기 냉장고 주인을 B로 바꾸기', 'denied', pg_temp.rls_try(a, format(
+      $q$update public.inventory set user_id = %L$q$, b))),
+    ('A도 행동 기록은 못 읽음', 'denied', pg_temp.rls_try(a, 'select * from public.event_logs'));
+
+  -- 로그인하지 않은 사람
+  insert into rls_result (test, expected, actual) values
+    ('로그인 안 해도 테스트 재료 읽힘', 'ok 1', pg_temp.rls_try('anon',
+      $q$select * from public.ingredients where name = '__rls_test__달걀'$q$)),
+    ('로그인 안 해도 테스트 레시피 읽힘', 'ok 1', pg_temp.rls_try('anon',
+      $q$select * from public.recipes where source = '__rls_test__'$q$)),
+    ('로그인 안 하면 냉장고 못 읽음', 'denied', pg_temp.rls_try('anon', 'select * from public.inventory')),
+    ('로그인 안 하면 profiles 못 읽음', 'denied', pg_temp.rls_try('anon', 'select * from public.profiles'));
+
+  -- 사전과 레시피는 로그인해도 못 고친다
+  insert into rls_result (test, expected, actual) values
+    ('로그인 사용자가 사전 추가', 'denied', pg_temp.rls_try(a,
+      $q$insert into public.ingredients (name, category, default_unit, storage_type) values ('__rls_test__가짜', 'etc', '개', 'room')$q$)),
+    ('로그인 사용자가 레시피 고치기', 'denied', pg_temp.rls_try(a,
+      $q$update public.recipes set title = 'x' where source = '__rls_test__'$q$));
+
+  -- 규칙이 하나도 없는 표가 없다
+  insert into rls_result (test, expected, actual)
+  select '규칙 없는 표 없음', 'ok 0', 'ok ' || count(*)
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname = 'public' and c.relkind = 'r'
+    and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname);
+
+  -- 정리: 이 파일이 넣은 것만 지운다
+  delete from public.inventory where user_id in (a::uuid, b::uuid) and ingredient_id = ing;
+  delete from public.recognitions where id = rec;
+  delete from public.user_ingredient_prefs where ingredient_id = ing;
+  delete from public.push_subscriptions where endpoint = 'https://__rls_test__';
+  delete from public.event_logs where event_name = '__rls_test__' and user_id = a::uuid;
+  delete from public.recipes where source = '__rls_test__';
+  delete from public.ingredients where id = ing;
+  if made_a then delete from public.profiles where id = a::uuid; end if;
+  if made_b then delete from public.profiles where id = b::uuid; end if;
+end;
+$$;
+
+select no, test, expected, actual, pass from rls_result order by no;

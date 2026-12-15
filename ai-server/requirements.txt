@@ -1,0 +1,4 @@
+# 버전을 바꾸면 AGENTS.md 라이브러리 표도 같이 고친다
+fastapi==0.165.2
+pydantic==2.14.4
+uvicorn==0.56.0

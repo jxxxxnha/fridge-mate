@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 설계 문서
+    url: https://github.com/jxxxxnha/fridge-mate/blob/develop/docs/%EC%84%A4%EA%B3%84_%EB%AC%B8%EC%84%9C.md
+    about: Issue를 올리기 전에 설계 문서에 이미 정해진 내용인지 확인한다.
