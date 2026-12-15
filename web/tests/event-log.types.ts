@@ -10,3 +10,7 @@ void unknownEvent
 // @ts-expect-error 이름에 맞지 않는 properties는 컴파일되지 않는다.
 const wrongProperties: EventLog = { event_name: "recipe_clicked", properties: {} }
 void wrongProperties
+
+// @ts-expect-error 요리 완료는 complete_cooking DB 함수만 기록한다.
+const duplicateCooking: EventLog = { event_name: "cooking_completed", properties: {} }
+void duplicateCooking

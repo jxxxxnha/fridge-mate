@@ -21,18 +21,25 @@ function load(relativePath, mocks) {
   return mod.exports
 }
 
-function setup({ user = { id: "signed-in-user" }, authError = null, insertError = null } = {}) {
+function setup({ user = { id: "signed-in-user" }, authError = null, insertError = null, recipeExists = true } = {}) {
   const inserts = []
+  const recipeLookups = []
   const client = {
     auth: { getUser: async () => ({ data: { user }, error: authError }) },
     from(table) {
+      if (table === "recipes") return {
+        select: () => ({ eq: (_column, recipeId) => ({ maybeSingle: async () => {
+          recipeLookups.push(recipeId)
+          return { data: recipeExists ? { id: recipeId } : null, error: null }
+        } }) }),
+      }
       assert.equal(table, "event_logs")
       return { insert: async (row) => { inserts.push(row); return { error: insertError } } }
     },
   }
   const eventLog = load("lib/event-log", { "@/lib/supabase/server": { createClient: async () => client } })
   const route = load("app/api/event-logs/route", { "@/lib/event-log": eventLog })
-  return { eventLog, route, inserts }
+  return { eventLog, route, inserts, recipeLookups }
 }
 
 const opened = { event_name: "app_opened", properties: {} }
@@ -64,4 +71,11 @@ test("DB 기록이 실패해도 호출자에게 예외를 던지지 않는다", 
   const { eventLog, route } = setup({ insertError: { code: "XX000", message: "temporary failure" } })
   assert.equal(await eventLog.recordEvent(opened), "failed")
   assert.equal((await route.POST(post(opened))).status, 200)
+})
+
+test("없는 레시피의 클릭은 기록하지 않는다", async () => {
+  const { eventLog, inserts, recipeLookups } = setup({ recipeExists: false })
+  assert.equal(await eventLog.recordEvent({ event_name: "recipe_clicked", properties: { recipe_id: 999 } }), "failed")
+  assert.deepEqual(recipeLookups, [999])
+  assert.equal(inserts.length, 0)
 })

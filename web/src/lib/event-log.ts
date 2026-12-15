@@ -16,11 +16,7 @@ type EventProperties = {
   }
   app_opened: Record<string, never>
   recipe_clicked: { recipe_id: number }
-  cooking_completed: {
-    request_id: string
-    recipe_id: number
-    ingredients: { ingredient_id: number; quantity: number; unit: string; mode: "quantity" | "all" }[]
-  }
+  // cooking_completed는 complete_cooking DB 함수가 재고 변경과 함께 기록한다.
   inventory_consumed: { inventory_id: number }
   inventory_discarded: { inventory_id: number }
   notification_clicked: Record<string, never>
@@ -38,6 +34,15 @@ export async function recordEvent(event: EventLog): Promise<"recorded" | "not_lo
       return "failed"
     }
     if (!user) return "not_logged_in"
+
+    if (event.event_name === "recipe_clicked") {
+      const { data: recipe, error: recipeError } = await supabase
+        .from("recipes")
+        .select("id")
+        .eq("id", event.properties.recipe_id)
+        .maybeSingle()
+      if (recipeError || !recipe) return "failed"
+    }
 
     const { error } = await supabase.from("event_logs").insert({
       user_id: user.id,
