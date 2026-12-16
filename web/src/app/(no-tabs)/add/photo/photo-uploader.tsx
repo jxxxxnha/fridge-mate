@@ -10,8 +10,10 @@ import { isMockScenario, type MockScenario } from "@/lib/mock-scenario";
 import { consentPath } from "@/lib/image-consent";
 import { ConsentRequiredError, NotLoggedInError, uploadRecognitionPhoto } from "@/lib/photo-upload";
 import { requestAnalyze } from "@/lib/recognition-analyze";
+import { ensureFlow, linkRecognition } from "@/lib/registration-flow";
 import type { AnalyzeFailureReason } from "@/lib/recognition-transform";
 import { isSourceType, type SourceType } from "@/lib/source-type";
+import { StartRegistrationLink } from "../start-registration-link";
 
 // 사진 올리기 단계의 실패 (ADD-3)
 type UploadFailReason = "decode" | "upload" | "login";
@@ -137,11 +139,14 @@ function Uploader({
     const visit = visitRef.current;
     setState({ step: "analyzing", shot, path });
 
+    const requestedAt = performance.now();
     const result = await requestAnalyze(path, sourceType, mockScenario);
     if (visit !== visitRef.current) return;
+    const waitMs = performance.now() - requestedAt;
 
     // 분석 중 상태를 그대로 둔 채 넘어간다. replace라서 확인 화면에서 뒤로 가면 등록 방식 선택으로 간다
     if (result.ok) {
+      linkRecognition(sourceType, result.recognition_id, waitMs);
       router.replace(`/add/review/${result.recognition_id}`);
       return;
     }
@@ -150,6 +155,7 @@ function Uploader({
     // 확인 화면은 인식 기록을 다시 읽고, 거기서도 사전을 못 읽으면 자기 [다시 시도]를 준다.
     // no_food도 기록 번호가 오지만 확인할 품목이 없으니 아래 실패 화면으로 보낸다
     if (result.reason === "error" && result.recognition_id !== undefined) {
+      linkRecognition(sourceType, result.recognition_id, waitMs);
       router.replace(`/add/review/${result.recognition_id}`);
       return;
     }
@@ -195,6 +201,7 @@ function Uploader({
     event.target.value = "";
     if (!file) return;
 
+    ensureFlow(sourceType);
     const visit = visitRef.current;
     setState({ step: "compressing" });
     let compressed: Blob;
@@ -301,9 +308,10 @@ function Uploader({
         // 인식이 실패해도 막히지 않고 등록을 끝낼 수 있게 두 길을 준다.
         // 다시 찍기는 같은 종류(주소의 source_type)로 사진 고르기 처음 상태로 돌아간다
         <div className="grid grid-cols-2 gap-2">
-          <Link href="/add/manual" className={`${linkButton} h-12`}>
+          {/* 인식을 그만두고 직접 입력을 새로 고른 것으로 센다 (LOG-3) */}
+          <StartRegistrationLink source="manual" href="/add/manual" className={`${linkButton} h-12`}>
             직접 입력
-          </Link>
+          </StartRegistrationLink>
           <Button
             type="button"
             onClick={() => setState({ step: "idle" })}

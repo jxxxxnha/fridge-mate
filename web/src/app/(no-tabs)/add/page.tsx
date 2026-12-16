@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { Camera, PencilLine, ReceiptText } from "lucide-react";
 import { BackButton } from "@/components/back-button";
 import { SOURCE_TYPE_LABELS, type SourceType } from "@/lib/source-type";
+import { StartRegistrationLink } from "./start-registration-link";
 
 // 값을 SourceType으로 받아서, 주소에 틀린 종류가 들어가면 typecheck에서 걸리게 한다.
 const photoHref = (sourceType: SourceType) =>
@@ -11,9 +11,9 @@ const photoHref = (sourceType: SourceType) =>
 // 어느 쪽인지는 source_type(설계 문서 6장, recognitions.source_type과 같은 값)으로 넘긴다.
 // DESIGN.md 1장대로 선택지마다 설명을 붙이지 않고 아이콘 + 이름만 둔다.
 const METHODS = [
-  { href: photoHref("receipt"), label: SOURCE_TYPE_LABELS.receipt, icon: ReceiptText },
-  { href: photoHref("photo"), label: SOURCE_TYPE_LABELS.photo, icon: Camera },
-  { href: "/add/manual", label: "직접 입력", icon: PencilLine },
+  { source: "receipt", href: photoHref("receipt"), label: SOURCE_TYPE_LABELS.receipt, icon: ReceiptText },
+  { source: "photo", href: photoHref("photo"), label: SOURCE_TYPE_LABELS.photo, icon: Camera },
+  { source: "manual", href: "/add/manual", label: "직접 입력", icon: PencilLine },
 ] as const;
 
 // 등록 방식 선택 화면 (+ 버튼으로 들어온다).
@@ -28,15 +28,16 @@ export default function AddPage() {
 
       {/* 카드로 감싸지 않고 구분선 있는 목록으로 둔다 (DESIGN.md 3장). 한 줄 높이 56px */}
       <ul className="divide-y divide-border border-y border-border">
-        {METHODS.map(({ href, label, icon: Icon }) => (
+        {METHODS.map(({ source, href, label, icon: Icon }) => (
           <li key={href}>
-            <Link
+            <StartRegistrationLink
+              source={source}
               href={href}
               className="flex h-14 items-center gap-3 px-4 text-base active:bg-muted"
             >
               <Icon className="size-6" />
               {label}
-            </Link>
+            </StartRegistrationLink>
           </li>
         ))}
       </ul>

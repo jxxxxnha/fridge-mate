@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
+import { recordEvent } from "@/lib/event-log";
 import { createClient } from "@/lib/supabase/server";
 
 // 다 먹음·버림 처리와 되돌리기 (FRIDGE-3).
@@ -83,6 +85,14 @@ export async function finishInventoryItem(
   }
 
   revalidatePath("/fridge");
+  // 응답을 보낸 뒤에 기록한다 (LOG-3). 되돌리기는 기록하지 않는다
+  after(() =>
+    recordEvent(
+      status === "consumed"
+        ? { event_name: "inventory_consumed", properties: { inventory_id: inventoryId } }
+        : { event_name: "inventory_discarded", properties: { inventory_id: inventoryId } },
+    ),
+  );
   return { ok: true, name: data[0].ingredients.name };
 }
 
