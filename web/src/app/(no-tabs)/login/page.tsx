@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { APP_NAME } from "@/lib/app-info";
 import {
   SocialLoginButtons,
   SocialLoginButtonsFallback,
@@ -9,7 +10,7 @@ export default function LoginPage() {
   return (
     <div className="flex flex-1 flex-col px-6 pb-8">
       <div className="flex flex-1 items-center justify-center">
-        <h1 className="text-3xl font-bold">냉장고를 부탁해</h1>
+        <h1 className="text-3xl font-bold">{APP_NAME}</h1>
       </div>
       {/* 버튼이 주소의 ?next=, ?error=를 읽어서 Suspense로 감싼다 (add/photo 화면과 같은 방식) */}
       <Suspense fallback={<SocialLoginButtonsFallback />}>
