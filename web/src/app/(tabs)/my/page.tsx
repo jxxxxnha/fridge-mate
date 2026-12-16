@@ -15,7 +15,7 @@ type MenuItem = { label: string; href: string | null };
 const MENU_GROUPS: MenuItem[][] = [
   // 설정
   [
-    { label: "알림 설정", href: null }, // MY-2
+    { label: "알림 설정", href: "/my/notifications" }, // MY-2
     { label: "재료 설정", href: null }, // MY-3
   ],
   // 안내
