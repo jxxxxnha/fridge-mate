@@ -1,0 +1,128 @@
+// 이 기기의 알림을 켜고 끈다 (NOTI-3). 화면 코드에서 쓴다.
+// 첫 재료 안내(push-prompt.tsx)와 알림 설정 화면(MY-2)이 같이 쓴다.
+
+const PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+const API = "/api/push-subscriptions";
+
+function request(method: "POST" | "DELETE", path: string, body: unknown): Promise<Response> {
+  return fetch(path, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+/**
+ * 이 브라우저에서 알림을 켤 수 있는지.
+ * 아이폰은 홈 화면에 추가한 앱에서만 true다. 공개 키가 없는 환경에서도 false다. 켜기에 실패할 안내를 띄우지 않기 위해서다.
+ */
+export function isPushSupported(): boolean {
+  return (
+    Boolean(PUBLIC_KEY) &&
+    "serviceWorker" in navigator &&
+    "PushManager" in window &&
+    "Notification" in window
+  );
+}
+
+// navigator.serviceWorker.ready는 등록이 안 된 브라우저에서 영원히 기다리므로 쓰지 않는다
+async function currentSubscription(): Promise<PushSubscription | null> {
+  if (!isPushSupported()) return null;
+  const registration = await navigator.serviceWorker.getRegistration();
+  return (await registration?.pushManager.getSubscription()) ?? null;
+}
+
+/** 이 기기의 알림 주소. 알림을 켜지 않았거나 읽지 못하면 null. 로그아웃할 때 서버에 넘긴다 */
+export async function getPushEndpoint(): Promise<string | null> {
+  try {
+    return (await currentSubscription())?.endpoint ?? null;
+  } catch (error) {
+    console.error("알림: 기기 주소 읽기 실패", error);
+    return null;
+  }
+}
+
+/** denied: 거절함(앱에서 다시 물을 수 없다). dismissed: 고르지 않고 허용 창을 닫음 */
+export type TurnOnResult = "on" | "denied" | "dismissed" | "failed";
+
+/** 알림 켜기. 허용 창은 사용자가 버튼을 눌렀을 때만 뜨므로 누름 처리 안에서 바로 부른다 */
+export async function turnOnPush(): Promise<TurnOnResult> {
+  if (!isPushSupported()) return "failed";
+  try {
+    const permission = await Notification.requestPermission();
+    if (permission === "denied") return "denied";
+    if (permission !== "granted") return "dismissed";
+
+    // 다른 계정의 주소를 정리하는 중이면 끝난 뒤에 켠다. 겹치면 방금 켠 주소를 지울 수 있다
+    await checking;
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (!registration) throw new Error("서비스 워커가 등록되지 않음");
+    await navigator.serviceWorker.ready;
+
+    const subscription = await subscribe(registration);
+    const response = await request("POST", API, subscription).catch(() => null);
+    if (response?.ok) return "on";
+    // 서버에 저장하지 못했으면(오프라인 포함) 브라우저 쪽도 되돌린다. 켜진 것처럼 남지 않게 한다
+    console.error("알림 켜기: 기기 저장 실패", response?.status ?? "연결 안 됨");
+    await subscription.unsubscribe();
+    return "failed";
+  } catch (error) {
+    console.error("알림 켜기 실패", error);
+    return "failed";
+  }
+}
+
+async function subscribe(registration: ServiceWorkerRegistration): Promise<PushSubscription> {
+  const options = { userVisibleOnly: true, applicationServerKey: decodeKey(PUBLIC_KEY!) };
+  try {
+    return await registration.pushManager.subscribe(options);
+  } catch (error) {
+    // 예전 공개 키로 켜 둔 주소가 남아 있으면 거절된다. 지우고 새 키로 다시 켠다
+    const old = await registration.pushManager.getSubscription();
+    if (!old) throw error;
+    await old.unsubscribe();
+    return registration.pushManager.subscribe(options);
+  }
+}
+
+// 글자로 된 공개 키를 브라우저가 받는 바이트로 바꾼다
+function decodeKey(key: string): Uint8Array<ArrayBuffer> {
+  const base64 = key.replace(/-/g, "+").replace(/_/g, "/");
+  return Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+}
+
+/** 알림 끄기. 서버에서 이 기기를 지운 뒤 브라우저 쪽도 끈다. 실패하면 false고 켜진 채로 남는다 */
+export async function turnOffPush(): Promise<boolean> {
+  try {
+    const subscription = await currentSubscription();
+    if (!subscription) return true;
+    const response = await request("DELETE", API, { endpoint: subscription.endpoint });
+    if (!response.ok) throw new Error(`지우기 실패 (${response.status})`);
+    await subscription.unsubscribe();
+    return true;
+  } catch (error) {
+    console.error("알림 끄기 실패", error);
+    return false;
+  }
+}
+
+let checking: Promise<void> | null = null;
+
+/**
+ * 이 기기의 알림이 지금 로그인한 사람의 것이 아니면 끈다.
+ * 로그아웃하지 않고 다른 계정으로 로그인하면 앞사람의 알림이 계속 오기 때문이다. 앞사람의 행은 서버가 지운다.
+ */
+export function dropOthersSubscription(): Promise<void> {
+  checking = (async () => {
+    const subscription = await currentSubscription();
+    if (!subscription) return;
+    const response = await request("POST", `${API}/check`, { endpoint: subscription.endpoint });
+    // 확인하지 못했으면(오프라인, 로그인 풀림) 그대로 둔다
+    if (!response.ok) return;
+    const { mine } = (await response.json()) as { mine: boolean };
+    if (!mine) await subscription.unsubscribe();
+  })().catch((error) => {
+    console.error("알림: 기기 주소 확인 실패", error);
+  });
+  return checking;
+}
