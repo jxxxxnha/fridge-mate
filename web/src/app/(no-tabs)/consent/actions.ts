@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 
 // 사진 보관 동의 저장 (PRIV-2). 동의 화면(/consent)과 온보딩 첫 단계가 부른다.
 // 동의 여부의 기준은 profiles.image_consent_at 하나다. 값이 있으면 동의한 것이다.
-// 처음 동의한 시각을 남기려고, 이미 값이 있으면 고치지 않는다 (두 번 누름, 다른 탭에서 이미 동의).
+// 처음 동의한 시각을 남기려고, 이미 값이 있으면 DB 함수(give_image_consent)가 고치지 않는다 (두 번 누름, 다른 탭에서 이미 동의).
 
 export type ConsentResult = {
   status: "error";
@@ -25,16 +25,19 @@ async function saveConsent(): Promise<ConsentResult | null> {
   } = await supabase.auth.getUser();
   if (!user) return { status: "error", message: "로그인 필요", needsLogin: true };
 
-  // RLS "본인 고치기"가 본인 행만 고치게 한다. id 조건은 그래도 코드에 직접 건다
-  const { error } = await supabase
-    .from("profiles")
-    .update({ image_consent_at: new Date().toISOString() })
-    .eq("id", user.id)
-    .is("image_consent_at", null);
+  // 로그인한 사용자는 image_consent_at을 직접 고칠 수 없다. DB 함수가 본인 행에 지금 시각을 채운다
+  // (supabase/migrations/20261216140000_image_consent_server_only.sql)
+  const { error } = await supabase.rpc("give_image_consent");
   if (error) {
+    // 28000 로그인 안 함: 위에서 확인한 사이 로그인이 풀린 경우
+    if (error.code === "28000") {
+      return { status: "error", message: "로그인 필요", needsLogin: true };
+    }
+    // P0002 profiles 행 없음 등. 사용자가 고칠 수 있는 일이 아니라 모두 저장 실패로 보여 준다
     console.error("사진 보관 동의: 저장 실패", error);
     return { status: "error", message: "저장 실패" };
   }
+  // "saved"와 "already_consented"(두 번 누름, 다른 탭에서 이미 동의) 모두 성공으로 본다
   return null;
 }
 

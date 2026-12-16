@@ -549,6 +549,7 @@ export type Database = {
           factor: number
         }[]
       }
+      give_image_consent: { Args: Record<PropertyKey, never>; Returns: Json }
       save_recognition: {
         Args: { p_inventory: Json; p_items: Json; p_recognition_id: number }
         Returns: Json
