@@ -31,60 +31,61 @@ const MENU_GROUPS: MenuItem[][] = [
 const WITHDRAW: MenuItem = { label: "탈퇴", href: null };
 
 export default function MyPage() {
+  const groups = MENU_GROUPS.map((group) => group.filter(hasHref)).filter((group) => group.length > 0);
+
   return (
     <div className="flex flex-1 flex-col">
       <header className="flex h-14 items-center px-4">
         <h1 className="text-lg font-semibold">마이페이지</h1>
       </header>
-      {/*
-        로그인 쿠키로 닉네임을 읽어서 Suspense로 감싼다 (Cache Components).
-        닉네임만 감싸면 닉네임이 늦게 뜨면서 메뉴가 아래로 밀리니, 닉네임 아래 내용까지 같이 감싼다.
-      */}
-      <Suspense fallback={null}>
-        <MyPageBody />
-      </Suspense>
+
+      <div className="flex flex-col gap-6 pt-2">
+        {/*
+          로그인 쿠키로 DB를 읽는 닉네임만 Suspense로 감싼다 (Cache Components).
+          메뉴와 로그아웃은 닉네임과 상관없으니 기다리지 않고 바로 보인다.
+          기다리는 동안 닉네임 한 줄 높이(text-xl = h-7)를 비워 두어, 닉네임이 뜰 때 메뉴가 아래로 밀리지 않게 한다.
+        */}
+        <Suspense fallback={<div aria-hidden className="h-7" />}>
+          <Nickname />
+        </Suspense>
+
+        {groups.map((group) => (
+          <ul key={group[0].label}>
+            {group.map((item) => (
+              <li key={item.label}>
+                <Link
+                  href={item.href}
+                  className="flex h-12 items-center justify-between gap-4 px-4 active:bg-muted"
+                >
+                  {item.label}
+                  <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ))}
+
+        <div className="flex flex-col gap-4">
+          <LogoutButton />
+          {hasHref(WITHDRAW) && (
+            <Link
+              href={WITHDRAW.href}
+              className="flex h-11 items-center px-4 text-sm text-muted-foreground active:bg-muted"
+            >
+              {WITHDRAW.label}
+            </Link>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
 
-async function MyPageBody() {
+// 닉네임이 없으면 줄을 통째로 뺀다. 빈칸이나 지어낸 이름을 보여 주지 않는다.
+async function Nickname() {
   const nickname = await getNickname();
-  const groups = MENU_GROUPS.map((group) => group.filter(hasHref)).filter((group) => group.length > 0);
-
-  return (
-    <div className="flex flex-col gap-6 pt-2">
-      {/* 닉네임이 없으면 줄을 통째로 뺀다. 빈칸이나 지어낸 이름을 보여 주지 않는다 */}
-      {nickname && <p className="truncate px-4 text-xl font-semibold">{nickname}</p>}
-
-      {groups.map((group) => (
-        <ul key={group[0].label}>
-          {group.map((item) => (
-            <li key={item.label}>
-              <Link
-                href={item.href}
-                className="flex h-12 items-center justify-between gap-4 px-4 active:bg-muted"
-              >
-                {item.label}
-                <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ))}
-
-      <div className="flex flex-col gap-4">
-        <LogoutButton />
-        {hasHref(WITHDRAW) && (
-          <Link
-            href={WITHDRAW.href}
-            className="flex h-11 items-center px-4 text-sm text-muted-foreground active:bg-muted"
-          >
-            {WITHDRAW.label}
-          </Link>
-        )}
-      </div>
-    </div>
-  );
+  if (!nickname) return null;
+  return <p className="truncate px-4 text-xl font-semibold">{nickname}</p>;
 }
 
 function hasHref(item: MenuItem): item is MenuItem & { href: string } {
