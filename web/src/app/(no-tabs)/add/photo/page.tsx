@@ -41,9 +41,9 @@ export default function AddPhotoPage({ searchParams }: { searchParams: SearchPar
 
 // 동의 여부의 기준은 profiles.image_consent_at 하나다 (PRIV-2).
 // 동의가 확인된 경우에만 사진 고르기를 그린다. 확인하지 못하면(로그인 정보 없음, 읽기 실패, profiles 행 없음)
-// 업로더를 내주지 않고 오류와 [다시 시도]를 보여 준다. 사진 보관함 규칙은 아직 본인 폴더인지만 보므로,
-// 여기서 업로더를 내주면 동의하지 않은 사람의 사진이 실제로 저장될 수 있기 때문이다.
-// 보관함과 분석 API에서 막는 일은 다음 PR에서 서버가 따로 한다
+// 업로더를 내주지 않고 오류와 [다시 시도]를 보여 준다.
+// 동의하지 않은 사람의 사진은 보관함 올리기 규칙과 분석 API가 따로 막는다(마이그레이션 20261216120000, analyze/route.ts).
+// 여기서는 막힐 걸 알면서 사진을 찍게 하지 않으려고 먼저 동의 화면으로 보낸다
 async function ConsentGate({
   searchParams,
   children,

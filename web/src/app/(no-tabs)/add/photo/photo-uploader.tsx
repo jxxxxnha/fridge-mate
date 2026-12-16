@@ -7,7 +7,8 @@ import { Camera, Images, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { compressImage, ImageDecodeError } from "@/lib/image-compress";
 import { isMockScenario, type MockScenario } from "@/lib/mock-scenario";
-import { NotLoggedInError, uploadRecognitionPhoto } from "@/lib/photo-upload";
+import { consentPath } from "@/lib/image-consent";
+import { ConsentRequiredError, NotLoggedInError, uploadRecognitionPhoto } from "@/lib/photo-upload";
 import { requestAnalyze } from "@/lib/recognition-analyze";
 import type { AnalyzeFailureReason } from "@/lib/recognition-transform";
 import { isSourceType, type SourceType } from "@/lib/source-type";
@@ -15,8 +16,9 @@ import { isSourceType, type SourceType } from "@/lib/source-type";
 // 사진 올리기 단계의 실패 (ADD-3)
 type UploadFailReason = "decode" | "upload" | "login";
 
-// 분석 단계의 실패 (ADD-7). 로그인 만료는 올리기 단계와 같이 "login"으로 보낸다
-type AnalyzeFailReason = Exclude<AnalyzeFailureReason, "not_logged_in">;
+// 분석 단계의 실패 (ADD-7). 로그인 만료는 올리기 단계와 같이 "login"으로 보내고,
+// 사진 보관 동의가 없으면(PRIV-2) 실패 화면 대신 동의 화면으로 보낸다
+type AnalyzeFailReason = Exclude<AnalyzeFailureReason, "not_logged_in" | "consent_required">;
 
 // 줄인 사진과 미리보기용 blob 주소
 type Shot = { blob: Blob; url: string };
@@ -103,6 +105,13 @@ function Uploader({
 
   const busy =
     state.step === "compressing" || state.step === "uploading" || state.step === "analyzing";
+
+  // 사진 보관에 동의하지 않았다고 서버(보관함 규칙, 분석 API)가 거절했을 때 (PRIV-2).
+  // 사진 화면에 들어올 때도 확인하지만(page.tsx), 다른 기기나 탭에서 상태가 바뀌었을 수 있다.
+  // 동의하면 같은 종류의 사진 화면으로 돌아온다. replace라서 동의 화면에서 뒤로 가면 등록 방식 선택으로 간다
+  function goToConsent() {
+    router.replace(consentPath(`/add/photo?source_type=${sourceType}`));
+  }
   const preview = "shot" in state ? state.shot?.url : undefined;
 
   // 미리보기 주소가 바뀌거나 화면을 떠나면 주소를 풀어 메모리를 돌려준다
@@ -149,6 +158,10 @@ function Uploader({
       setState({ step: "failed", reason: "login", shot });
       return;
     }
+    if (result.reason === "consent_required") {
+      goToConsent();
+      return;
+    }
     setState({ step: "analyzeFailed", reason: result.reason, shot, path });
   }
 
@@ -162,6 +175,10 @@ function Uploader({
       if (visit !== visitRef.current) return;
       if (error instanceof NotLoggedInError) {
         setState({ step: "failed", reason: "login", shot });
+        return;
+      }
+      if (error instanceof ConsentRequiredError) {
+        goToConsent();
         return;
       }
       console.error("사진 올리기 실패", error);

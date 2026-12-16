@@ -76,6 +76,8 @@ export type AnalyzeFailureReason =
   | "not_logged_in"
   | "bad_request"
   | "forbidden"
+  // 사진 보관에 동의하지 않음 (PRIV-2). 화면은 동의 화면으로 보낸다
+  | "consent_required"
 
 export type AnalyzeFailure = {
   ok: false
