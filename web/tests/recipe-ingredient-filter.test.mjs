@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import ts from "typescript";
+import { fileURLToPath } from "node:url";
+
+const src = path.join(path.dirname(fileURLToPath(import.meta.url)), "../src/lib");
+function load(name) {
+  const source = fs.readFileSync(path.join(src, `${name}.ts`), "utf8");
+  const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const mod = { exports: {} };
+  new Function("module", "exports", js)(mod, mod.exports);
+  return mod.exports;
+}
+
+test("주소 함수가 중복과 잘못된 번호를 빼고 알림 출처를 붙인다", () => {
+  const { recipesPath } = load("recipes-path");
+  assert.equal(recipesPath({ ingredientIds: [12, 34, 12, -1, NaN], from: "notification" }),
+    "/recipes?ingredients=12,34&from=notification");
+  assert.equal(recipesPath(), "/recipes");
+});
+
+test("주소 입력에서 숫자가 아닌 값과 중복을 버린다", () => {
+  const { parseRecipeIngredientIds } = load("recipe-ingredient-filter");
+  assert.deepEqual(parseRecipeIngredientIds(["12,abc,34,12,0,1.5", "35"]), [12, 34, 35]);
+  assert.deepEqual(parseRecipeIngredientIds("999999999999999999999"), []);
+});
