@@ -84,8 +84,15 @@ begin
     -- 준비: A의 사진 한 장이 이미 있는 상태 (관리자 권한으로)
     insert into storage.objects (bucket_id, name) values ('recognition-images', a || '/2026-12-08/__storage_test__a.jpg');
     -- 준비: A는 사진 보관에 동의함, B는 동의하지 않음 (PRIV-2). 끝에 되돌린다
+    -- profiles 행이 없으면 "동의 안 한 B" 시험이 동의 조건과 상관없이 막혀서 뜻이 없어진다. 그래서 행이 없으면 멈춘다
     update public.profiles set image_consent_at = now() where id = a::uuid;
+    if not found then
+      raise exception 'test-a@example.com의 profiles 행이 없다';
+    end if;
     update public.profiles set image_consent_at = null where id = b::uuid;
+    if not found then
+      raise exception 'test-b@example.com의 profiles 행이 없다';
+    end if;
 
     t := t || 'A가 본인 폴더에 올리기'::text; e := e || 'ok 1'::text;
     r := r || pg_temp.rls_try(a, format($q$insert into storage.objects (bucket_id, name) values ('recognition-images', %L)$q$, a || '/2026-12-08/__storage_test__new.jpg'));
