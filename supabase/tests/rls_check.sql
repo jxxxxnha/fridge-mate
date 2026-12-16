@@ -87,6 +87,7 @@ declare
   item bigint;
   made_a boolean := false;
   made_b boolean := false;
+  consent_a timestamptz;
 begin
   select id::text into a from auth.users where email = 'test-a@example.com';
   select id::text into b from auth.users where email = 'test-b@example.com';
@@ -139,7 +140,37 @@ begin
     ('알림 시작 0일은 거절', 'denied', pg_temp.rls_try(a, format(
       $q$update public.profiles set notify_days_before = 0 where id = %L$q$, a))),
     ('알림 시작 11일은 거절', 'denied', pg_temp.rls_try(a, format(
-      $q$update public.profiles set notify_days_before = 11 where id = %L$q$, a)));
+      $q$update public.profiles set notify_days_before = 11 where id = %L$q$, a))),
+    ('A가 자기 닉네임·알림 시각 고치기', 'ok 1', pg_temp.rls_try(a, format(
+      $q$update public.profiles set nickname = '__rls_test__', notify_hour = 9 where id = %L$q$, a)));
+
+  -- 사진 보관 동의 시각(PRIV-2)은 본인도 직접 고치지 못하고 give_image_consent()로만 채운다.
+  -- test-a의 원래 동의 시각을 적어 두고 비운 뒤 시험하고, 끝나면 되돌린다
+  select p.image_consent_at into consent_a from public.profiles p where p.id = a::uuid;
+  update public.profiles set image_consent_at = null where id = a::uuid;
+  insert into rls_result (test, expected, actual) values
+    ('A가 자기 동의 시각 직접 채우기', 'denied', pg_temp.rls_try(a, format(
+      $q$update public.profiles set image_consent_at = now() where id = %L$q$, a))),
+    ('A가 다른 칸과 같이 동의 시각 채우기', 'denied', pg_temp.rls_try(a, format(
+      $q$update public.profiles set nickname = 'x', image_consent_at = '2000-01-01' where id = %L$q$, a))),
+    ('로그인 안 하면 동의 함수 못 부름', 'denied', pg_temp.rls_try('anon',
+      'select public.give_image_consent()')),
+    ('A가 동의 함수로 동의 (saved)', 'ok 1', pg_temp.rls_try(a,
+      $q$select 1 from (select public.give_image_consent() as r) t where t.r ->> 'status' = 'saved'$q$));
+
+  -- 동의한 뒤에도 지우거나 바꾸지 못하고, 함수를 다시 불러도 처음 시각이 그대로다
+  update public.profiles set image_consent_at = '2026-01-01 00:00:00+00' where id = a::uuid;
+  insert into rls_result (test, expected, actual) values
+    ('A가 자기 동의 시각 지우기', 'denied', pg_temp.rls_try(a, format(
+      $q$update public.profiles set image_consent_at = null where id = %L$q$, a))),
+    ('A가 자기 동의 시각 바꾸기', 'denied', pg_temp.rls_try(a, format(
+      $q$update public.profiles set image_consent_at = now() where id = %L$q$, a))),
+    ('이미 동의했으면 함수가 already_consented', 'ok 1', pg_temp.rls_keep(a,
+      $q$select 1 from (select public.give_image_consent() as r) t where t.r ->> 'status' = 'already_consented'$q$));
+  insert into rls_result (test, expected, actual)
+  select '다시 불러도 처음 동의 시각 유지', 'ok 1', 'ok ' || count(*)
+  from public.profiles p where p.id = a::uuid and p.image_consent_at = '2026-01-01 00:00:00+00';
+  update public.profiles set image_consent_at = consent_a where id = a::uuid;
 
   -- B는 A 것을 못 본다
   insert into rls_result (test, expected, actual) values
