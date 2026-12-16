@@ -124,16 +124,23 @@ test("알림 키가 없으면 보내지 않고 failed다", async () => {
   assert.equal(calls.length, 0);
 });
 
-// 가짜 DB. admin이 아니면 본인 행만 보이고 지워진다 (RLS 흉내)
-function fakeDb(rows, userId) {
+// 가짜 DB. admin이 아니면 본인 행만 보이고 지워진다 (RLS 흉내). rows는 push_subscriptions, profiles는 프로필이다
+function fakeDb(devices, userId, profiles = []) {
   const connect = (isAdmin) => ({
     auth: { getUser: async () => ({ data: { user: userId ? { id: userId } : null }, error: null }) },
-    from: () => {
+    from: (table) => {
+      const rows = table === "profiles" ? profiles : devices;
+      const owner = table === "profiles" ? "id" : "user_id";
       const filters = [];
-      const visible = (row) => (isAdmin || row.user_id === userId) && filters.every((filter) => filter(row));
-      let run = async () => ({ error: null });
+      const visible = (row) => (isAdmin || row[owner] === userId) && filters.every((filter) => filter(row));
+      let run = async () => ({ data: rows.filter(visible), error: null });
       const query = {
         select: () => query,
+        limit: () => query,
+        update: (values) => {
+          run = async () => { rows.filter(visible).forEach((row) => Object.assign(row, values)); return { error: null }; };
+          return query;
+        },
         eq: (name, value) => { filters.push((row) => row[name] === value); return query; },
         neq: (name, value) => { filters.push((row) => row[name] !== value); return query; },
         maybeSingle: async () => ({ data: rows.find(visible) ?? null, error: null }),
@@ -159,8 +166,8 @@ function fakeDb(rows, userId) {
   return { user: connect(false), admin: connect(true) };
 }
 
-async function callApi(file, method, body, { rows, userId, sent = [] }) {
-  const db = fakeDb(rows, userId);
+async function callApi(file, method, body, { rows, userId, sent = [], profiles }) {
+  const db = fakeDb(rows, userId, profiles);
   const common = loadModule("app/api/push-subscriptions/common", {
     "@supabase/supabase-js": { isAuthRetryableFetchError: () => false },
     "@/lib/supabase/server": { createClient: async () => db.user },
@@ -214,14 +221,42 @@ test("알림을 끄면 본인 기기만 지운다", async () => {
   assert.equal(rows.length, 0);
 });
 
+test("모든 기기를 끄면 본인의 기기만 전부 지운다", async () => {
+  const other = { user_id: "B", endpoint: `${ENDPOINT}-b`, ...KEYS };
+  const rows = [{ user_id: "A", endpoint: ENDPOINT, ...KEYS }, { user_id: "A", endpoint: `${ENDPOINT}-2`, ...KEYS }, other];
+  assert.equal((await callApi(DEVICES, "DELETE", { all: true }, { rows, userId: "A" })).status, 200);
+  assert.deepEqual(rows, [other]);
+});
+
+test("notify_enabled는 남은 기기가 없을 때만 꺼지고, 켜면 다시 켜진다", async () => {
+  const rows = [{ user_id: "A", endpoint: ENDPOINT, ...KEYS }, { user_id: "A", endpoint: `${ENDPOINT}-2`, ...KEYS }];
+  const profiles = [{ id: "A", notify_enabled: true }, { id: "B", notify_enabled: true }];
+  const enabled = () => profiles.map((profile) => profile.notify_enabled);
+  await callApi(DEVICES, "DELETE", { endpoint: ENDPOINT }, { rows, userId: "A", profiles });
+  assert.deepEqual(enabled(), [true, true]);
+  await callApi(DEVICES, "DELETE", { endpoint: `${ENDPOINT}-2` }, { rows, userId: "A", profiles });
+  assert.deepEqual(enabled(), [false, true]);
+  await callApi(DEVICES, "POST", SUBSCRIPTION, { rows, userId: "A", profiles });
+  assert.deepEqual(enabled(), [true, true]);
+  await callApi(DEVICES, "DELETE", { all: true }, { rows, userId: "A", profiles });
+  assert.deepEqual(enabled(), [false, true]);
+});
+
+test("다른 기기가 있는지는 본인 것만 보고 알려 준다", async () => {
+  const rows = [{ user_id: "A", endpoint: ENDPOINT, ...KEYS }, { user_id: "B", endpoint: `${ENDPOINT}-b`, ...KEYS }];
+  assert.equal((await callApi(CHECK, "POST", { endpoint: ENDPOINT }, { rows, userId: "A" })).body.others, false);
+  rows.push({ user_id: "A", endpoint: `${ENDPOINT}-2`, ...KEYS });
+  assert.equal((await callApi(CHECK, "POST", { endpoint: ENDPOINT }, { rows, userId: "A" })).body.others, true);
+});
+
 test("같은 기기에서 다른 계정으로 로그인하면 앞사람의 행을 지운다", async () => {
   const other = { user_id: "A", endpoint: `${ENDPOINT}-2`, ...KEYS };
   const rows = [{ user_id: "A", endpoint: ENDPOINT, ...KEYS }, other];
   const mine = await callApi(CHECK, "POST", { endpoint: ENDPOINT }, { rows, userId: "A" });
-  assert.deepEqual(mine.body, { ok: true, mine: true });
+  assert.deepEqual(mine.body, { ok: true, mine: true, others: true });
   assert.equal(rows.length, 2);
   const others = await callApi(CHECK, "POST", { endpoint: ENDPOINT }, { rows, userId: "B" });
-  assert.deepEqual(others.body, { ok: true, mine: false });
+  assert.deepEqual(others.body, { ok: true, mine: false, others: false });
   // 앞사람의 다른 기기는 그대로 둔다
   assert.deepEqual(rows, [other]);
 });

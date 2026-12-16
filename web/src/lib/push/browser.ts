@@ -1,6 +1,8 @@
 // 이 기기의 알림을 켜고 끈다 (NOTI-3). 화면 코드에서 쓴다.
 // 첫 재료 안내(push-prompt.tsx)와 알림 설정 화면(MY-2)이 같이 쓴다.
 
+import { isInstalledApp, isIos } from "@/lib/device";
+
 const PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 const API = "/api/push-subscriptions";
 
@@ -82,6 +84,31 @@ export async function getPushEndpoint(): Promise<string | null> {
   }
 }
 
+/**
+ * 알림 설정 화면(MY-2)이 보여 줄 이 기기의 상태.
+ * - blocked: 허용 창에서 차단했다. 앱에서 다시 물을 수 없고 휴대폰이나 브라우저 설정에서만 바꿀 수 있다
+ * - needs-install: 홈 화면에 추가하지 않은 아이폰
+ * - unsupported: 그 밖에 알림을 쓸 수 없는 브라우저 (카카오톡 안의 브라우저 등)
+ */
+export type PushState = "on" | "off" | "blocked" | "needs-install" | "unsupported";
+
+export async function getPushState(): Promise<PushState> {
+  if (!isPushSupported()) return isIos() && !isInstalledApp() ? "needs-install" : "unsupported";
+  if (Notification.permission === "denied") return "blocked";
+  // 브라우저에는 켜져 있어도 서버에서 지워졌을 수 있다 (다른 기기에서 [모든 기기 끄기]). 맞춘 다음에 읽는다
+  await dropOthersSubscription();
+  return (await getPushEndpoint()) === null ? "off" : "on";
+}
+
+/** 알림을 켠 본인의 다른 기기가 있는지. 확인하지 못하면 오류를 던진다 */
+export async function hasOtherDevices(): Promise<boolean> {
+  const endpoint = await getPushEndpoint();
+  if (endpoint === null) return false;
+  const response = await request("POST", `${API}/check`, { endpoint });
+  if (!response.ok) throw new Error(`다른 기기 확인 실패 (${response.status})`);
+  return ((await response.json()) as { others: boolean }).others;
+}
+
 /** denied: 거절함(앱에서 다시 물을 수 없다). dismissed: 고르지 않고 허용 창을 닫음 */
 export type TurnOnResult = "on" | "denied" | "dismissed" | "failed";
 
@@ -136,15 +163,16 @@ function decodeKey(key: string): Uint8Array<ArrayBuffer> {
 
 /**
  * 알림 끄기. 서버에서 이 기기를 지운 뒤 브라우저 쪽도 끈다. 실패하면 false고 켜진 채로 남는다.
+ * allDevices면 서버에서 본인의 모든 기기를 지운다. 다른 기기의 브라우저 쪽은 그 기기에서 앱을 열 때 꺼진다 (dropOthersSubscription).
  * 사용자가 직접 끈 것이니 알림을 켤지 다시 묻지 않게 적어 둔다
  */
-export async function turnOffPush(): Promise<boolean> {
+export async function turnOffPush({ allDevices = false } = {}): Promise<boolean> {
   try {
     const subscription = await currentSubscription();
-    if (subscription) {
-      const response = await request("DELETE", API, { endpoint: subscription.endpoint });
+    if (subscription || allDevices) {
+      const response = await request("DELETE", API, allDevices ? { all: true } : { endpoint: subscription?.endpoint });
       if (!response.ok) throw new Error(`지우기 실패 (${response.status})`);
-      await subscription.unsubscribe();
+      await subscription?.unsubscribe();
     }
     rememberDeclined(true);
     return true;
@@ -170,7 +198,7 @@ export async function cutPushAfterLogout(): Promise<void> {
 let checking: Promise<void> | null = null;
 
 /**
- * 이 기기의 알림이 지금 로그인한 사람의 것이 아니면 끈다.
+ * 이 기기의 알림이 지금 로그인한 사람의 것이 아니거나 서버에서 지워졌으면 끈다.
  * 로그아웃하지 않고 다른 계정으로 로그인하면 앞사람의 알림이 계속 오기 때문이다. 앞사람의 행은 서버가 지운다.
  */
 export function dropOthersSubscription(): Promise<void> {
