@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { APP_NAME } from "@/lib/app-info";
+import { InstallGuideSheet } from "./install-guide-sheet";
 import {
   SocialLoginButtons,
   SocialLoginButtonsFallback,
@@ -16,6 +17,7 @@ export default function LoginPage() {
       <Suspense fallback={<SocialLoginButtonsFallback />}>
         <SocialLoginButtons />
       </Suspense>
+      <InstallGuideSheet />
     </div>
   );
 }

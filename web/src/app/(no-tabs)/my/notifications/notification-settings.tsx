@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { Switch } from "@/components/ui/switch";
@@ -145,6 +145,12 @@ export function NotificationSettings({ hour, daysBefore }: { hour: number; daysB
           {hint}
         </p>
       )}
+      {state === "needs-install" && (
+        <Link href="/my/install" className="flex h-12 items-center justify-between gap-4 px-4 active:bg-muted">
+          홈 화면 추가 방법
+          <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+        </Link>
+      )}
       {failure && !asking && (
         <p role="alert" className="px-4 pb-2 text-base text-destructive">
           {failure}
@@ -209,7 +215,6 @@ function getHint(state: PushState | null): string | null {
         ? `차단됨 · 설정 > 알림 > ${APP_SHORT_NAME}`
         : "차단됨 · 브라우저의 사이트 설정";
     case "needs-install":
-      // 홈 화면 추가 방법(NOTI-6)이 생기면 여기 아래에 링크를 둔다
       return "홈 화면에 추가한 앱에서만 가능";
     case "unsupported":
       return "이 브라우저에서 사용 불가";
