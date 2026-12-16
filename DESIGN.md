@@ -96,8 +96,10 @@ frontend-design 스킬의 방식이다.
 | 부품 | `web/src/components/ui/` (shadcn, Base UI 기반) |
 | 아이콘 | lucide-react |
 | 글꼴 | Geist. 한글 글자가 없어서 한글은 기기 기본 글꼴로 나온다 |
+| 앱 아이콘 | 임시로 `--primary` 바탕에 흰 냉장고(lucide `Refrigerator`). 그림은 `web/public/icons/`의 네 개와 `web/src/app/favicon.ico`(브라우저 탭) |
+| 홈 화면 이름, 시작 화면 색 | `냉장고`, 흰색. `web/src/lib/app-info.ts`에서 바꾼다 |
 
-브랜드 색과 한글 글꼴은 아직 정하지 않았다. 정하면 이 표를 고친다. 그 전까지는 위 토큰만 쓰고, 컴포넌트에 색 값(`#hex`, `oklch(...)`)을 직접 쓰지 않는다.
+브랜드 색, 한글 글꼴, 앱 아이콘은 아직 정하지 않았다. 정하면 이 표를 고친다. 그 전까지는 위 토큰만 쓰고, 컴포넌트에 색 값(`#hex`, `oklch(...)`)을 직접 쓰지 않는다.
 
 ## 5. 기본기
 

@@ -9,18 +9,22 @@ import { LogoutButton } from "./logout-button";
 // 메뉴가 열 화면은 각 작업에서 만든다. 화면이 생기면 아래 href에 주소를 넣는다. 비어 있는(null) 메뉴는 보이지 않는다.
 // 로그인하지 않은 사용자는 proxy가 로그인 화면으로 보내서 이 화면에 오지 않는다 (AUTH-2).
 
-type MenuItem = { label: string; href: string | null };
+type MenuItem = { label: string; href: string | null; phoneBrowserOnly?: boolean };
+
+// 홈 화면에 추가한 앱과 PC에서는 숨긴다. 기기는 브라우저만 알아서 CSS로 가른다. 그래야 메뉴가 늦게 나타나 아래를 밀지 않는다.
+// 펜이 있는 휴대폰은 마우스를 쓰는 기기로 알려 주기도 해서, 화면까지 넓을 때만 PC로 본다
+const PHONE_BROWSER_ONLY = "[@media(display-mode:standalone)]:hidden md:pointer-fine:hidden";
 
 // 묶음 사이는 넓게, 묶음 안은 붙여서 놓는다 (DESIGN.md 1장). 한 묶음의 메뉴가 모두 숨겨지면 묶음째 빼서 빈 간격이 남지 않게 한다.
 const MENU_GROUPS: MenuItem[][] = [
   // 설정
   [
-    { label: "알림 설정", href: null }, // MY-2
+    { label: "알림 설정", href: "/my/notifications" }, // MY-2
     { label: "재료 설정", href: null }, // MY-3
   ],
   // 안내
   [
-    { label: "홈 화면 추가 방법", href: null }, // NOTI-6
+    { label: "홈 화면 추가 방법", href: "/my/install", phoneBrowserOnly: true }, // NOTI-6
     { label: "개인정보 처리방침", href: null }, // PRIV-3
     { label: "피드백 남기기", href: null }, // BETA-8
   ],
@@ -50,9 +54,12 @@ export default function MyPage() {
         </Suspense>
 
         {groups.map((group) => (
-          <ul key={group[0].label}>
+          <ul
+            key={group[0].label}
+            className={group.every((item) => item.phoneBrowserOnly) ? PHONE_BROWSER_ONLY : undefined}
+          >
             {group.map((item) => (
-              <li key={item.label}>
+              <li key={item.label} className={item.phoneBrowserOnly ? PHONE_BROWSER_ONLY : undefined}>
                 <Link
                   href={item.href}
                   className="flex h-12 items-center justify-between gap-4 px-4 active:bg-muted"

@@ -2,6 +2,13 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
 import { HistoryTracker } from "@/components/history-tracker";
+import { ServiceWorkerRegister } from "@/components/service-worker-register";
+import {
+  APP_COLOR,
+  APP_DESCRIPTION,
+  APP_NAME,
+  APP_SHORT_NAME,
+} from "@/lib/app-info";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -15,13 +22,18 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "냉장고를 부탁해",
-  description: "식재료 등록, 소비기한 관리, 보유 재료 기반 레시피 추천",
+  title: APP_NAME,
+  description: APP_DESCRIPTION,
+  // 아이폰에서 홈 화면에 추가할 때 쓰는 이름과 아이콘. 안드로이드가 쓰는 정보는 manifest.ts에 있다.
+  // 그림을 app/apple-icon.png로 두면 안 된다. web/public 밖의 png는 .gitignore가 막아서 올라가지 않는다.
+  appleWebApp: { title: APP_SHORT_NAME },
+  icons: { apple: { url: "/icons/apple-icon.png", sizes: "180x180" } },
 };
 
 // 아이폰 노치·홈 바 영역까지 화면을 채우고, 가려질 부분은 safe-area 여백으로 비운다.
 export const viewport: Viewport = {
   viewportFit: "cover",
+  themeColor: APP_COLOR,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -42,6 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={null}>
           <HistoryTracker />
         </Suspense>
+        <ServiceWorkerRegister />
       </body>
     </html>
   );

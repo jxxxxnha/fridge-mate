@@ -7,6 +7,7 @@ import { getTodayKST, isStorageType } from "@/lib/expiry";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import { createClient } from "@/lib/supabase/server";
 import { FridgeList, type FridgeItem } from "./fridge-list";
+import { FridgePrompt } from "./fridge-prompt";
 
 // 내 냉장고 목록 (FRIDGE-1). Layer 1에서는 첫 화면이다 (/ → /fridge).
 // 상태가 있음(active)인 내 재료만 소비기한 가까운 순으로 보여 준다.
@@ -103,5 +104,11 @@ async function Inventory({ searchParams }: Pick<PageProps<"/fridge">, "searchPar
   });
 
   // 오늘은 서버에서 한 번 정해 넘긴다. 화면에서 다시 구하면 자정 무렵 서버와 하루 차이가 날 수 있다
-  return <FridgeList items={items} today={getTodayKST()} />;
+  return (
+    <>
+      <FridgeList items={items} today={getTodayKST()} />
+      {/* 홈 화면에 추가할지(NOTI-6), 알림을 켤지(NOTI-3) 묻는다 */}
+      <FridgePrompt hasItems={items.length > 0} />
+    </>
+  );
 }

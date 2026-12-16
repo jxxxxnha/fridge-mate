@@ -38,7 +38,7 @@ export async function proxy(request: NextRequest) {
   // 인증 서버가 잠깐 응답하지 않으면 로그인 여부를 모른다. 로그인 화면으로 보내지 않고 그대로 통과시킨다.
   // 데이터를 다루는 곳은 각자 getUser()로 다시 확인한다. 장애를 따로 가려 "오류"로 보여 주는 곳은
   // 분석·저장 API와 확인 화면이고, 나머지(레시피 추천·상세, 직접 입력 저장)는 "로그인 필요"로 보일 수 있다.
-  // 로그인을 확인하지 않는 화면(마이페이지 등)은 그대로 보인다. 마이페이지의 로그아웃을 누르면 로그인 화면으로 간다
+  // 로그인을 확인하지 않는 화면(마이페이지 등)은 그대로 보인다. 마이페이지의 로그아웃을 누르면 "로그아웃 실패"가 보인다
   if (session.isAuthUnavailable || isPublicPath(pathname)) {
     return session.response
   }
@@ -71,6 +71,8 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // 정적 파일과 이미지에는 돌리지 않는다. 로그인과 상관없고 요청마다 느려지기만 한다.
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|webmanifest)$).*)",
+    // 서비스 워커(sw.js)는 로그인 화면으로 돌려보내면 브라우저가 등록을 거절하므로 꼭 빼 둔다 (NOTI-2).
+    // .js 전체가 아니라 이 파일 하나만 뺀다.
+    "/((?!_next/static|_next/image|favicon.ico|sw\\.js$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|webmanifest)$).*)",
   ],
 }
