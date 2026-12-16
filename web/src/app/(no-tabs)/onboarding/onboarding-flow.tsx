@@ -1,15 +1,13 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
-import { Check, ChevronLeft, X } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  IngredientSearch,
-  type DictionaryAlias,
-  type SelectedIngredient,
-} from "@/components/ingredient/ingredient-search";
+import { ExcludedPicker } from "@/components/ingredient/excluded-picker";
+import type { DictionaryAlias, SelectedIngredient } from "@/components/ingredient/ingredient-search";
+import { StapleChecklist } from "@/components/ingredient/staple-checklist";
 import { ImageConsentText } from "@/components/image-consent-text";
 import { giveImageConsentInOnboarding } from "../consent/actions";
 import { completeOnboarding, type OnboardingResult } from "./actions";
@@ -78,12 +76,6 @@ export function OnboardingFlow({
       }
     });
   }
-
-  // 이미 고른 재료는 검색 결과에 다시 나오지 않게 한다
-  const searchable = useMemo(() => {
-    const picked = new Set(excluded.map((item) => item.id));
-    return ingredients.filter((item) => !picked.has(item.id));
-  }, [ingredients, excluded]);
 
   function toggleStaple(id: number, checked: boolean) {
     setStaples((prev) => {
@@ -173,68 +165,25 @@ export function OnboardingFlow({
             <h1 id="onboarding-staples" className="text-2xl font-semibold">
               집에 있는 양념
             </h1>
-            <fieldset disabled={busy} className="grid min-w-0 grid-cols-2 gap-2">
-              <legend className="sr-only">집에 있는 양념</legend>
-              {seasonings.map((item) => (
-                <label
-                  key={item.id}
-                  className="group flex min-h-12 items-center gap-3 rounded-lg border border-border px-4 text-base active:bg-muted has-checked:border-primary has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-disabled:opacity-50"
-                >
-                  <input
-                    type="checkbox"
-                    className="sr-only"
-                    checked={staples.has(item.id)}
-                    onChange={(e) => toggleStaple(item.id, e.target.checked)}
-                  />
-                  {/* 색만으로 체크를 알리지 않게 체크 표시를 같이 그린다 (DESIGN.md 5장) */}
-                  <span
-                    aria-hidden
-                    className="flex size-5 shrink-0 items-center justify-center rounded-sm border border-input group-has-checked:border-primary group-has-checked:bg-primary group-has-checked:text-primary-foreground"
-                  >
-                    <Check className="invisible size-4 group-has-checked:visible" />
-                  </span>
-                  {item.name}
-                </label>
-              ))}
-            </fieldset>
+            <StapleChecklist
+              seasonings={seasonings}
+              checked={staples}
+              onToggle={toggleStaple}
+              disabled={busy}
+            />
           </section>
         ) : (
           <section aria-labelledby="onboarding-excluded" className="flex flex-col gap-4">
             <h1 id="onboarding-excluded" className="text-2xl font-semibold">
               못 먹는 재료
             </h1>
-            {excluded.length > 0 && (
-              <ul aria-label="고른 재료" className="flex flex-wrap gap-2">
-                {excluded.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      aria-label={`${item.name} 빼기`}
-                      onClick={() =>
-                        setExcluded((prev) => prev.filter((other) => other.id !== item.id))
-                      }
-                      disabled={busy}
-                      className="flex h-11 items-center gap-1.5 rounded-full border border-border pl-4 pr-3 text-base active:bg-muted disabled:opacity-50"
-                    >
-                      {item.name}
-                      <X className="size-4 text-muted-foreground" aria-hidden />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <fieldset disabled={busy} className="min-w-0">
-              <IngredientSearch
-                ingredients={searchable}
-                aliases={aliases}
-                clearOnSelect
-                onSelect={(item) =>
-                  setExcluded((prev) =>
-                    prev.some((other) => other.id === item.id) ? prev : [...prev, item],
-                  )
-                }
-              />
-            </fieldset>
+            <ExcludedPicker
+              ingredients={ingredients}
+              aliases={aliases}
+              excluded={excluded}
+              onChange={setExcluded}
+              disabled={busy}
+            />
           </section>
         )}
       </div>
