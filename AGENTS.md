@@ -44,7 +44,7 @@ fridge-mate/
 
 ### 비밀 키
 
-- API 키와 비밀 값은 서버 코드에서만 쓴다. 화면 코드(브라우저에서 도는 코드)에서 `SUPABASE_SECRET_KEY`, `AI_SERVER_SECRET`, LLM·VLM 키를 쓰지 않는다.
+- API 키와 비밀 값은 서버 코드에서만 쓴다. 화면 코드(브라우저에서 도는 코드)에서 `SUPABASE_SECRET_KEY`, `AI_SERVER_SECRET`, `VAPID_PRIVATE_KEY`, LLM·VLM 키를 쓰지 않는다.
 - `NEXT_PUBLIC_`으로 시작하는 환경 변수는 브라우저에 그대로 노출된다. 여기에 비밀 값을 넣지 않는다.
 - 실제 키가 든 `.env`, `.env.local`은 커밋하지 않는다. 새 키가 필요하면 `.env.example`에 이름만 추가한다.
 - 영수증·식재료 사진, 설문 원본처럼 개인정보가 들 수 있는 파일은 커밋하지 않는다.
@@ -90,6 +90,7 @@ web (설치된 버전):
 | @supabase/supabase-js | 2.120 | DB, 로그인, 사진 보관함 |
 | @supabase/ssr | 0.12 | Next.js에서 로그인 쿠키를 다루는 Supabase 연결 |
 | server-only | 0.0.1 | 서버 전용 파일을 화면 코드에서 불러오면 빌드가 실패하게 한다 |
+| web-push | 4.0 | 알림(Web Push) 보내기. 서버에서만 쓰고 `web/src/lib/push/send.ts`에서만 부른다 |
 
 Supabase 연결은 `web/src/lib/supabase/`에서만 만든다. 화면 코드는 `client.ts`, 서버 코드는 기본으로 `server.ts`를 쓴다. 비밀 열쇠를 쓰는 `admin.ts`는 RLS를 건너뛰니 꼭 필요할 때만 쓰고, 사용자 데이터를 다룰 때는 `user_id` 조건을 코드에서 직접 건다.
 
