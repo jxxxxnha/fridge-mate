@@ -100,11 +100,9 @@ export async function getPushState(): Promise<PushState> {
   return (await getPushEndpoint()) === null ? "off" : "on";
 }
 
-/** 알림을 켠 본인의 다른 기기가 있는지. 확인하지 못하면 오류를 던진다 */
+/** 알림을 켠 본인의 다른 기기가 있는지. 이 기기가 꺼져 있어도 된다. 확인하지 못하면 오류를 던진다 */
 export async function hasOtherDevices(): Promise<boolean> {
-  const endpoint = await getPushEndpoint();
-  if (endpoint === null) return false;
-  const response = await request("POST", `${API}/check`, { endpoint });
+  const response = await request("POST", `${API}/check`, { endpoint: await getPushEndpoint() });
   if (!response.ok) throw new Error(`다른 기기 확인 실패 (${response.status})`);
   return ((await response.json()) as { others: boolean }).others;
 }
@@ -200,6 +198,7 @@ let checking: Promise<void> | null = null;
 /**
  * 이 기기의 알림이 지금 로그인한 사람의 것이 아니거나 서버에서 지워졌으면 끈다.
  * 로그아웃하지 않고 다른 계정으로 로그인하면 앞사람의 알림이 계속 오기 때문이다. 앞사람의 행은 서버가 지운다.
+ * 다른 기기에서 [모든 기기 끄기]를 했으면 직접 끈 것이니, 알림을 켤지 다시 묻지 않게 적어 둔다.
  */
 export function dropOthersSubscription(): Promise<void> {
   checking = (async () => {
@@ -208,8 +207,10 @@ export function dropOthersSubscription(): Promise<void> {
     const response = await request("POST", `${API}/check`, { endpoint: subscription.endpoint });
     // 확인하지 못했으면(오프라인, 로그인 풀림) 그대로 둔다
     if (!response.ok) return;
-    const { mine } = (await response.json()) as { mine: boolean };
-    if (!mine) await subscription.unsubscribe();
+    const { mine, turnedOff } = (await response.json()) as { mine: boolean; turnedOff: boolean };
+    if (mine) return;
+    await subscription.unsubscribe();
+    if (turnedOff) rememberDeclined(true);
   })().catch((error) => {
     console.error("알림: 기기 주소 확인 실패", error);
   });

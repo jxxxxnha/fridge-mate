@@ -26,12 +26,14 @@ import { saveNotifyDaysBefore, saveNotifyHour, type SaveResult } from "./actions
 const HOUR_OPTIONS = NOTIFY_HOURS.map((value) => ({ value, label: formatNotifyHour(value) }));
 const DAYS_OPTIONS = NOTIFY_DAYS_BEFORE.map((value) => ({ value, label: formatNotifyDaysBefore(value) }));
 
-// 스위치는 이 기기에 알림이 오는지를 보여 준다. 다른 기기의 켜짐은 끌 때만 묻는다.
-// 시각과 시작 일수는 이 기기의 알림이 켜져 있을 때만 보인다.
+// 스위치는 이 기기에 알림이 오는지를 보여 준다. 다른 기기도 켜져 있으면 끌 때 그 기기도 끌지 묻는다.
+// 시간과 시작 일수는 계정에 하나라서, 이 기기가 꺼져 있어도 다른 기기가 켜져 있으면 보여 준다.
 export function NotificationSettings({ hour, daysBefore }: { hour: number; daysBefore: number }) {
   const hintId = useId();
   /** 이 기기의 상태. 브라우저만 알아서 화면이 뜬 뒤에 읽는다. 읽기 전에는 null */
   const [state, setState] = useState<PushState | null>(null);
+  /** 알림을 켠 다른 기기가 있는지. 이 기기가 꺼져 있을 때만 화면에 쓴다 */
+  const [others, setOthers] = useState(false);
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   /** 다른 기기도 끌지 묻는 창 */
@@ -48,7 +50,16 @@ export function NotificationSettings({ hour, daysBefore }: { hour: number; daysB
       if (busy.current) return;
       const current = ++latestRead.current;
       const next = await getPushState();
-      if (current === latestRead.current) setState(next);
+      // 확인하지 못하면 없는 것으로 본다. 스위치는 그대로 쓸 수 있다
+      const found =
+        next === "off" &&
+        (await hasOtherDevices().catch((error) => {
+          console.error("알림 설정: 다른 기기 확인 실패", error);
+          return false;
+        }));
+      if (current !== latestRead.current) return;
+      setState(next);
+      setOthers(found);
     }
     // 휴대폰 설정에서 차단을 풀고 돌아오면 새로고침하지 않아도 바로 바뀐다
     function readWhenVisible() {
@@ -93,10 +104,11 @@ export function NotificationSettings({ hour, daysBefore }: { hour: number; daysB
   function askOrTurnOff() {
     return run(async () => {
       try {
-        const others = await hasOtherDevices();
+        const found = await hasOtherDevices();
         // 확인하는 사이 다른 화면으로 나갔으면 묻지도 끄지도 않는다
         if (!shown.current) return null;
-        if (others) {
+        setOthers(found);
+        if (found) {
           setAsking(true);
           return null;
         }
@@ -111,12 +123,14 @@ export function NotificationSettings({ hour, daysBefore }: { hour: number; daysB
   async function finishTurnOff(allDevices: boolean): Promise<string | null> {
     if (!(await turnOffPush({ allDevices }))) return "알림 끄기 실패";
     setState("off");
+    if (allDevices) setOthers(false);
     setAsking(false);
     return null;
   }
 
   const canSwitch = state === "on" || state === "off";
-  const hint = getHint(state);
+  const onElsewhere = state === "off" && others;
+  const hint = onElsewhere ? "다른 기기에 켜져 있음" : getHint(state);
 
   return (
     <div className="flex flex-col pt-2">
@@ -152,8 +166,8 @@ export function NotificationSettings({ hour, daysBefore }: { hour: number; daysB
       )}
 
       {/* 껐다 켜도 고른 값이 남게, 지우지 않고 숨긴다 */}
-      <div hidden={state !== "on"}>
-        <SettingSelect label="알림 시각" saved={hour} options={HOUR_OPTIONS} save={saveNotifyHour} />
+      <div hidden={state !== "on" && !onElsewhere}>
+        <SettingSelect label="알림 시간" saved={hour} options={HOUR_OPTIONS} save={saveNotifyHour} />
         <SettingSelect
           label="알림 시작"
           saved={daysBefore}

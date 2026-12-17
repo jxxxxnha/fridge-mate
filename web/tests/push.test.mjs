@@ -124,28 +124,27 @@ test("알림 키가 없으면 보내지 않고 failed다", async () => {
   assert.equal(calls.length, 0);
 });
 
-// 가짜 DB. admin이 아니면 본인 행만 보이고 지워진다 (RLS 흉내). rows는 push_subscriptions, profiles는 프로필이다
-function fakeDb(devices, userId, profiles = []) {
+// 가짜 DB. admin이 아니면 본인 행만 보이고 지워진다 (RLS 흉내)
+function fakeDb(rows, userId) {
   const connect = (isAdmin) => ({
     auth: { getUser: async () => ({ data: { user: userId ? { id: userId } : null }, error: null }) },
     from: (table) => {
-      const rows = table === "profiles" ? profiles : devices;
-      const owner = table === "profiles" ? "id" : "user_id";
+      // 켜짐은 기기 행으로만 정한다. profiles를 건드리면 여기서 걸린다
+      assert.equal(table, "push_subscriptions");
       const filters = [];
-      const visible = (row) => (isAdmin || row[owner] === userId) && filters.every((filter) => filter(row));
+      const visible = (row) => (isAdmin || row.user_id === userId) && filters.every((filter) => filter(row));
       let run = async () => ({ data: rows.filter(visible), error: null });
       const query = {
         select: () => query,
-        limit: () => query,
-        update: (values) => {
-          run = async () => { rows.filter(visible).forEach((row) => Object.assign(row, values)); return { error: null }; };
-          return query;
-        },
         eq: (name, value) => { filters.push((row) => row[name] === value); return query; },
         neq: (name, value) => { filters.push((row) => row[name] !== value); return query; },
         maybeSingle: async () => ({ data: rows.find(visible) ?? null, error: null }),
         delete: () => {
-          run = async () => { rows.splice(0, rows.length, ...rows.filter((row) => !visible(row))); return { error: null }; };
+          run = async () => {
+            const deleted = rows.filter(visible);
+            rows.splice(0, rows.length, ...rows.filter((row) => !visible(row)));
+            return { data: deleted, error: null };
+          };
           return query;
         },
         upsert: (row, { onConflict }) => {
@@ -166,8 +165,8 @@ function fakeDb(devices, userId, profiles = []) {
   return { user: connect(false), admin: connect(true) };
 }
 
-async function callApi(file, method, body, { rows, userId, sent = [], profiles }) {
-  const db = fakeDb(rows, userId, profiles);
+async function callApi(file, method, body, { rows, userId, sent = [] }) {
+  const db = fakeDb(rows, userId);
   const common = loadModule("app/api/push-subscriptions/common", {
     "@supabase/supabase-js": { isAuthRetryableFetchError: () => false },
     "@/lib/supabase/server": { createClient: async () => db.user },
@@ -228,20 +227,6 @@ test("모든 기기를 끄면 본인의 기기만 전부 지운다", async () =>
   assert.deepEqual(rows, [other]);
 });
 
-test("notify_enabled는 남은 기기가 없을 때만 꺼지고, 켜면 다시 켜진다", async () => {
-  const rows = [{ user_id: "A", endpoint: ENDPOINT, ...KEYS }, { user_id: "A", endpoint: `${ENDPOINT}-2`, ...KEYS }];
-  const profiles = [{ id: "A", notify_enabled: true }, { id: "B", notify_enabled: true }];
-  const enabled = () => profiles.map((profile) => profile.notify_enabled);
-  await callApi(DEVICES, "DELETE", { endpoint: ENDPOINT }, { rows, userId: "A", profiles });
-  assert.deepEqual(enabled(), [true, true]);
-  await callApi(DEVICES, "DELETE", { endpoint: `${ENDPOINT}-2` }, { rows, userId: "A", profiles });
-  assert.deepEqual(enabled(), [false, true]);
-  await callApi(DEVICES, "POST", SUBSCRIPTION, { rows, userId: "A", profiles });
-  assert.deepEqual(enabled(), [true, true]);
-  await callApi(DEVICES, "DELETE", { all: true }, { rows, userId: "A", profiles });
-  assert.deepEqual(enabled(), [false, true]);
-});
-
 test("다른 기기가 있는지는 본인 것만 보고 알려 준다", async () => {
   const rows = [{ user_id: "A", endpoint: ENDPOINT, ...KEYS }, { user_id: "B", endpoint: `${ENDPOINT}-b`, ...KEYS }];
   assert.equal((await callApi(CHECK, "POST", { endpoint: ENDPOINT }, { rows, userId: "A" })).body.others, false);
@@ -249,16 +234,27 @@ test("다른 기기가 있는지는 본인 것만 보고 알려 준다", async (
   assert.equal((await callApi(CHECK, "POST", { endpoint: ENDPOINT }, { rows, userId: "A" })).body.others, true);
 });
 
+test("이 기기가 꺼져 있어도 다른 기기가 있는지 알려 주고, 아무 행도 지우지 않는다", async () => {
+  const rows = [{ user_id: "A", endpoint: ENDPOINT, ...KEYS }];
+  const off = { ok: true, mine: false, turnedOff: false };
+  assert.deepEqual((await callApi(CHECK, "POST", { endpoint: null }, { rows, userId: "A" })).body, { ...off, others: true });
+  assert.deepEqual((await callApi(CHECK, "POST", { endpoint: null }, { rows, userId: "B" })).body, { ...off, others: false });
+  assert.equal(rows.length, 1);
+});
+
 test("같은 기기에서 다른 계정으로 로그인하면 앞사람의 행을 지운다", async () => {
   const other = { user_id: "A", endpoint: `${ENDPOINT}-2`, ...KEYS };
   const rows = [{ user_id: "A", endpoint: ENDPOINT, ...KEYS }, other];
   const mine = await callApi(CHECK, "POST", { endpoint: ENDPOINT }, { rows, userId: "A" });
-  assert.deepEqual(mine.body, { ok: true, mine: true, others: true });
+  assert.deepEqual(mine.body, { ok: true, mine: true, others: true, turnedOff: false });
   assert.equal(rows.length, 2);
   const others = await callApi(CHECK, "POST", { endpoint: ENDPOINT }, { rows, userId: "B" });
-  assert.deepEqual(others.body, { ok: true, mine: false, others: false });
+  assert.deepEqual(others.body, { ok: true, mine: false, others: false, turnedOff: false });
   // 앞사람의 다른 기기는 그대로 둔다
   assert.deepEqual(rows, [other]);
+  // 아무에게도 남아 있지 않으면 다른 기기에서 모두 끈 것이다
+  const gone = await callApi(CHECK, "POST", { endpoint: ENDPOINT }, { rows, userId: "A" });
+  assert.deepEqual(gone.body, { ok: true, mine: false, others: true, turnedOff: true });
 });
 
 // 화면 쪽 알림 코드를 가짜 브라우저에서 돌린다. server에는 이 기기의 행이 누구 것인지 적는다
@@ -296,12 +292,15 @@ function openBrowser({ permission = "default", subscribed = false, store = {}, s
     console: { error: () => {} },
     fetch: async (url, { method }) => {
       if (phone.offline) throw new TypeError("연결 안 됨");
-      if (url.endsWith("/check")) return Response.json({ ok: true, mine: server.owner === server.user });
+      if (url.endsWith("/check")) {
+        const mine = server.owner === server.user;
+        return Response.json({ ok: true, mine, others: false, turnedOff: !mine && !server.owner });
+      }
       server.owner = method === "POST" ? server.user : null;
       return Response.json({ ok: true });
     },
   };
-  return { phone, push: loadModule("lib/push/browser", {}, globals) };
+  return { phone, push: loadModule("lib/push/browser", { "@/lib/device": {} }, globals) };
 }
 
 test("아직 고르지 않은 기기에는 알림을 켤지 묻고, 켜져 있거나 차단한 기기에는 묻지 않는다", async () => {
@@ -334,6 +333,13 @@ test("로그아웃하지 않고 다른 계정으로 로그인하면 앞사람의
   void push.dropOthersSubscription();
   assert.equal(await push.shouldAskPush(), true);
   assert.equal(phone.subscribed, false);
+});
+
+test("다른 기기에서 모든 기기를 껐으면 이 기기도 꺼지고, 켤지 묻지 않는다", async () => {
+  const { phone, push } = openBrowser({ permission: "granted", subscribed: true, server: { owner: null, user: "A" } });
+  await push.dropOthersSubscription();
+  assert.equal(phone.subscribed, false);
+  assert.equal(await push.shouldAskPush(), false);
 });
 
 test("받지 않기로 했거나 직접 끈 기기에는 다시 묻지 않고, 다시 켜면 그 기록을 지운다", async () => {
