@@ -19,6 +19,8 @@ test("주소 함수가 중복과 잘못된 번호를 빼고 알림 출처를 붙
   assert.equal(recipesPath({ ingredientIds: [12, 34, 12, -1, NaN], from: "notification" }),
     "/recipes?ingredients=12,34&from=notification");
   assert.equal(recipesPath(), "/recipes");
+  assert.equal(recipesPath({ ingredientIds: [999, ...Array.from({ length: 10 }, (_, index) => index + 1)] }),
+    "/recipes?ingredients=999,1,2,3,4,5,6,7,8,9,10");
 });
 
 test("주소 입력에서 숫자가 아닌 값과 중복을 버린다", () => {

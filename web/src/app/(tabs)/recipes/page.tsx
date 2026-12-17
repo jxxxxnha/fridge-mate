@@ -63,7 +63,7 @@ async function Recommendations({ searchParams }: { searchParams: RecipesSearchPa
   }
 
   const filter = result.filtered_ingredients;
-  const filterHeader = filter && (
+  const filterHeader = result.has_inventory && filter && (
     <div className="flex items-center justify-between gap-2 px-4 pt-4">
       <p className="min-w-0 break-keep text-base">{filter.map((item) => item.name).join(", ")}</p>
       <Link href={recipesPath()} className="flex h-11 shrink-0 items-center rounded-lg px-3 text-base text-primary active:bg-muted">
@@ -82,13 +82,13 @@ async function Recommendations({ searchParams }: { searchParams: RecipesSearchPa
         {filterHeader}
         <div className="flex flex-col items-center gap-4 px-4 py-16">
           <p role="status" className="text-muted-foreground">
-            {filter ? "맞는 레시피 없음" : result.has_inventory ? "맞는 레시피 없음" : "등록된 재료 없음"}
+            {result.has_inventory ? "맞는 레시피 없음" : "등록된 재료 없음"}
           </p>
           <Link
-            href={filter ? recipesPath() : "/add"}
+            href={result.has_inventory && filter ? recipesPath() : "/add"}
             className="flex h-11 items-center rounded-lg bg-primary px-4 text-base text-primary-foreground active:bg-primary/80"
           >
-            {filter ? "전체 추천" : "재료 등록"}
+            {result.has_inventory && filter ? "전체 추천" : "재료 등록"}
           </Link>
         </div>
       </>

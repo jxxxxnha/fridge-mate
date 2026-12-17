@@ -162,6 +162,22 @@ test("선택한 재료 중 하나가 든 추천만 남기고 기존 추천 순�
   assert.deepEqual(await getRecipeRecommendations({ ingredientIds: [999] }), all);
 });
 
+test("선택 재료만 일치하면 필터 결과에서 제외한다", async () => {
+  const client = clientFor("a", [inventory("a")], {
+    recipe_ingredients: [
+      { id: 1, recipe_id: 10, ingredient_id: 1, is_optional: false },
+      { id: 2, recipe_id: 10, ingredient_id: 2, is_optional: true },
+    ],
+  });
+  const { getRecipeRecommendations } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => client },
+  });
+  assert.equal((await getRecipeRecommendations()).recipes.length, 1);
+  const filtered = await getRecipeRecommendations({ ingredientIds: [2] });
+  assert.deepEqual(filtered.recipes, []);
+  assert.deepEqual(filtered.filtered_ingredients, [{ ingredient_id: 2, name: "대파" }]);
+});
+
 test("사전에 없는 번호를 버린 뒤 유효한 번호 앞 10개만 쓴다", async () => {
   const ingredients = Array.from({ length: 12 }, (_, index) => ({
     id: index + 1, name: `재료${index + 1}`, is_basic_seasoning: false, is_always_available: index === 11,

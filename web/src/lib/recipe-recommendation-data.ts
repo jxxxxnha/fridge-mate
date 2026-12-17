@@ -83,7 +83,7 @@ export async function getRecipeRecommendations(options: { ingredientIds?: number
     } : {}),
     recipes: recommendRecipes(input).recipes.filter((result) =>
       selectedIds.length === 0 || (recipeIngredientsById.get(result.recipe_id) ?? [])
-        .some(({ ingredient_id }) => ingredient_id !== null && selectedIdSet.has(ingredient_id)),
+        .some(({ ingredient_id, is_optional }) => !is_optional && ingredient_id !== null && selectedIdSet.has(ingredient_id)),
     ).map((result) => {
       const recipe = recipeById.get(result.recipe_id);
       if (!recipe) throw new Error(`레시피 ${result.recipe_id}의 정보가 없다`);
