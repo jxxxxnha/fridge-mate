@@ -36,6 +36,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      # web/tests의 자동 테스트. 검사 이름(web (lint, typecheck, build))은 브랜치 보호에 걸려 있어 바꾸지 않는다
+      - run: npm test
       - run: npm run build
 
   pr-title:
