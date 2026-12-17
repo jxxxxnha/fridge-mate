@@ -35,7 +35,7 @@ export function WithdrawForm() {
       }
       await unsubscribePush();
       // 화면에 남은 데이터와 Router Cache를 모두 버리려고 새로 불러온다.
-      // replace라서 뒤로 가기로 탈퇴 화면이나 마이페이지에 돌아오지 않는다
+      // replace라서 뒤로 가기로 탈퇴 화면에는 돌아오지 않는다. 그 앞의 마이페이지 기록은 남지만, 들어가면 proxy가 로그인 화면으로 보낸다
       window.location.replace("/login");
     });
   }
@@ -70,7 +70,9 @@ export function WithdrawForm() {
 }
 
 // 이 브라우저의 알림 구독을 푼다. DB의 구독(push_subscriptions)은 계정과 함께 지워졌지만,
-// 브라우저 쪽 구독이 남으면 같은 기기로 다시 가입했을 때 옛 구독이 섞일 수 있다 (NOTI-3 로그아웃과 같은 처리).
+// 브라우저 쪽 구독은 남아 있어서, 같은 기기로 다시 가입하면 탈퇴한 계정의 구독이 그대로 쓰일 수 있다.
+// NOTI-3(#192)은 로그아웃 때 브라우저 구독을 두고 다음 로그인 때 정리한다. 탈퇴는 계정이 사라지니 여기서 바로 푼다.
+// NOTI-3이 합쳐지면 그쪽 브라우저 구독 함수(lib/push/browser.ts)로 바꾼다.
 // 탈퇴가 성공한 뒤에만 푼다. 실패했는데 먼저 풀면 DB에 남은 구독으로 알림이 가지 않는다.
 // 서비스 워커가 없거나 푸는 데 실패해도 탈퇴는 이미 끝났으니 넘어간다
 async function unsubscribePush() {

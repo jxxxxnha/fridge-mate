@@ -89,6 +89,16 @@ declare
   made_b boolean := false;
   consent_a timestamptz;
   anon_rec bigint;
+  b_rec bigint;
+  w_paths int;
+  w_users_before int;
+  w_users_added int;
+  w_users_match int;
+  w_signed_up timestamptz;
+  w_anon uuid;
+  w_logs int;
+  w_items int;
+  w_error text;
 begin
   select id::text into a from auth.users where email = 'test-a@example.com';
   select id::text into b from auth.users where email = 'test-b@example.com';
@@ -209,10 +219,9 @@ begin
     ('A도 행동 기록은 못 읽음', 'denied', pg_temp.rls_try(a, 'select * from public.event_logs'));
 
   -- 탈퇴한 사람의 남은 기록 (MY-4, 결정 로그 L2-2): user_id가 비어 있는 행은 아무도 읽거나 고치지 못한다
-  -- 관리자 권한으로 탈퇴 뒤 모습(user_id, image_path가 빈 인식 기록과 행동 기록)을 만든다
+  -- 관리자 권한으로 탈퇴 뒤 모습(user_id, image_path가 빈 인식 기록)을 만든다
   insert into public.recognitions (user_id, source_type, ai_result) values (null, 'receipt', '{}') returning id into anon_rec;
   insert into public.recognition_items (recognition_id, raw_name) values (anon_rec, '__rls_test__탈퇴');
-  insert into public.event_logs (user_id, event_name) values (null, '__rls_test__');
   insert into rls_result (test, expected, actual) values
     ('A에게 탈퇴한 사람 인식 기록 안 보임', 'ok 0', pg_temp.rls_try(a, format(
       $q$select * from public.recognitions where id = %s$q$, anon_rec))),
@@ -227,8 +236,7 @@ begin
     ('A가 빈 user_id로 인식 기록 추가', 'denied', pg_temp.rls_try(a,
       $q$insert into public.recognitions (user_id, source_type, ai_result) values (null, 'receipt', '{}')$q$)),
     ('A가 빈 user_id로 행동 기록', 'denied', pg_temp.rls_try(a,
-      $q$insert into public.event_logs (user_id, event_name) values (null, '__rls_test__')$q$)),
-    ('로그인 안 하면 탈퇴한 사람 인식 기록 못 읽음', 'denied', pg_temp.rls_try('anon', 'select * from public.recognitions'));
+      $q$insert into public.event_logs (user_id, event_name) values (null, '__rls_test__')$q$));
 
   -- 사진 경로 목록 함수(user_image_paths)는 서버의 비밀 열쇠로만 부른다. 남의 사진 경로가 보이기 때문이다
   insert into rls_result (test, expected, actual) values
@@ -237,12 +245,8 @@ begin
     ('로그인 안 하면 사진 경로 목록 함수 못 부름', 'denied', pg_temp.rls_try('anon', format(
       $q$select public.user_image_paths(%L)$q$, b)));
 
-  -- 임의 번호(anon_id)는 서버의 anonymize_user만 붙인다. 로그인한 사용자가 직접 넣거나 바꾸면 다른 사람 기록과 섞일 수 있다
+  -- 임의 번호(anon_id)는 탈퇴할 때 트리거만 붙인다. 로그인한 사용자가 직접 넣거나 바꾸면 다른 사람 기록과 섞일 수 있다
   insert into rls_result (test, expected, actual) values
-    ('로그인 사용자가 익명으로 바꾸는 함수 부름', 'denied', pg_temp.rls_try(a, format(
-      $q$select public.anonymize_user(%L)$q$, b))),
-    ('로그인 안 하면 익명으로 바꾸는 함수 못 부름', 'denied', pg_temp.rls_try('anon', format(
-      $q$select public.anonymize_user(%L)$q$, b))),
     ('A가 임의 번호를 달아 행동 기록', 'denied', pg_temp.rls_try(a, format(
       $q$insert into public.event_logs (user_id, event_name, anon_id) values (%L, '__rls_test__', gen_random_uuid())$q$, a))),
     ('A가 자기 인식 기록에 임의 번호 달기', 'denied', pg_temp.rls_try(a, format(
@@ -251,18 +255,67 @@ begin
       $q$update public.recognitions set image_path = null where id = %s$q$, rec))),
     ('A에게 탈퇴한 사람 목록 안 보임', 'denied', pg_temp.rls_try(a, 'select * from public.withdrawn_users')),
     ('로그인 안 하면 탈퇴한 사람 목록 못 읽음', 'denied', pg_temp.rls_try('anon', 'select * from public.withdrawn_users'));
+  insert into rls_result (test, expected, actual) values
+    ('서버(service_role)는 탈퇴한 사람 목록을 읽음', 'true',
+      has_table_privilege('service_role', 'public.withdrawn_users', 'select')::text);
 
-  -- 계정을 지우면: 남길 표는 user_id를 비우고(set null, 'n'), 나머지 사용자 표는 같이 지운다(cascade, 'c')
+  -- 실제로 탈퇴하면 (profiles 행이 지워지면) 일어나는 일. 계정을 지우면 profiles가 연쇄로 지워지므로 같은 일이 일어난다.
+  -- B로 해 보고, 끝에 일부러 오류를 내서 이 안에서 한 일(B의 profiles 삭제 포함)을 모두 되돌린다
+  begin
+    insert into public.recognitions (user_id, source_type, image_path, ai_result)
+      values (b::uuid, 'photo', b || '/2026-01-01/__rls_test__.jpg', '{}') returning id into b_rec;
+    insert into public.recognition_items (recognition_id, raw_name) values (b_rec, '__rls_test__탈퇴');
+    insert into public.event_logs (user_id, event_name) values (b::uuid, '__rls_test__');
+    insert into storage.objects (bucket_id, name, owner_id)
+      values ('recognition-images', b || '/2026-01-01/__rls_test__.jpg', b);
+    -- 첫 폴더가 B가 아닌 곳에 B가 올린 파일도 찾는지
+    insert into storage.objects (bucket_id, name, owner_id)
+      values ('recognition-images', '__rls_test__/2026-01-01/__rls_test__.jpg', b);
+
+    select count(*) into w_paths from public.user_image_paths(b::uuid) p
+    where p in (b || '/2026-01-01/__rls_test__.jpg', '__rls_test__/2026-01-01/__rls_test__.jpg');
+    select count(*) into w_users_before from public.withdrawn_users;
+    select p.created_at into w_signed_up from public.profiles p where p.id = b::uuid;
+
+    delete from public.profiles where id = b::uuid;
+
+    select r.anon_id into w_anon from public.recognitions r
+    where r.id = b_rec and r.user_id is null and r.image_path is null;
+    select count(*) into w_logs from public.event_logs e
+    where e.event_name = '__rls_test__' and e.user_id is null and e.anon_id = w_anon;
+    select count(*) into w_items from public.recognition_items where recognition_id = b_rec;
+    select count(*) - w_users_before into w_users_added from public.withdrawn_users;
+    select count(*) into w_users_match from public.withdrawn_users u
+    where u.anon_id = w_anon and u.signed_up_at = w_signed_up;
+
+    raise exception using errcode = 'P0001', message = '__withdraw_try_done__';
+  exception
+    when others then
+      if sqlerrm <> '__withdraw_try_done__' then
+        w_error := sqlerrm;
+      end if;
+  end;
+  insert into rls_result (test, expected, actual) values
+    ('탈퇴 시험이 오류 없이 돎', 'null', coalesce(w_error, 'null')),
+    ('사진 경로 목록: 본인 폴더와 본인이 올린 파일', '2', w_paths::text),
+    ('탈퇴하면 인식 기록은 남고 user_id·사진 경로 비고 임의 번호 붙음', 'true', (w_anon is not null)::text),
+    ('탈퇴하면 행동 기록에 같은 임의 번호', '1', w_logs::text),
+    ('탈퇴하면 인식 품목은 남음', '1', w_items::text),
+    ('탈퇴하면 탈퇴한 사람 목록에 한 행', '1', w_users_added::text),
+    ('탈퇴한 사람 목록에 임의 번호와 가입일', '1', w_users_match::text);
+
+  -- 계정을 지우면: 남길 표는 user_id를 비우고(set null), 나머지 사용자 표는 같이 지운다(cascade).
+  -- 표 이름을 모아 비교해서, 표가 빠지거나 늘어도 걸리게 한다
   insert into rls_result (test, expected, actual)
-  select '탈퇴하면 남길 표: ' || conrelid::regclass::text, 'n', confdeltype::text
+  select '탈퇴하면 user_id를 비울 표', 'event_logs,recognitions',
+    coalesce(string_agg(conrelid::regclass::text, ',' order by conrelid::regclass::text), '')
   from pg_constraint
-  where contype = 'f' and confrelid = 'public.profiles'::regclass
-    and conrelid in ('public.event_logs'::regclass, 'public.recognitions'::regclass);
+  where contype = 'f' and confrelid = 'public.profiles'::regclass and confdeltype = 'n';
   insert into rls_result (test, expected, actual)
-  select '탈퇴하면 지울 표: ' || conrelid::regclass::text, 'c', confdeltype::text
+  select '탈퇴하면 같이 지울 표', 'inventory,push_subscriptions,user_ingredient_prefs',
+    coalesce(string_agg(conrelid::regclass::text, ',' order by conrelid::regclass::text), '')
   from pg_constraint
-  where contype = 'f' and confrelid = 'public.profiles'::regclass
-    and conrelid not in ('public.event_logs'::regclass, 'public.recognitions'::regclass);
+  where contype = 'f' and confrelid = 'public.profiles'::regclass and confdeltype = 'c';
 
   -- 로그인하지 않은 사람
   insert into rls_result (test, expected, actual) values
@@ -292,7 +345,7 @@ begin
   delete from public.recognitions where id in (rec, anon_rec);
   delete from public.user_ingredient_prefs where ingredient_id = ing;
   delete from public.push_subscriptions where endpoint = 'https://__rls_test__';
-  delete from public.event_logs where event_name = '__rls_test__' and (user_id = a::uuid or user_id is null);
+  delete from public.event_logs where event_name = '__rls_test__' and user_id = a::uuid;
   delete from public.recipes where source = '__rls_test__';
   delete from public.ingredients where id = ing;
   if made_a then delete from public.profiles where id = a::uuid; end if;

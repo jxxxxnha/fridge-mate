@@ -559,7 +559,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      anonymize_user: { Args: { p_user_id: string }; Returns: string }
       complete_cooking: {
         Args: { p_ingredients: Json; p_recipe_id: number; p_request_id: string }
         Returns: Json

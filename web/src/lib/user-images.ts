@@ -35,7 +35,8 @@ export async function deleteUserImages(
   }
 
   // remove는 없는 경로를 건너뛰고 오류를 내지 않는다. 정말 다 지워졌는지 목록을 다시 본다.
-  // 지우는 사이에 새로 올라간 사진이 있어도 여기서 걸린다. 그러면 실패로 돌려서 계정을 지우지 않는다
+  // 지우는 동안 새로 올라간 사진도 여기서 걸리고, 실패로 돌려서 탈퇴가 계정을 지우지 않는다.
+  // 이 확인 뒤에 올라간 사진은 잡지 못한다. 그래서 탈퇴는 계정을 지운 뒤 이 함수를 한 번 더 부른다
   const left = await listUserImagePaths(admin, userId)
   if (left === null) return { status: "failed" }
   if (left.length > 0) {
