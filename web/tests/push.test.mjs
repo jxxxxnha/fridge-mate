@@ -9,17 +9,18 @@ import { fileURLToPath } from "node:url";
 // 알림 기기 검사, 보내기 결과, 서비스 워커의 알림 처리 (NOTI-3)
 const webDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-function loadModule(relativePath, mocks = {}) {
+function loadModule(relativePath, mocks = {}, globals = {}) {
   const source = fs.readFileSync(path.join(webDir, "src", `${relativePath}.ts`), "utf8");
   const js = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
   }).outputText;
   const mod = { exports: {} };
-  new Function("module", "exports", "require", js)(mod, mod.exports, (specifier) => {
+  const load = (specifier) => {
     if (specifier === "server-only") return {};
     if (specifier in mocks) return mocks[specifier];
     throw new Error(`읽지 못하는 경로: ${specifier}`);
-  });
+  };
+  new Function("module", "exports", "require", ...Object.keys(globals), js)(mod, mod.exports, load, ...Object.values(globals));
   return mod.exports;
 }
 
@@ -225,6 +226,111 @@ test("같은 기기에서 다른 계정으로 로그인하면 앞사람의 행�
   assert.deepEqual(rows, [other]);
 });
 
+// 화면 쪽 알림 코드를 가짜 브라우저에서 돌린다. server에는 이 기기의 행이 누구 것인지 적는다
+function openBrowser({ permission = "default", subscribed = false, store = {}, server = {}, storageBlocked = false } = {}) {
+  const phone = { permission, subscribed, store, server, asked: 0, offline: false };
+  const subscription = {
+    endpoint: ENDPOINT,
+    toJSON: () => SUBSCRIPTION,
+    unsubscribe: async () => { phone.subscribed = false; return true; },
+  };
+  const registration = {
+    pushManager: {
+      getSubscription: async () => (phone.subscribed ? subscription : null),
+      subscribe: async () => { phone.subscribed = true; return subscription; },
+    },
+  };
+  const notBlocked = () => { if (storageBlocked) throw new Error("저장소 막힘"); };
+  const Notification = {
+    get permission() { return phone.permission; },
+    requestPermission: async () => {
+      if (phone.permission === "default") { phone.asked += 1; phone.permission = "granted"; }
+      return phone.permission;
+    },
+  };
+  const globals = {
+    process: { env: { NEXT_PUBLIC_VAPID_PUBLIC_KEY: "AAAA" } },
+    navigator: { serviceWorker: { getRegistration: async () => registration, ready: Promise.resolve(registration) } },
+    window: { PushManager: class {}, Notification },
+    Notification,
+    localStorage: {
+      getItem: (key) => { notBlocked(); return store[key] ?? null; },
+      setItem: (key, value) => { notBlocked(); store[key] = value; },
+      removeItem: (key) => { notBlocked(); delete store[key]; },
+    },
+    console: { error: () => {} },
+    fetch: async (url, { method }) => {
+      if (phone.offline) throw new TypeError("연결 안 됨");
+      if (url.endsWith("/check")) return Response.json({ ok: true, mine: server.owner === server.user });
+      server.owner = method === "POST" ? server.user : null;
+      return Response.json({ ok: true });
+    },
+  };
+  return { phone, push: loadModule("lib/push/browser", {}, globals) };
+}
+
+test("아직 고르지 않은 기기에는 알림을 켤지 묻고, 켜져 있거나 차단한 기기에는 묻지 않는다", async () => {
+  assert.equal(await openBrowser().push.shouldAskPush(), true);
+  assert.equal(await openBrowser({ permission: "granted", subscribed: true }).push.shouldAskPush(), false);
+  assert.equal(await openBrowser({ permission: "denied" }).push.shouldAskPush(), false);
+  assert.equal(await openBrowser({ storageBlocked: true }).push.shouldAskPush(), false);
+});
+
+test("로그아웃하면 이 기기의 알림이 꺼지고, 다시 로그인하면 허용 창 없이 켤 수 있다", async () => {
+  const { phone, push } = openBrowser({ server: { user: "A" } });
+  assert.equal(await push.turnOnPush(), "on");
+  assert.equal(phone.asked, 1);
+
+  phone.server.owner = null; // signOut이 서버의 행을 지운다
+  await push.cutPushAfterLogout();
+  assert.equal(phone.subscribed, false);
+
+  const again = openBrowser(phone);
+  await again.push.dropOthersSubscription();
+  assert.equal(await again.push.shouldAskPush(), true);
+  assert.equal(await again.push.turnOnPush(), "on");
+  assert.equal(again.phone.asked, 0);
+  assert.equal(await again.push.shouldAskPush(), false);
+});
+
+test("로그아웃하지 않고 다른 계정으로 로그인하면 앞사람의 알림을 끄고, 켤지 묻는다", async () => {
+  const { phone, push } = openBrowser({ permission: "granted", subscribed: true, server: { owner: "A", user: "B" } });
+  // 정리가 끝나기 전에 물어봐도 끝난 뒤의 상태로 답한다
+  void push.dropOthersSubscription();
+  assert.equal(await push.shouldAskPush(), true);
+  assert.equal(phone.subscribed, false);
+});
+
+test("받지 않기로 했거나 직접 끈 기기에는 다시 묻지 않고, 다시 켜면 그 기록을 지운다", async () => {
+  const declined = openBrowser();
+  declined.push.rememberDeclined(true);
+  assert.equal(await declined.push.shouldAskPush(), false);
+
+  const { phone, push } = openBrowser({ permission: "granted", subscribed: true, server: { owner: "A", user: "A" } });
+  assert.equal(await push.turnOffPush(), true);
+  assert.equal(phone.subscribed, false);
+  assert.equal(await push.shouldAskPush(), false);
+
+  assert.equal(await push.turnOnPush(), "on");
+  await push.cutPushAfterLogout();
+  assert.equal(await push.shouldAskPush(), true);
+});
+
+test("인터넷이 끊겨 끄지 못하면 켜진 채로 남고, 직접 끈 것으로 적지 않는다", async () => {
+  const { phone, push } = openBrowser({ permission: "granted", subscribed: true });
+  phone.offline = true;
+  assert.equal(await push.turnOffPush(), false);
+  assert.equal(phone.subscribed, true);
+  assert.deepEqual(phone.store, {});
+});
+
+test("저장소가 막힌 브라우저에서도 알림을 켜고 끌 수 있다", async () => {
+  const { phone, push } = openBrowser({ storageBlocked: true });
+  assert.equal(await push.turnOnPush(), "on");
+  assert.equal(await push.turnOffPush(), true);
+  assert.equal(phone.subscribed, false);
+});
+
 // 서비스 워커 파일을 가짜 브라우저에서 돌린다
 function loadServiceWorker(windows = []) {
   const handlers = {};
@@ -235,7 +341,11 @@ function loadServiceWorker(windows = []) {
     addEventListener: (name, handler) => { handlers[name] = handler; },
     skipWaiting: () => {},
     registration: { showNotification: async (title, options) => { shown.push({ title, ...options }); } },
-    clients: { matchAll: async () => windows, openWindow: async (url) => { opened.push(url); } },
+    clients: {
+      matchAll: async ({ includeUncontrolled = false } = {}) =>
+        windows.filter((client) => includeUncontrolled || !client.uncontrolled),
+      openWindow: async (url) => { opened.push(url); },
+    },
   };
   new Function("self", fs.readFileSync(path.join(webDir, "public/sw.js"), "utf8"))(self);
   const fire = async (name, event) => {
@@ -276,10 +386,19 @@ test("알림을 누르면 열려 있는 앱 창을 쓰고, 없으면 새로 연�
   assert.deepEqual(closed.opened, ["https://app.example/recipes"]);
 });
 
-test("앱 창을 움직이지 못하면 새로 연다", async () => {
-  const client = { focus: async () => client, navigate: async () => { throw new TypeError("맡지 않은 창"); } };
-  const sw = loadServiceWorker([client]);
+test("앱 창이 여러 개여도 맡은 창 하나만 앞으로 가져오고, 움직이지 못하면 새로 연다", async () => {
+  const focused = [];
+  const stuck = (name, uncontrolled = false) => {
+    const client = {
+      uncontrolled,
+      focus: async () => { focused.push(name); return client; },
+      navigate: async () => { throw new TypeError("움직일 수 없는 창"); },
+    };
+    return client;
+  };
+  const sw = loadServiceWorker([stuck("맡지 않은 창", true), stuck("마지막에 쓴 창"), stuck("다른 창")]);
   await sw.fire("notificationclick", click("/recipes"));
+  assert.deepEqual(focused, ["마지막에 쓴 창"]);
   assert.deepEqual(sw.opened, ["https://app.example/recipes"]);
 });
 

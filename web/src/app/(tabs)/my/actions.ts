@@ -12,7 +12,7 @@ export async function signOut(endpoint: unknown): Promise<{ status: "error" }> {
   const supabase = await createClient();
 
   // 로그인이 풀린 뒤에는 지울 수 없어서 먼저 지운다. RLS에 더해 user_id로 한 번 더 제한한다.
-  // 지우지 못해도 로그아웃은 막지 않는다. 다른 계정으로 로그인하면 PushSubscriptionCheck가 이 기기의 알림을 끈다
+  // 지우지 못해도 로그아웃은 막지 않는다. 로그아웃한 뒤 화면이 브라우저 쪽 알림도 꺼서(cutPushAfterLogout) 이 기기로는 오지 않는다
   if (typeof endpoint === "string") {
     const { data: claims } = await supabase.auth.getClaims();
     const userId = claims?.claims?.sub;

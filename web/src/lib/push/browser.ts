@@ -4,6 +4,9 @@
 const PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 const API = "/api/push-subscriptions";
 
+// 이 기기에서 알림을 받지 않기로 했는지 적어 두는 이름
+const DECLINED_KEY = "fridgeMatePushDeclined";
+
 function request(method: "POST" | "DELETE", path: string, body: unknown): Promise<Response> {
   return fetch(path, {
     method,
@@ -30,6 +33,43 @@ async function currentSubscription(): Promise<PushSubscription | null> {
   if (!isPushSupported()) return null;
   const registration = await navigator.serviceWorker.getRegistration();
   return (await registration?.pushManager.getSubscription()) ?? null;
+}
+
+function hasDeclined(): boolean {
+  try {
+    return localStorage.getItem(DECLINED_KEY) !== null;
+  } catch {
+    // 저장소가 막힌 브라우저에서는 고른 것을 적어 둘 수 없다. 열 때마다 묻지 않게 이미 고른 것으로 친다
+    return true;
+  }
+}
+
+/** 이 기기에서 알림을 받지 않기로 했는지 적어 둔다. 적어 두면 알림을 켤지 다시 묻지 않는다 */
+export function rememberDeclined(declined: boolean): void {
+  try {
+    if (declined) localStorage.setItem(DECLINED_KEY, "1");
+    else localStorage.removeItem(DECLINED_KEY);
+  } catch {
+    // 저장소가 막혀 있으면 hasDeclined()가 늘 true라서 적지 못해도 다시 묻지 않는다
+  }
+}
+
+/**
+ * 이 기기에서 알림을 켤지 물어야 하는지.
+ * 허용했는데 알림이 꺼져 있을 때도 묻는다. 로그아웃했다가 다시 로그인했거나 다른 계정으로 로그인한 경우다.
+ * 알림을 쓸 수 없는 브라우저(홈 화면에 추가하지 않은 아이폰 등), 차단한 기기, 받지 않기로 한 기기에서는 false다.
+ */
+export async function shouldAskPush(): Promise<boolean> {
+  if (!isPushSupported() || Notification.permission === "denied" || hasDeclined()) return false;
+  if (Notification.permission === "default") return true;
+  try {
+    // 다른 계정의 주소를 정리하는 중이면 끝난 뒤에 본다
+    await checking;
+    return (await currentSubscription()) === null;
+  } catch (error) {
+    console.error("알림: 켜져 있는지 확인 실패", error);
+    return false;
+  }
 }
 
 /** 이 기기의 알림 주소. 알림을 켜지 않았거나 읽지 못하면 null. 로그아웃할 때 서버에 넘긴다 */
@@ -61,7 +101,10 @@ export async function turnOnPush(): Promise<TurnOnResult> {
 
     const subscription = await subscribe(registration);
     const response = await request("POST", API, subscription).catch(() => null);
-    if (response?.ok) return "on";
+    if (response?.ok) {
+      rememberDeclined(false);
+      return "on";
+    }
     // 서버에 저장하지 못했으면(오프라인 포함) 브라우저 쪽도 되돌린다. 켜진 것처럼 남지 않게 한다
     console.error("알림 켜기: 기기 저장 실패", response?.status ?? "연결 안 됨");
     await subscription.unsubscribe();
@@ -91,18 +134,36 @@ function decodeKey(key: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
 }
 
-/** 알림 끄기. 서버에서 이 기기를 지운 뒤 브라우저 쪽도 끈다. 실패하면 false고 켜진 채로 남는다 */
+/**
+ * 알림 끄기. 서버에서 이 기기를 지운 뒤 브라우저 쪽도 끈다. 실패하면 false고 켜진 채로 남는다.
+ * 사용자가 직접 끈 것이니 알림을 켤지 다시 묻지 않게 적어 둔다
+ */
 export async function turnOffPush(): Promise<boolean> {
   try {
     const subscription = await currentSubscription();
-    if (!subscription) return true;
-    const response = await request("DELETE", API, { endpoint: subscription.endpoint });
-    if (!response.ok) throw new Error(`지우기 실패 (${response.status})`);
-    await subscription.unsubscribe();
+    if (subscription) {
+      const response = await request("DELETE", API, { endpoint: subscription.endpoint });
+      if (!response.ok) throw new Error(`지우기 실패 (${response.status})`);
+      await subscription.unsubscribe();
+    }
+    rememberDeclined(true);
     return true;
   } catch (error) {
     console.error("알림 끄기 실패", error);
     return false;
+  }
+}
+
+/**
+ * 로그아웃한 뒤 브라우저 쪽 알림을 끈다. 서버의 행은 signOut이 지우는데, 그게 실패했어도 이 기기로 알림이 오지 않게 한다.
+ * 알림을 받지 않기로 한 것은 아니라서, 다시 로그인하면 켤지 다시 묻는다
+ */
+export async function cutPushAfterLogout(): Promise<void> {
+  try {
+    await (await currentSubscription())?.unsubscribe();
+  } catch (error) {
+    // 남아 있어도 다시 로그인하면 dropOthersSubscription이 끈다
+    console.error("로그아웃: 이 기기의 알림 끄기 실패", error);
   }
 }
 

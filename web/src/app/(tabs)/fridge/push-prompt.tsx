@@ -6,28 +6,18 @@ import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { APP_NAME } from "@/lib/app-info";
 import { formatDaysLeft } from "@/lib/expiry";
-import { isPushSupported, turnOnPush } from "@/lib/push/browser";
+import { rememberDeclined, shouldAskPush, turnOnPush } from "@/lib/push/browser";
 
-// 이 기기에서 [받지 않기]를 골랐는지 적어 두는 이름
-const DECLINED_KEY = "fridgeMatePushDeclined";
 const NOTICE_MS = 5000;
 
 // 앱을 연 뒤 이미 한 번 보여 줬는지. 새로고침하거나 앱을 다시 열면 처음으로 돌아간다
 let shownSinceOpen = false;
 
-function hasDeclined(): boolean {
-  try {
-    return localStorage.getItem(DECLINED_KEY) !== null;
-  } catch {
-    // 저장소가 막힌 브라우저에서는 고른 것을 적어 둘 수 없다. 열 때마다 묻지 않게 이미 고른 것으로 친다
-    return true;
-  }
-}
-
 // 알림을 켤지 묻는 안내 (NOTI-3). 냉장고에 재료가 있으면 뜬다. 재료를 처음 저장하면 냉장고로 돌아오므로 그 직후에 처음 뜬다.
 // 켜거나 받지 않기를 고를 때까지 앱을 열 때마다 한 번씩 다시 뜬다. 고르지 않고 닫으면 앱을 쓰는 동안은 또 뜨지 않는다.
 // 휴대폰의 허용 창은 거절하면 다시 띄울 수 없어서, 어떤 알림이 오는지 먼저 보여 주고 [알림 켜기]를 눌렀을 때만 띄운다.
-// 알림을 쓸 수 없는 브라우저(홈 화면에 추가하지 않은 아이폰 등)와 허용 창에서 이미 고른 기기에는 뜨지 않는다.
+// 로그아웃하면 이 기기의 알림이 꺼지므로 다시 로그인한 뒤에도 뜬다. 이때는 이미 허용한 기기라 허용 창 없이 바로 켜진다.
+// 뜨지 않는 기기는 shouldAskPush에 적었다.
 export function PushPrompt() {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -36,13 +26,19 @@ export function PushPrompt() {
   const [changeAt, setChangeAt] = useState<string | null>(null);
 
   useEffect(() => {
-    if (shownSinceOpen || !isPushSupported() || Notification.permission !== "default" || hasDeclined()) return;
+    if (shownSinceOpen) return;
+    let left = false;
     // 저장한 재료가 목록에 보인 다음에 올라오게 잠깐 기다린다
-    const timer = setTimeout(() => {
+    const timer = setTimeout(async () => {
+      // 확인하는 동안 다른 화면으로 갔으면 띄우지 않는다
+      if (!(await shouldAskPush()) || left) return;
       shownSinceOpen = true;
       setOpen(true);
     }, 800);
-    return () => clearTimeout(timer);
+    return () => {
+      left = true;
+      clearTimeout(timer);
+    };
   }, []);
 
   useEffect(() => {
@@ -76,7 +72,7 @@ export function PushPrompt() {
   function decline() {
     setOpen(false);
     setChangeAt("마이페이지에서 변경");
-    localStorage.setItem(DECLINED_KEY, "1");
+    rememberDeclined(true);
   }
 
   return (

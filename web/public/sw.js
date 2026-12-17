@@ -50,14 +50,15 @@ async function openApp(path) {
     // 주소가 없거나 틀리면 첫 화면을 연다
   }
 
-  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-  for (const client of windows) {
+  // 이 파일이 맡은 앱 창 중 마지막에 쓴 것 하나만 쓴다. 맡지 않은 창은 주소를 옮길 수 없다.
+  // 알림을 한 번 누르면 창을 앞으로 가져오거나 새로 여는 것을 한 번만 할 수 있어서, focus를 여러 창에 부르지 않는다
+  const [client] = await self.clients.matchAll({ type: "window" });
+  if (client) {
     try {
-      // 앱 창을 앞으로 가져오고 그 창에서 주소를 연다
       const focused = await client.focus();
       if (await focused.navigate(url.href)) return;
     } catch {
-      // 다음 창을 써 본다
+      // 창이 그사이 닫혔다. 새로 연다
     }
   }
   await self.clients.openWindow(url.href);
