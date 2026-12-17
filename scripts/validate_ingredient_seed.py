@@ -3,6 +3,7 @@
 import argparse
 import csv
 import json
+import sys
 from collections import Counter
 from pathlib import Path
 
@@ -122,6 +123,9 @@ def validate(csv_path: Path, recipe_names_path: Path | None,
 
 
 if __name__ == "__main__":
+    # Windows redirects stdout using the locale encoding (often cp949).
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--csv", type=Path, default=DEFAULT_CSV)
     parser.add_argument("--recipe-names", type=Path, default=DEFAULT_RECIPE_NAMES)
