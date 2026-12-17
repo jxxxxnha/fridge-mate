@@ -17,7 +17,7 @@ closes #
 
 ## 확인한 것
 
-- [ ] `npm run lint`, `npm run typecheck`, `npm run build` 통과 (web을 바꾼 경우)
+- [ ] `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` 통과 (web을 바꾼 경우)
 - [ ] Issue의 "다 됐다고 보는 기준"을 모두 확인했다
 - [ ] 화면을 바꿨다면 휴대폰 크기 화면에서 확인했다
 - [ ] 커밋에 실제 키, `.env` 파일, 개인정보가 든 사진이나 데이터가 없다
