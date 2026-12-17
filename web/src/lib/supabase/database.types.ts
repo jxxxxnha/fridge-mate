@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       event_logs: {
         Row: {
+          anon_id: string | null
           created_at: string
           event_name: string
           id: number
@@ -24,6 +25,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          anon_id?: string | null
           created_at?: string
           event_name: string
           id?: never
@@ -31,6 +33,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          anon_id?: string | null
           created_at?: string
           event_name?: string
           id?: never
@@ -450,6 +453,7 @@ export type Database = {
       recognitions: {
         Row: {
           ai_result: NonNullable<Json>
+          anon_id: string | null
           created_at: string
           id: number
           image_path: string | null
@@ -462,6 +466,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           ai_result: NonNullable<Json>
+          anon_id?: string | null
           created_at?: string
           id?: never
           image_path?: string | null
@@ -473,6 +478,7 @@ export type Database = {
         }
         Update: {
           ai_result?: NonNullable<Json>
+          anon_id?: string | null
           created_at?: string
           id?: never
           image_path?: string | null
@@ -529,11 +535,31 @@ export type Database = {
           },
         ]
       }
+      withdrawn_users: {
+        Row: {
+          anon_id: string
+          signed_up_at: string
+          withdrawn_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          anon_id: string
+          signed_up_at: string
+          withdrawn_at?: string
+        }
+        Update: {
+          anon_id?: string
+          signed_up_at?: string
+          withdrawn_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      anonymize_user: { Args: { p_user_id: string }; Returns: string }
       complete_cooking: {
         Args: { p_ingredients: Json; p_recipe_id: number; p_request_id: string }
         Returns: Json

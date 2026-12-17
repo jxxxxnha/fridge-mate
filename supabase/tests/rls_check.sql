@@ -237,6 +237,21 @@ begin
     ('로그인 안 하면 사진 경로 목록 함수 못 부름', 'denied', pg_temp.rls_try('anon', format(
       $q$select public.user_image_paths(%L)$q$, b)));
 
+  -- 임의 번호(anon_id)는 서버의 anonymize_user만 붙인다. 로그인한 사용자가 직접 넣거나 바꾸면 다른 사람 기록과 섞일 수 있다
+  insert into rls_result (test, expected, actual) values
+    ('로그인 사용자가 익명으로 바꾸는 함수 부름', 'denied', pg_temp.rls_try(a, format(
+      $q$select public.anonymize_user(%L)$q$, b))),
+    ('로그인 안 하면 익명으로 바꾸는 함수 못 부름', 'denied', pg_temp.rls_try('anon', format(
+      $q$select public.anonymize_user(%L)$q$, b))),
+    ('A가 임의 번호를 달아 행동 기록', 'denied', pg_temp.rls_try(a, format(
+      $q$insert into public.event_logs (user_id, event_name, anon_id) values (%L, '__rls_test__', gen_random_uuid())$q$, a))),
+    ('A가 자기 인식 기록에 임의 번호 달기', 'denied', pg_temp.rls_try(a, format(
+      $q$update public.recognitions set anon_id = gen_random_uuid() where id = %s$q$, rec))),
+    ('A가 자기 인식 기록 사진 경로는 고칠 수 있음', 'ok 1', pg_temp.rls_try(a, format(
+      $q$update public.recognitions set image_path = null where id = %s$q$, rec))),
+    ('A에게 탈퇴한 사람 목록 안 보임', 'denied', pg_temp.rls_try(a, 'select * from public.withdrawn_users')),
+    ('로그인 안 하면 탈퇴한 사람 목록 못 읽음', 'denied', pg_temp.rls_try('anon', 'select * from public.withdrawn_users'));
+
   -- 계정을 지우면: 남길 표는 user_id를 비우고(set null, 'n'), 나머지 사용자 표는 같이 지운다(cascade, 'c')
   insert into rls_result (test, expected, actual)
   select '탈퇴하면 남길 표: ' || conrelid::regclass::text, 'n', confdeltype::text

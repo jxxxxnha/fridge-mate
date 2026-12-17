@@ -8,9 +8,12 @@ import { deleteUserImages } from "@/lib/user-images";
 //
 // 순서 (중간에 실패해도 다시 [탈퇴]를 누르면 처음부터 다시 된다)
 // 1. 사진 지우기 (PRIV-4와 같은 함수). 실패하면 여기서 멈추고 아무것도 지우지 않는다.
-// 2. 그 사람의 recognitions.image_path를 비운다. 경로의 첫 폴더가 사용자 번호라서 남기면 누구 것인지 알 수 있다.
+// 2. 남길 기록을 익명으로 바꾼다 (DB 함수 anonymize_user, 한 트랜잭션).
+//    - 그 사람에게 임의 번호(anon_id)를 새로 만들어 event_logs, recognitions에 붙인다. 지표에서 사람별로 묶는 데 쓴다.
+//    - recognitions.image_path를 비운다. 경로의 첫 폴더가 사용자 번호라서 남기면 누구 것인지 알 수 있다.
+//    (supabase/migrations/20261217160000_withdraw_anonymous_id.sql)
 // 3. 계정(auth.users)을 지운다. profiles, inventory, user_ingredient_prefs, push_subscriptions는 연쇄로 지워지고,
-//    event_logs와 recognitions는 user_id가 비워진 채 남는다
+//    event_logs와 recognitions는 user_id가 비워진 채 임의 번호만 달고 남는다
 //    (supabase/migrations/20261217150000_withdraw_keep_anonymous_logs.sql).
 // 4. 이 브라우저의 로그인 쿠키를 지운다. 로그인 화면으로 보내는 일은 화면이 한다 (withdraw-form.tsx).
 //
@@ -45,14 +48,10 @@ export async function withdraw(): Promise<WithdrawResult> {
   const images = await deleteUserImages(admin, user.id);
   if (images.status === "failed") return { status: "error", message: "탈퇴 실패" };
 
-  // 2. 남길 인식 기록의 사진 경로. 관리용 연결은 RLS를 건너뛰니 user_id 조건을 직접 건다
-  const { error: pathError } = await admin
-    .from("recognitions")
-    .update({ image_path: null })
-    .eq("user_id", user.id)
-    .not("image_path", "is", null);
-  if (pathError) {
-    console.error("탈퇴: 사진 경로 비우기 실패", pathError.code, pathError.message);
+  // 2. 남길 기록에 임의 번호를 붙이고 사진 경로를 비운다. 다시 불러도 같은 임의 번호를 쓴다
+  const { error: anonError } = await admin.rpc("anonymize_user", { p_user_id: user.id });
+  if (anonError) {
+    console.error("탈퇴: 익명으로 바꾸기 실패", anonError.code, anonError.message);
     return { status: "error", message: "탈퇴 실패" };
   }
 
