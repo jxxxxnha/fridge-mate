@@ -20,7 +20,7 @@ export type Database = {
           event_name: string
           id: number
           properties: NonNullable<Json>
-          user_id: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -28,14 +28,14 @@ export type Database = {
           event_name: string
           id?: never
           properties?: NonNullable<Json>
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           created_at?: string
           event_name?: string
           id?: never
           properties?: NonNullable<Json>
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -457,7 +457,7 @@ export type Database = {
           source_type: string
           store_name: string | null
           total_price: number | null
-          user_id: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -469,7 +469,7 @@ export type Database = {
           source_type: string
           store_name?: string | null
           total_price?: number | null
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           ai_result?: NonNullable<Json>
@@ -480,7 +480,7 @@ export type Database = {
           source_type?: string
           store_name?: string | null
           total_price?: number | null
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -558,6 +558,7 @@ export type Database = {
         Args: { p_excluded_ids: number[]; p_staple_ids: number[] }
         Returns: Json
       }
+      user_image_paths: { Args: { p_user_id: string }; Returns: string[] }
     }
     Enums: {
       [_ in never]: never

@@ -88,6 +88,7 @@ declare
   made_a boolean := false;
   made_b boolean := false;
   consent_a timestamptz;
+  anon_rec bigint;
 begin
   select id::text into a from auth.users where email = 'test-a@example.com';
   select id::text into b from auth.users where email = 'test-b@example.com';
@@ -207,6 +208,47 @@ begin
       $q$update public.inventory set user_id = %L$q$, b))),
     ('A도 행동 기록은 못 읽음', 'denied', pg_temp.rls_try(a, 'select * from public.event_logs'));
 
+  -- 탈퇴한 사람의 남은 기록 (MY-4, 결정 로그 L2-2): user_id가 비어 있는 행은 아무도 읽거나 고치지 못한다
+  -- 관리자 권한으로 탈퇴 뒤 모습(user_id, image_path가 빈 인식 기록과 행동 기록)을 만든다
+  insert into public.recognitions (user_id, source_type, ai_result) values (null, 'receipt', '{}') returning id into anon_rec;
+  insert into public.recognition_items (recognition_id, raw_name) values (anon_rec, '__rls_test__탈퇴');
+  insert into public.event_logs (user_id, event_name) values (null, '__rls_test__');
+  insert into rls_result (test, expected, actual) values
+    ('A에게 탈퇴한 사람 인식 기록 안 보임', 'ok 0', pg_temp.rls_try(a, format(
+      $q$select * from public.recognitions where id = %s$q$, anon_rec))),
+    ('A에게 탈퇴한 사람 인식 품목 안 보임', 'ok 0', pg_temp.rls_try(a, format(
+      $q$select * from public.recognition_items where recognition_id = %s$q$, anon_rec))),
+    ('A가 탈퇴한 사람 인식 기록을 자기 것으로 (0행)', 'ok 0', pg_temp.rls_try(a, format(
+      $q$update public.recognitions set user_id = %L where id = %s$q$, a, anon_rec))),
+    ('A가 탈퇴한 사람 인식 기록 지우기 (0행)', 'ok 0', pg_temp.rls_try(a, format(
+      $q$delete from public.recognitions where id = %s$q$, anon_rec))),
+    ('A가 탈퇴한 사람 인식 품목 고치기 (0행)', 'ok 0', pg_temp.rls_try(a, format(
+      $q$update public.recognition_items set raw_name = 'x' where recognition_id = %s$q$, anon_rec))),
+    ('A가 빈 user_id로 인식 기록 추가', 'denied', pg_temp.rls_try(a,
+      $q$insert into public.recognitions (user_id, source_type, ai_result) values (null, 'receipt', '{}')$q$)),
+    ('A가 빈 user_id로 행동 기록', 'denied', pg_temp.rls_try(a,
+      $q$insert into public.event_logs (user_id, event_name) values (null, '__rls_test__')$q$)),
+    ('로그인 안 하면 탈퇴한 사람 인식 기록 못 읽음', 'denied', pg_temp.rls_try('anon', 'select * from public.recognitions'));
+
+  -- 사진 경로 목록 함수(user_image_paths)는 서버의 비밀 열쇠로만 부른다. 남의 사진 경로가 보이기 때문이다
+  insert into rls_result (test, expected, actual) values
+    ('로그인 사용자가 사진 경로 목록 함수 부름', 'denied', pg_temp.rls_try(a, format(
+      $q$select public.user_image_paths(%L)$q$, b))),
+    ('로그인 안 하면 사진 경로 목록 함수 못 부름', 'denied', pg_temp.rls_try('anon', format(
+      $q$select public.user_image_paths(%L)$q$, b)));
+
+  -- 계정을 지우면: 남길 표는 user_id를 비우고(set null, 'n'), 나머지 사용자 표는 같이 지운다(cascade, 'c')
+  insert into rls_result (test, expected, actual)
+  select '탈퇴하면 남길 표: ' || conrelid::regclass::text, 'n', confdeltype::text
+  from pg_constraint
+  where contype = 'f' and confrelid = 'public.profiles'::regclass
+    and conrelid in ('public.event_logs'::regclass, 'public.recognitions'::regclass);
+  insert into rls_result (test, expected, actual)
+  select '탈퇴하면 지울 표: ' || conrelid::regclass::text, 'c', confdeltype::text
+  from pg_constraint
+  where contype = 'f' and confrelid = 'public.profiles'::regclass
+    and conrelid not in ('public.event_logs'::regclass, 'public.recognitions'::regclass);
+
   -- 로그인하지 않은 사람
   insert into rls_result (test, expected, actual) values
     ('로그인 안 해도 테스트 재료 읽힘', 'ok 1', pg_temp.rls_try('anon',
@@ -232,10 +274,10 @@ begin
 
   -- 정리: 이 파일이 넣은 것만 지운다
   delete from public.inventory where user_id in (a::uuid, b::uuid) and ingredient_id = ing;
-  delete from public.recognitions where id = rec;
+  delete from public.recognitions where id in (rec, anon_rec);
   delete from public.user_ingredient_prefs where ingredient_id = ing;
   delete from public.push_subscriptions where endpoint = 'https://__rls_test__';
-  delete from public.event_logs where event_name = '__rls_test__' and user_id = a::uuid;
+  delete from public.event_logs where event_name = '__rls_test__' and (user_id = a::uuid or user_id is null);
   delete from public.recipes where source = '__rls_test__';
   delete from public.ingredients where id = ing;
   if made_a then delete from public.profiles where id = a::uuid; end if;
