@@ -71,6 +71,8 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // 정적 파일과 이미지에는 돌리지 않는다. 로그인과 상관없고 요청마다 느려지기만 한다.
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|webmanifest)$).*)",
+    // 서비스 워커(sw.js)는 로그인 화면으로 돌려보내면 브라우저가 등록을 거절하므로 꼭 빼 둔다 (NOTI-2).
+    // .js 전체가 아니라 이 파일 하나만 뺀다.
+    "/((?!_next/static|_next/image|favicon.ico|sw\\.js$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|webmanifest)$).*)",
   ],
 }
