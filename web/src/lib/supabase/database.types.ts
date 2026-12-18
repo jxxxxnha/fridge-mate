@@ -554,6 +554,10 @@ export type Database = {
         Args: { p_inventory: Json; p_items: Json; p_recognition_id: number }
         Returns: Json
       }
+      update_ingredient_prefs: {
+        Args: { p_excluded_ids: number[]; p_staple_ids: number[] }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never
