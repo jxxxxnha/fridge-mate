@@ -1,6 +1,7 @@
 // 알림 받을 기기 저장과 지우기 (NOTI-3): /api/push-subscriptions
 // - POST: 본문은 브라우저의 PushSubscription JSON. 저장하고 확인용 알림을 한 통 보낸다
-// - DELETE: 본문은 { endpoint }. 로그인한 본인 것만 지운다. 이미 없어도 성공이다
+// - DELETE: 본문이 { endpoint }면 그 기기만, { all: true }면 모든 기기를 지운다 (MY-2). 로그인한 본인 것만 지운다. 이미 없어도 성공이다
+// 알림이 켜져 있는지는 이 표에 행이 있는지로만 정한다. profiles.notify_enabled는 쓰지 않는다 (설계 문서 6-3)
 // 돌려주는 값: { ok: true } 또는 { ok: false, reason }
 
 import { after } from "next/server";
@@ -38,14 +39,13 @@ export async function DELETE(request: Request) {
   const { supabase, userId, body, failure } = await readRequest(request);
   if (failure) return failure;
 
-  const endpoint = endpointOf(body);
-  if (!isPushEndpoint(endpoint)) return fail("bad_request");
-
-  const { error } = await supabase
-    .from("push_subscriptions")
-    .delete()
-    .eq("user_id", userId)
-    .eq("endpoint", endpoint);
+  let devices = supabase.from("push_subscriptions").delete().eq("user_id", userId);
+  if ((body as { all?: unknown } | null)?.all !== true) {
+    const endpoint = endpointOf(body);
+    if (!isPushEndpoint(endpoint)) return fail("bad_request");
+    devices = devices.eq("endpoint", endpoint);
+  }
+  const { error } = await devices;
   if (error) {
     console.error("알림 기기: 지우기 실패", error.code);
     return fail("error");
