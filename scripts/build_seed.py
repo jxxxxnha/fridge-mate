@@ -82,6 +82,17 @@ def main():
     unique(recipes, lambda row: (row["source"], row["source_id"]), "recipes.json")
 
     names = {row["name"] for row in ingredients}
+    normalized_names = {"".join(name.split()).casefold() for name in names}
+    for row in aliases:
+        alias = row["alias"]
+        if not alias or alias != alias.strip() or not row["ingredient_name"].strip():
+            raise ValueError(f"aliases.csv: blank or padded alias: {row}")
+        if "".join(alias.split()).casefold() in normalized_names:
+            raise ValueError(f"aliases.csv: alias conflicts with an ingredient name: {alias}")
+    normalized_aliases = Counter("".join(row["alias"].split()).casefold() for row in aliases)
+    ambiguous = sorted(alias for alias, count in normalized_aliases.items() if count > 1)
+    if ambiguous:
+        raise ValueError(f"aliases.csv: ambiguous normalized aliases: {ambiguous}")
     for filename, rows in (("aliases.csv", aliases), ("unit_conversions.csv", conversions)):
         missing = sorted({row["ingredient_name"] for row in rows} - names)
         if missing:
