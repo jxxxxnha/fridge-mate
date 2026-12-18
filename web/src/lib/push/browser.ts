@@ -1,5 +1,5 @@
 // 이 기기의 알림을 켜고 끈다 (NOTI-3). 화면 코드에서 쓴다.
-// 첫 재료 안내(push-prompt.tsx)와 알림 설정 화면(MY-2)이 같이 쓴다.
+// 첫 재료 안내(push-prompt.tsx)와 알림 설정 화면(MY-2)이 같이 쓴다. 로그아웃과 탈퇴(MY-4) 뒤에는 cutPushAfterLogout만 쓴다.
 
 import { isInstalledApp, isIos } from "@/lib/device";
 
@@ -182,7 +182,8 @@ export async function turnOffPush({ allDevices = false } = {}): Promise<boolean>
 
 /**
  * 로그아웃한 뒤 브라우저 쪽 알림을 끈다. 서버의 행은 signOut이 지우는데, 그게 실패했어도 이 기기로 알림이 오지 않게 한다.
- * 알림을 받지 않기로 한 것은 아니라서, 다시 로그인하면 켤지 다시 묻는다
+ * 알림을 받지 않기로 한 것은 아니라서, 다시 로그인하면 켤지 다시 묻는다.
+ * 탈퇴한 뒤에도 쓴다 (MY-4). 서버의 행은 계정과 함께 지워졌고, 같은 기기로 다시 가입한 계정이 앞 계정의 구독을 쓰지 않게 바로 끈다
  */
 export async function cutPushAfterLogout(): Promise<void> {
   try {

@@ -16,26 +16,29 @@ export type Database = {
     Tables: {
       event_logs: {
         Row: {
+          anon_id: string | null
           created_at: string
           event_name: string
           id: number
           properties: NonNullable<Json>
-          user_id: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
+          anon_id?: string | null
           created_at?: string
           event_name: string
           id?: never
           properties?: NonNullable<Json>
-          user_id: string
+          user_id?: string | null
         }
         Update: {
+          anon_id?: string | null
           created_at?: string
           event_name?: string
           id?: never
           properties?: NonNullable<Json>
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -450,6 +453,7 @@ export type Database = {
       recognitions: {
         Row: {
           ai_result: NonNullable<Json>
+          anon_id: string | null
           created_at: string
           id: number
           image_path: string | null
@@ -457,11 +461,12 @@ export type Database = {
           source_type: string
           store_name: string | null
           total_price: number | null
-          user_id: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
           ai_result: NonNullable<Json>
+          anon_id?: string | null
           created_at?: string
           id?: never
           image_path?: string | null
@@ -469,10 +474,11 @@ export type Database = {
           source_type: string
           store_name?: string | null
           total_price?: number | null
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           ai_result?: NonNullable<Json>
+          anon_id?: string | null
           created_at?: string
           id?: never
           image_path?: string | null
@@ -480,7 +486,7 @@ export type Database = {
           source_type?: string
           store_name?: string | null
           total_price?: number | null
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -529,6 +535,25 @@ export type Database = {
           },
         ]
       }
+      withdrawn_users: {
+        Row: {
+          anon_id: string
+          signed_up_at: string
+          withdrawn_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          anon_id: string
+          signed_up_at: string
+          withdrawn_at?: string
+        }
+        Update: {
+          anon_id?: string
+          signed_up_at?: string
+          withdrawn_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -558,6 +583,7 @@ export type Database = {
         Args: { p_excluded_ids: number[]; p_staple_ids: number[] }
         Returns: Json
       }
+      user_image_paths: { Args: { p_user_id: string }; Returns: string[] }
     }
     Enums: {
       [_ in never]: never

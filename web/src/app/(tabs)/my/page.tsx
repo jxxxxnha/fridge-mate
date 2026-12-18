@@ -27,8 +27,8 @@ const MENU_GROUPS: MenuItem[][] = [
 ];
 
 // 탈퇴 (MY-4). 로그아웃 아래에 흐린 글씨로 떨어뜨려 둔다 (DESIGN.md 5장 8번: 위험한 동작은 다른 버튼과 떨어뜨린다).
-// 화면이 아니라 확인 창으로 만들면 이 자리의 <Link>를 그 버튼으로 바꾼다.
-const WITHDRAW: MenuItem = { label: "탈퇴", href: null };
+// 지우는 것을 보여 주고 한 번 더 확인받는 화면으로 간다 (no-tabs/my/withdraw).
+const WITHDRAW: MenuItem = { label: "탈퇴", href: "/my/withdraw" };
 
 export default function MyPage() {
   const groups = MENU_GROUPS.map((group) => group.filter(hasHref)).filter((group) => group.length > 0);
