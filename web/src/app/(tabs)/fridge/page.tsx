@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { io } from "next/cache";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { RetryButton } from "@/components/retry-button";
 import { UndoToast } from "@/components/undo-toast";
@@ -40,6 +41,9 @@ function Notice({ message, action }: { message: string; action: React.ReactNode 
 }
 
 async function Inventory({ searchParams }: Pick<PageProps<"/fridge">, "searchParams">) {
+  // 화면을 미리 그릴 때는 아래 로그인 확인(getUser) 요청이 미리 그리기가 끝나면서 끊긴다.
+  // 그러면 status 0의 일시 장애로 보여 "인증 서버 일시 장애" 로그가 남는다. 실제 요청이 왔을 때만 실행한다 (layout.tsx와 같은 처리)
+  await io();
   const supabase = await createClient();
   const {
     data: { user },

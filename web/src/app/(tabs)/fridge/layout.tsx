@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
+import { io } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
 // 냉장고 탭의 틀 (AUTH-3). 온보딩을 마치지 않았으면 온보딩으로 보낸다.
@@ -31,6 +32,11 @@ function FridgeShell() {
 }
 
 async function OnboardingGate({ children }: { children: ReactNode }) {
+  // 로그인 확인(getClaims)이 안에서 지금 시각을 읽는다 (로그인 만료 확인).
+  // 화면을 미리 그릴 때(partialPrefetching)는 로그인 쿠키까지 읽히는데, 그 뒤에 시각을 읽으면 Next.js가 경고를 내고
+  // 미리 그리기가 끝나면서 아래 profiles 요청이 끊겨 "온보딩 여부 확인 실패"가 된다.
+  // 그래서 실제 요청이 왔을 때만 이 아래를 실행한다 (마이페이지와 같은 처리. Next.js 문서: io, "Synchronous IO after request data")
+  await io();
   const supabase = await createClient();
 
   const { data: claims } = await supabase.auth.getClaims();
