@@ -21,7 +21,7 @@ Python 3.10 이상과 식품안전나라 Open API 인증키가 필요하다. 추
 
 이 결과는 로컬 원본을 규칙 기반으로 분리하고, 모호한 항목은 별도 검토하여 만든다. 외부 LLM API와 키는 사용하지 않는다. 모르는 수량과 단위는 지어내지 않고 `null`로 둔다.
 
-각 분리 결과는 다음 양식의 JSON 파일로 만들어 `python3 scripts/parse_all_recipe_ingredients.py import-result 경로.json`으로 검증·저장한다. `source_text`는 `pending.json`의 원문을 그대로 사용한다. 이름은 사전 번호로 연결하거나 표준화하지 않는다. `raw_text`는 원본에 실제로 나온 부분이어야 한다. 원문을 보존하고 수량은 숫자 또는 `null`, 모르는 단위는 `null`로 둔다. kg과 L는 각각 g과 ml로 바꾸고, 큰술·작은술·컵은 그대로 둔다. “약간”, “적당량”은 수량과 단위를 `null`로 둔다.
+각 분리 결과는 다음 양식의 JSON 파일로 만들어 `python3 scripts/parse_all_recipe_ingredients.py import-result 경로.json`으로 검증·저장한다. `source_text`는 `pending.json`의 원문을 그대로 사용한다. 이름은 원문 표기로 두고 사전 연결·표준화는 연결표에서 한다. `raw_text`는 원본에 실제로 나온 부분이어야 한다. 재료가 붙어 있으면 각각의 `raw_text`로 나누고, 선택 표시가 붙은 재료부터 `is_optional`을 `true`로 둔다. 원문을 보존하고 수량은 숫자 또는 `null`, 모르는 단위는 `null`로 둔다. g·ml와 개·장 같은 수량이 함께 있으면 g·ml를 우선한다. kg과 L는 각각 g과 ml로 바꾸고, 큰술·작은술·컵은 그대로 둔다. “약간”, “적당량”만 있는 재료는 수량과 단위를 `null`로 둔다. `마늘 15(3개)`처럼 단위 없는 숫자와 단위 있는 수량이 함께 있으면 단위 있는 수량을 쓴다. 범위와 g이 함께 적힌 `6~7개=50g`은 50g을 쓴다.
 
 ```json
 {
@@ -36,4 +36,4 @@ Python 3.10 이상과 식품안전나라 Open API 인증키가 필요하다. 추
 
 개별 결과는 Git에서 제외된 `scripts/output/recipe-ingredients/results/`에 저장된다. 전체가 완료되면 `python3 scripts/parse_all_recipe_ingredients.py export`로 `supabase/seed-data/all-recipe-ingredients.json`을 만든다. 다른 컴퓨터에서는 이 전체 결과 파일을 완료 기록으로 읽어 다시 처리하지 않는다. 개별 결과를 고쳤다면 `export --refresh`로 전체 파일을 갱신한다. 기존 50개 `recipes.json`은 그대로 둔다. `python3 scripts/parse_all_recipe_ingredients.py review --seed 2026`으로 무작위 20개 원문 대조표를 만든다. 검토표는 기존 파일을 덮어쓰지 않는다. 검토표에 실제 확인 결과를 표시하고 PR에 요약한다. 자동 검증은 사람의 검토를 대신하지 않는다.
 
-현재 결과는 원본 1,156건과 재료 13,004줄이다. 원본 재료 칸이 빈 691·692·831번은 빈 배열로 두었다. 3069번의 단독 `10g`은 재료 이름을 알 수 없어 `확인 필요`로 표시했다. 원문에 수량만 있고 단위가 없는 항목은 수량과 단위를 `null`로 남겼다. 무작위 20건은 AI 에이전트가 원문과 대조해 8건을 수정했다. 사람이 무작위 20건을 최종 대조해 20건 모두 맞다고 확인했다. 결과는 `supabase/seed-data/recipe-ingredient-review-20-seed-2026.md`에 기록했다.
+현재 결과는 원본 1,156건과 재료 13,143줄이다. 원본 재료 칸이 빈 691·692·831번과 목록 기호만 있는 799번은 빈 배열로 두었다. 3069번의 단독 `10g`은 재료 이름을 알 수 없어 `확인 필요`로 표시했다. 원문에 수량만 있고 단위가 없는 항목은 수량과 단위를 `null`로 남겼다. 기존 무작위 20건 검토 기록은 `supabase/seed-data/recipe-ingredient-review-20-seed-2026.md`에 있다. 이후 리뷰에서 발견된 붙은 재료, 선택 표시, 이름, 단위 오류를 수정했으며 전체 결과의 자동 검증을 다시 실행했다. 수정된 레시피 543건은 사용자가 원문과 최종 결과를 모두 대조해 543건 모두 맞다고 확인했다. 기록은 `supabase/seed-data/recipe-ingredient-data-7-final-review.md`에 있다.

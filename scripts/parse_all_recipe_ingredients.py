@@ -5,6 +5,7 @@ import glob
 import json
 import math
 import random
+import re
 import tempfile
 from pathlib import Path
 
@@ -13,6 +14,22 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "scripts/output/recipes"
 WORK = ROOT / "scripts/output/recipe-ingredients"
 RESULT = ROOT / "supabase/seed-data/all-recipe-ingredients.json"
+MASS_AMOUNT = re.compile(r"(?<![\d.])\d+(?:\.\d+)?\s*(?:kg|ml|mL|g|L)\b")
+MASS_VALUE = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)\s*(kg|ml|mL|g|L)\b")
+
+
+def top_level_amounts(raw):
+    """Count weight/volume mentions outside parentheses (which often give equivalents)."""
+    depth = 0
+    positions = set()
+    for index, char in enumerate(raw):
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth = max(0, depth - 1)
+        if depth == 0:
+            positions.add(index)
+    return [match for match in MASS_AMOUNT.finditer(raw) if match.start() in positions]
 
 
 def source_rows():
@@ -39,16 +56,28 @@ def saved_path(source_id):
 
 
 def validate(source_id, source_text, items):
-    if not isinstance(items, list) or (source_text.strip() and not items) or (not source_text.strip() and items):
+    meaningful_source = source_text.strip(" \t\r\n.•·")
+    if not isinstance(items, list) or (meaningful_source and not items) or (not meaningful_source and items):
         raise ValueError(f"{source_id}: 원본 재료 문장과 ingredients 배열이 맞지 않습니다")
+    spans = []
     for number, item in enumerate(items, 1):
         if not isinstance(item, dict) or set(item) != {"raw_text", "ingredient_name", "quantity", "unit", "is_optional"}:
             raise ValueError(f"{source_id} 재료 {number}: 칸이 잘못되었습니다")
         raw, name, quantity, unit = (item[key] for key in ("raw_text", "ingredient_name", "quantity", "unit"))
         if not isinstance(raw, str) or not raw.strip() or raw not in source_text:
             raise ValueError(f"{source_id} 재료 {number}: raw_text가 원본에 없습니다")
+        spans.extend((match.start(), match.end()) for match in re.finditer(re.escape(raw), source_text))
         if not isinstance(name, str) or not name.strip():
             raise ValueError(f"{source_id} 재료 {number}: ingredient_name이 비었습니다")
+        if name != "확인 필요" and re.sub(r"\s+", "", name) not in re.sub(r"\s+", "", raw):
+            raise ValueError(f"{source_id} 재료 {number}: 이름이 raw_text의 원문 표기와 다릅니다")
+        if name.strip() in {"•", "."} or name.endswith(",") or name.count("(") != name.count(")"):
+            raise ValueError(f"{source_id} 재료 {number}: 재료 이름에 목록 기호 또는 잘린 괄호가 있습니다")
+        if len(top_level_amounts(raw)) > 1:
+            raise ValueError(f"{source_id} 재료 {number}: raw_text에 재료 수량이 두 번 나옵니다")
+        masses = list(MASS_AMOUNT.finditer(raw))
+        if len(masses) > 1 and re.search(r"\)\s+[^(),\n]+\(?$", raw[masses[0].end():masses[1].start()]):
+            raise ValueError(f"{source_id} 재료 {number}: 괄호 뒤의 재료를 따로 나눠야 합니다")
         if quantity is not None and (isinstance(quantity, bool) or not isinstance(quantity, (int, float)) or not math.isfinite(quantity) or quantity <= 0):
             raise ValueError(f"{source_id} 재료 {number}: quantity는 양수 또는 null이어야 합니다")
         if unit is not None and (not isinstance(unit, str) or not unit.strip()):
@@ -61,8 +90,41 @@ def validate(source_id, source_text, items):
             raise ValueError(f"{source_id} 재료 {number}: 수량에 단위가 없습니다")
         if unit in {"kg", "L"}:
             raise ValueError(f"{source_id} 재료 {number}: kg·L는 g·ml로 바꿔야 합니다")
+        if MASS_AMOUNT.search(raw) and unit not in {"g", "ml"}:
+            raise ValueError(f"{source_id} 재료 {number}: g·ml 수량을 우선해야 합니다")
+        masses_in_raw = [
+            (float(match.group(1)) * (1000 if match.group(2) in {"kg", "L"} else 1),
+             "ml" if match.group(2) in {"ml", "mL", "L"} else "g")
+            for match in MASS_VALUE.finditer(raw)
+        ]
+        if masses_in_raw and (quantity, unit) not in masses_in_raw:
+            raise ValueError(f"{source_id} 재료 {number}: 수량·단위가 raw_text에 없습니다")
         if ("약간" in raw or "적당량" in raw) and quantity is not None:
             raise ValueError(f"{source_id} 재료 {number}: 약간·적당량은 수량을 비워야 합니다")
+    for match in MASS_AMOUNT.finditer(source_text):
+        if not any(start <= match.start() and match.end() <= end for start, end in spans):
+            if (source_id == "3771" and match.group() == "60g"
+                    and "전분 30g" in source_text and "물 30ml" in source_text
+                    and {"전분 30g", "물 30ml"}.issubset({item["raw_text"] for item in items})):
+                continue  # 전분물 60g은 두 재료의 합계 표기다.
+            raise ValueError(f"{source_id}: 원문 수량 {match.group()!r}이 어떤 raw_text에도 없습니다")
+    if "선택" in source_text and not any(item["is_optional"] for item in items):
+        raise ValueError(f"{source_id}: 원문의 선택 재료가 표시되지 않았습니다")
+    # A comma-delimited ingredient without a quantity must also be represented.
+    # Standalone line headings (for example "주재료") are not ingredients.
+    offset = 0
+    for line in source_text.splitlines(keepends=True):
+        if any(start < offset + len(line) and end > offset for start, end in spans):
+            for match in re.finditer(r"[^,\n]+", line):
+                start, end = offset + match.start(), offset + match.end()
+                fragment = match.group().strip()
+                if (re.search(r"[가-힣A-Za-z]", fragment)
+                        and not any(a < end and b > start for a, b in spans)
+                        and not fragment.endswith(":")
+                        and not fragment.endswith("갈아줌")
+                        and not re.fullmatch(r"\s*\[?[^\]]*재료\]?\s*", fragment)):
+                    raise ValueError(f"{source_id}: 원문 조각 {fragment!r}이 어떤 raw_text에도 없습니다")
+        offset += len(line)
 
 
 def completed(rows, allow_local_updates=False):
