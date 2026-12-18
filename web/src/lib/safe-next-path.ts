@@ -1,8 +1,8 @@
 // 로그인 뒤 돌아갈 주소(?next=)를 우리 앱 안의 주소로만 제한한다.
 // "//다른사이트.com"이나 "https://..."를 넣어 로그인한 사용자를 바깥 사이트로 보내는 것을 막는다.
 // 로그인 화면이나 콜백 주소로 돌아가면 같은 화면이 반복되니 그때도 기본 화면으로 보낸다.
-// 온보딩도 돌아갈 곳으로 받지 않는다. 온보딩이 필요하면 콜백이 알아서 보내고,
-// 마친 뒤 온보딩으로 돌아가면 같은 화면이 반복되기 때문이다.
+// 온보딩과 초대 코드 입력 화면도 돌아갈 곳으로 받지 않는다. 필요하면 콜백과 proxy가 알아서 보내고,
+// 마친 뒤 그 화면으로 돌아가면 같은 화면이 반복되기 때문이다.
 
 export const DEFAULT_AFTER_LOGIN = "/fridge"
 
@@ -14,7 +14,8 @@ export function safeNextPath(value: string | null | undefined): string {
     value.startsWith("/\\") ||
     value.startsWith("/login") ||
     value.startsWith("/auth/") ||
-    value.startsWith("/onboarding")
+    value.startsWith("/onboarding") ||
+    value.startsWith("/invite")
   ) {
     return DEFAULT_AFTER_LOGIN
   }

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 
+import { hasInviteClaim, invitePath, isInviteRequired } from "@/lib/beta-invite"
 import { DEFAULT_AFTER_LOGIN, onboardingPath, safeNextPath } from "@/lib/safe-next-path"
 import { createClient } from "@/lib/supabase/server"
 
@@ -15,6 +16,11 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient()
     const { data, error } = await supabase.auth.exchangeCodeForSession(code)
     if (!error) {
+      // 베타 초대 코드를 넣지 않았으면 코드 입력 화면부터 (BETA-6). 온보딩은 코드를 넣은 뒤에 본다 (invite/actions.ts).
+      // 방금 받은 토큰이라 app_metadata의 초대 표시가 DB와 같다
+      if (isInviteRequired() && !hasInviteClaim(data.user)) {
+        return NextResponse.redirect(new URL(invitePath(next), origin))
+      }
       // 온보딩을 마치지 않았으면 온보딩으로 보낸다 (AUTH-3). 원래 가려던 주소를 붙여 보내서, 마치면 거기로 간다.
       // 확인에 실패하면 로그인까지 막지 않고 원래 가려던 화면으로 보낸다. 다음 로그인 때 다시 확인한다
       const { data: profile, error: profileError } = await supabase

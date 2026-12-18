@@ -70,6 +70,29 @@ exception
 end;
 $$;
 
+-- 초대 코드 넣기(redeem_invite_code)를 그 사용자로 부르고 돌려준 status를 글자로 준다 (BETA-6).
+-- 한 일을 되돌리지 않는다. 부르는 쪽이 블록 끝에 오류를 내서 되돌린다
+create or replace function pg_temp.invite_as(who text, code text)
+returns text
+language plpgsql
+as $$
+declare
+  prev_role text := current_setting('role');
+  result text;
+begin
+  perform set_config('request.jwt.claim.sub', who, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', who, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  select public.redeem_invite_code(code) ->> 'status' into result;
+  perform set_config('role', prev_role, true);
+  return result;
+exception
+  when others then
+    perform set_config('role', prev_role, true);
+    return 'error: ' || sqlerrm;
+end;
+$$;
+
 create temp table rls_result (
   no serial,
   test text,
@@ -100,6 +123,17 @@ declare
   w_logs int;
   w_items int;
   w_error text;
+  i_code bigint;
+  i_joined text;
+  i_again text;
+  i_used_up text;
+  i_invalid text;
+  i_inactive text;
+  i_used int;
+  i_b_ok boolean;
+  i_meta text;
+  i_a_still boolean;
+  i_error text;
 begin
   select id::text into a from auth.users where email = 'test-a@example.com';
   select id::text into b from auth.users where email = 'test-b@example.com';
@@ -323,6 +357,58 @@ begin
     coalesce(string_agg(conrelid::regclass::text, ',' order by conrelid::regclass::text), '')
   from pg_constraint
   where contype = 'f' and confrelid = 'public.profiles'::regclass and confdeltype = 'c';
+
+  -- 베타 초대 코드 (BETA-6). 코드 표는 관리자만, 초대 시각은 함수로만 바뀐다
+  insert into rls_result (test, expected, actual) values
+    ('A가 초대 코드 표 읽기', 'denied', pg_temp.rls_try(a, 'select * from public.invite_codes')),
+    ('로그인 안 하면 초대 코드 표 못 읽음', 'denied', pg_temp.rls_try('anon', 'select * from public.invite_codes')),
+    ('A가 자기 초대 시각 고치기', 'denied', pg_temp.rls_try(a, format(
+      $q$update public.profiles set invited_at = now() where id = %L$q$, a))),
+    ('A가 초대 표시 함수를 직접 부름', 'denied', pg_temp.rls_try(a, format(
+      $q$select public.mark_beta_invited(%L)$q$, a))),
+    ('로그인 안 하면 초대 코드 못 넣음', 'denied', pg_temp.rls_try('anon',
+      $q$select public.redeem_invite_code('__RLS_TEST__1')$q$));
+
+  -- 실제로 코드를 넣어 본다. 한 번만 쓸 수 있는 코드를 B가 넣고, A는 다 쓴 코드·없는 코드·막은 코드를 넣는다.
+  -- 끝에 일부러 오류를 내서 이 안에서 한 일(초대 시각, 토큰용 표시 포함)을 모두 되돌린다
+  begin
+    insert into public.invite_codes (code, max_uses) values ('__RLS_TEST__1', 1) returning id into i_code;
+    insert into public.invite_codes (code, max_uses, active) values ('__RLS_TEST__OFF', 5, false);
+    update public.profiles set invited_at = null, invite_code_id = null where id in (a::uuid, b::uuid);
+    update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) - 'beta_invited'
+    where id = b::uuid;
+
+    -- 소문자와 앞뒤 빈칸이 있어도 같은 코드로 본다
+    i_joined := pg_temp.invite_as(b, ' __rls_test__1 ');
+    i_again := pg_temp.invite_as(b, '__RLS_TEST__1');
+    i_used_up := pg_temp.invite_as(a, '__RLS_TEST__1');
+    i_invalid := pg_temp.invite_as(a, '__RLS_TEST__NONE');
+    i_inactive := pg_temp.invite_as(a, '__RLS_TEST__OFF');
+
+    select c.used_count into i_used from public.invite_codes c where c.id = i_code;
+    select (p.invited_at is not null and p.invite_code_id = i_code) into i_b_ok
+    from public.profiles p where p.id = b::uuid;
+    select u.raw_app_meta_data ->> 'beta_invited' into i_meta from auth.users u where u.id = b::uuid;
+    select (p.invited_at is null) into i_a_still from public.profiles p where p.id = a::uuid;
+
+    raise exception using errcode = 'P0001', message = '__invite_try_done__';
+  exception
+    when others then
+      if sqlerrm <> '__invite_try_done__' then
+        i_error := sqlerrm;
+      end if;
+  end;
+  insert into rls_result (test, expected, actual) values
+    ('초대 코드 시험이 오류 없이 돎', 'null', coalesce(i_error, 'null')),
+    ('B가 코드 넣음 (소문자·빈칸)', 'joined', coalesce(i_joined, 'null')),
+    ('B가 같은 코드 다시 넣음', 'already_invited', coalesce(i_again, 'null')),
+    ('두 번 넣어도 쓴 횟수는 1', '1', coalesce(i_used::text, 'null')),
+    ('B의 초대 시각과 코드가 남음', 'true', coalesce(i_b_ok::text, 'null')),
+    ('B의 로그인 토큰용 표시가 남음', 'true', coalesce(i_meta, 'null')),
+    ('A가 다 쓴 코드 넣음', 'used_up', coalesce(i_used_up, 'null')),
+    ('A가 없는 코드 넣음', 'invalid', coalesce(i_invalid, 'null')),
+    ('A가 막은 코드 넣음', 'invalid', coalesce(i_inactive, 'null')),
+    ('거절된 A는 초대되지 않음', 'true', coalesce(i_a_still::text, 'null'));
 
   -- 로그인하지 않은 사람
   insert into rls_result (test, expected, actual) values
