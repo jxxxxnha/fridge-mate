@@ -100,7 +100,7 @@ test("남의 재료는 이미 되돌린 것으로 보지 않는다", async () =>
   assert.equal(result.notFound, true);
 });
 
-test("다 먹음·버림은 성공했을 때 한 번만 기록하고, 되돌리기는 기록하지 않는다 (LOG-3)", async () => {
+test("다 먹음·버림과 되돌리기는 성공했을 때 한 번씩 기록한다 (LOG-3)", async () => {
   const rows = [
     { id: 1, user_id: USER, status: "active", finished_at: null },
     { id: 2, user_id: USER, status: "active", finished_at: null },
@@ -112,8 +112,12 @@ test("다 먹음·버림은 성공했을 때 한 번만 기록하고, 되돌리�
   assert.equal((await finishInventoryItem(1, "consumed")).ok, false);
   assert.equal((await finishInventoryItem(999, "discarded")).ok, false);
   assert.equal((await restoreInventoryItem(2, "discarded")).ok, true);
+  // 다른 탭에서 이미 되돌렸으면 성공이지만 다시 기록하지 않는다. 상태가 다르면 되돌리지 않는다
+  assert.equal((await restoreInventoryItem(2, "discarded")).ok, true);
+  assert.equal((await restoreInventoryItem(1, "discarded")).ok, false);
   assert.deepEqual(events, [
     { event_name: "inventory_consumed", properties: { inventory_id: 1 } },
     { event_name: "inventory_discarded", properties: { inventory_id: 2 } },
+    { event_name: "inventory_restored", properties: { inventory_id: 2, previous_status: "discarded" } },
   ]);
 });

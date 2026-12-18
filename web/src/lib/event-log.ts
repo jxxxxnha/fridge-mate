@@ -26,6 +26,7 @@ type EventProperties = {
   // cooking_completed는 complete_cooking DB 함수가 재고 변경과 함께 기록한다.
   inventory_consumed: { inventory_id: number }
   inventory_discarded: { inventory_id: number }
+  inventory_restored: { inventory_id: number; previous_status: "consumed" | "discarded" }
   notification_clicked: Record<string, never>
 }
 
