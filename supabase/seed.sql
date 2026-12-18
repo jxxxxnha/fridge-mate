@@ -1150,6 +1150,62 @@ insert into public.ingredient_aliases (alias, ingredient_id)
 values ('상치', (select id from public.ingredients where name = '상추'))
 on conflict (alias) do update set ingredient_id = excluded.ingredient_id;
 
+insert into public.ingredient_aliases (alias, ingredient_id)
+values ('올리브유', (select id from public.ingredients where name = '올리브오일'))
+on conflict (alias) do update set ingredient_id = excluded.ingredient_id;
+
+insert into public.ingredient_aliases (alias, ingredient_id)
+values ('참깨', (select id from public.ingredients where name = '깨'))
+on conflict (alias) do update set ingredient_id = excluded.ingredient_id;
+
+insert into public.ingredient_aliases (alias, ingredient_id)
+values ('통깨', (select id from public.ingredients where name = '깨'))
+on conflict (alias) do update set ingredient_id = excluded.ingredient_id;
+
+insert into public.ingredient_aliases (alias, ingredient_id)
+values ('들깻가루', (select id from public.ingredients where name = '들깨가루'))
+on conflict (alias) do update set ingredient_id = excluded.ingredient_id;
+
+insert into public.ingredient_aliases (alias, ingredient_id)
+values ('브로컬리', (select id from public.ingredients where name = '브로콜리'))
+on conflict (alias) do update set ingredient_id = excluded.ingredient_id;
+
+insert into public.ingredient_aliases (alias, ingredient_id)
+values ('녹말가루', (select id from public.ingredients where name = '전분'))
+on conflict (alias) do update set ingredient_id = excluded.ingredient_id;
+
+insert into public.ingredient_aliases (alias, ingredient_id)
+values ('녹말', (select id from public.ingredients where name = '전분'))
+on conflict (alias) do update set ingredient_id = excluded.ingredient_id;
+
+insert into public.ingredient_aliases (alias, ingredient_id)
+values ('셀러리', (select id from public.ingredients where name = '샐러리'))
+on conflict (alias) do update set ingredient_id = excluded.ingredient_id;
+
+insert into public.ingredient_aliases (alias, ingredient_id)
+values ('토마토케첩', (select id from public.ingredients where name = '케첩'))
+on conflict (alias) do update set ingredient_id = excluded.ingredient_id;
+
+insert into public.ingredient_aliases (alias, ingredient_id)
+values ('크렌베리', (select id from public.ingredients where name = '크랜베리'))
+on conflict (alias) do update set ingredient_id = excluded.ingredient_id;
+
+insert into public.ingredient_aliases (alias, ingredient_id)
+values ('컬리플라워', (select id from public.ingredients where name = '콜리플라워'))
+on conflict (alias) do update set ingredient_id = excluded.ingredient_id;
+
+insert into public.ingredient_aliases (alias, ingredient_id)
+values ('검은깨', (select id from public.ingredients where name = '흑임자'))
+on conflict (alias) do update set ingredient_id = excluded.ingredient_id;
+
+insert into public.ingredient_aliases (alias, ingredient_id)
+values ('검정깨', (select id from public.ingredients where name = '흑임자'))
+on conflict (alias) do update set ingredient_id = excluded.ingredient_id;
+
+insert into public.ingredient_aliases (alias, ingredient_id)
+values ('어린잎채소', (select id from public.ingredients where name = '어린잎'))
+on conflict (alias) do update set ingredient_id = excluded.ingredient_id;
+
 insert into public.ingredient_unit_conversions (ingredient_id, unit, amount, base_unit)
 values ((select id from public.ingredients where name = '감자'), '개', 100, 'g')
 on conflict (ingredient_id, unit) do update set amount = excluded.amount, base_unit = excluded.base_unit;
