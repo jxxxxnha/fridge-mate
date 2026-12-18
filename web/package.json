@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "node --test tests/*.test.mjs",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --test \"tests/*.test.mjs\"",
     "db:types": "npx supabase gen types typescript --remote=bgavlhdlaxpfjbuehjsd --schema public --workdir .. > src/lib/supabase/database.types.ts"
