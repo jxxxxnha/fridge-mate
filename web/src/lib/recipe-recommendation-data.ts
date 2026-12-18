@@ -11,11 +11,15 @@ export type DisplayRecipe = RecommendedRecipe & {
   missing_ingredients: { ingredient_id: number; name: string }[];
 };
 
-export type DisplayRecommendationResult = { has_inventory: boolean; recipes: DisplayRecipe[] };
+export type DisplayRecommendationResult = {
+  has_inventory: boolean;
+  recipes: DisplayRecipe[];
+  filtered_ingredients?: { ingredient_id: number; name: string }[];
+};
 
 export class RecommendationUnauthorizedError extends Error {}
 
-export async function getRecipeRecommendations(): Promise<DisplayRecommendationResult> {
+export async function getRecipeRecommendations(options: { ingredientIds?: number[] } = {}): Promise<DisplayRecommendationResult> {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   // 인증 서버의 5xx나 네트워크 장애는 로그인 문제가 아니라 잠깐의 장애다 (냉장고 목록, 분석 요청과 같은 기준).
@@ -47,6 +51,10 @@ export async function getRecipeRecommendations(): Promise<DisplayRecommendationR
   if (!water) throw new Error("사전에 항상 있는 재료가 없다");
 
   const ingredient_names = Object.fromEntries(ingredients.map(({ id, name }) => [id, name]));
+  const selectedIds = [...new Set(options.ingredientIds ?? [])]
+    .filter((id) => Number.isSafeInteger(id) && id > 0 && Object.hasOwn(ingredient_names, id))
+    .slice(0, 10);
+  const selectedIdSet = new Set(selectedIds);
   const recipeIngredientsById = new Map<number, { ingredient_id: number | null; is_optional: boolean }[]>();
   for (const item of recipeIngredientsResult.data) {
     const rows = recipeIngredientsById.get(item.recipe_id) ?? [];
@@ -70,7 +78,13 @@ export async function getRecipeRecommendations(): Promise<DisplayRecommendationR
   const recipeById = new Map(recipesResult.data.map((recipe) => [recipe.id, recipe]));
   return {
     has_inventory: inventoryResult.data.length > 0,
-    recipes: recommendRecipes(input).recipes.map((result) => {
+    ...(selectedIds.length > 0 ? {
+      filtered_ingredients: selectedIds.map((ingredient_id) => ({ ingredient_id, name: ingredient_names[ingredient_id] })),
+    } : {}),
+    recipes: recommendRecipes(input).recipes.filter((result) =>
+      selectedIds.length === 0 || (recipeIngredientsById.get(result.recipe_id) ?? [])
+        .some(({ ingredient_id, is_optional }) => !is_optional && ingredient_id !== null && selectedIdSet.has(ingredient_id)),
+    ).map((result) => {
       const recipe = recipeById.get(result.recipe_id);
       if (!recipe) throw new Error(`레시피 ${result.recipe_id}의 정보가 없다`);
       return {
