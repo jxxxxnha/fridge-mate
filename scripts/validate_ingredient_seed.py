@@ -3,12 +3,16 @@
 import argparse
 import csv
 import json
+import sys
+from collections import Counter
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CSV = ROOT / "supabase/seed-data/ingredients.csv"
 DEFAULT_RECIPE_NAMES = ROOT / "supabase/seed-data/recipe-ingredient-names.json"
+DEFAULT_ALL_RECIPES = ROOT / "supabase/seed-data/all-recipe-ingredients.json"
+DEFAULT_RECIPE_MAP = ROOT / "supabase/seed-data/recipe-ingredient-map.csv"
 COLUMNS = [
     "name", "category", "default_unit", "storage_type",
     "shelf_life_fridge_days", "shelf_life_freezer_days",
@@ -21,7 +25,10 @@ CATEGORIES = {
 STORAGES = {"fridge", "freezer", "room"}
 
 
-def validate(csv_path: Path, recipe_names_path: Path | None) -> list[str]:
+def validate(csv_path: Path, recipe_names_path: Path | None,
+             all_recipes_path: Path | None = None,
+             recipe_map_path: Path | None = None,
+             missing_report_path: Path | None = None) -> list[str]:
     errors = []
     with csv_path.open(encoding="utf-8-sig", newline="") as file:
         reader = csv.DictReader(file)
@@ -67,18 +74,75 @@ def validate(csv_path: Path, recipe_names_path: Path | None) -> list[str]:
             if missing:
                 errors.append(f"레시피 재료 누락: {', '.join(missing)}")
             print(f"레시피 재료 {len(set(recipe_names))}개 대조, 누락 {len(missing)}개")
+    recipe_map = {}
+    if recipe_map_path is not None:
+        with recipe_map_path.open(encoding="utf-8-sig", newline="") as file:
+            reader = csv.DictReader(file)
+            if reader.fieldnames != ["recipe_name", "ingredient_name"]:
+                errors.append("레시피 이름 연결 파일의 열이 예상과 다릅니다")
+            else:
+                for line, row in enumerate(reader, start=2):
+                    source, target = row["recipe_name"], row["ingredient_name"]
+                    if not source or source in recipe_map or source in names:
+                        errors.append(f"연결 파일 {line}행: 원본 이름이 비었거나 중복되었거나 이미 사전에 있습니다")
+                    if target not in names:
+                        errors.append(f"연결 파일 {line}행: 대상 재료가 사전에 없습니다: {target}")
+                    recipe_map[source] = target
+    if all_recipes_path is not None:
+        recipes = json.loads(all_recipes_path.read_text(encoding="utf-8"))
+        required = [item for recipe in recipes for item in recipe["ingredients"]
+                    if not item["is_optional"]]
+        exact = sum(item["ingredient_name"] in names for item in required)
+        mapped = sum(item["ingredient_name"] in recipe_map for item in required)
+        linked = exact + mapped
+        missing_counts = Counter(item["ingredient_name"] for item in required
+                                 if item["ingredient_name"] not in names
+                                 and item["ingredient_name"] not in recipe_map)
+        if missing_report_path is not None:
+            examples = {}
+            for recipe in recipes:
+                for item in recipe["ingredients"]:
+                    if item["ingredient_name"] in missing_counts and not item["is_optional"]:
+                        examples.setdefault(item["ingredient_name"],
+                                            (recipe["source_id"], item["raw_text"]))
+            with missing_report_path.open("w", encoding="utf-8", newline="") as file:
+                writer = csv.writer(file, lineterminator="\n")
+                writer.writerow(["recipe_name", "required_count", "example_source_id", "example_raw_text"])
+                writer.writerows((name, count, *examples[name])
+                                 for name, count in missing_counts.most_common())
+        if required:
+            print(f"전체 레시피 주재료 {linked}/{len(required)}건 연결 "
+                  f"({linked / len(required):.1%}; 이름 일치 {exact}, 표기 연결 {mapped}), "
+                  f"미연결 이름 {len(missing_counts)}개")
+            print("미연결 상위 20개: " + ", ".join(
+                f"{name}({count})" for name, count in missing_counts.most_common(20)))
+        else:
+            errors.append("전체 레시피 주재료가 없습니다")
     print(f"사전 {len(rows)}개, 기본 양념 {sum(r['is_basic_seasoning'] == 'true' for r in rows)}개")
     return errors
 
 
 if __name__ == "__main__":
+    # Windows redirects stdout using the locale encoding (often cp949).
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--csv", type=Path, default=DEFAULT_CSV)
     parser.add_argument("--recipe-names", type=Path, default=DEFAULT_RECIPE_NAMES)
+    parser.add_argument("--all-recipes", type=Path,
+                        default=DEFAULT_ALL_RECIPES if DEFAULT_ALL_RECIPES.is_file() else None)
+    parser.add_argument("--recipe-map", type=Path, default=DEFAULT_RECIPE_MAP)
+    parser.add_argument("--missing-report", type=Path,
+                        help="미연결 주재료 이름과 빈도를 CSV로 저장")
     args = parser.parse_args()
     if not args.recipe_names.is_file():
         parser.error(f"DATA-2 재료 목록이 없습니다: {args.recipe_names} (--recipe-names로 지정)")
-    issues = validate(args.csv, args.recipe_names)
+    if args.all_recipes is not None and not args.all_recipes.is_file():
+        parser.error(f"전체 레시피 파일이 없습니다: {args.all_recipes}")
+    if args.missing_report is not None and args.all_recipes is None:
+        parser.error("--missing-report에는 전체 레시피 파일이 필요합니다")
+    issues = validate(args.csv, args.recipe_names, args.all_recipes,
+                      args.recipe_map, args.missing_report)
     for issue in issues:
         print(f"오류: {issue}")
     raise SystemExit(bool(issues))

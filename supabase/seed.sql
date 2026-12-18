@@ -19,11 +19,31 @@ values ('감자', 'vegetable', '개', 'room', 7, null, 30, 'USDA FoodKeeper #297
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('감자전분', 'grain_noodle', 'g', 'room', null, null, 540, 'USDA FoodKeeper #220 옥수수전분 유사품목', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('강력분', 'grain_noodle', 'g', 'room', null, null, 180, 'USDA FoodKeeper #222 밀가루 보관기간', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('강황가루', 'sauce', 'g', 'room', null, null, 730, 'USDA FoodKeeper #238 분말향신료', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('건대추', 'fruit', 'g', 'room', 360, 365, 60, 'USDA FoodKeeper #260', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('건새우', 'seafood', 'g', 'freezer', null, 90, null, '유타주립대 식품보관표 표 5 (냉동 갑각류)', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('건포도', 'fruit', 'g', 'room', null, null, 180, 'USDA FoodKeeper #379 건과일', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('건표고버섯', 'vegetable', 'g', 'room', null, null, 365, 'USDA FoodKeeper #385 건버섯', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
@@ -35,7 +55,23 @@ values ('게맛살', 'processed', 'g', 'fridge', 5, 270, null, '팀 추정; 냉�
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('겨자가루', 'sauce', 'g', 'room', null, null, 180, 'USDA FoodKeeper #684', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('견과류', 'etc', 'g', 'room', null, null, 365, '유타주립대 식품보관표 표 5', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('계피가루', 'sauce', 'g', 'room', null, null, 1095, 'USDA FoodKeeper #472', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('고구마', 'vegetable', '개', 'room', null, null, 14, 'USDA FoodKeeper #422', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('고등어', 'seafood', 'g', 'fridge', 1, 60, null, 'USDA FoodKeeper #146 지방 많은 생선', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
@@ -44,6 +80,10 @@ on conflict (name) do update set category = excluded.category, default_unit = ex
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('고추', 'vegetable', '개', 'fridge', 4, 180, null, 'USDA FoodKeeper #296', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('고추기름', 'sauce', 'ml', 'room', null, null, 180, 'USDA FoodKeeper #227 식용유 유사품목', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
@@ -63,7 +103,19 @@ values ('곤약', 'processed', 'g', 'fridge', 7, null, null, '팀 추정', false
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('관자', 'seafood', 'g', 'fridge', 1, 180, null, 'USDA FoodKeeper #150 가리비 관자', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('굴', 'seafood', 'g', 'fridge', 1, 60, null, 'USDA FoodKeeper #157', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('굴소스', 'sauce', 'ml', 'fridge', 90, null, null, 'USDA FoodKeeper #434 개봉 후 냉장 3~6개월 중 하한', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('귀리', 'grain_noodle', 'g', 'room', null, 240, 120, 'USDA FoodKeeper #585 통귀리', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
@@ -84,6 +136,14 @@ on conflict (name) do update set category = excluded.category, default_unit = ex
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('깻잎', 'vegetable', 'g', 'fridge', 7, 30, null, 'USDA FoodKeeper #288', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('꽃게', 'seafood', 'g', 'fridge', 1, 60, null, 'USDA FoodKeeper #157 살아 있는 조개·홍합·게·굴', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('꽈리고추', 'vegetable', '개', 'fridge', 7, null, null, 'USDA FoodKeeper #548 고추 유사품목', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
@@ -111,11 +171,39 @@ values ('달걀', 'egg_dairy', '개', 'fridge', 7, null, null, '식약처 어린
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('달걀노른자', 'egg_dairy', 'g', 'fridge', 2, null, null, 'FoodSafety.gov 냉장 보관표 분리한 생달걀 노른자 2~4일', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('달걀흰자', 'egg_dairy', 'g', 'fridge', 2, null, null, 'FoodSafety.gov 냉장 보관표 분리한 생달걀 흰자 2~4일', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('닭가슴살', 'meat', 'g', 'fridge', 1, 270, null, 'USDA FoodKeeper #117', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('닭고기', 'meat', 'g', 'fridge', 1, 270, null, 'USDA FoodKeeper #113·#116~118 보수값', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('닭다리살', 'meat', 'g', 'fridge', 2, 270, null, '식약처 어린이 급식관리지침서 표 2-18; 냉동: USDA FoodKeeper #118 Chicken legs or thighs', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('당근', 'vegetable', '개', 'fridge', 14, 300, null, 'USDA FoodKeeper #279', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('당면', 'grain_noodle', 'g', 'room', null, null, 120, '식약처 어린이 급식관리지침서 표 2-14 건면 유사품목', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('대구살', 'seafood', 'g', 'fridge', 1, 180, null, 'USDA FoodKeeper #144 대구', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('대추', 'fruit', '개', 'fridge', 7, null, null, '농촌진흥청 농사로 농민신문 생대추 냉장 1~2주', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
@@ -151,7 +239,11 @@ values ('들깨가루', 'sauce', 'g', 'fridge', 14, null, null, '팀 추정', fa
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
-values ('디존 머스타드', 'sauce', 'g', 'fridge', 365, null, null, 'USDA FoodKeeper #351', false, false)
+values ('디존 머스타드', 'sauce', 'g', 'fridge', 365, null, null, 'USDA FoodKeeper #351 개봉 후 냉장 1년', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('딸기', 'fruit', 'g', 'fridge', 2, null, null, 'USDA FoodKeeper #481', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
@@ -159,11 +251,27 @@ values ('땅콩', 'tofu_bean', 'g', 'room', 360, 720, 28, 'USDA FoodKeeper #442'
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('떡볶이떡', 'grain_noodle', 'g', 'fridge', 30, null, null, '농촌진흥청 떡볶이떡 상온유통 기술 보도자료 기존 냉장 1개월', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('라면', 'grain_noodle', '개', 'room', null, null, 90, '식약처 어린이 급식관리지침서 표 2-14', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('레드와인', 'beverage', 'ml', 'fridge', 1, null, null, 'USDA FoodKeeper #462 개봉 후 냉장 1~3일 중 하한', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('레몬', 'fruit', '개', 'fridge', 10, null, 10, 'USDA FoodKeeper #256', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('레몬즙', 'sauce', 'ml', 'fridge', 60, null, null, 'USDA FoodKeeper #448 시판 레몬즙 (개봉 후 냉장)', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('로즈마리', 'vegetable', 'g', 'fridge', 14, null, 7, 'USDA FoodKeeper #511', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
@@ -175,11 +283,19 @@ values ('마늘', 'vegetable', 'g', 'room', null, 30, 30, 'USDA FoodKeeper #285'
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('마늘가루', 'sauce', 'g', 'room', null, null, 1095, 'USDA FoodKeeper #474', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('마요네즈', 'sauce', 'g', 'fridge', 60, null, null, 'USDA FoodKeeper #350', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('만가닥버섯', 'vegetable', 'g', 'fridge', 3, 300, null, 'USDA FoodKeeper #292', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('망고', 'fruit', '개', 'fridge', 7, null, 3, 'USDA FoodKeeper #265', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
@@ -191,7 +307,15 @@ values ('매실액', 'sauce', 'ml', 'room', null, null, 365, '캔자스주립대
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('머스터드', 'sauce', 'g', 'fridge', 365, null, null, 'USDA FoodKeeper #351 개봉 후 냉장 1년', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('메밀국수', 'grain_noodle', 'g', 'room', null, null, 90, '일본 농림수산성 건면 보관 안내 (건조품·보수적 3개월)', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('메추리알', 'egg_dairy', '개', 'fridge', 7, null, null, '식약처 어린이 급식관리지침서 표 2-18 달걀 유사품목', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
@@ -199,7 +323,23 @@ values ('멸치', 'seafood', 'g', 'freezer', null, 90, null, '유타주립대 �
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('모시조개', 'seafood', 'g', 'fridge', 1, 60, null, 'USDA FoodKeeper #157 조개류', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('모짜렐라치즈', 'egg_dairy', 'g', 'fridge', 7, 180, null, 'USDA FoodKeeper #7 연질치즈 보수기준', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('무', 'vegetable', '개', 'fridge', 7, null, null, '유타주립대 식품보관표 표 3 (기타 생채소)', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('무염버터', 'egg_dairy', 'g', 'fridge', 30, 180, null, 'USDA FoodKeeper #1 버터 제품군', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('문어', 'seafood', 'g', 'fridge', 1, 180, null, 'USDA FoodKeeper #152 오징어 유사품목', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
@@ -211,11 +351,19 @@ values ('물엿', 'sauce', 'g', 'room', null, null, 365, '캔자스주립대 식
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('미나리', 'vegetable', 'g', 'fridge', 7, null, null, 'USDA FoodKeeper #288 신선 허브 유사품목 보수값; aT 미나리 냉장 보관', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('미림', 'sauce', 'ml', 'room', null, null, 60, '팀 추정', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('미역', 'seafood', 'g', 'room', null, null, 90, '일본 농림수산성 건조 미역 보관 안내 (건조품·보수적 3개월)', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('민트', 'vegetable', 'g', 'fridge', 7, 30, null, 'USDA FoodKeeper #288 신선 허브', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
@@ -232,6 +380,18 @@ on conflict (name) do update set category = excluded.category, default_unit = ex
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('바질', 'vegetable', 'g', 'fridge', 10, null, 5, 'USDA FoodKeeper #509', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('바질가루', 'sauce', 'g', 'room', null, null, 365, 'USDA FoodKeeper #236 건조 허브', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('박력분', 'grain_noodle', 'g', 'room', null, null, 180, 'USDA FoodKeeper #222 밀가루 보관기간', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('발사믹식초', 'sauce', 'ml', 'room', null, null, 1095, 'USDA FoodKeeper #669', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
@@ -255,7 +415,19 @@ values ('배추', 'vegetable', '개', 'fridge', 7, 300, null, 'USDA FoodKeeper #
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('백김치', 'processed', 'g', 'fridge', 180, null, null, 'USDA FoodKeeper #493 김치 유사품목', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('버터', 'egg_dairy', 'g', 'fridge', 30, 180, null, 'USDA FoodKeeper #1', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('베이컨', 'processed', 'g', 'fridge', 5, 30, null, '식품안전나라 냉장보관 기간; 냉동: USDA FoodKeeper #79 Bacon', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('베이킹파우더', 'grain_noodle', 'g', 'room', null, null, 180, 'USDA FoodKeeper #212', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
@@ -271,7 +443,31 @@ values ('브로콜리', 'vegetable', '개', 'fridge', 3, 300, null, 'USDA FoodKe
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('블루베리', 'fruit', 'g', 'fridge', 7, null, null, 'USDA FoodKeeper #254', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('비트', 'vegetable', '개', 'fridge', 7, 180, 1, 'USDA FoodKeeper #274', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('빵가루', 'grain_noodle', 'g', 'room', null, null, 180, 'USDA FoodKeeper #643', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('사과', 'fruit', '개', 'fridge', 28, null, 21, 'USDA FoodKeeper #248', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('사과식초', 'sauce', 'ml', 'room', null, null, null, 'USDA FoodKeeper #557 무기한', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('삼치', 'seafood', 'g', 'fridge', 1, 60, null, 'USDA FoodKeeper #146 지방 많은 생선 유사품목', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('상추', 'vegetable', 'g', 'fridge', 3, null, null, 'USDA FoodKeeper #291', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
@@ -283,7 +479,15 @@ values ('새우', 'seafood', 'g', 'fridge', 1, 180, null, '식약처 어린이 �
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('샐러리', 'vegetable', 'g', 'fridge', 7, 300, null, 'USDA FoodKeeper #281', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('생강', 'vegetable', 'g', 'fridge', 14, 180, 2, 'USDA FoodKeeper #286', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('생강가루', 'sauce', 'g', 'room', null, null, 730, 'USDA FoodKeeper #238 분말향신료', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
@@ -307,11 +511,23 @@ values ('소금', 'sauce', 'g', 'room', null, null, null, '식약처 어린이 �
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('소면', 'grain_noodle', 'g', 'room', null, null, 120, '식약처 어린이 급식관리지침서 표 2-14 건면', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('소시지', 'processed', 'g', 'fridge', 7, 30, null, 'USDA FoodKeeper #103', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('숙주', 'vegetable', 'g', 'fridge', 5, null, null, 'USDA FoodKeeper #549', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('순두부', 'tofu_bean', 'g', 'fridge', 7, 150, null, 'USDA FoodKeeper #168 두부 보관기간', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('스테비아', 'sauce', 'g', 'room', null, null, 730, 'USDA FoodKeeper #242 설탕대체제', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
@@ -339,6 +555,10 @@ values ('쌀', 'grain_noodle', 'g', 'room', null, null, 90, '식약처 어린이
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('쌀가루', 'grain_noodle', 'g', 'room', null, null, 180, 'USDA FoodKeeper #222 밀가루 유사품목', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('쌀국수', 'grain_noodle', 'g', 'room', null, null, 90, '일본 농림수산성 건면 보관 안내 (건조품·보수적 3개월)', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
@@ -351,7 +571,15 @@ values ('쑥갓', 'vegetable', 'g', 'fridge', 1, 300, null, 'USDA FoodKeeper #28
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('아몬드', 'etc', 'g', 'room', 240, 300, 120, 'USDA FoodKeeper #438', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('아보카도', 'fruit', '개', 'fridge', 3, null, null, 'USDA FoodKeeper #250', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('아스파라거스', 'vegetable', 'g', 'fridge', 3, 150, null, 'USDA FoodKeeper #271', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
@@ -371,11 +599,51 @@ values ('양배추', 'vegetable', '개', 'fridge', 7, 300, null, 'USDA FoodKeepe
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('양상추', 'vegetable', 'g', 'fridge', 7, null, null, 'USDA FoodKeeper #290', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('양송이버섯', 'vegetable', 'g', 'fridge', 3, 300, null, 'USDA FoodKeeper #292', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('양파', 'vegetable', '개', 'room', 60, 300, 30, 'USDA FoodKeeper #294', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('어린잎', 'vegetable', 'g', 'fridge', 3, null, null, 'USDA FoodKeeper #291 잎채소', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('연근', 'vegetable', 'g', 'fridge', 10, null, null, '농촌진흥청 농사로 연근 보관 영상 냉장 10일', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('연두부', 'tofu_bean', 'g', 'fridge', 7, 150, null, 'USDA FoodKeeper #168 두부 보관기간', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('연어', 'seafood', 'g', 'fridge', 1, 60, null, 'USDA FoodKeeper #146', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('오렌지', 'fruit', '개', 'fridge', 10, null, 10, 'USDA FoodKeeper #256', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('오리고기', 'meat', 'g', 'fridge', 1, 180, null, 'USDA FoodKeeper #123', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('오이', 'vegetable', '개', 'fridge', 4, null, null, 'USDA FoodKeeper #283', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('오징어', 'seafood', 'g', 'fridge', 1, 180, null, 'USDA FoodKeeper #152', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('옥수수', 'vegetable', '개', 'fridge', 1, 240, null, 'USDA FoodKeeper #282', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
@@ -384,6 +652,14 @@ on conflict (name) do update set category = excluded.category, default_unit = ex
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('올리브오일', 'sauce', 'ml', 'room', null, null, 180, 'USDA FoodKeeper #227', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('완두콩', 'vegetable', 'g', 'fridge', 3, 240, null, 'USDA FoodKeeper #273', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('요거트', 'egg_dairy', 'g', 'fridge', 7, null, null, 'USDA FoodKeeper #33', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
@@ -399,11 +675,23 @@ values ('워터크레스', 'vegetable', 'g', 'fridge', 1, 300, null, 'USDA FoodK
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('월계수잎', 'sauce', 'g', 'room', null, null, 365, 'USDA FoodKeeper #236 건조 허브', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('유자청', 'sauce', 'g', 'fridge', 180, null, null, 'USDA FoodKeeper #347 (과일청 개봉 후)', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('이스트', 'processed', 'g', 'room', null, null, 730, 'USDA FoodKeeper #561 포장 효모', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('잣', 'etc', 'g', 'freezer', 90, 270, 14, 'USDA FoodKeeper #653', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('전복', 'seafood', 'g', 'fridge', 1, 60, null, 'USDA FoodKeeper #157 조개류 유사품목', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
@@ -419,6 +707,14 @@ values ('조랭이떡', 'grain_noodle', 'g', 'fridge', 5, null, null, '팀 추�
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('주꾸미', 'seafood', 'g', 'fridge', 1, 180, null, 'USDA FoodKeeper #152 오징어 유사품목', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('중력분', 'grain_noodle', 'g', 'room', null, null, 180, 'USDA FoodKeeper #222 밀가루', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('진미채', 'seafood', 'g', 'fridge', 14, null, null, '팀 추정', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
@@ -431,7 +727,15 @@ values ('참기름', 'sauce', 'ml', 'room', null, null, 180, '식약처 어린�
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('참나물', 'vegetable', 'g', 'fridge', 7, null, null, 'USDA FoodKeeper #288 신선 허브 유사품목 보수값', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('참치', 'seafood', 'g', 'fridge', 1, 60, null, '식약처 어린이 급식관리지침서 표 2-18; 냉동: USDA FoodKeeper #146 Fatty fish', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('찹쌀', 'grain_noodle', 'g', 'room', null, null, 90, '식약처 어린이 급식관리지침서 표 2-14 쌀 보관기간 적용', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
@@ -447,6 +751,10 @@ values ('청양고추', 'vegetable', '개', 'fridge', 7, 270, null, 'USDA FoodKe
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('체리', 'fruit', 'g', 'fridge', 2, null, null, 'USDA FoodKeeper #483', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('취나물', 'vegetable', 'g', 'fridge', 1, 300, null, 'USDA FoodKeeper #287', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
@@ -455,7 +763,39 @@ values ('치즈', 'egg_dairy', 'g', 'fridge', 7, 180, null, 'USDA FoodKeeper #7 
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('치커리', 'vegetable', 'g', 'fridge', 3, null, null, 'USDA FoodKeeper #291 잎채소 유사품목', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('카레가루', 'sauce', 'g', 'room', null, null, 365, 'USDA FoodKeeper #233', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('칵테일새우', 'seafood', 'g', 'fridge', 3, 30, null, 'USDA FoodKeeper #162 익힌 조개류 유사품목', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('캐슈넛', 'etc', 'g', 'room', 180, 360, 14, 'USDA FoodKeeper #439 껍질 없는 캐슈넛', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('케일', 'vegetable', 'g', 'fridge', 3, 240, null, 'USDA FoodKeeper #423', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('케첩', 'sauce', 'g', 'room', null, null, 365, 'USDA FoodKeeper #348', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('콜리플라워', 'vegetable', '개', 'fridge', 3, 300, null, 'USDA FoodKeeper #280', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('콩가루', 'tofu_bean', 'g', 'room', 180, null, 60, 'USDA FoodKeeper #170 대두분 유사품목', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('콩기름', 'sauce', 'ml', 'room', null, null, 180, 'USDA FoodKeeper #227 식물성 기름', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
@@ -463,11 +803,35 @@ values ('콩나물', 'vegetable', 'g', 'fridge', 5, null, null, 'USDA FoodKeeper
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('크랜베리', 'fruit', 'g', 'fridge', 60, null, null, 'USDA FoodKeeper #259', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('크림치즈', 'egg_dairy', 'g', 'fridge', 14, null, null, 'USDA FoodKeeper #10', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('키위', 'fruit', '개', 'fridge', 3, null, null, 'USDA FoodKeeper #263 익은 과일 기준', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('타임', 'vegetable', 'g', 'fridge', 7, 30, null, 'USDA FoodKeeper #288 신선 허브', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('토마토', 'fruit', '개', 'room', null, 60, 7, 'USDA FoodKeeper #306 (실온은 익은 뒤 7일·보관 팁 기준)', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('토마토페이스트', 'sauce', 'g', 'fridge', 5, null, null, 'USDA FoodKeeper #501 개봉 후 냉장 5일', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('톳나물', 'seafood', 'g', 'fridge', 7, null, null, '샘표 우리맛연구 톳 (생톳·미세척)', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('통후추', 'sauce', 'g', 'room', null, null, 1095, 'USDA FoodKeeper #237 통향신료', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
@@ -479,6 +843,14 @@ values ('파마산치즈', 'egg_dairy', 'g', 'fridge', 180, 180, null, 'USDA Foo
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('파슬리', 'vegetable', 'g', 'fridge', 2, 90, null, 'USDA FoodKeeper #611', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('파슬리가루', 'sauce', 'g', 'room', null, null, 365, 'USDA FoodKeeper #236 건조 허브', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('파인애플', 'fruit', '개', 'fridge', 5, 300, null, 'USDA FoodKeeper #267', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
@@ -487,7 +859,23 @@ values ('파프리카', 'vegetable', '개', 'fridge', 4, 180, null, 'USDA FoodKe
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('파프리카가루', 'sauce', 'g', 'room', null, null, 730, 'USDA FoodKeeper #238 분말향신료', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('판젤라틴', 'processed', 'g', 'room', null, null, 1095, 'USDA FoodKeeper #226 무향 젤라틴 유사제품', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('팥', 'tofu_bean', 'g', 'room', null, null, 365, 'USDA FoodKeeper #333 건조 콩', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('팽이버섯', 'vegetable', 'g', 'fridge', 3, 300, null, 'USDA FoodKeeper #292', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('포도', 'fruit', 'g', 'fridge', 7, null, 1, 'USDA FoodKeeper #261', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
@@ -499,6 +887,10 @@ values ('피망', 'vegetable', '개', 'fridge', 4, 180, null, 'USDA FoodKeeper #
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('피클링스파이스', 'sauce', 'g', 'room', null, null, 180, '식약처 어린이 급식관리지침서 표 2-16 향신료 유사품목', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('함초가루', 'sauce', 'g', 'room', null, null, 180, '캔자스주립대 식품보관표 분말향신료', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
@@ -507,11 +899,35 @@ values ('햄', 'processed', 'g', 'fridge', 5, 30, null, '식품안전나라 냉�
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('현미', 'grain_noodle', 'g', 'room', null, null, 365, 'USDA FoodKeeper #339', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('호두', 'etc', 'g', 'fridge', 270, 720, 14, 'USDA FoodKeeper #446', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('호박씨', 'etc', 'g', 'room', null, null, 180, 'USDA FoodKeeper #604 껍질 없는 생 호박씨', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('홍합', 'seafood', 'g', 'fridge', 1, 60, null, '식약처 어린이 급식관리지침서 표 2-18; 냉동: USDA FoodKeeper #157 Live clams·mussels·oysters', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('화이트와인', 'beverage', 'ml', 'fridge', 1, null, null, 'USDA FoodKeeper #463 개봉 후 냉장 1~3일 중 하한', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
 values ('후춧가루', 'sauce', 'g', 'room', null, null, 730, 'USDA FoodKeeper #469', true, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('흑임자', 'sauce', 'g', 'room', null, null, 365, 'USDA FoodKeeper #613 참깨 기반 보수값', false, false)
+on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
+
+insert into public.ingredients (name, category, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, shelf_life_source, is_basic_seasoning, is_always_available)
+values ('흰후추', 'sauce', 'g', 'room', null, null, 730, 'USDA FoodKeeper #238 분말향신료', false, false)
 on conflict (name) do update set category = excluded.category, default_unit = excluded.default_unit, storage_type = excluded.storage_type, shelf_life_fridge_days = excluded.shelf_life_fridge_days, shelf_life_freezer_days = excluded.shelf_life_freezer_days, shelf_life_room_days = excluded.shelf_life_room_days, shelf_life_source = excluded.shelf_life_source, is_basic_seasoning = excluded.is_basic_seasoning, is_always_available = excluded.is_always_available;
 
 insert into public.ingredient_aliases (alias, ingredient_id)
