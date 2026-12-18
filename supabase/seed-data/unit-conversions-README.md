@@ -1,6 +1,6 @@
 # 단위 환산표 샘플
 
-`unit_conversions.csv`는 `ingredient_unit_conversions` 표의 초기 데이터 21행이다. `ingredient_name`은 `ingredients.csv`의 `name`과 정확히 일치하며 DB 칸이 아니다. DATA-6은 적재할 때 이 이름으로 `ingredients.id`를 찾아 `ingredient_id`에 넣는다. 나머지 `unit`, `amount`, `base_unit`은 DB 칸과 같다. `id`는 DB가 만든다. `amount`는 `unit` 1단위당 `base_unit`의 양이다. 모든 값은 크기와 제품에 따라 달라지는 **대략적인 기준값**이다.
+`unit_conversions.csv`는 `ingredient_unit_conversions` 표의 초기 데이터 52행이다. `ingredient_name`은 `ingredients.csv`의 `name`과 정확히 일치하며 DB 칸이 아니다. DATA-6은 적재할 때 이 이름으로 `ingredients.id`를 찾아 `ingredient_id`에 넣는다. 나머지 `unit`, `amount`, `base_unit`은 DB 칸과 같다. `id`는 DB가 만든다. `amount`는 `unit` 1단위당 `base_unit`의 양이다. 모든 값은 크기와 제품에 따라 달라지는 **대략적인 기준값**이다.
 
 샘플 레시피 50개의 필수 재료 중 비중량 단위로 나온 조합 10개를 모두 넣고, 사전에 있는 주재료 10개 조합을 더했다. 대파는 사전 기본 단위가 `개`라서, 냉장고에 `개`로 들어간 대파도 바꿀 수 있게 `대파 1개`를 `대파 1대`와 같은 값으로 한 줄 더 넣었다. 조미료(`sauce`)와 팩·봉 같은 포장 단위는 제외했다. 큰술·작은술·컵은 설계 문서 6-2에 따라 CALC-2에서 처리한다. 이 파일은 표의 구조나 설계 문서 6장의 데이터 양식을 바꾸지 않는다.
 
@@ -17,6 +17,7 @@ PR 설명에도 아래 각 행의 출처와 기준을 적는다. 인용한 수�
 | 당근 1개 | 200g | [CookDB 계량 단위 사전](https://cookdb.net/wiki/units/), 1개 약 200g |
 | 대파 1개 | 70g | 대파 1대와 같은 값. 사전 기본 단위(`개`)로 등록한 대파를 바꾸기 위한 행 |
 | 대파 1대 | 70g | [CookDB 계량 단위 사전](https://cookdb.net/wiki/units/), 1대 약 70g |
+| 대파 1단 | 210g | [설계 문서 6-2](../../docs/설계_문서.md)의 1단≈3대와 위 1대≈70g을 합쳐 3×70g. 단 크기에 따라 달라지는 근삿값 |
 | 두부 1모 | 300g | [CookDB 계량 단위 사전](https://cookdb.net/wiki/units/), 1모 약 300g. 팩·봉 단위는 넣지 않음 |
 | 마늘 1쪽 | 5g | [CookDB 계량 단위 사전](https://cookdb.net/wiki/units/), 1쪽 약 5g |
 | 무 1개 | 1500g | [한국물가협회 지역생활물가](https://www.kprc.or.kr/branchConsumerMain.do?area_cd=&item_cd=0030&itemst_cd=0756&itemsub_cd=0010&lcla_cd=0756&mcla_cd=10), 무 1개 중량 1.5kg 정도 |
@@ -36,7 +37,7 @@ PR 설명에도 아래 각 행의 출처와 기준을 적는다. 인용한 수�
 
 ## DATA-11 전체 레시피 기준 확장
 
-기존 20개 재료·21행에 주재료 29개·30행을 추가해 총 **49개 재료·51행**이다. `sauce` 분류, 팩·봉 같은 포장 단위, 현재 단위 바꾸기 함수에서 받지 않는 `알`·`줄기` 등은 넣지 않았다. 아래 식약처 레시피 번호는 [DATA-7 전체 분리 결과 PR](https://github.com/jxxxxnha/fridge-mate/pull/185)의 `source_id`다. 한 원문에 g과 개·장 등이 함께 있는 값에서 1단위 환산량을 계산했다. 크기와 손질 상태에 따라 값이 달라지므로 아래 수치는 해당 원문의 **대략적인 기준값**이며, 같은 재료의 다른 원문과 차이가 있으면 대표 사례를 명시했다.
+DATA-5의 20개 재료·21행에 대파 1단 환산 1행과 주재료 29개·30행을 추가해 총 **49개 재료·52행**이다. `sauce` 분류, 팩·봉 같은 포장 단위, 현재 단위 바꾸기 함수에서 받지 않는 `알`·`줄기` 등은 넣지 않았다. 아래 식약처 레시피 번호는 [DATA-7 전체 분리 결과 PR](https://github.com/jxxxxnha/fridge-mate/pull/185)의 `source_id`다. 한 원문에 g과 개·장 등이 함께 있는 값에서 1단위 환산량을 계산했다. 크기와 손질 상태에 따라 값이 달라지므로 아래 수치는 해당 원문의 **대략적인 기준값**이며, 같은 재료의 다른 원문과 차이가 있으면 대표 사례를 명시했다.
 
 | 추가 재료·단위 | 환산량 | 근거와 계산 |
 |---|---:|---|
