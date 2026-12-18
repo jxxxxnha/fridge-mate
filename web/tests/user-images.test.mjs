@@ -107,6 +107,27 @@ test("지웠는데 목록에 다시 나오면 실패로 돌려 계정을 지우�
   assert.equal(admin.calls.list, 2, "같은 목록을 계속 되풀이하지 않는다");
 });
 
+test("목록이 1000줄로 잘려도 안 지워진 사진이 다음 목록에서 걸린다", async () => {
+  // 맨 앞 사진 하나만 remove가 오류 없이 건너뛴다. 이름순이라 다음 목록 맨 앞에 다시 나온다
+  const files = photos(A, 2500);
+  const admin = fakeAdmin(files);
+  const remove = admin.storage.from(BUCKET).remove;
+  admin.storage.from = () => ({
+    remove: (paths) => remove(paths.filter((p) => p !== files[0])),
+  });
+  assert.deepEqual(await deleteUserImages(admin, A), { status: "failed" });
+  assert.equal(admin.calls.list, 2, "두 번째 목록에서 바로 멈춘다");
+  assert.equal(admin.stored.has(files[0]), true);
+});
+
+test("누군가 계속 올려 목록이 비지 않으면 되풀이 상한(100번)에서 멈춘다", async () => {
+  const admin = fakeAdmin(photos(A, 1), {
+    onList: (n, stored) => stored.add(`${A}/2026-12-19/new-${String(n).padStart(4, "0")}.jpg`),
+  });
+  assert.deepEqual(await deleteUserImages(admin, A), { status: "failed" });
+  assert.equal(admin.calls.list, 100);
+});
+
 test("목록을 못 받으면 실패", async () => {
   const admin = fakeAdmin(photos(A, 3));
   admin.rpc = () => Promise.resolve({ data: null, error: { code: "500", message: "x" } });
