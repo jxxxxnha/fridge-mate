@@ -91,6 +91,7 @@ declare
   anon_rec bigint;
   b_rec bigint;
   w_paths int;
+  w_other_paths int;
   w_users_before int;
   w_users_added int;
   w_users_match int;
@@ -271,9 +272,14 @@ begin
     -- 첫 폴더가 B가 아닌 곳에 B가 올린 파일도 찾는지
     insert into storage.objects (bucket_id, name, owner_id)
       values ('recognition-images', '__rls_test__/2026-01-01/__rls_test__.jpg', b);
+    -- 다른 사용자(A)의 파일은 B의 목록에 나오면 안 된다 (탈퇴할 때 남의 사진을 지우지 않게, PRIV-4)
+    insert into storage.objects (bucket_id, name, owner_id)
+      values ('recognition-images', a || '/2026-01-01/__rls_test__.jpg', a);
 
     select count(*) into w_paths from public.user_image_paths(b::uuid) p
     where p in (b || '/2026-01-01/__rls_test__.jpg', '__rls_test__/2026-01-01/__rls_test__.jpg');
+    select count(*) into w_other_paths from public.user_image_paths(b::uuid) p
+    where p like a || '/%';
     select count(*) into w_users_before from public.withdrawn_users;
     select p.created_at into w_signed_up from public.profiles p where p.id = b::uuid;
 
@@ -298,6 +304,7 @@ begin
   insert into rls_result (test, expected, actual) values
     ('탈퇴 시험이 오류 없이 돎', 'null', coalesce(w_error, 'null')),
     ('사진 경로 목록: 본인 폴더와 본인이 올린 파일', '2', w_paths::text),
+    ('사진 경로 목록: 다른 사용자 파일은 안 나옴', '0', w_other_paths::text),
     ('탈퇴하면 인식 기록은 남고 user_id·사진 경로 비고 임의 번호 붙음', 'true', (w_anon is not null)::text),
     ('탈퇴하면 행동 기록에 같은 임의 번호', '1', w_logs::text),
     ('탈퇴하면 인식 품목은 남음', '1', w_items::text),
