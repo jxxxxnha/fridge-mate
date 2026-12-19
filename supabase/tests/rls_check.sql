@@ -134,6 +134,7 @@ declare
   i_meta text;
   i_a_still boolean;
   i_error text;
+  i_short text;
 begin
   select id::text into a from auth.users where email = 'test-a@example.com';
   select id::text into b from auth.users where email = 'test-b@example.com';
@@ -409,6 +410,22 @@ begin
     ('A가 없는 코드 넣음', 'invalid', coalesce(i_invalid, 'null')),
     ('A가 막은 코드 넣음', 'invalid', coalesce(i_inactive, 'null')),
     ('거절된 A는 초대되지 않음', 'true', coalesce(i_a_still::text, 'null'));
+
+  -- 짧은 코드는 넣을 수 없다 (10자 이상, 20261219130000). 계속 넣어 보면 맞힐 수 있기 때문이다
+  begin
+    insert into public.invite_codes (code, max_uses) values ('__RLS_TS_', 1);
+    i_short := 'inserted';
+    raise exception using errcode = 'P0001', message = '__short_try_done__';
+  exception
+    when check_violation then
+      i_short := 'rejected';
+    when others then
+      if sqlerrm <> '__short_try_done__' then
+        i_short := sqlerrm;
+      end if;
+  end;
+  insert into rls_result (test, expected, actual) values
+    ('9자 초대 코드는 못 넣음', 'rejected', coalesce(i_short, 'null'));
 
   -- 로그인하지 않은 사람
   insert into rls_result (test, expected, actual) values

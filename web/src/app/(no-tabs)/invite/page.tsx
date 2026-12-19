@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { io } from "next/cache";
 import { RetryButton } from "@/components/retry-button";
-import { invitePath, isInviteRequired } from "@/lib/beta-invite";
+import { isInviteRequired } from "@/lib/beta-invite";
 import { safeNextPath } from "@/lib/safe-next-path";
 import { createClient } from "@/lib/supabase/server";
 import { InviteForm } from "./invite-form";
@@ -46,8 +46,9 @@ async function Invite({
 
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims?.sub;
-  // 로그인하면 콜백이 초대 여부를 보고 다시 여기로 보낸다
-  if (!userId) redirect(`/login?${new URLSearchParams({ next: invitePath(next) })}`);
+  // 로그인하면 콜백이 초대 여부를 보고 다시 여기로 보낸다. 그래서 가려던 화면(next)만 넘긴다.
+  // /invite를 넘기면 돌아갈 주소 검사(safeNextPath)에서 빠져 가려던 화면을 잃는다
+  if (!userId) redirect(`/login?${new URLSearchParams({ next })}`);
 
   const { data: profile, error } = await supabase
     .from("profiles")

@@ -6,8 +6,7 @@
 --    코드는 대문자로만 넣는다. 사용자가 소문자로 넣어도 함수가 대문자로 바꿔 비교한다.
 --    코드를 막으려면 active를 false로 바꾼다. 이미 그 코드로 들어온 사람은 그대로 쓴다.
 --
---    넣는 예 (SQL Editor, 개발용·베타용 DB 각각):
---      insert into public.invite_codes (code, max_uses, note) values ('ABCD2345', 20, '1차 모집');
+--    넣는 예와 코드 길이(10자 이상)는 20261219130000_invite_code_fixes.sql 맨 위를 따른다.
 --
 -- 2. profiles에 초대 코드를 넣은 시각(invited_at)과 넣은 코드(invite_code_id)를 남긴다. 값이 있으면 초대된 사람이다.
 --    로그인한 사용자는 이 두 칸을 고칠 수 없다. profiles 고치기 권한은 칸 단위로만 주고 있어서

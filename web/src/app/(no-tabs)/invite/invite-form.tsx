@@ -6,7 +6,6 @@ import { unstable_rethrow } from "next/navigation";
 import { signOut } from "@/app/(tabs)/my/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { invitePath } from "@/lib/beta-invite";
 import { redeemInviteCode, type InviteResult } from "./actions";
 
 // 초대 코드 칸과 [확인]. 주 버튼은 [확인] 하나다 (DESIGN.md 5장).
@@ -62,8 +61,8 @@ export function InviteForm({ next, broken }: { next: string; broken: boolean }) 
       </p>
       {result.needsLogin && (
         <Link
-          // 다시 로그인하면 이 화면으로 돌아온다
-          href={`/login?${new URLSearchParams({ next: invitePath(next) })}`}
+          // 다시 로그인하면 콜백이 이 화면으로 보내고, 코드를 넣으면 가려던 화면(next)으로 간다
+          href={`/login?${new URLSearchParams({ next })}`}
           className="flex h-11 shrink-0 items-center rounded-lg border border-border px-4 text-base active:bg-muted"
         >
           로그인
@@ -80,6 +79,11 @@ export function InviteForm({ next, broken }: { next: string; broken: boolean }) 
       <Link
         href="/my/withdraw"
         aria-disabled={busy || undefined}
+        // 기다리는 동안 키보드(Enter)로도 넘어가지 않게 한다. pointer-events-none은 누르기만 막는다
+        tabIndex={busy ? -1 : undefined}
+        onClick={(e) => {
+          if (busy) e.preventDefault();
+        }}
         className="flex h-12 flex-1 items-center justify-center rounded-lg text-base active:bg-muted aria-disabled:pointer-events-none aria-disabled:opacity-50"
       >
         탈퇴
