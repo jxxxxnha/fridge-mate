@@ -1,4 +1,24 @@
-# 식약처 원본 데이터 받기
+# 일회성 데이터 스크립트
+
+## DATA-10 레시피 재료명 임베딩 후보
+
+무료 로컬 모델 [`dragonkue/multilingual-e5-small-ko`](https://huggingface.co/dragonkue/multilingual-e5-small-ko)를 사용한다. 한국어 검색용 모델이며 API 키와 유료 호출이 없다. 재실행 결과를 고정하려고 모델 리비전 `bba4cb8e3299d445c04f62bf62e2b26461d03715`를 사용한다. 모델 파일은 처음 실행할 때 내려받아 로컬 캐시에 둔다. 새 라이브러리 `sentence-transformers`는 이름 임베딩과 유사도 계산에 필요하며 이 일회성 스크립트에만 설치한다.
+
+```sh
+python3 -m venv scripts/.venv
+scripts/.venv/bin/python -m pip install -r scripts/requirements-embedding.txt
+scripts/.venv/bin/python scripts/match_recipe_ingredients.py
+python3 scripts/match_recipe_ingredients.py --check
+python3 scripts/match_recipe_ingredients.py --check --require-complete
+```
+
+`all-recipe-ingredients.json`의 필수 재료만 센다. `ingredients.csv`의 표준 이름, `recipe-ingredient-map.csv`의 명시적 연결, `aliases.csv`의 별명과 일치하지 않는 이름마다 사전 후보 5개를 `recipe-ingredient-embedding-candidates.csv`에 적는다. 많이 나오는 이름부터 보여 준다. 점수는 후보 순서를 위한 값이며 자동 확정 기준이 아니다. 후보 파일은 다시 실행하면 재생성된다.
+
+`recipe-ingredient-embedding-decisions.csv`에는 자동 판단을 먼저 적는다. 공백·따옴표·구두점만 제거했을 때 후보 이름과 정확히 같으면 `connect`(`auto_exact_name`), 그 밖은 잘못 연결하지 않도록 `unmatched`(`auto_no_safe_match`)로 둔다. 유사도 점수만으로는 자동 연결하지 않는다. 사람은 필요한 행을 검토해 `decision`을 `connect`, `new`, `unmatched` 중 하나로 고치고 `decision_source`를 `human`으로 바꾼다. `connect`는 사전에 있는 표준 이름을 `ingredient_name`에 적는다. `new`는 새로 만들 표준 이름을 적고 사전 행을 검토·추가한다. `unmatched`는 대상을 비워 둔다. 스크립트는 기존 사람 결정을 보존하며 잘못된 대상이나 중복을 거절한다. PR에는 자동 판단 기준과 필수 재료 행 기준 연결률 전후를 적는다. DATA-12가 결정 파일을 초기 데이터에 반영할 때는 자동 판단과 사람 판단을 구분해 검토한다.
+
+DATA-9 별명 PR이 머지되면 스크립트를 다시 실행한다. 이미 결정한 이름이 새 별명으로 연결되어 더 이상 미연결이 아니면 충돌을 알리며 멈춘다. 해당 행을 검토하고 결정 파일에서 제거한 뒤 재실행한다.
+
+## 식약처 원본 데이터 받기
 
 Python 3.10 이상과 식품안전나라 Open API 인증키가 필요하다. 추가 패키지는 설치하지 않는다.
 
