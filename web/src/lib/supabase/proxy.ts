@@ -6,6 +6,8 @@ import { createServerClient } from "@supabase/ssr"
 import { isAuthRetryableFetchError } from "@supabase/supabase-js"
 import { NextResponse, type NextRequest } from "next/server"
 
+import { hasInviteClaim } from "@/lib/beta-invite"
+
 import type { Database } from "./database.types"
 
 export type SessionResult = {
@@ -22,6 +24,15 @@ export type SessionResult = {
    * 요청마다 인증 서버를 부르면 느려지므로 꼭 필요한 곳(로그인 화면)에서만 쓴다.
    */
   confirmWithAuthServer: () => Promise<boolean>
+  /**
+   * 베타 초대 코드를 넣은 사람인지 (BETA-6). 보통은 토큰의 app_metadata만 보고 DB를 읽지 않는다.
+   * 토큰에 표시가 없을 때만 profiles.invited_at을 읽는다. 표시는 토큰을 새로 받아야 들어가서,
+   * 이 기능이 처음 올라갔을 때 이미 로그인해 있던 사람(마이그레이션이 초대된 것으로 채움)은 최대 1시간 동안 토큰에 표시가 없다.
+   * DB에 값이 있으면 토큰을 새로 받아 쿠키에 쓰고(다음 요청부터는 DB를 읽지 않는다) 초대된 것으로 본다.
+   * DB를 읽지 못하면 초대되지 않은 것으로 본다. 코드 입력 화면이 DB를 다시 읽고 오류를 보여 준다.
+   * 로그인한 사람에게만 부른다.
+   */
+  isInvited: () => Promise<boolean>
   /**
    * 다른 응답(로그인 화면으로 보내기, 401)으로 바꿀 때 쓴다.
    * 새 토큰 쿠키와 캐시 금지 헤더를 그 응답에 옮겨 붙인다. 빠뜨리면 갱신된 토큰을 잃는다.
@@ -67,7 +78,10 @@ export async function updateSession(request: NextRequest): Promise<SessionResult
   const { data, error } = await supabase.auth.getClaims()
 
   return {
-    response,
+    // 토큰을 새로 받으면(isInvited) setAll이 response를 바꾼다. 늘 마지막 것을 돌려주게 getter로 둔다
+    get response() {
+      return response
+    },
     isLoggedIn: Boolean(data?.claims),
     isAuthUnavailable: isAuthRetryableFetchError(error),
     async confirmWithAuthServer() {
@@ -75,6 +89,24 @@ export async function updateSession(request: NextRequest): Promise<SessionResult
         data: { user },
       } = await supabase.auth.getUser()
       return user !== null
+    },
+    async isInvited() {
+      if (hasInviteClaim(data?.claims)) return true
+      const userId = data?.claims?.sub
+      if (!userId) return false
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("invited_at")
+        .eq("id", userId)
+        .maybeSingle()
+      if (profileError) {
+        console.error("proxy: 초대 여부 확인 실패", profileError.code)
+        return false
+      }
+      if (!profile?.invited_at) return false
+      const { error: refreshError } = await supabase.auth.refreshSession()
+      if (refreshError) console.error("proxy: 초대 표시를 넣으려고 토큰을 새로 받기 실패", refreshError.status)
+      return true
     },
     carryTo(other) {
       for (const cookie of response.cookies.getAll()) {

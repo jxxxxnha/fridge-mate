@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
+import { recordEvent } from "@/lib/event-log";
 import { createClient } from "@/lib/supabase/server";
 
 // 다 먹음·버림 처리와 되돌리기 (FRIDGE-3).
@@ -83,6 +85,14 @@ export async function finishInventoryItem(
   }
 
   revalidatePath("/fridge");
+  // 응답을 보낸 뒤에 기록한다 (LOG-3). 되돌리면 inventory_restored가 따로 남는다
+  after(() =>
+    recordEvent(
+      status === "consumed"
+        ? { event_name: "inventory_consumed", properties: { inventory_id: inventoryId } }
+        : { event_name: "inventory_discarded", properties: { inventory_id: inventoryId } },
+    ),
+  );
   return { ok: true, name: data[0].ingredients.name };
 }
 
@@ -137,5 +147,10 @@ export async function restoreInventoryItem(
 
   // 목록이 다시 그려져 재료가 정렬 순서대로 원래 자리에 돌아온다
   revalidatePath("/fridge");
+  // 실수로 누른 다 먹음·버림을 분석에서 뺄 수 있게 남긴다 (LOG-3).
+  // 다른 탭에서 이미 되돌린 경우(위의 고친 행이 없을 때)는 그쪽에서 남겼으니 남기지 않는다
+  after(() =>
+    recordEvent({ event_name: "inventory_restored", properties: { inventory_id: inventoryId, previous_status: status } }),
+  );
   return { ok: true };
 }

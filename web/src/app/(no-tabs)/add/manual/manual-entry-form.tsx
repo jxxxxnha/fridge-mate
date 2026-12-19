@@ -21,6 +21,7 @@ import {
 import { getTodayKST, isStorageType, type StorageType } from "@/lib/expiry";
 import { UNITS } from "@/lib/units";
 import { previewExpiry } from "@/lib/manual-entry";
+import { ensureFlow, reopenManualFlow, submitManualFlow } from "@/lib/registration-flow";
 import { saveManualEntry, type SaveState } from "./actions";
 
 /** 사전(ingredients) 행 중 이 화면이 쓰는 칸 */
@@ -58,6 +59,10 @@ export function ManualEntryForm({
   // key를 state에서 바로 만들면 저장 성공 다음의 오류에서도 key가 바뀌어, 입력과 오류 이유가 같이 사라진다.
   const [formKey, setFormKey] = useState(0);
   if (state.status === "saved" && state.savedAt !== formKey) setFormKey(state.savedAt);
+
+  useEffect(() => {
+    if (state.status === "error") reopenManualFlow();
+  }, [state]);
 
   return (
     <div className="flex flex-col gap-4 px-4 pb-8">
@@ -151,6 +156,8 @@ function EntryFields({
     if (pending) return;
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     const formData = new FormData(event.currentTarget, submitter);
+    const flowId = submitManualFlow();
+    if (flowId) formData.set("flow_id", flowId);
     setPendingIntent(formData.get("intent")?.toString() ?? null);
     startTransition(() => formAction(formData));
   }
@@ -159,6 +166,8 @@ function EntryFields({
     setDismissed(state);
     setSelected(row);
     if (!row) return;
+    // [저장하고 하나 더]로 저장한 뒤라면 여기서 다음 등록이 시작된다
+    ensureFlow("manual");
     // 고르면 사전 기본값으로 채운다. 수량과 날짜는 사용자가 넣은 값을 둔다
     setUnit(row.default_unit);
     setStorageType(isStorageType(row.storage_type) ? row.storage_type : "fridge");

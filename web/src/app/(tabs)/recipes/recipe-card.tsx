@@ -1,5 +1,5 @@
-import Link from "next/link";
 import type { DisplayRecipe } from "@/lib/recipe-recommendation-data";
+import { RecipeLink } from "./recipe-link";
 import { RecipeThumbnail } from "./recipe-thumbnail";
 
 const MAX_MISSING_NAMES = 3;
@@ -22,8 +22,8 @@ export function RecipeCard({ recipe }: { recipe: DisplayRecipe }) {
   const expiringCount = recipe.uses_expiring_ids.length;
 
   return (
-    <Link
-      href={`/recipes/${recipe.recipe_id}`}
+    <RecipeLink
+      recipeId={recipe.recipe_id}
       className="flex gap-3 rounded-lg border border-border p-3 active:bg-muted"
     >
       <RecipeThumbnail src={recipe.image_url} />
@@ -36,6 +36,6 @@ export function RecipeCard({ recipe }: { recipe: DisplayRecipe }) {
           </p>
         )}
       </div>
-    </Link>
+    </RecipeLink>
   );
 }
