@@ -40,11 +40,18 @@ export function calculateNotification(
   if (eligible.length === 0) return null;
 
   eligible.sort((a, b) => a.daysLeft - b.daysLeft || a.name.localeCompare(b.name, "ko") || a.id - b.id);
-  const shown = eligible.slice(0, 2);
-  const rest = eligible.length - shown.length;
+  // 같은 식재료를 여러 번 등록했어도 가장 가까운 소비기한 한 건만 알린다.
+  const seen = new Set<number>();
+  const distinct = eligible.filter((item) => {
+    if (seen.has(item.ingredient_id)) return false;
+    seen.add(item.ingredient_id);
+    return true;
+  });
+  const shown = distinct.slice(0, 2);
+  const rest = distinct.length - shown.length;
   const body = shown.map((item) => `${item.name} ${formatDaysLeft(item.daysLeft)}`).join(", ")
     + (rest > 0 ? ` 외 ${rest}개` : "");
-  const ingredientIds = [...new Set(eligible.map((item) => item.ingredient_id))].slice(0, 10);
+  const ingredientIds = distinct.map((item) => item.ingredient_id).slice(0, 10);
   return {
     userId: profile.id,
     payload: {
