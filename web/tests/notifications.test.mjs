@@ -64,12 +64,21 @@ test("한국 시각의 날짜와 알림 시각을 따른다", () => {
   )?.payload.body, "재료1 오늘까지");
 });
 
-test("같은 날짜면 이름순, 같은 이름이면 재고 번호순으로 정렬한다", () => {
+test("같은 재료의 여러 재고 행은 가장 가까운 한 건만 본문과 개수에 센다", () => {
   const result = calculateNotification(profile, [
-    item(3, 1, { name: "파" }), item(2, 1, { name: "양파" }), item(1, 1, { name: "양파" }),
+    item(3, 2, { name: "파" }), item(2, 1, { ingredient_id: 1, name: "양파" }),
+    item(1, 0, { ingredient_id: 1, name: "양파" }), item(4, 3, { name: "우유" }),
   ], now);
-  assert.equal(result?.payload.body, "양파 1일 남음, 양파 1일 남음 외 1개");
-  assert.equal(result?.payload.url, "/recipes?ingredients=1,2,3&from=notification");
+  assert.equal(result?.payload.body, "양파 오늘까지, 파 2일 남음 외 1개");
+  assert.equal(result?.payload.url, "/recipes?ingredients=1,3,4&from=notification");
+});
+
+test("소비기한이 같으면 서로 다른 재료를 이름순으로 보여 준다", () => {
+  const result = calculateNotification(profile, [
+    item(3, 1, { name: "파" }), item(2, 1, { name: "양파" }),
+  ], now);
+  assert.equal(result?.payload.body, "양파 1일 남음, 파 1일 남음");
+  assert.equal(result?.payload.url, "/recipes?ingredients=2,3&from=notification");
 });
 
 test("DB 조회는 구독이 있는 계정만 고르고 재고 조회를 계정별로 제한한다", async () => {
@@ -130,4 +139,58 @@ test("DB 조회는 구독이 있는 계정만 고르고 재고 조회를 계정�
     [["user_id", "user-a"], ["status", "active"]],
     [["user_id", "user-b"], ["status", "active"]],
   ]);
+});
+
+test("한 계정의 재고 조회가 실패해도 다른 계정의 알림을 돌려준다", async () => {
+  const source = fs.readFileSync(path.join(root, "notifications/query.ts"), "utf8");
+  const js = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const mod = { exports: {} };
+  const profiles = [profile, { ...profile, id: "user-b" }, { ...profile, id: "user-c" }];
+  const client = { from(table) {
+    const filters = [];
+    const query = {
+      select() { return query; },
+      eq(column, value) { filters.push([column, value]); return query; },
+      not() { return query; },
+      order() { return query; },
+      limit() { return query; },
+      range() { return query; },
+      then(resolve) {
+        const userId = filters.find(([column]) => column === "user_id")?.[1];
+        if (table === "inventory" && userId === "user-b") {
+          return Promise.resolve(resolve({ data: null, error: new Error("user-b private detail") }));
+        }
+        const data = table === "profiles" ? profiles : table === "push_subscriptions"
+          ? [{ id: 1 }] : [{ ...item(userId === "user-a" ? 1 : 3, 0, { user_id: userId }),
+            ingredients: { name: userId === "user-a" ? "우유" : "두부" } }];
+        return Promise.resolve(resolve({ data, count: data.length, error: null }));
+      },
+    };
+    return query;
+  } };
+  const fetchAllRows = async (page) => {
+    const result = await page(0, 999);
+    return { data: result.data, error: result.error };
+  };
+  new Function("require", "module", "exports", js)((specifier) => {
+    if (specifier === "server-only") return {};
+    if (specifier === "../supabase/admin") return { createAdminClient: () => client };
+    if (specifier === "../supabase/fetch-all-rows") return { fetchAllRows };
+    if (specifier === "./calculate") return { calculateNotification };
+    throw new Error(`unexpected import: ${specifier}`);
+  }, mod, mod.exports);
+
+  const logs = [];
+  const originalError = console.error;
+  console.error = (...parts) => logs.push(parts.join(" "));
+  try {
+    const result = await mod.exports.getDueNotifications(now);
+    assert.deepEqual(result.map((entry) => entry.userId), ["user-a", "user-c"]);
+    assert.equal(logs.length, 1);
+    assert.ok(!logs[0].includes("user-b"));
+  } finally {
+    console.error = originalError;
+  }
 });

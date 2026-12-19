@@ -15,7 +15,7 @@ export async function getDueNotifications(now: Date = new Date()): Promise<DueNo
     .eq("notify_hour", hour).order("id").range(from, to));
   if (profiles.error) throw profiles.error;
 
-  const results = await Promise.all(profiles.data.map(async (profile) => {
+  const results = await Promise.allSettled(profiles.data.map(async (profile) => {
     // 관리용 연결은 RLS를 건너뛴다. 두 조회 모두 계정 번호로 제한한다.
     const subscription = await supabase.from("push_subscriptions").select("id")
       .eq("user_id", profile.id).limit(1);
@@ -37,5 +37,14 @@ export async function getDueNotifications(now: Date = new Date()): Promise<DueNo
     }));
     return calculateNotification(profile, items, now);
   }));
-  return results.filter((result): result is DueNotification => result !== null);
+  const notifications: DueNotification[] = [];
+  for (const result of results) {
+    if (result.status === "fulfilled") {
+      if (result.value) notifications.push(result.value);
+    } else {
+      // 오류 메시지에는 조회 조건이 섞일 수 있으므로 사용자 번호와 메시지는 기록하지 않는다.
+      console.error("알림 대상 조회: 계정 조회 실패", result.reason instanceof Error ? result.reason.name : "unknown");
+    }
+  }
+  return notifications;
 }
