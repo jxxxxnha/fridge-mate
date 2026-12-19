@@ -1,1323 +1,1323 @@
 recipe_name,decision,ingredient_name,decision_source
-저염간장,unmatched,,auto_no_safe_match
-맛술,unmatched,,auto_no_safe_match
-맛간장,unmatched,,auto_no_safe_match
-청주,unmatched,,auto_no_safe_match
-육수,unmatched,,auto_no_safe_match
-정종,unmatched,,auto_no_safe_match
-닭육수,unmatched,,auto_no_safe_match
-국간장,unmatched,,auto_no_safe_match
-생강청,unmatched,,auto_no_safe_match
-무순,unmatched,,auto_no_safe_match
-밤,unmatched,,auto_no_safe_match
-저염된장,unmatched,,auto_no_safe_match
-함초소금,unmatched,,auto_no_safe_match
-마늘기름,unmatched,,auto_no_safe_match
-실곤약,unmatched,,auto_no_safe_match
-아몬드가루,unmatched,,auto_no_safe_match
-인삼,unmatched,,auto_no_safe_match
-알룰로스,unmatched,,auto_no_safe_match
-오레가노,unmatched,,auto_no_safe_match
-현미유,unmatched,,auto_no_safe_match
-다진 생강,unmatched,,auto_no_safe_match
-라이스페이퍼,unmatched,,auto_no_safe_match
-저염 간장,unmatched,,auto_no_safe_match
-함초,unmatched,,auto_no_safe_match
-국멸치,unmatched,,auto_no_safe_match
-새우젓,unmatched,,auto_no_safe_match
-수삼,unmatched,,auto_no_safe_match
-오렌지주스,unmatched,,auto_no_safe_match
-토마토소스,unmatched,,auto_no_safe_match
-돼지등심,unmatched,,auto_no_safe_match
-미숫가루,unmatched,,auto_no_safe_match
-새싹,unmatched,,auto_no_safe_match
-새싹채소,unmatched,,auto_no_safe_match
-스파게티,unmatched,,auto_no_safe_match
-탄산수,unmatched,,auto_no_safe_match
-더덕,unmatched,,auto_no_safe_match
-목이버섯,unmatched,,auto_no_safe_match
-발사믹소스,unmatched,,auto_no_safe_match
-삼겹살,unmatched,,auto_no_safe_match
-어간장,unmatched,,auto_no_safe_match
-연겨자,unmatched,,auto_no_safe_match
-와사비,unmatched,,auto_no_safe_match
-참외,unmatched,,auto_no_safe_match
-포도주스,unmatched,,auto_no_safe_match
-홍시,unmatched,,auto_no_safe_match
-황파프리카,unmatched,,auto_no_safe_match
-곶감,unmatched,,auto_no_safe_match
-다시마국물,unmatched,,auto_no_safe_match
-도라지,unmatched,,auto_no_safe_match
-땅콩버터,unmatched,,auto_no_safe_match
-메밀면,unmatched,,auto_no_safe_match
-멸치액젓,unmatched,,auto_no_safe_match
-무가당 코코아가루,unmatched,,auto_no_safe_match
-백년초가루,unmatched,,auto_no_safe_match
-사워크림,unmatched,,auto_no_safe_match
-식용꽃,unmatched,,auto_no_safe_match
-오미자,unmatched,,auto_no_safe_match
-유부,unmatched,,auto_no_safe_match
-은행,unmatched,,auto_no_safe_match
-칠리소스,unmatched,,auto_no_safe_match
-겨자,unmatched,,auto_no_safe_match
-까나리액젓,unmatched,,auto_no_safe_match
-날콩가루,unmatched,,auto_no_safe_match
-누룽지,unmatched,,auto_no_safe_match
-달걀지단,unmatched,,auto_no_safe_match
-달래,unmatched,,auto_no_safe_match
-묵은지,unmatched,,auto_no_safe_match
-배즙,unmatched,,auto_no_safe_match
-소주,unmatched,,auto_no_safe_match
-쇠고기등심,unmatched,,auto_no_safe_match
-요구르트,unmatched,,auto_no_safe_match
-잔멸치,unmatched,,auto_no_safe_match
-조개,unmatched,,auto_no_safe_match
-청국장가루,unmatched,,auto_no_safe_match
-청포묵,unmatched,,auto_no_safe_match
-콜라비,unmatched,,auto_no_safe_match
-톳,unmatched,,auto_no_safe_match
-통밀가루,unmatched,,auto_no_safe_match
-통삼겹,unmatched,,auto_no_safe_match
-피클,unmatched,,auto_no_safe_match
-호박잎,unmatched,,auto_no_safe_match
-황태,unmatched,,auto_no_safe_match
-간편 어간장,unmatched,,auto_no_safe_match
-강낭콩,unmatched,,auto_no_safe_match
-건고추,unmatched,,auto_no_safe_match
-게살,unmatched,,auto_no_safe_match
-귀리밥,unmatched,,auto_no_safe_match
-그릭요거트,unmatched,,auto_no_safe_match
-근대,unmatched,,auto_no_safe_match
-날치알,unmatched,,auto_no_safe_match
-녹차가루,unmatched,,auto_no_safe_match
-대두유,unmatched,,auto_no_safe_match
-돼지호박,unmatched,,auto_no_safe_match
-두릅,unmatched,,auto_no_safe_match
-두반장,unmatched,,auto_no_safe_match
-드라이이스트,unmatched,,auto_no_safe_match
-딸기잼,unmatched,,auto_no_safe_match
-또띠아,unmatched,,auto_no_safe_match
-라임즙,unmatched,,auto_no_safe_match
-래디쉬,unmatched,,auto_no_safe_match
-레디쉬,unmatched,,auto_no_safe_match
-마늘오일,unmatched,,auto_no_safe_match
-만두피,unmatched,,auto_no_safe_match
-모짜렐라 치즈,connect,모짜렐라치즈,auto_exact_name
-바게트,unmatched,,auto_no_safe_match
-밥 밑간 참기름,unmatched,,auto_no_safe_match
-백일송이,unmatched,,auto_no_safe_match
-버섯마늘소금,unmatched,,auto_no_safe_match
-보리,unmatched,,auto_no_safe_match
-사과주스,unmatched,,auto_no_safe_match
-식물성기름,unmatched,,auto_no_safe_match
-쌈장,unmatched,,auto_no_safe_match
-액젓,unmatched,,auto_no_safe_match
-양파즙,unmatched,,auto_no_safe_match
-어묵,unmatched,,auto_no_safe_match
-와인,unmatched,,auto_no_safe_match
-자색고구마,unmatched,,auto_no_safe_match
-장어,unmatched,,auto_no_safe_match
-저염버터,unmatched,,auto_no_safe_match
-저염소금,unmatched,,auto_no_safe_match
-저염치즈,unmatched,,auto_no_safe_match
-젓갈,unmatched,,auto_no_safe_match
-젤라틴,unmatched,,auto_no_safe_match
-치자,unmatched,,auto_no_safe_match
-치자가루,unmatched,,auto_no_safe_match
-치즈가루,unmatched,,auto_no_safe_match
-코다리,unmatched,,auto_no_safe_match
-콩,unmatched,,auto_no_safe_match
-콩비지,unmatched,,auto_no_safe_match
-토마토콩카세,unmatched,,auto_no_safe_match
-호박,unmatched,,auto_no_safe_match
-호상요구르트,unmatched,,auto_no_safe_match
-홀토마토,unmatched,,auto_no_safe_match
-홍초,unmatched,,auto_no_safe_match
-흑미,unmatched,,auto_no_safe_match
-가쓰오부시,unmatched,,auto_no_safe_match
-가자미,unmatched,,auto_no_safe_match
-간 양파,unmatched,,auto_no_safe_match
-계피,unmatched,,auto_no_safe_match
-고구마순,unmatched,,auto_no_safe_match
-곤드레나물,unmatched,,auto_no_safe_match
-광어,unmatched,,auto_no_safe_match
-굵은 고춧가루,unmatched,,auto_no_safe_match
-다시마 육수,unmatched,,auto_no_safe_match
-다시마물,unmatched,,auto_no_safe_match
-다시마육수,unmatched,,auto_no_safe_match
-다진 실파,unmatched,,auto_no_safe_match
-다진쇠고기,unmatched,,auto_no_safe_match
-다진파,unmatched,,auto_no_safe_match
-닭,unmatched,,auto_no_safe_match
-닭봉,unmatched,,auto_no_safe_match
-닭뼈,unmatched,,auto_no_safe_match
-대하,unmatched,,auto_no_safe_match
-도미살,unmatched,,auto_no_safe_match
-도토리묵,unmatched,,auto_no_safe_match
-돌나물,unmatched,,auto_no_safe_match
-동태포,unmatched,,auto_no_safe_match
-돼지갈비,unmatched,,auto_no_safe_match
-두부면,unmatched,,auto_no_safe_match
-라임,unmatched,,auto_no_safe_match
-라임주스,unmatched,,auto_no_safe_match
-라즈베리,unmatched,,auto_no_safe_match
-레드어니언,unmatched,,auto_no_safe_match
-레몬제스트,unmatched,,auto_no_safe_match
-렌틸콩,unmatched,,auto_no_safe_match
-로메인,unmatched,,auto_no_safe_match
-로즈메리,unmatched,,auto_no_safe_match
-막걸리,unmatched,,auto_no_safe_match
-메밀가루,unmatched,,auto_no_safe_match
-멜론,unmatched,,auto_no_safe_match
-멸치 육수,unmatched,,auto_no_safe_match
-멸치육수,unmatched,,auto_no_safe_match
-모차렐라치즈,unmatched,,auto_no_safe_match
-무염 버터,connect,무염버터,auto_exact_name
-물전분,unmatched,,auto_no_safe_match
-미소된장,unmatched,,auto_no_safe_match
-미향,unmatched,,auto_no_safe_match
-바질마른것,unmatched,,auto_no_safe_match
-배추잎,unmatched,,auto_no_safe_match
-베이비채소,unmatched,,auto_no_safe_match
-볶은현미,unmatched,,auto_no_safe_match
-부순 참깨,unmatched,,auto_no_safe_match
-블랙올리브,unmatched,,auto_no_safe_match
-빨간 파프리카,unmatched,,auto_no_safe_match
-사골육수,unmatched,,auto_no_safe_match
-사과즙,unmatched,,auto_no_safe_match
-산마,unmatched,,auto_no_safe_match
-삶은 달걀,unmatched,,auto_no_safe_match
-생표고버섯,unmatched,,auto_no_safe_match
-서리태,unmatched,,auto_no_safe_match
-소고기 양지,unmatched,,auto_no_safe_match
-소라살,unmatched,,auto_no_safe_match
-송송 썬 붉은 고추,unmatched,,auto_no_safe_match
-수박,unmatched,,auto_no_safe_match
-슈레드 모차렐라치즈,unmatched,,auto_no_safe_match
-슬라이스햄,unmatched,,auto_no_safe_match
-식용 꽃,unmatched,,auto_no_safe_match
-쌈두부,unmatched,,auto_no_safe_match
-쑥,unmatched,,auto_no_safe_match
-아몬드 슬라이스,unmatched,,auto_no_safe_match
-알마늘,unmatched,,auto_no_safe_match
-얼음,unmatched,,auto_no_safe_match
-연유,unmatched,,auto_no_safe_match
-오레가노마른것,unmatched,,auto_no_safe_match
-옥수수전분,unmatched,,auto_no_safe_match
-우리밀가루,unmatched,,auto_no_safe_match
-일본된장,unmatched,,auto_no_safe_match
-자두,unmatched,,auto_no_safe_match
-자몽,unmatched,,auto_no_safe_match
-저염국간장,unmatched,,auto_no_safe_match
-전분가루,unmatched,,auto_no_safe_match
-정향,unmatched,,auto_no_safe_match
-조,unmatched,,auto_no_safe_match
-주키니호박,unmatched,,auto_no_safe_match
-주황파프리카,unmatched,,auto_no_safe_match
-죽순,unmatched,,auto_no_safe_match
-차돌박이,unmatched,,auto_no_safe_match
-차이브,unmatched,,auto_no_safe_match
-천도복숭아,unmatched,,auto_no_safe_match
-청국장,unmatched,,auto_no_safe_match
-청피망다진것,unmatched,,auto_no_safe_match
-춘권피,unmatched,,auto_no_safe_match
-치즈슬라이스,unmatched,,auto_no_safe_match
-카스텔라,unmatched,,auto_no_safe_match
-칵테일 새우,connect,칵테일새우,auto_exact_name
-코코넛밀크,unmatched,,auto_no_safe_match
-파르메산 치즈가루,unmatched,,auto_no_safe_match
-표고버섯가루,unmatched,,auto_no_safe_match
-한천,unmatched,,auto_no_safe_match
-해물육수,unmatched,,auto_no_safe_match
-해바라기씨,unmatched,,auto_no_safe_match
-홀그레인 머스터드,unmatched,,auto_no_safe_match
-휘핑크림,unmatched,,auto_no_safe_match
-흑설탕,unmatched,,auto_no_safe_match
-흰 후춧가루,unmatched,,auto_no_safe_match
-가래떡,unmatched,,auto_no_safe_match
-가루녹차,unmatched,,auto_no_safe_match
-가자미살,unmatched,,auto_no_safe_match
-갈비,unmatched,,auto_no_safe_match
-갈치,unmatched,,auto_no_safe_match
-감식초,unmatched,,auto_no_safe_match
-강력 밀가루,unmatched,,auto_no_safe_match
-건멸치,unmatched,,auto_no_safe_match
-건목이버섯,unmatched,,auto_no_safe_match
-건조미역줄기,unmatched,,auto_no_safe_match
-건크랜베리,unmatched,,auto_no_safe_match
-검은콩두유,unmatched,,auto_no_safe_match
-검정콩,unmatched,,auto_no_safe_match
-겨잣가루,unmatched,,auto_no_safe_match
-계란노른자,unmatched,,auto_no_safe_match
-골뱅이,unmatched,,auto_no_safe_match
-굵은소금,unmatched,,auto_no_safe_match
-귤,unmatched,,auto_no_safe_match
-기름,unmatched,,auto_no_safe_match
-김가루,unmatched,,auto_no_safe_match
-깐밤,unmatched,,auto_no_safe_match
-깻잎장아찌,unmatched,,auto_no_safe_match
-꼬막,unmatched,,auto_no_safe_match
-꼬치,unmatched,,auto_no_safe_match
-냉동 새우살,unmatched,,auto_no_safe_match
-노두유,unmatched,,auto_no_safe_match
-녹말물,unmatched,,auto_no_safe_match
-녹차,unmatched,,auto_no_safe_match
-다시마 국물,unmatched,,auto_no_safe_match
-다시멸치,unmatched,,auto_no_safe_match
-다시물,unmatched,,auto_no_safe_match
-다크초콜릿,unmatched,,auto_no_safe_match
-단감,unmatched,,auto_no_safe_match
-단호박가루,unmatched,,auto_no_safe_match
-닭다릿살,unmatched,,auto_no_safe_match
-닭안심살,unmatched,,auto_no_safe_match
-당귀잎,unmatched,,auto_no_safe_match
-당근퓨레,unmatched,,auto_no_safe_match
-대추고,unmatched,,auto_no_safe_match
-도미,unmatched,,auto_no_safe_match
-돼지고기 등심,unmatched,,auto_no_safe_match
-된장양념 콩가루,unmatched,,auto_no_safe_match
-드라이 이스트,unmatched,,auto_no_safe_match
-등갈비,unmatched,,auto_no_safe_match
-떡,unmatched,,auto_no_safe_match
-라면스프,unmatched,,auto_no_safe_match
-레드와인식초,unmatched,,auto_no_safe_match
-레몬껍질,unmatched,,auto_no_safe_match
-레몬소금,unmatched,,auto_no_safe_match
-레몬소스 설탕,unmatched,,auto_no_safe_match
-레몬주수,unmatched,,auto_no_safe_match
-르뱅 발효종,unmatched,,auto_no_safe_match
-리코타 치즈,unmatched,,auto_no_safe_match
-리코타치즈,unmatched,,auto_no_safe_match
-마늘종,unmatched,,auto_no_safe_match
-마른 고추,unmatched,,auto_no_safe_match
-마른 미역,unmatched,,auto_no_safe_match
-말린 자두,unmatched,,auto_no_safe_match
-말린 토마토,unmatched,,auto_no_safe_match
-망고퓨레,unmatched,,auto_no_safe_match
-맥주,unmatched,,auto_no_safe_match
-머스타드,unmatched,,auto_no_safe_match
-머스터드소스 설탕,unmatched,,auto_no_safe_match
-멕시코고추,unmatched,,auto_no_safe_match
-멥쌀가루,unmatched,,auto_no_safe_match
-무가당 두유,unmatched,,auto_no_safe_match
-무가당 휘핑크림,unmatched,,auto_no_safe_match
-바지락살,unmatched,,auto_no_safe_match
-박력 쌀가루,unmatched,,auto_no_safe_match
-밤고구마,unmatched,,auto_no_safe_match
-배추김치,unmatched,,auto_no_safe_match
-백일송이버섯,unmatched,,auto_no_safe_match
-백후추,unmatched,,auto_no_safe_match
-백후춧가루,unmatched,,auto_no_safe_match
-병아리콩,unmatched,,auto_no_safe_match
-보리새우,unmatched,,auto_no_safe_match
-보리쌀,unmatched,,auto_no_safe_match
-복숭아,unmatched,,auto_no_safe_match
-볶은 현미,unmatched,,auto_no_safe_match
-봄동,unmatched,,auto_no_safe_match
-북어,unmatched,,auto_no_safe_match
-북어채,unmatched,,auto_no_safe_match
-불린 당면,unmatched,,auto_no_safe_match
-불린 미역,unmatched,,auto_no_safe_match
-불린 병아리콩,unmatched,,auto_no_safe_match
-불린쌀,unmatched,,auto_no_safe_match
-붉은 파프리카,unmatched,,auto_no_safe_match
-블루베리 발효원종,unmatched,,auto_no_safe_match
-비름나물,unmatched,,auto_no_safe_match
-비타민,unmatched,,auto_no_safe_match
-뽕잎가루,unmatched,,auto_no_safe_match
-사과종,unmatched,,auto_no_safe_match
-사이다,unmatched,,auto_no_safe_match
-삶은 밤고구마,unmatched,,auto_no_safe_match
-삶은 병아리콩,unmatched,,auto_no_safe_match
-삶은달걀,unmatched,,auto_no_safe_match
-삼계탕 육수,unmatched,,auto_no_safe_match
-새우가루,unmatched,,auto_no_safe_match
-생 표고버섯,unmatched,,auto_no_safe_match
-생김,unmatched,,auto_no_safe_match
-생모짜렐라치즈,unmatched,,auto_no_safe_match
-생선살,unmatched,,auto_no_safe_match
-생이스트,unmatched,,auto_no_safe_match
-석류,unmatched,,auto_no_safe_match
-세발나물,unmatched,,auto_no_safe_match
-소라,unmatched,,auto_no_safe_match
-소불고기,unmatched,,auto_no_safe_match
-송송 썬 청양고추,unmatched,,auto_no_safe_match
-쇠고기 등심,unmatched,,auto_no_safe_match
-쇠고기 양지,unmatched,,auto_no_safe_match
-쇠고기갈은것,unmatched,,auto_no_safe_match
-수수,unmatched,,auto_no_safe_match
-순무,unmatched,,auto_no_safe_match
-슈가파우더,unmatched,,auto_no_safe_match
-스리라차소스,unmatched,,auto_no_safe_match
-시금치가루,unmatched,,auto_no_safe_match
-시래기,unmatched,,auto_no_safe_match
-식혜,unmatched,,auto_no_safe_match
-쌈다시마,unmatched,,auto_no_safe_match
-쌈무,unmatched,,auto_no_safe_match
-쑥가루,unmatched,,auto_no_safe_match
-아귀,unmatched,,auto_no_safe_match
-아몬드우유,unmatched,,auto_no_safe_match
-아삭이고추,unmatched,,auto_no_safe_match
-야채육수,unmatched,,auto_no_safe_match
-양조식초,unmatched,,auto_no_safe_match
-양지,unmatched,,auto_no_safe_match
-양파가루,unmatched,,auto_no_safe_match
-어린이치즈,unmatched,,auto_no_safe_match
-얼갈이 배추,unmatched,,auto_no_safe_match
-열무김치,unmatched,,auto_no_safe_match
-영콘,unmatched,,auto_no_safe_match
-오레가노가루,unmatched,,auto_no_safe_match
-오이고추,unmatched,,auto_no_safe_match
-오이피클,unmatched,,auto_no_safe_match
-오징어 몸통,unmatched,,auto_no_safe_match
-오트밀,unmatched,,auto_no_safe_match
-요리당,unmatched,,auto_no_safe_match
-요리술,unmatched,,auto_no_safe_match
-우민찌,unmatched,,auto_no_safe_match
-율무,unmatched,,auto_no_safe_match
-인스턴트 드라이 이스트,unmatched,,auto_no_safe_match
-인스턴트 이스트,unmatched,,auto_no_safe_match
-자숙새우,unmatched,,auto_no_safe_match
-잡곡,unmatched,,auto_no_safe_match
-잣가루,unmatched,,auto_no_safe_match
-저염 된장,unmatched,,auto_no_safe_match
-저염베이컨,unmatched,,auto_no_safe_match
-젖은 찹쌀가루,unmatched,,auto_no_safe_match
-제철과일,unmatched,,auto_no_safe_match
-조미술,unmatched,,auto_no_safe_match
-조선무,unmatched,,auto_no_safe_match
-조청,unmatched,,auto_no_safe_match
-쥬키니호박,unmatched,,auto_no_safe_match
-참마,unmatched,,auto_no_safe_match
-청파프리카,unmatched,,auto_no_safe_match
-청포도,unmatched,,auto_no_safe_match
-청홍고추,unmatched,,auto_no_safe_match
-치킨육수,unmatched,,auto_no_safe_match
-캔옥수수,unmatched,,auto_no_safe_match
-캔참치,unmatched,,auto_no_safe_match
-커민,unmatched,,auto_no_safe_match
-케찹,unmatched,,auto_no_safe_match
-코코넛 오일,unmatched,,auto_no_safe_match
-코코넛오일,unmatched,,auto_no_safe_match
-코코넛우유,unmatched,,auto_no_safe_match
-콩고기,unmatched,,auto_no_safe_match
-퀴노아,unmatched,,auto_no_safe_match
-크림소스,unmatched,,auto_no_safe_match
-타가토스,unmatched,,auto_no_safe_match
-타임다진것,unmatched,,auto_no_safe_match
-타임마른것,unmatched,,auto_no_safe_match
-토란,unmatched,,auto_no_safe_match
-토마토 페이스트,connect,토마토페이스트,auto_exact_name
-토마토소스 토마토,unmatched,,auto_no_safe_match
-토마토홀,unmatched,,auto_no_safe_match
-톳 무침양념 설탕,unmatched,,auto_no_safe_match
-통계피,unmatched,,auto_no_safe_match
-통조림 햄,unmatched,,auto_no_safe_match
-파래김,unmatched,,auto_no_safe_match
-파르메산 치즈,unmatched,,auto_no_safe_match
-파스타,unmatched,,auto_no_safe_match
-파인애플주스,unmatched,,auto_no_safe_match
-파인애플통조림,unmatched,,auto_no_safe_match
-패주,unmatched,,auto_no_safe_match
-펜네,unmatched,,auto_no_safe_match
-포도주,unmatched,,auto_no_safe_match
-푸실리,unmatched,,auto_no_safe_match
-플레인요구르트,unmatched,,auto_no_safe_match
-피스타치오,unmatched,,auto_no_safe_match
-피자치즈,unmatched,,auto_no_safe_match
-할라피뇨,unmatched,,auto_no_safe_match
-할라피뇨 피클,unmatched,,auto_no_safe_match
-해초,unmatched,,auto_no_safe_match
-허브소금,unmatched,,auto_no_safe_match
-허브타르타르드레싱 양파,unmatched,,auto_no_safe_match
-현미쌀,unmatched,,auto_no_safe_match
-현미찹쌀,unmatched,,auto_no_safe_match
-호박가루,unmatched,,auto_no_safe_match
-홍고추다진것,unmatched,,auto_no_safe_match
-홍피망다진것,unmatched,,auto_no_safe_match
-황금팽이버섯,unmatched,,auto_no_safe_match
-황태머리,unmatched,,auto_no_safe_match
-황태채,unmatched,,auto_no_safe_match
-황태포,unmatched,,auto_no_safe_match
-흰살생선,unmatched,,auto_no_safe_match
-"""배추",connect,배추,auto_exact_name
-2배 양조식초,unmatched,,auto_no_safe_match
-3배 식초,unmatched,,auto_no_safe_match
-L.A갈비,unmatched,,auto_no_safe_match
-ghen,unmatched,,auto_no_safe_match
-l고추장,unmatched,,auto_no_safe_match
-m 적양배추,unmatched,,auto_no_safe_match
-가다랑어장국,unmatched,,auto_no_safe_match
-가람마살라,unmatched,,auto_no_safe_match
-가시오가피,unmatched,,auto_no_safe_match
-가쯔오부시,unmatched,,auto_no_safe_match
-가츠오부시,unmatched,,auto_no_safe_match
-각얼음,unmatched,,auto_no_safe_match
-각종 새싹,unmatched,,auto_no_safe_match
-간 마늘,unmatched,,auto_no_safe_match
-간 파르메산치즈,unmatched,,auto_no_safe_match
-간 홍고추,unmatched,,auto_no_safe_match
-간장소스 설탕,unmatched,,auto_no_safe_match
-간편어간장,unmatched,,auto_no_safe_match
-갈은 돼지고기,unmatched,,auto_no_safe_match
-갈은 소고기,unmatched,,auto_no_safe_match
-감귤,unmatched,,auto_no_safe_match
-감말랭이,unmatched,,auto_no_safe_match
-감자녹말가루,unmatched,,auto_no_safe_match
-감자튀김,unmatched,,auto_no_safe_match
-감태,unmatched,,auto_no_safe_match
-감태가루,unmatched,,auto_no_safe_match
-갑오징어,unmatched,,auto_no_safe_match
-강력 쌀가루,unmatched,,auto_no_safe_match
-강력밀가루,unmatched,,auto_no_safe_match
-강황,unmatched,,auto_no_safe_match
-강황쌀,unmatched,,auto_no_safe_match
-거피녹두,unmatched,,auto_no_safe_match
-거피들깨가루,unmatched,,auto_no_safe_match
-거피한 들깨가루,unmatched,,auto_no_safe_match
-건 로즈마리,unmatched,,auto_no_safe_match
-건 표고버섯,connect,건표고버섯,auto_exact_name
-건곤드레,unmatched,,auto_no_safe_match
-건곤드레나물,unmatched,,auto_no_safe_match
-건당면,unmatched,,auto_no_safe_match
-건도토리묵,unmatched,,auto_no_safe_match
-건두부,unmatched,,auto_no_safe_match
-건로즈마리,unmatched,,auto_no_safe_match
-건로즈메리,unmatched,,auto_no_safe_match
-건무화과,unmatched,,auto_no_safe_match
-건바질,unmatched,,auto_no_safe_match
-건블루베리,unmatched,,auto_no_safe_match
-건오징어,unmatched,,auto_no_safe_match
-건조 자른미역,unmatched,,auto_no_safe_match
-건조다시마 사방 10cm,unmatched,,auto_no_safe_match
-건조미역,unmatched,,auto_no_safe_match
-건조체리,unmatched,,auto_no_safe_match
-건조토마토,unmatched,,auto_no_safe_match
-건청양고추,unmatched,,auto_no_safe_match
-건취나물,unmatched,,auto_no_safe_match
-건타임,unmatched,,auto_no_safe_match
-건표고버섯 불릴 물,unmatched,,auto_no_safe_match
-건함초,unmatched,,auto_no_safe_match
-건홍고추,unmatched,,auto_no_safe_match
-검은 깨,unmatched,,auto_no_safe_match
-검은콩 두유,unmatched,,auto_no_safe_match
-검은콩가루,unmatched,,auto_no_safe_match
-검은콩두부,unmatched,,auto_no_safe_match
-검은콩튀밥,unmatched,,auto_no_safe_match
-검정깨묵 각각,unmatched,,auto_no_safe_match
-겉절이 양념,unmatched,,auto_no_safe_match
-게살냉동,unmatched,,auto_no_safe_match
-게피,unmatched,,auto_no_safe_match
-겨자분말,unmatched,,auto_no_safe_match
-겨자소스 설탕,unmatched,,auto_no_safe_match
-고구마 다이스,unmatched,,auto_no_safe_match
-고구마칩,unmatched,,auto_no_safe_match
-고기 삶는 재료 양파,unmatched,,auto_no_safe_match
-고기완자양념 생강즙,unmatched,,auto_no_safe_match
-고수,unmatched,,auto_no_safe_match
-고운 고추가루,unmatched,,auto_no_safe_match
-고운 소금,unmatched,,auto_no_safe_match
-고운고춧가루,unmatched,,auto_no_safe_match
-고추가루,unmatched,,auto_no_safe_match
-고추냉이 갠것,unmatched,,auto_no_safe_match
-고추자,unmatched,,auto_no_safe_match
-고추장 재료,unmatched,,auto_no_safe_match
-고추피클,unmatched,,auto_no_safe_match
-곤약국수,unmatched,,auto_no_safe_match
-곤약면,unmatched,,auto_no_safe_match
-곤약미,unmatched,,auto_no_safe_match
-골뱅이 국물,unmatched,,auto_no_safe_match
-골파,unmatched,,auto_no_safe_match
-곰피,unmatched,,auto_no_safe_match
-과메기,unmatched,,auto_no_safe_match
-과일,unmatched,,auto_no_safe_match
-구기자,unmatched,,auto_no_safe_match
-구운 김,unmatched,,auto_no_safe_match
-구운 땅콩,unmatched,,auto_no_safe_match
-구운 호두,unmatched,,auto_no_safe_match
-국물용 멸치,unmatched,,auto_no_safe_match
-국수,unmatched,,auto_no_safe_match
-굴 소스,connect,굴소스,auto_exact_name
-굴림만두 새송이버섯,unmatched,,auto_no_safe_match
-굵게 다진 사과,unmatched,,auto_no_safe_match
-굵은 면발 라면,unmatched,,auto_no_safe_match
-굵은 소금,unmatched,,auto_no_safe_match
-귤 즙,unmatched,,auto_no_safe_match
-귤병,unmatched,,auto_no_safe_match
-귤통조림,unmatched,,auto_no_safe_match
-그라나파다노 치즈,unmatched,,auto_no_safe_match
-그라나파다노치즈,unmatched,,auto_no_safe_match
-그라놀라,unmatched,,auto_no_safe_match
-그린 샐러드,unmatched,,auto_no_safe_match
-그린비타민,unmatched,,auto_no_safe_match
-그린빈,unmatched,,auto_no_safe_match
-그린치커리,unmatched,,auto_no_safe_match
-그린커리,unmatched,,auto_no_safe_match
-금태,unmatched,,auto_no_safe_match
-김밥용 김,unmatched,,auto_no_safe_match
-김장김치,unmatched,,auto_no_safe_match
-김치주머니 소 새우,unmatched,,auto_no_safe_match
-까망베르치즈,unmatched,,auto_no_safe_match
-깍두기,unmatched,,auto_no_safe_match
-깐들깨가루,unmatched,,auto_no_safe_match
-깻잎순,unmatched,,auto_no_safe_match
-꼬치용 꼬치,unmatched,,auto_no_safe_match
-꽁치,unmatched,,auto_no_safe_match
-꽁치살,unmatched,,auto_no_safe_match
-나무막대기,unmatched,,auto_no_safe_match
-낙지 다리,unmatched,,auto_no_safe_match
-낙지다리,unmatched,,auto_no_safe_match
-납작 썬 마늘,unmatched,,auto_no_safe_match
-낫토,unmatched,,auto_no_safe_match
-냉동 곤약,unmatched,,auto_no_safe_match
-냉동 아보카도,unmatched,,auto_no_safe_match
-냉동고등어,unmatched,,auto_no_safe_match
-냉동딸기,unmatched,,auto_no_safe_match
-냉동홍시,unmatched,,auto_no_safe_match
-냉이,unmatched,,auto_no_safe_match
-넉맥,unmatched,,auto_no_safe_match
-넛맥,unmatched,,auto_no_safe_match
-넛맥가루,unmatched,,auto_no_safe_match
-노란색 파프리카,unmatched,,auto_no_safe_match
-노란색파프리카,unmatched,,auto_no_safe_match
-노란콩,unmatched,,auto_no_safe_match
-노루궁뎅이버섯,unmatched,,auto_no_safe_match
-노른자,unmatched,,auto_no_safe_match
-녹인 무염 버터,unmatched,,auto_no_safe_match
-녹차 우린 물,unmatched,,auto_no_safe_match
-녹차소금,unmatched,,auto_no_safe_match
-논우렁,unmatched,,auto_no_safe_match
-누들 떡볶이 떡,unmatched,,auto_no_safe_match
-누룩소금,unmatched,,auto_no_safe_match
-누룽지가루,unmatched,,auto_no_safe_match
-느타리벗서,unmatched,,auto_no_safe_match
-다슬기살,unmatched,,auto_no_safe_match
-다시마가루,unmatched,,auto_no_safe_match
-다시마육수 다시마,unmatched,,auto_no_safe_match
-다시팩,unmatched,,auto_no_safe_match
-다진 돼기고기,unmatched,,auto_no_safe_match
-다진 레몬껍질,unmatched,,auto_no_safe_match
-다진 레몬청 과육,unmatched,,auto_no_safe_match
-다진 붉은 고추,unmatched,,auto_no_safe_match
-다진 오이피클,unmatched,,auto_no_safe_match
-다진 청고추,unmatched,,auto_no_safe_match
-다진 청피망,unmatched,,auto_no_safe_match
-다진 풋고추,unmatched,,auto_no_safe_match
-다진 홍피망,unmatched,,auto_no_safe_match
-단단한 두부,unmatched,,auto_no_safe_match
-단배추,unmatched,,auto_no_safe_match
-단촛물 설탕,unmatched,,auto_no_safe_match
-단호박작은것,unmatched,,auto_no_safe_match
-달걀 삶은것,unmatched,,auto_no_safe_match
-달래무침 달래,unmatched,,auto_no_safe_match
-닭 육수,unmatched,,auto_no_safe_match
-닭 정육,unmatched,,auto_no_safe_match
-닭고기 삶는 재료 된장,unmatched,,auto_no_safe_match
-닭고기가슴살,unmatched,,auto_no_safe_match
-닭날개,unmatched,,auto_no_safe_match
-닭밑간양념 다진 마늘,unmatched,,auto_no_safe_match
-닭뼈육수,unmatched,,auto_no_safe_match
-닭뼈육수 재료 닭뼈,unmatched,,auto_no_safe_match
-닭살,unmatched,,auto_no_safe_match
-닭육수 닭다리,unmatched,,auto_no_safe_match
-당귀,unmatched,,auto_no_safe_match
-당근 채친것,unmatched,,auto_no_safe_match
-당근갈은것,unmatched,,auto_no_safe_match
-당근주스,unmatched,,auto_no_safe_match
-당근채썬것,unmatched,,auto_no_safe_match
-당면불린것,unmatched,,auto_no_safe_match
-대구,unmatched,,auto_no_safe_match
-대구살 양념,unmatched,,auto_no_safe_match
-대두,unmatched,,auto_no_safe_match
-대왕오징어채,unmatched,,auto_no_safe_match
-대추슬라이스,unmatched,,auto_no_safe_match
-대추채,unmatched,,auto_no_safe_match
-대파뿌리,unmatched,,auto_no_safe_match
-대파채친것,unmatched,,auto_no_safe_match
-대패삼겹살,unmatched,,auto_no_safe_match
-덧밀가루,unmatched,,auto_no_safe_match
-데리야키소스,unmatched,,auto_no_safe_match
-데미글라스,unmatched,,auto_no_safe_match
-데쳐서 다진 취나물,unmatched,,auto_no_safe_match
-데친 미나리,unmatched,,auto_no_safe_match
-데친 취나물,unmatched,,auto_no_safe_match
-데친꼬막살,unmatched,,auto_no_safe_match
-도토리가루,unmatched,,auto_no_safe_match
-돈가스소스,unmatched,,auto_no_safe_match
-돈나물,unmatched,,auto_no_safe_match
-돈등심,unmatched,,auto_no_safe_match
-돈민찌,unmatched,,auto_no_safe_match
-돈육,unmatched,,auto_no_safe_match
-동치미,unmatched,,auto_no_safe_match
-동치미국물,unmatched,,auto_no_safe_match
-동태살,unmatched,,auto_no_safe_match
-돼지감자가루,unmatched,,auto_no_safe_match
-돼지고기 목심,unmatched,,auto_no_safe_match
-돼지고기 밑간 간장,unmatched,,auto_no_safe_match
-돼지고기 삼겹살,unmatched,,auto_no_safe_match
-돼지고기갈은것,unmatched,,auto_no_safe_match
-돼지고기목살,unmatched,,auto_no_safe_match
-돼지고기사태,unmatched,,auto_no_safe_match
-돼지고기살코기,unmatched,,auto_no_safe_match
-돼지등갈비,unmatched,,auto_no_safe_match
-돼지머리,unmatched,,auto_no_safe_match
-돼지목살,unmatched,,auto_no_safe_match
-돼지목살다진것,unmatched,,auto_no_safe_match
-돼지호박갈은것,unmatched,,auto_no_safe_match
-된장육수 된장,unmatched,,auto_no_safe_match
-두릎,unmatched,,auto_no_safe_match
-두부강된장 참기름,unmatched,,auto_no_safe_match
-두부작은것,unmatched,,auto_no_safe_match
-두절콩나물,unmatched,,auto_no_safe_match
-뒤포리,unmatched,,auto_no_safe_match
-드라이토마토,unmatched,,auto_no_safe_match
-등심얇게썬것,unmatched,,auto_no_safe_match
-디종머스터드,unmatched,,auto_no_safe_match
-디포리,unmatched,,auto_no_safe_match
-딜,unmatched,,auto_no_safe_match
-따뜻한 우유,unmatched,,auto_no_safe_match
-따뜻한물,unmatched,,auto_no_safe_match
-딸기쨈,unmatched,,auto_no_safe_match
-땅콩 분태,unmatched,,auto_no_safe_match
-땅콩가루,unmatched,,auto_no_safe_match
-땅콩기름,unmatched,,auto_no_safe_match
-땅콩잼,unmatched,,auto_no_safe_match
-땅콩호박,unmatched,,auto_no_safe_match
-떡국 떡,unmatched,,auto_no_safe_match
-떡볶이 떡,connect,떡볶이떡,auto_exact_name
-떡볶이양념파우더,unmatched,,auto_no_safe_match
-라디치오,unmatched,,auto_no_safe_match
-라이스페퍼,unmatched,,auto_no_safe_match
-라임청,unmatched,,auto_no_safe_match
-락교,unmatched,,auto_no_safe_match
-래디시,unmatched,,auto_no_safe_match
-레드치커리,unmatched,,auto_no_safe_match
-레드크러쉬드 페퍼,unmatched,,auto_no_safe_match
-레몬 제스트,unmatched,,auto_no_safe_match
-레몬그라스,unmatched,,auto_no_safe_match
-레몬쥬스,unmatched,,auto_no_safe_match
-레시틴가루,unmatched,,auto_no_safe_match
-로메인상추,unmatched,,auto_no_safe_match
-로즈마리마다진것,unmatched,,auto_no_safe_match
-로즈마리마른것,unmatched,,auto_no_safe_match
-루꼴라,unmatched,,auto_no_safe_match
-루콜라,unmatched,,auto_no_safe_match
-르네디종 홀그레인머스터,unmatched,,auto_no_safe_match
-리치캔,unmatched,,auto_no_safe_match
-마늘즙,unmatched,,auto_no_safe_match
-마늘쫑,unmatched,,auto_no_safe_match
-마늘칩,unmatched,,auto_no_safe_match
-마늘튀김,unmatched,,auto_no_safe_match
-마른 다시마,unmatched,,auto_no_safe_match
-마른 새우,unmatched,,auto_no_safe_match
-마른 홍고추,unmatched,,auto_no_safe_match
-마른고추,unmatched,,auto_no_safe_match
-마른미역,unmatched,,auto_no_safe_match
-마른미역줄기,unmatched,,auto_no_safe_match
-마스카르포네치즈,unmatched,,auto_no_safe_match
-마스카포네치즈,unmatched,,auto_no_safe_match
-마카다미아,unmatched,,auto_no_safe_match
-만송이버섯,unmatched,,auto_no_safe_match
-말린 매생이,unmatched,,auto_no_safe_match
-말린 방울토마토,unmatched,,auto_no_safe_match
-말린 홍고추,unmatched,,auto_no_safe_match
-말린오미자,unmatched,,auto_no_safe_match
-맛소금,unmatched,,auto_no_safe_match
-매실농축액,unmatched,,auto_no_safe_match
-매실식초,unmatched,,auto_no_safe_match
-매실엑기스,unmatched,,auto_no_safe_match
-매실원액,unmatched,,auto_no_safe_match
-매실장아찌,unmatched,,auto_no_safe_match
-매운 고춧가루,unmatched,,auto_no_safe_match
-매운고춧가루,unmatched,,auto_no_safe_match
-머스터드 씨드,unmatched,,auto_no_safe_match
-머스터드 파우더,unmatched,,auto_no_safe_match
-머스터드소스,unmatched,,auto_no_safe_match
-머스터드조스,unmatched,,auto_no_safe_match
-머위대,unmatched,,auto_no_safe_match
-머윗대,unmatched,,auto_no_safe_match
-먹물,unmatched,,auto_no_safe_match
-먹물 가루,unmatched,,auto_no_safe_match
-먹물파스타,unmatched,,auto_no_safe_match
-멍게살,unmatched,,auto_no_safe_match
-메닐튀밥,unmatched,,auto_no_safe_match
-메밀묵,unmatched,,auto_no_safe_match
-메이플시럽,unmatched,,auto_no_safe_match
-메주가루,unmatched,,auto_no_safe_match
-메주콩,unmatched,,auto_no_safe_match
-멸치간장,unmatched,,auto_no_safe_match
-멸치다시마국물,unmatched,,auto_no_safe_match
-멸치다시마육수,unmatched,,auto_no_safe_match
-멸치중간것,unmatched,,auto_no_safe_match
-명란젓,unmatched,,auto_no_safe_match
-명이김치,unmatched,,auto_no_safe_match
-명태,unmatched,,auto_no_safe_match
-명태포,unmatched,,auto_no_safe_match
-모차렐라 치즈,unmatched,,auto_no_safe_match
-무가당 아보카도 마요네즈,unmatched,,auto_no_safe_match
-무가당 코코아 파우더,unmatched,,auto_no_safe_match
-무가당 플레인 요거트,unmatched,,auto_no_safe_match
-무말랭이,unmatched,,auto_no_safe_match
-무염 치즈,unmatched,,auto_no_safe_match
-무우,unmatched,,auto_no_safe_match
-무장아찌,unmatched,,auto_no_safe_match
-무첨가두유,unmatched,,auto_no_safe_match
-무청,unmatched,,auto_no_safe_match
-무청시래기,unmatched,,auto_no_safe_match
-무청시래기 불린 것,unmatched,,auto_no_safe_match
-무화과,unmatched,,auto_no_safe_match
-묵,unmatched,,auto_no_safe_match
-묵말랭이,unmatched,,auto_no_safe_match
-물김치국물,unmatched,,auto_no_safe_match
-물녹말,unmatched,,auto_no_safe_match
-물미지근한것,unmatched,,auto_no_safe_match
-물밤다진것,unmatched,,auto_no_safe_match
-물오징어,unmatched,,auto_no_safe_match
-물파래,unmatched,,auto_no_safe_match
-물필요량,unmatched,,auto_no_safe_match
-미나리볶음고추장 무,unmatched,,auto_no_safe_match
-미나리잎장식,unmatched,,auto_no_safe_match
-미니,unmatched,,auto_no_safe_match
-미니 양배추,unmatched,,auto_no_safe_match
-미니단호박,unmatched,,auto_no_safe_match
-미니버섯,unmatched,,auto_no_safe_match
-미니사과,unmatched,,auto_no_safe_match
-미니새송이,unmatched,,auto_no_safe_match
-미니새송이버섯,unmatched,,auto_no_safe_match
-미니양배추,unmatched,,auto_no_safe_match
-미더덕,unmatched,,auto_no_safe_match
-미역 줄기,unmatched,,auto_no_safe_match
-민들레,unmatched,,auto_no_safe_match
-민들레 잎,unmatched,,auto_no_safe_match
-민어,unmatched,,auto_no_safe_match
-민트잎,unmatched,,auto_no_safe_match
-민트장식용,unmatched,,auto_no_safe_match
-밀가루박력분,unmatched,,auto_no_safe_match
-밀가루중력분,unmatched,,auto_no_safe_match
-바나나슬라이스,unmatched,,auto_no_safe_match
-바나나식초,unmatched,,auto_no_safe_match
-바닐라 에센스,unmatched,,auto_no_safe_match
-바닐라빈,unmatched,,auto_no_safe_match
-바닐라에센스,unmatched,,auto_no_safe_match
-바닐라향,unmatched,,auto_no_safe_match
-바질 잎,unmatched,,auto_no_safe_match
-바질 페스토,unmatched,,auto_no_safe_match
-바질럽드,unmatched,,auto_no_safe_match
-바질페스토,unmatched,,auto_no_safe_match
-바케트,unmatched,,auto_no_safe_match
-바케트빵,unmatched,,auto_no_safe_match
-반죽 쑥가루,unmatched,,auto_no_safe_match
-반죽 재료,unmatched,,auto_no_safe_match
-반죽양념 다진 파,unmatched,,auto_no_safe_match
-발사믹드레싱 발사믹식초,unmatched,,auto_no_safe_match
-발사믹크레마,unmatched,,auto_no_safe_match
-발효겨자,unmatched,,auto_no_safe_match
-방아잎,unmatched,,auto_no_safe_match
-배사과소스 배,unmatched,,auto_no_safe_match
-백년초,unmatched,,auto_no_safe_match
-백년초 가루,unmatched,,auto_no_safe_match
-백년초국수,unmatched,,auto_no_safe_match
-백련초가루,unmatched,,auto_no_safe_match
-백만송이버섯,unmatched,,auto_no_safe_match
-백목이버섯,unmatched,,auto_no_safe_match
-백새우,unmatched,,auto_no_safe_match
-백앙금,unmatched,,auto_no_safe_match
-백합,unmatched,,auto_no_safe_match
-버거빵,unmatched,,auto_no_safe_match
-버섯가루,unmatched,,auto_no_safe_match
-베이킹 파우더,connect,베이킹파우더,auto_exact_name
-베이킹소다,unmatched,,auto_no_safe_match
-베트남 건고추,unmatched,,auto_no_safe_match
-병아리콩 삶은 물,unmatched,,auto_no_safe_match
-병어,unmatched,,auto_no_safe_match
-보라로즈케일,unmatched,,auto_no_safe_match
-보리된장,unmatched,,auto_no_safe_match
-보리된장 보리,unmatched,,auto_no_safe_match
-보릿가루,unmatched,,auto_no_safe_match
-복분자,unmatched,,auto_no_safe_match
-복분자소스 복분자,unmatched,,auto_no_safe_match
-볶은 아몬드 슬라이스,unmatched,,auto_no_safe_match
-볶은 콩가루,unmatched,,auto_no_safe_match
-볶은 호두,unmatched,,auto_no_safe_match
-볶은 흑임자,unmatched,,auto_no_safe_match
-볶은수수,unmatched,,auto_no_safe_match
-볶은율무,unmatched,,auto_no_safe_match
-볶은통깨,unmatched,,auto_no_safe_match
-볶음 소스,unmatched,,auto_no_safe_match
-볶음 참깨,unmatched,,auto_no_safe_match
-볶음밥 쌀,unmatched,,auto_no_safe_match
-부챗살,unmatched,,auto_no_safe_match
-부추 또는 실파,unmatched,,auto_no_safe_match
-부침두부,unmatched,,auto_no_safe_match
-분유,unmatched,,auto_no_safe_match
-불린 검은콩,unmatched,,auto_no_safe_match
-불린 곤드레나물,unmatched,,auto_no_safe_match
-불린 곤약쌀,unmatched,,auto_no_safe_match
-불린 라이스페이퍼,unmatched,,auto_no_safe_match
-불린 무말랭이,unmatched,,auto_no_safe_match
-불린 찹쌀,unmatched,,auto_no_safe_match
-불린 표고버섯,unmatched,,auto_no_safe_match
-불린 함초,unmatched,,auto_no_safe_match
-불린 현미,unmatched,,auto_no_safe_match
-불린미역,unmatched,,auto_no_safe_match
-불린밥,unmatched,,auto_no_safe_match
-붉은고추,unmatched,,auto_no_safe_match
-붉은피망,unmatched,,auto_no_safe_match
-브러컬리,unmatched,,auto_no_safe_match
-브로컬리다진것,unmatched,,auto_no_safe_match
-블랙올리브 파우더,unmatched,,auto_no_safe_match
-블랙초콜릿,unmatched,,auto_no_safe_match
-블랙타이거새우,unmatched,,auto_no_safe_match
-블루베리소스 블루베리잼,unmatched,,auto_no_safe_match
-블루베리잼,unmatched,,auto_no_safe_match
-비빔소스 저염간장,unmatched,,auto_no_safe_match
-비트가루,unmatched,,auto_no_safe_match
-빠금장소스 빠금장,unmatched,,auto_no_safe_match
-빨간파프리카,unmatched,,auto_no_safe_match
-뽕잎국수,unmatched,,auto_no_safe_match
-사각 라이스페이퍼,unmatched,,auto_no_safe_match
-사과드레싱 식초,unmatched,,auto_no_safe_match
-사과작은것,unmatched,,auto_no_safe_match
-사과쥬스,unmatched,,auto_no_safe_match
-산딸기,unmatched,,auto_no_safe_match
-살사소스,unmatched,,auto_no_safe_match
-삶은 감자,unmatched,,auto_no_safe_match
-삶은 검은콩,unmatched,,auto_no_safe_match
-삶은 달걀 노른자,unmatched,,auto_no_safe_match
-삶은 닭가슴살,unmatched,,auto_no_safe_match
-삶은 메추리알,unmatched,,auto_no_safe_match
-삶은 스파게티,unmatched,,auto_no_safe_match
-삶은 쌀소면,unmatched,,auto_no_safe_match
-삶은 자색고구마,unmatched,,auto_no_safe_match
-삶은 죽순,unmatched,,auto_no_safe_match
-삼계탕 티백,unmatched,,auto_no_safe_match
-삼계탕용 닭,unmatched,,auto_no_safe_match
-삼색분말,unmatched,,auto_no_safe_match
-상추/로메인,unmatched,,auto_no_safe_match
-새뱅이,unmatched,,auto_no_safe_match
-새송이벗서,unmatched,,auto_no_safe_match
-새알심 찹쌀가루,unmatched,,auto_no_safe_match
-새우 살,unmatched,,auto_no_safe_match
-새우살다진것,unmatched,,auto_no_safe_match
-새우젓국,unmatched,,auto_no_safe_match
-새우젓국물,unmatched,,auto_no_safe_match
-샐러리 채친것,unmatched,,auto_no_safe_match
-샐러리잎,unmatched,,auto_no_safe_match
-생들기름,unmatched,,auto_no_safe_match
-생면,unmatched,,auto_no_safe_match
-생밤,unmatched,,auto_no_safe_match
-생새우,unmatched,,auto_no_safe_match
-생선육수,unmatched,,auto_no_safe_match
-생수,unmatched,,auto_no_safe_match
-생청국장,unmatched,,auto_no_safe_match
-생치즈,unmatched,,auto_no_safe_match
-석류 원액,unmatched,,auto_no_safe_match
-석류주스,unmatched,,auto_no_safe_match
-석류즙,unmatched,,auto_no_safe_match
-석박지,unmatched,,auto_no_safe_match
-설탕시럽,unmatched,,auto_no_safe_match
-셀러리 줄기,unmatched,,auto_no_safe_match
-셀러리다진것,unmatched,,auto_no_safe_match
-소 다진 쇠고기,unmatched,,auto_no_safe_match
-소 채끝살,unmatched,,auto_no_safe_match
-소고기 다짐육,unmatched,,auto_no_safe_match
-소고기 우둔살,unmatched,,auto_no_safe_match
-소고기등심,unmatched,,auto_no_safe_match
-소금 소량,unmatched,,auto_no_safe_match
-소등심,unmatched,,auto_no_safe_match
-손질된 고등어,unmatched,,auto_no_safe_match
-손질된 흰살생선,unmatched,,auto_no_safe_match
-쇠고기 양념장 생강즙,unmatched,,auto_no_safe_match
-쇠고기구이용,unmatched,,auto_no_safe_match
-쇠고기사태,unmatched,,auto_no_safe_match
-쇠고기살코기,unmatched,,auto_no_safe_match
-쇠고기샄코기,unmatched,,auto_no_safe_match
-쇠고기안심,unmatched,,auto_no_safe_match
-쇠고기육수,unmatched,,auto_no_safe_match
-수란,unmatched,,auto_no_safe_match
-수박 속껍질,unmatched,,auto_no_safe_match
-수박껍질,unmatched,,auto_no_safe_match
-수제조미료,unmatched,,auto_no_safe_match
-스리라차,unmatched,,auto_no_safe_match
-스리라차 소스,unmatched,,auto_no_safe_match
-스위트칠리,unmatched,,auto_no_safe_match
-스테이크 시즈닝,unmatched,,auto_no_safe_match
-스테이크반죽 곤약,unmatched,,auto_no_safe_match
-스테이크재료 두부,unmatched,,auto_no_safe_match
-스트링치즈,unmatched,,auto_no_safe_match
-스팸,unmatched,,auto_no_safe_match
-슬라이스 체더치즈,unmatched,,auto_no_safe_match
-슬라이스 치즈,unmatched,,auto_no_safe_match
-슬라이스 햄,unmatched,,auto_no_safe_match
-슬라이스아몬드,unmatched,,auto_no_safe_match
-슬라이스연어,unmatched,,auto_no_safe_match
-슬라이스치즈,unmatched,,auto_no_safe_match
-시금치 소량,unmatched,,auto_no_safe_match
-시금치우유 소스,unmatched,,auto_no_safe_match
-시래기불린것,unmatched,,auto_no_safe_match
-시레기,unmatched,,auto_no_safe_match
-시판 누룽지,unmatched,,auto_no_safe_match
-시판 크루통,unmatched,,auto_no_safe_match
-식물성 생크림,unmatched,,auto_no_safe_match
-신선초,unmatched,,auto_no_safe_match
-실고추,unmatched,,auto_no_safe_match
-실치,unmatched,,auto_no_safe_match
-실파다진것,unmatched,,auto_no_safe_match
-실파송송썬것,unmatched,,auto_no_safe_match
-쌀겨,unmatched,,auto_no_safe_match
-쌀국수가는것,unmatched,,auto_no_safe_match
-쌀떡,unmatched,,auto_no_safe_match
-쌀밥,unmatched,,auto_no_safe_match
-쌀튀밥,unmatched,,auto_no_safe_match
-쌀파스타면,unmatched,,auto_no_safe_match
-쌈채,unmatched,,auto_no_safe_match
-쌈추,unmatched,,auto_no_safe_match
-쑥 파우더,unmatched,,auto_no_safe_match
-씨겨자,unmatched,,auto_no_safe_match
-아가베 시럽,unmatched,,auto_no_safe_match
-아귀찜양념 다진 양파,unmatched,,auto_no_safe_match
-아몬드 분말,unmatched,,auto_no_safe_match
-아몬드 플레이크,unmatched,,auto_no_safe_match
-아보카도유,unmatched,,auto_no_safe_match
-아보카도작은것,unmatched,,auto_no_safe_match
-아이스크림,unmatched,,auto_no_safe_match
-안심,unmatched,,auto_no_safe_match
-알감자,unmatched,,auto_no_safe_match
-알룰로스 가루,unmatched,,auto_no_safe_match
-알룰로스③,unmatched,,auto_no_safe_match
-알비트,unmatched,,auto_no_safe_match
-알토란,unmatched,,auto_no_safe_match
-알파벳파스타,unmatched,,auto_no_safe_match
-앞다리살 돈육,unmatched,,auto_no_safe_match
-애플민트잎,unmatched,,auto_no_safe_match
-앤다이브,unmatched,,auto_no_safe_match
-앤쵸비,unmatched,,auto_no_safe_match
-야채국물,unmatched,,auto_no_safe_match
-얇게 썬 생강,unmatched,,auto_no_safe_match
-얇게 썬 쇠고기,unmatched,,auto_no_safe_match
-양고기,unmatched,,auto_no_safe_match
-양념장,unmatched,,auto_no_safe_match
-양념장 겨자가루,unmatched,,auto_no_safe_match
-양념장 고춧가루,unmatched,,auto_no_safe_match
-양념장 설탕,unmatched,,auto_no_safe_match
-양념장 저염간장,unmatched,,auto_no_safe_match
-양념족발,unmatched,,auto_no_safe_match
-양송이버섯 밑동,unmatched,,auto_no_safe_match
-양장피 면,unmatched,,auto_no_safe_match
-양지육,unmatched,,auto_no_safe_match
-양파 껍질,unmatched,,auto_no_safe_match
-양파작게자른것,unmatched,,auto_no_safe_match
-양파채썬것,unmatched,,auto_no_safe_match
-양파채친것,unmatched,,auto_no_safe_match
-어린싹,unmatched,,auto_no_safe_match
-어린채소,unmatched,,auto_no_safe_match
-어슷 썬 대파,unmatched,,auto_no_safe_match
-어슷 썬 풋고추,unmatched,,auto_no_safe_match
-얼갈이배추,unmatched,,auto_no_safe_match
-얼린 홍시,unmatched,,auto_no_safe_match
-얼린포도알,unmatched,,auto_no_safe_match
-에멘탈 치즈,unmatched,,auto_no_safe_match
-에벤탈치즈,unmatched,,auto_no_safe_match
-연두부큰것,unmatched,,auto_no_safe_match
-연어 필레,unmatched,,auto_no_safe_match
-열무,unmatched,,auto_no_safe_match
-엿기름,unmatched,,auto_no_safe_match
-오가피,unmatched,,auto_no_safe_match
-오곡,unmatched,,auto_no_safe_match
-오곡밥,unmatched,,auto_no_safe_match
-오레가노 다진것,unmatched,,auto_no_safe_match
-오레가노다진것,unmatched,,auto_no_safe_match
-오렌지 주스,unmatched,,auto_no_safe_match
-오렌지소스 오렌지,unmatched,,auto_no_safe_match
-오렌지소스 오렌지주스,unmatched,,auto_no_safe_match
-오렌지즙,unmatched,,auto_no_safe_match
-오리엔탈소스 식초,unmatched,,auto_no_safe_match
-오릴브오일,unmatched,,auto_no_safe_match
-오미자 액기스,unmatched,,auto_no_safe_match
-오미자물,unmatched,,auto_no_safe_match
-오미자액,unmatched,,auto_no_safe_match
-오미자엑기스,unmatched,,auto_no_safe_match
-오미자청,unmatched,,auto_no_safe_match
-옥수수가루,unmatched,,auto_no_safe_match
-옥수수가루플렌타가루,unmatched,,auto_no_safe_match
-옥수수알,unmatched,,auto_no_safe_match
-옥수수콘,unmatched,,auto_no_safe_match
-올ㄹ브오일,unmatched,,auto_no_safe_match
-올리 브유,unmatched,,auto_no_safe_match
-올리브,unmatched,,auto_no_safe_match
-올리브유엑스트라버전,unmatched,,auto_no_safe_match
-올방개묵,unmatched,,auto_no_safe_match
-와사미,unmatched,,auto_no_safe_match
-와사비 갠 것,unmatched,,auto_no_safe_match
-완두콩드레싱 삶은 완두콩,unmatched,,auto_no_safe_match
-완두콩알,unmatched,,auto_no_safe_match
-완숙 토마토,unmatched,,auto_no_safe_match
-완자 다진 돼지고기,unmatched,,auto_no_safe_match
-요플레,unmatched,,auto_no_safe_match
-우동,unmatched,,auto_no_safe_match
-우동면,unmatched,,auto_no_safe_match
-우렁,unmatched,,auto_no_safe_match
-우렁이,unmatched,,auto_no_safe_match
-우목심,unmatched,,auto_no_safe_match
-우무묵,unmatched,,auto_no_safe_match
-우삼겹,unmatched,,auto_no_safe_match
-우스터소스,unmatched,,auto_no_safe_match
-우육,unmatched,,auto_no_safe_match
-울금가루,unmatched,,auto_no_safe_match
-월계수잎마른것,unmatched,,auto_no_safe_match
-유기농 밀가루,unmatched,,auto_no_safe_match
-유기농 아기치즈,unmatched,,auto_no_safe_match
-유자,unmatched,,auto_no_safe_match
-유자드레싱 식초,unmatched,,auto_no_safe_match
-유자앙금,unmatched,,auto_no_safe_match
-유자청간장소스 유자청,unmatched,,auto_no_safe_match
-유자필,unmatched,,auto_no_safe_match
-육수용 멸치,unmatched,,auto_no_safe_match
-으깬두부,unmatched,,auto_no_safe_match
-이태리시즈닝,unmatched,,auto_no_safe_match
-익힌 전복내장,unmatched,,auto_no_safe_match
-일본 된장,unmatched,,auto_no_safe_match
-일식된장,unmatched,,auto_no_safe_match
-일식된장 미소,unmatched,,auto_no_safe_match
-잎녹차,unmatched,,auto_no_safe_match
-자몽주수,unmatched,,auto_no_safe_match
-잔새우살다진것,unmatched,,auto_no_safe_match
-잘게 다진 새우젓,unmatched,,auto_no_safe_match
-잡곡밥,unmatched,,auto_no_safe_match
-잡곡밥흑미 검은콩,unmatched,,auto_no_safe_match
-잣 바질페이소스,unmatched,,auto_no_safe_match
-저나트륨 베이킹 파우더,unmatched,,auto_no_safe_match
-저나트륨소금,unmatched,,auto_no_safe_match
-저염간장양념 저염간장,unmatched,,auto_no_safe_match
-저염살라미,unmatched,,auto_no_safe_match
-저염재래된장 콩,unmatched,,auto_no_safe_match
-저염진간장,unmatched,,auto_no_safe_match
-적겨자,unmatched,,auto_no_safe_match
-적근대,unmatched,,auto_no_safe_match
-적포도주,unmatched,,auto_no_safe_match
-전립분,unmatched,,auto_no_safe_match
-전복살,unmatched,,auto_no_safe_match
-전분물,unmatched,,auto_no_safe_match
-절임 올리브,unmatched,,auto_no_safe_match
-절임물,unmatched,,auto_no_safe_match
-절편,unmatched,,auto_no_safe_match
-제빵개량제,unmatched,,auto_no_safe_match
-조개살,unmatched,,auto_no_safe_match
-조갯살,unmatched,,auto_no_safe_match
-조림양념 저염간장,unmatched,,auto_no_safe_match
-조림장 감자전분,unmatched,,auto_no_safe_match
-조선부추,unmatched,,auto_no_safe_match
-족발,unmatched,,auto_no_safe_match
-좁쌀,unmatched,,auto_no_safe_match
-주먹밥 데친 꼬막살,unmatched,,auto_no_safe_match
-주황 파프리카,unmatched,,auto_no_safe_match
-죽순통조림,unmatched,,auto_no_safe_match
-줄기토마토,unmatched,,auto_no_safe_match
-증편,unmatched,,auto_no_safe_match
-진달래꽃,unmatched,,auto_no_safe_match
-쪽갈비,unmatched,,auto_no_safe_match
-쫄면 사리,unmatched,,auto_no_safe_match
-쭈꾸미,unmatched,,auto_no_safe_match
-찐 감자,unmatched,,auto_no_safe_match
-찐 고구마,unmatched,,auto_no_safe_match
-찐 어묵,unmatched,,auto_no_safe_match
-찜갈비,unmatched,,auto_no_safe_match
-찰깨빵,unmatched,,auto_no_safe_match
-찰보리,unmatched,,auto_no_safe_match
-찰어묵,unmatched,,auto_no_safe_match
-참께,unmatched,,auto_no_safe_match
-참느타리버섯,unmatched,,auto_no_safe_match
-참다래,unmatched,,auto_no_safe_match
-참취,unmatched,,auto_no_safe_match
-참치밑간 후춧가루,unmatched,,auto_no_safe_match
-참치살,unmatched,,auto_no_safe_match
-찹쌀현미밥,unmatched,,auto_no_safe_match
-채 썬 돼지고기,unmatched,,auto_no_safe_match
-채 썬 쇠고기,unmatched,,auto_no_safe_match
-채 썬 양파,unmatched,,auto_no_safe_match
-채소 육수,unmatched,,auto_no_safe_match
-채소국물,unmatched,,auto_no_safe_match
-천연다시다,unmatched,,auto_no_safe_match
-천연조미료,unmatched,,auto_no_safe_match
-청,unmatched,,auto_no_safe_match
-청 피망,unmatched,,auto_no_safe_match
-청·홍고추다진것,unmatched,,auto_no_safe_match
-청경재,unmatched,,auto_no_safe_match
-청고주,unmatched,,auto_no_safe_match
-청고추 다진것,unmatched,,auto_no_safe_match
-청국장소스 양송이버섯,unmatched,,auto_no_safe_match
-청상추,unmatched,,auto_no_safe_match
-청홍고추 각각,unmatched,,auto_no_safe_match
-체더치즈,unmatched,,auto_no_safe_match
-체리토마토,unmatched,,auto_no_safe_match
-쳥양고추,unmatched,,auto_no_safe_match
-치아바타,unmatched,,auto_no_safe_match
-치자국수,unmatched,,auto_no_safe_match
-치킨스톡,unmatched,,auto_no_safe_match
-카스테라,unmatched,,auto_no_safe_match
-카스텔라가루,unmatched,,auto_no_safe_match
-카엔패퍼,unmatched,,auto_no_safe_match
-카엔페퍼,unmatched,,auto_no_safe_match
-카옌 페퍼,unmatched,,auto_no_safe_match
-카카오 닙스,unmatched,,auto_no_safe_match
-카카오닙스,unmatched,,auto_no_safe_match
-카카오매스,unmatched,,auto_no_safe_match
-칵텔새우,unmatched,,auto_no_safe_match
-칼국수면,unmatched,,auto_no_safe_match
-캔 옥수수,unmatched,,auto_no_safe_match
-캔 토마토,unmatched,,auto_no_safe_match
-커리 소스,unmatched,,auto_no_safe_match
-커리가루,unmatched,,auto_no_safe_match
-커민파우더,unmatched,,auto_no_safe_match
-커피,unmatched,,auto_no_safe_match
-케이엔페퍼,unmatched,,auto_no_safe_match
-케이퍼,unmatched,,auto_no_safe_match
-코리앤더 씨드,unmatched,,auto_no_safe_match
-코리앤더가루,unmatched,,auto_no_safe_match
-코리앤더파우더,unmatched,,auto_no_safe_match
-코코넛 밀크,unmatched,,auto_no_safe_match
-코코넛설탕,unmatched,,auto_no_safe_match
-코코넛슬라이스,unmatched,,auto_no_safe_match
-코코넛워터,unmatched,,auto_no_safe_match
-코코아,unmatched,,auto_no_safe_match
-콩국물,unmatched,,auto_no_safe_match
-콩나물무침 콩나물,unmatched,,auto_no_safe_match
-콩나물밥 양념,unmatched,,auto_no_safe_match
-콩물,unmatched,,auto_no_safe_match
-쿠스쿠스,unmatched,,auto_no_safe_match
-큐민파우더,unmatched,,auto_no_safe_match
-크래비,unmatched,,auto_no_safe_match
-크래커,unmatched,,auto_no_safe_match
-크레미,unmatched,,auto_no_safe_match
-크린베리,unmatched,,auto_no_safe_match
-크림,unmatched,,auto_no_safe_match
-클로렐라가루,unmatched,,auto_no_safe_match
-키엔페퍼,unmatched,,auto_no_safe_match
-키위소스,unmatched,,auto_no_safe_match
-키조개관자,unmatched,,auto_no_safe_match
-타바스코,unmatched,,auto_no_safe_match
-타비스코 소스,unmatched,,auto_no_safe_match
-타임 마른것,unmatched,,auto_no_safe_match
-타피오카 전분,unmatched,,auto_no_safe_match
-탈리아텔레,unmatched,,auto_no_safe_match
-탈지분유,unmatched,,auto_no_safe_match
-토르티야,unmatched,,auto_no_safe_match
-토마토 소스,unmatched,,auto_no_safe_match
-토마토 페스트,unmatched,,auto_no_safe_match
-토마토 홀,unmatched,,auto_no_safe_match
-토마토페스트,unmatched,,auto_no_safe_match
-토막 낸 닭,unmatched,,auto_no_safe_match
-통도라지,unmatched,,auto_no_safe_match
-통배추,unmatched,,auto_no_safe_match
-통삼겹살,unmatched,,auto_no_safe_match
-통생강,unmatched,,auto_no_safe_match
-통아몬드,unmatched,,auto_no_safe_match
-통오징어,unmatched,,auto_no_safe_match
-통조림 연어,unmatched,,auto_no_safe_match
-통조림 참치,unmatched,,auto_no_safe_match
-통조림 홀토마토,unmatched,,auto_no_safe_match
-통조림단팥장식용,unmatched,,auto_no_safe_match
-통조림콩,unmatched,,auto_no_safe_match
-통후추부순것,unmatched,,auto_no_safe_match
-파래,unmatched,,auto_no_safe_match
-파르미지아노 치즈,unmatched,,auto_no_safe_match
-파마산가루,unmatched,,auto_no_safe_match
-파마산치즈가루,unmatched,,auto_no_safe_match
-파스리가루,unmatched,,auto_no_safe_match
-파스타면,unmatched,,auto_no_safe_match
-파스타소스 된장,unmatched,,auto_no_safe_match
-파슬리말린것,unmatched,,auto_no_safe_match
-파인소프트 C,unmatched,,auto_no_safe_match
-파인소프트 T,unmatched,,auto_no_safe_match
-파인애플 통조림,unmatched,,auto_no_safe_match
-파인애플 통조림 국물,unmatched,,auto_no_safe_match
-파인애플청,unmatched,,auto_no_safe_match
-파채,unmatched,,auto_no_safe_match
-파트 페레멘테,unmatched,,auto_no_safe_match
-파프리카 가루,connect,파프리카가루,auto_exact_name
-판곤약,unmatched,,auto_no_safe_match
-팔각,unmatched,,auto_no_safe_match
-팥앙금,unmatched,,auto_no_safe_match
-페이스트,unmatched,,auto_no_safe_match
-페페론치노,unmatched,,auto_no_safe_match
-펜넬파스타,unmatched,,auto_no_safe_match
-편 마늘,unmatched,,auto_no_safe_match
-편마늘,unmatched,,auto_no_safe_match
-포도식초,unmatched,,auto_no_safe_match
-포두부,unmatched,,auto_no_safe_match
-포카치아빵,unmatched,,auto_no_safe_match
-포항초,unmatched,,auto_no_safe_match
-표고버섯 기둥,unmatched,,auto_no_safe_match
-표고버섯 밑동,unmatched,,auto_no_safe_match
-푸룬,unmatched,,auto_no_safe_match
-풋 고추,unmatched,,auto_no_safe_match
-풋마늘,unmatched,,auto_no_safe_match
-풋사과,unmatched,,auto_no_safe_match
-피넷버터,unmatched,,auto_no_safe_match
-피망채친것,unmatched,,auto_no_safe_match
-피쉬소스,unmatched,,auto_no_safe_match
-피시볼반죽 검은콩,unmatched,,auto_no_safe_match
-피칸,unmatched,,auto_no_safe_match
-피클링 스파이스,connect,피클링스파이스,auto_exact_name
-핑크 페퍼,unmatched,,auto_no_safe_match
-하얀된장,unmatched,,auto_no_safe_match
-한돈,unmatched,,auto_no_safe_match
-한천가루,unmatched,,auto_no_safe_match
-할라피뇨다진것,unmatched,,auto_no_safe_match
-해선장,unmatched,,auto_no_safe_match
-해조국수,unmatched,,auto_no_safe_match
-허니머스터드소스,unmatched,,auto_no_safe_match
-허브가루,unmatched,,auto_no_safe_match
-허브식초,unmatched,,auto_no_safe_match
-허브오일드레싱 저염소금,unmatched,,auto_no_safe_match
-허브크러스트,unmatched,,auto_no_safe_match
-헤이즐넛,unmatched,,auto_no_safe_match
-현미가루,unmatched,,auto_no_safe_match
-현미식초,unmatched,,auto_no_safe_match
-현미쌀가루,unmatched,,auto_no_safe_match
-현미튀밥,unmatched,,auto_no_safe_match
-현미휴,unmatched,,auto_no_safe_match
-호떡반죽,unmatched,,auto_no_safe_match
-호밀가루,unmatched,,auto_no_safe_match
-호박고구마,unmatched,,auto_no_safe_match
-호부추,unmatched,,auto_no_safe_match
-호이트와인,unmatched,,auto_no_safe_match
-혼다랑어가쓰오부시,unmatched,,auto_no_safe_match
-혼합견과,unmatched,,auto_no_safe_match
-혼합견과류,unmatched,,auto_no_safe_match
-홀그레인,unmatched,,auto_no_safe_match
-홀그레인 머스터즈,unmatched,,auto_no_safe_match
-홀그레인머스터드,unmatched,,auto_no_safe_match
-홀스레디쉬,unmatched,,auto_no_safe_match
-홍 피망,unmatched,,auto_no_safe_match
-홍고추 다진것,unmatched,,auto_no_safe_match
-홍고추마른것,unmatched,,auto_no_safe_match
-홍새우 튀김,unmatched,,auto_no_safe_match
-홍초물 설탕,unmatched,,auto_no_safe_match
-홍토마토,unmatched,,auto_no_safe_match
-홍합살,unmatched,,auto_no_safe_match
-화이트 와인,connect,화이트와인,auto_exact_name
-화이트 초콜릿,unmatched,,auto_no_safe_match
-화이트와인식초,unmatched,,auto_no_safe_match
-화이트크림,unmatched,,auto_no_safe_match
-확인 필요,unmatched,,auto_no_safe_match
-황도,unmatched,,auto_no_safe_match
-황태 머리,unmatched,,auto_no_safe_match
-후르츠칵테일,unmatched,,auto_no_safe_match
-후추 소량,unmatched,,auto_no_safe_match
-후추가루,unmatched,,auto_no_safe_match
-훈재연어,unmatched,,auto_no_safe_match
-훈제 닭가슴살,unmatched,,auto_no_safe_match
-훈제 오리,unmatched,,auto_no_safe_match
-훈제 파프리카파우더,unmatched,,auto_no_safe_match
-훈제연어,unmatched,,auto_no_safe_match
-훈제오리가슴살,unmatched,,auto_no_safe_match
-흑마늘진액,unmatched,,auto_no_safe_match
-흰강낭콩,unmatched,,auto_no_safe_match
-흰깨,unmatched,,auto_no_safe_match
-흰다리새우,unmatched,,auto_no_safe_match
-흰로즈케일,unmatched,,auto_no_safe_match
-흰목이버섯,unmatched,,auto_no_safe_match
-흰살 생선,unmatched,,auto_no_safe_match
-흰앙금,unmatched,,auto_no_safe_match
-흰추후,unmatched,,auto_no_safe_match
+저염간장,pending,,
+맛술,pending,,
+맛간장,pending,,
+청주,pending,,
+육수,pending,,
+정종,pending,,
+닭육수,pending,,
+국간장,pending,,
+생강청,pending,,
+무순,pending,,
+밤,pending,,
+저염된장,pending,,
+함초소금,pending,,
+마늘기름,pending,,
+실곤약,pending,,
+아몬드가루,pending,,
+인삼,pending,,
+알룰로스,pending,,
+오레가노,pending,,
+현미유,pending,,
+다진 생강,pending,,
+라이스페이퍼,pending,,
+저염 간장,pending,,
+함초,pending,,
+국멸치,pending,,
+새우젓,pending,,
+수삼,pending,,
+오렌지주스,pending,,
+토마토소스,pending,,
+돼지등심,pending,,
+미숫가루,pending,,
+새싹,pending,,
+새싹채소,pending,,
+스파게티,pending,,
+탄산수,pending,,
+더덕,pending,,
+목이버섯,pending,,
+발사믹소스,pending,,
+삼겹살,pending,,
+어간장,pending,,
+연겨자,pending,,
+와사비,pending,,
+참외,pending,,
+포도주스,pending,,
+홍시,pending,,
+황파프리카,pending,,
+곶감,pending,,
+다시마국물,pending,,
+도라지,pending,,
+땅콩버터,pending,,
+메밀면,pending,,
+멸치액젓,pending,,
+무가당 코코아가루,pending,,
+백년초가루,pending,,
+사워크림,pending,,
+식용꽃,pending,,
+오미자,pending,,
+유부,pending,,
+은행,pending,,
+칠리소스,pending,,
+겨자,pending,,
+까나리액젓,pending,,
+날콩가루,pending,,
+누룽지,pending,,
+달걀지단,pending,,
+달래,pending,,
+묵은지,pending,,
+배즙,pending,,
+소주,pending,,
+쇠고기등심,pending,,
+요구르트,pending,,
+잔멸치,pending,,
+조개,pending,,
+청국장가루,pending,,
+청포묵,pending,,
+콜라비,pending,,
+톳,pending,,
+통밀가루,pending,,
+통삼겹,pending,,
+피클,pending,,
+호박잎,pending,,
+황태,pending,,
+간편 어간장,pending,,
+강낭콩,pending,,
+건고추,pending,,
+게살,pending,,
+귀리밥,pending,,
+그릭요거트,pending,,
+근대,pending,,
+날치알,pending,,
+녹차가루,pending,,
+대두유,pending,,
+돼지호박,pending,,
+두릅,pending,,
+두반장,pending,,
+드라이이스트,pending,,
+딸기잼,pending,,
+또띠아,pending,,
+라임즙,pending,,
+래디쉬,pending,,
+레디쉬,pending,,
+마늘오일,pending,,
+만두피,pending,,
+모짜렐라 치즈,connect,모짜렐라치즈,human
+바게트,pending,,
+밥 밑간 참기름,pending,,
+백일송이,pending,,
+버섯마늘소금,pending,,
+보리,pending,,
+사과주스,pending,,
+식물성기름,pending,,
+쌈장,pending,,
+액젓,pending,,
+양파즙,pending,,
+어묵,pending,,
+와인,pending,,
+자색고구마,pending,,
+장어,pending,,
+저염버터,pending,,
+저염소금,pending,,
+저염치즈,pending,,
+젓갈,pending,,
+젤라틴,pending,,
+치자,pending,,
+치자가루,pending,,
+치즈가루,pending,,
+코다리,pending,,
+콩,pending,,
+콩비지,pending,,
+토마토콩카세,pending,,
+호박,pending,,
+호상요구르트,pending,,
+홀토마토,pending,,
+홍초,pending,,
+흑미,pending,,
+가쓰오부시,pending,,
+가자미,pending,,
+간 양파,pending,,
+계피,pending,,
+고구마순,pending,,
+곤드레나물,pending,,
+광어,pending,,
+굵은 고춧가루,pending,,
+다시마 육수,pending,,
+다시마물,pending,,
+다시마육수,pending,,
+다진 실파,pending,,
+다진쇠고기,pending,,
+다진파,pending,,
+닭,pending,,
+닭봉,pending,,
+닭뼈,pending,,
+대하,pending,,
+도미살,pending,,
+도토리묵,pending,,
+돌나물,pending,,
+동태포,pending,,
+돼지갈비,pending,,
+두부면,pending,,
+라임,pending,,
+라임주스,pending,,
+라즈베리,pending,,
+레드어니언,pending,,
+레몬제스트,pending,,
+렌틸콩,pending,,
+로메인,pending,,
+로즈메리,pending,,
+막걸리,pending,,
+메밀가루,pending,,
+멜론,pending,,
+멸치 육수,pending,,
+멸치육수,pending,,
+모차렐라치즈,pending,,
+무염 버터,connect,무염버터,human
+물전분,pending,,
+미소된장,pending,,
+미향,pending,,
+바질마른것,pending,,
+배추잎,pending,,
+베이비채소,pending,,
+볶은현미,pending,,
+부순 참깨,pending,,
+블랙올리브,pending,,
+빨간 파프리카,pending,,
+사골육수,pending,,
+사과즙,pending,,
+산마,pending,,
+삶은 달걀,pending,,
+생표고버섯,pending,,
+서리태,pending,,
+소고기 양지,pending,,
+소라살,pending,,
+송송 썬 붉은 고추,pending,,
+수박,pending,,
+슈레드 모차렐라치즈,pending,,
+슬라이스햄,pending,,
+식용 꽃,pending,,
+쌈두부,pending,,
+쑥,pending,,
+아몬드 슬라이스,pending,,
+알마늘,pending,,
+얼음,pending,,
+연유,pending,,
+오레가노마른것,pending,,
+옥수수전분,pending,,
+우리밀가루,pending,,
+일본된장,pending,,
+자두,pending,,
+자몽,pending,,
+저염국간장,pending,,
+전분가루,pending,,
+정향,pending,,
+조,pending,,
+주키니호박,pending,,
+주황파프리카,pending,,
+죽순,pending,,
+차돌박이,pending,,
+차이브,pending,,
+천도복숭아,pending,,
+청국장,pending,,
+청피망다진것,pending,,
+춘권피,pending,,
+치즈슬라이스,pending,,
+카스텔라,pending,,
+칵테일 새우,connect,칵테일새우,human
+코코넛밀크,pending,,
+파르메산 치즈가루,pending,,
+표고버섯가루,pending,,
+한천,pending,,
+해물육수,pending,,
+해바라기씨,pending,,
+홀그레인 머스터드,pending,,
+휘핑크림,pending,,
+흑설탕,pending,,
+흰 후춧가루,pending,,
+가래떡,pending,,
+가루녹차,pending,,
+가자미살,pending,,
+갈비,pending,,
+갈치,pending,,
+감식초,pending,,
+강력 밀가루,pending,,
+건멸치,pending,,
+건목이버섯,pending,,
+건조미역줄기,pending,,
+건크랜베리,pending,,
+검은콩두유,pending,,
+검정콩,pending,,
+겨잣가루,pending,,
+계란노른자,pending,,
+골뱅이,pending,,
+굵은소금,pending,,
+귤,pending,,
+기름,pending,,
+김가루,pending,,
+깐밤,pending,,
+깻잎장아찌,pending,,
+꼬막,pending,,
+꼬치,pending,,
+냉동 새우살,pending,,
+노두유,pending,,
+녹말물,pending,,
+녹차,pending,,
+다시마 국물,pending,,
+다시멸치,pending,,
+다시물,pending,,
+다크초콜릿,pending,,
+단감,pending,,
+단호박가루,pending,,
+닭다릿살,pending,,
+닭안심살,pending,,
+당귀잎,pending,,
+당근퓨레,pending,,
+대추고,pending,,
+도미,pending,,
+돼지고기 등심,pending,,
+된장양념 콩가루,pending,,
+드라이 이스트,pending,,
+등갈비,pending,,
+떡,pending,,
+라면스프,pending,,
+레드와인식초,pending,,
+레몬껍질,pending,,
+레몬소금,pending,,
+레몬소스 설탕,pending,,
+레몬주수,pending,,
+르뱅 발효종,pending,,
+리코타 치즈,pending,,
+리코타치즈,pending,,
+마늘종,pending,,
+마른 고추,pending,,
+마른 미역,pending,,
+말린 자두,pending,,
+말린 토마토,pending,,
+망고퓨레,pending,,
+맥주,pending,,
+머스타드,pending,,
+머스터드소스 설탕,pending,,
+멕시코고추,pending,,
+멥쌀가루,pending,,
+무가당 두유,pending,,
+무가당 휘핑크림,pending,,
+바지락살,pending,,
+박력 쌀가루,pending,,
+밤고구마,pending,,
+배추김치,pending,,
+백일송이버섯,pending,,
+백후추,pending,,
+백후춧가루,pending,,
+병아리콩,pending,,
+보리새우,pending,,
+보리쌀,pending,,
+복숭아,pending,,
+볶은 현미,pending,,
+봄동,pending,,
+북어,pending,,
+북어채,pending,,
+불린 당면,pending,,
+불린 미역,pending,,
+불린 병아리콩,pending,,
+불린쌀,pending,,
+붉은 파프리카,pending,,
+블루베리 발효원종,pending,,
+비름나물,pending,,
+비타민,pending,,
+뽕잎가루,pending,,
+사과종,pending,,
+사이다,pending,,
+삶은 밤고구마,pending,,
+삶은 병아리콩,pending,,
+삶은달걀,pending,,
+삼계탕 육수,pending,,
+새우가루,pending,,
+생 표고버섯,pending,,
+생김,pending,,
+생모짜렐라치즈,pending,,
+생선살,pending,,
+생이스트,pending,,
+석류,pending,,
+세발나물,pending,,
+소라,pending,,
+소불고기,pending,,
+송송 썬 청양고추,pending,,
+쇠고기 등심,pending,,
+쇠고기 양지,pending,,
+쇠고기갈은것,pending,,
+수수,pending,,
+순무,pending,,
+슈가파우더,pending,,
+스리라차소스,pending,,
+시금치가루,pending,,
+시래기,pending,,
+식혜,pending,,
+쌈다시마,pending,,
+쌈무,pending,,
+쑥가루,pending,,
+아귀,pending,,
+아몬드우유,pending,,
+아삭이고추,pending,,
+야채육수,pending,,
+양조식초,pending,,
+양지,pending,,
+양파가루,pending,,
+어린이치즈,pending,,
+얼갈이 배추,pending,,
+열무김치,pending,,
+영콘,pending,,
+오레가노가루,pending,,
+오이고추,pending,,
+오이피클,pending,,
+오징어 몸통,pending,,
+오트밀,pending,,
+요리당,pending,,
+요리술,pending,,
+우민찌,pending,,
+율무,pending,,
+인스턴트 드라이 이스트,pending,,
+인스턴트 이스트,pending,,
+자숙새우,pending,,
+잡곡,pending,,
+잣가루,pending,,
+저염 된장,pending,,
+저염베이컨,pending,,
+젖은 찹쌀가루,pending,,
+제철과일,pending,,
+조미술,pending,,
+조선무,pending,,
+조청,pending,,
+쥬키니호박,pending,,
+참마,pending,,
+청파프리카,pending,,
+청포도,pending,,
+청홍고추,pending,,
+치킨육수,pending,,
+캔옥수수,pending,,
+캔참치,pending,,
+커민,pending,,
+케찹,pending,,
+코코넛 오일,pending,,
+코코넛오일,pending,,
+코코넛우유,pending,,
+콩고기,pending,,
+퀴노아,pending,,
+크림소스,pending,,
+타가토스,pending,,
+타임다진것,pending,,
+타임마른것,pending,,
+토란,pending,,
+토마토 페이스트,connect,토마토페이스트,human
+토마토소스 토마토,pending,,
+토마토홀,pending,,
+톳 무침양념 설탕,pending,,
+통계피,pending,,
+통조림 햄,pending,,
+파래김,pending,,
+파르메산 치즈,pending,,
+파스타,pending,,
+파인애플주스,pending,,
+파인애플통조림,pending,,
+패주,pending,,
+펜네,pending,,
+포도주,pending,,
+푸실리,pending,,
+플레인요구르트,pending,,
+피스타치오,pending,,
+피자치즈,pending,,
+할라피뇨,pending,,
+할라피뇨 피클,pending,,
+해초,pending,,
+허브소금,pending,,
+허브타르타르드레싱 양파,pending,,
+현미쌀,pending,,
+현미찹쌀,pending,,
+호박가루,pending,,
+홍고추다진것,pending,,
+홍피망다진것,pending,,
+황금팽이버섯,pending,,
+황태머리,pending,,
+황태채,pending,,
+황태포,pending,,
+흰살생선,pending,,
+"""배추",connect,배추,human
+2배 양조식초,pending,,
+3배 식초,pending,,
+L.A갈비,pending,,
+ghen,pending,,
+l고추장,pending,,
+m 적양배추,pending,,
+가다랑어장국,pending,,
+가람마살라,pending,,
+가시오가피,pending,,
+가쯔오부시,pending,,
+가츠오부시,pending,,
+각얼음,pending,,
+각종 새싹,pending,,
+간 마늘,pending,,
+간 파르메산치즈,pending,,
+간 홍고추,pending,,
+간장소스 설탕,pending,,
+간편어간장,pending,,
+갈은 돼지고기,pending,,
+갈은 소고기,pending,,
+감귤,pending,,
+감말랭이,pending,,
+감자녹말가루,pending,,
+감자튀김,pending,,
+감태,pending,,
+감태가루,pending,,
+갑오징어,pending,,
+강력 쌀가루,pending,,
+강력밀가루,pending,,
+강황,pending,,
+강황쌀,pending,,
+거피녹두,pending,,
+거피들깨가루,pending,,
+거피한 들깨가루,pending,,
+건 로즈마리,pending,,
+건 표고버섯,connect,건표고버섯,human
+건곤드레,pending,,
+건곤드레나물,pending,,
+건당면,pending,,
+건도토리묵,pending,,
+건두부,pending,,
+건로즈마리,pending,,
+건로즈메리,pending,,
+건무화과,pending,,
+건바질,pending,,
+건블루베리,pending,,
+건오징어,pending,,
+건조 자른미역,pending,,
+건조다시마 사방 10cm,pending,,
+건조미역,pending,,
+건조체리,pending,,
+건조토마토,pending,,
+건청양고추,pending,,
+건취나물,pending,,
+건타임,pending,,
+건표고버섯 불릴 물,pending,,
+건함초,pending,,
+건홍고추,pending,,
+검은 깨,pending,,
+검은콩 두유,pending,,
+검은콩가루,pending,,
+검은콩두부,pending,,
+검은콩튀밥,pending,,
+검정깨묵 각각,pending,,
+겉절이 양념,pending,,
+게살냉동,pending,,
+게피,pending,,
+겨자분말,pending,,
+겨자소스 설탕,pending,,
+고구마 다이스,pending,,
+고구마칩,pending,,
+고기 삶는 재료 양파,pending,,
+고기완자양념 생강즙,pending,,
+고수,pending,,
+고운 고추가루,pending,,
+고운 소금,pending,,
+고운고춧가루,pending,,
+고추가루,pending,,
+고추냉이 갠것,pending,,
+고추자,pending,,
+고추장 재료,pending,,
+고추피클,pending,,
+곤약국수,pending,,
+곤약면,pending,,
+곤약미,pending,,
+골뱅이 국물,pending,,
+골파,pending,,
+곰피,pending,,
+과메기,pending,,
+과일,pending,,
+구기자,pending,,
+구운 김,pending,,
+구운 땅콩,pending,,
+구운 호두,pending,,
+국물용 멸치,pending,,
+국수,pending,,
+굴 소스,connect,굴소스,human
+굴림만두 새송이버섯,pending,,
+굵게 다진 사과,pending,,
+굵은 면발 라면,pending,,
+굵은 소금,pending,,
+귤 즙,pending,,
+귤병,pending,,
+귤통조림,pending,,
+그라나파다노 치즈,pending,,
+그라나파다노치즈,pending,,
+그라놀라,pending,,
+그린 샐러드,pending,,
+그린비타민,pending,,
+그린빈,pending,,
+그린치커리,pending,,
+그린커리,pending,,
+금태,pending,,
+김밥용 김,pending,,
+김장김치,pending,,
+김치주머니 소 새우,pending,,
+까망베르치즈,pending,,
+깍두기,pending,,
+깐들깨가루,pending,,
+깻잎순,pending,,
+꼬치용 꼬치,pending,,
+꽁치,pending,,
+꽁치살,pending,,
+나무막대기,pending,,
+낙지 다리,pending,,
+낙지다리,pending,,
+납작 썬 마늘,pending,,
+낫토,pending,,
+냉동 곤약,pending,,
+냉동 아보카도,pending,,
+냉동고등어,pending,,
+냉동딸기,pending,,
+냉동홍시,pending,,
+냉이,pending,,
+넉맥,pending,,
+넛맥,pending,,
+넛맥가루,pending,,
+노란색 파프리카,pending,,
+노란색파프리카,pending,,
+노란콩,pending,,
+노루궁뎅이버섯,pending,,
+노른자,pending,,
+녹인 무염 버터,pending,,
+녹차 우린 물,pending,,
+녹차소금,pending,,
+논우렁,pending,,
+누들 떡볶이 떡,pending,,
+누룩소금,pending,,
+누룽지가루,pending,,
+느타리벗서,pending,,
+다슬기살,pending,,
+다시마가루,pending,,
+다시마육수 다시마,pending,,
+다시팩,pending,,
+다진 돼기고기,pending,,
+다진 레몬껍질,pending,,
+다진 레몬청 과육,pending,,
+다진 붉은 고추,pending,,
+다진 오이피클,pending,,
+다진 청고추,pending,,
+다진 청피망,pending,,
+다진 풋고추,pending,,
+다진 홍피망,pending,,
+단단한 두부,pending,,
+단배추,pending,,
+단촛물 설탕,pending,,
+단호박작은것,pending,,
+달걀 삶은것,pending,,
+달래무침 달래,pending,,
+닭 육수,pending,,
+닭 정육,pending,,
+닭고기 삶는 재료 된장,pending,,
+닭고기가슴살,pending,,
+닭날개,pending,,
+닭밑간양념 다진 마늘,pending,,
+닭뼈육수,pending,,
+닭뼈육수 재료 닭뼈,pending,,
+닭살,pending,,
+닭육수 닭다리,pending,,
+당귀,pending,,
+당근 채친것,pending,,
+당근갈은것,pending,,
+당근주스,pending,,
+당근채썬것,pending,,
+당면불린것,pending,,
+대구,pending,,
+대구살 양념,pending,,
+대두,pending,,
+대왕오징어채,pending,,
+대추슬라이스,pending,,
+대추채,pending,,
+대파뿌리,pending,,
+대파채친것,pending,,
+대패삼겹살,pending,,
+덧밀가루,pending,,
+데리야키소스,pending,,
+데미글라스,pending,,
+데쳐서 다진 취나물,pending,,
+데친 미나리,pending,,
+데친 취나물,pending,,
+데친꼬막살,pending,,
+도토리가루,pending,,
+돈가스소스,pending,,
+돈나물,pending,,
+돈등심,pending,,
+돈민찌,pending,,
+돈육,pending,,
+동치미,pending,,
+동치미국물,pending,,
+동태살,pending,,
+돼지감자가루,pending,,
+돼지고기 목심,pending,,
+돼지고기 밑간 간장,pending,,
+돼지고기 삼겹살,pending,,
+돼지고기갈은것,pending,,
+돼지고기목살,pending,,
+돼지고기사태,pending,,
+돼지고기살코기,pending,,
+돼지등갈비,pending,,
+돼지머리,pending,,
+돼지목살,pending,,
+돼지목살다진것,pending,,
+돼지호박갈은것,pending,,
+된장육수 된장,pending,,
+두릎,pending,,
+두부강된장 참기름,pending,,
+두부작은것,pending,,
+두절콩나물,pending,,
+뒤포리,pending,,
+드라이토마토,pending,,
+등심얇게썬것,pending,,
+디종머스터드,pending,,
+디포리,pending,,
+딜,pending,,
+따뜻한 우유,pending,,
+따뜻한물,pending,,
+딸기쨈,pending,,
+땅콩 분태,pending,,
+땅콩가루,pending,,
+땅콩기름,pending,,
+땅콩잼,pending,,
+땅콩호박,pending,,
+떡국 떡,pending,,
+떡볶이 떡,connect,떡볶이떡,human
+떡볶이양념파우더,pending,,
+라디치오,pending,,
+라이스페퍼,pending,,
+라임청,pending,,
+락교,pending,,
+래디시,pending,,
+레드치커리,pending,,
+레드크러쉬드 페퍼,pending,,
+레몬 제스트,pending,,
+레몬그라스,pending,,
+레몬쥬스,pending,,
+레시틴가루,pending,,
+로메인상추,pending,,
+로즈마리마다진것,pending,,
+로즈마리마른것,pending,,
+루꼴라,pending,,
+루콜라,pending,,
+르네디종 홀그레인머스터,pending,,
+리치캔,pending,,
+마늘즙,pending,,
+마늘쫑,pending,,
+마늘칩,pending,,
+마늘튀김,pending,,
+마른 다시마,pending,,
+마른 새우,pending,,
+마른 홍고추,pending,,
+마른고추,pending,,
+마른미역,pending,,
+마른미역줄기,pending,,
+마스카르포네치즈,pending,,
+마스카포네치즈,pending,,
+마카다미아,pending,,
+만송이버섯,pending,,
+말린 매생이,pending,,
+말린 방울토마토,pending,,
+말린 홍고추,pending,,
+말린오미자,pending,,
+맛소금,pending,,
+매실농축액,pending,,
+매실식초,pending,,
+매실엑기스,pending,,
+매실원액,pending,,
+매실장아찌,pending,,
+매운 고춧가루,pending,,
+매운고춧가루,pending,,
+머스터드 씨드,pending,,
+머스터드 파우더,pending,,
+머스터드소스,pending,,
+머스터드조스,pending,,
+머위대,pending,,
+머윗대,pending,,
+먹물,pending,,
+먹물 가루,pending,,
+먹물파스타,pending,,
+멍게살,pending,,
+메닐튀밥,pending,,
+메밀묵,pending,,
+메이플시럽,pending,,
+메주가루,pending,,
+메주콩,pending,,
+멸치간장,pending,,
+멸치다시마국물,pending,,
+멸치다시마육수,pending,,
+멸치중간것,pending,,
+명란젓,pending,,
+명이김치,pending,,
+명태,pending,,
+명태포,pending,,
+모차렐라 치즈,pending,,
+무가당 아보카도 마요네즈,pending,,
+무가당 코코아 파우더,pending,,
+무가당 플레인 요거트,pending,,
+무말랭이,pending,,
+무염 치즈,pending,,
+무우,pending,,
+무장아찌,pending,,
+무첨가두유,pending,,
+무청,pending,,
+무청시래기,pending,,
+무청시래기 불린 것,pending,,
+무화과,pending,,
+묵,pending,,
+묵말랭이,pending,,
+물김치국물,pending,,
+물녹말,pending,,
+물미지근한것,pending,,
+물밤다진것,pending,,
+물오징어,pending,,
+물파래,pending,,
+물필요량,pending,,
+미나리볶음고추장 무,pending,,
+미나리잎장식,pending,,
+미니,pending,,
+미니 양배추,pending,,
+미니단호박,pending,,
+미니버섯,pending,,
+미니사과,pending,,
+미니새송이,pending,,
+미니새송이버섯,pending,,
+미니양배추,pending,,
+미더덕,pending,,
+미역 줄기,pending,,
+민들레,pending,,
+민들레 잎,pending,,
+민어,pending,,
+민트잎,pending,,
+민트장식용,pending,,
+밀가루박력분,pending,,
+밀가루중력분,pending,,
+바나나슬라이스,pending,,
+바나나식초,pending,,
+바닐라 에센스,pending,,
+바닐라빈,pending,,
+바닐라에센스,pending,,
+바닐라향,pending,,
+바질 잎,pending,,
+바질 페스토,pending,,
+바질럽드,pending,,
+바질페스토,pending,,
+바케트,pending,,
+바케트빵,pending,,
+반죽 쑥가루,pending,,
+반죽 재료,pending,,
+반죽양념 다진 파,pending,,
+발사믹드레싱 발사믹식초,pending,,
+발사믹크레마,pending,,
+발효겨자,pending,,
+방아잎,pending,,
+배사과소스 배,pending,,
+백년초,pending,,
+백년초 가루,pending,,
+백년초국수,pending,,
+백련초가루,pending,,
+백만송이버섯,pending,,
+백목이버섯,pending,,
+백새우,pending,,
+백앙금,pending,,
+백합,pending,,
+버거빵,pending,,
+버섯가루,pending,,
+베이킹 파우더,connect,베이킹파우더,human
+베이킹소다,pending,,
+베트남 건고추,pending,,
+병아리콩 삶은 물,pending,,
+병어,pending,,
+보라로즈케일,pending,,
+보리된장,pending,,
+보리된장 보리,pending,,
+보릿가루,pending,,
+복분자,pending,,
+복분자소스 복분자,pending,,
+볶은 아몬드 슬라이스,pending,,
+볶은 콩가루,pending,,
+볶은 호두,pending,,
+볶은 흑임자,pending,,
+볶은수수,pending,,
+볶은율무,pending,,
+볶은통깨,pending,,
+볶음 소스,pending,,
+볶음 참깨,pending,,
+볶음밥 쌀,pending,,
+부챗살,pending,,
+부추 또는 실파,pending,,
+부침두부,pending,,
+분유,pending,,
+불린 검은콩,pending,,
+불린 곤드레나물,pending,,
+불린 곤약쌀,pending,,
+불린 라이스페이퍼,pending,,
+불린 무말랭이,pending,,
+불린 찹쌀,pending,,
+불린 표고버섯,pending,,
+불린 함초,pending,,
+불린 현미,pending,,
+불린미역,pending,,
+불린밥,pending,,
+붉은고추,pending,,
+붉은피망,pending,,
+브러컬리,pending,,
+브로컬리다진것,pending,,
+블랙올리브 파우더,pending,,
+블랙초콜릿,pending,,
+블랙타이거새우,pending,,
+블루베리소스 블루베리잼,pending,,
+블루베리잼,pending,,
+비빔소스 저염간장,pending,,
+비트가루,pending,,
+빠금장소스 빠금장,pending,,
+빨간파프리카,pending,,
+뽕잎국수,pending,,
+사각 라이스페이퍼,pending,,
+사과드레싱 식초,pending,,
+사과작은것,pending,,
+사과쥬스,pending,,
+산딸기,pending,,
+살사소스,pending,,
+삶은 감자,pending,,
+삶은 검은콩,pending,,
+삶은 달걀 노른자,pending,,
+삶은 닭가슴살,pending,,
+삶은 메추리알,pending,,
+삶은 스파게티,pending,,
+삶은 쌀소면,pending,,
+삶은 자색고구마,pending,,
+삶은 죽순,pending,,
+삼계탕 티백,pending,,
+삼계탕용 닭,pending,,
+삼색분말,pending,,
+상추/로메인,pending,,
+새뱅이,pending,,
+새송이벗서,pending,,
+새알심 찹쌀가루,pending,,
+새우 살,pending,,
+새우살다진것,pending,,
+새우젓국,pending,,
+새우젓국물,pending,,
+샐러리 채친것,pending,,
+샐러리잎,pending,,
+생들기름,pending,,
+생면,pending,,
+생밤,pending,,
+생새우,pending,,
+생선육수,pending,,
+생수,pending,,
+생청국장,pending,,
+생치즈,pending,,
+석류 원액,pending,,
+석류주스,pending,,
+석류즙,pending,,
+석박지,pending,,
+설탕시럽,pending,,
+셀러리 줄기,pending,,
+셀러리다진것,pending,,
+소 다진 쇠고기,pending,,
+소 채끝살,pending,,
+소고기 다짐육,pending,,
+소고기 우둔살,pending,,
+소고기등심,pending,,
+소금 소량,pending,,
+소등심,pending,,
+손질된 고등어,pending,,
+손질된 흰살생선,pending,,
+쇠고기 양념장 생강즙,pending,,
+쇠고기구이용,pending,,
+쇠고기사태,pending,,
+쇠고기살코기,pending,,
+쇠고기샄코기,pending,,
+쇠고기안심,pending,,
+쇠고기육수,pending,,
+수란,pending,,
+수박 속껍질,pending,,
+수박껍질,pending,,
+수제조미료,pending,,
+스리라차,pending,,
+스리라차 소스,pending,,
+스위트칠리,pending,,
+스테이크 시즈닝,pending,,
+스테이크반죽 곤약,pending,,
+스테이크재료 두부,pending,,
+스트링치즈,pending,,
+스팸,pending,,
+슬라이스 체더치즈,pending,,
+슬라이스 치즈,pending,,
+슬라이스 햄,pending,,
+슬라이스아몬드,pending,,
+슬라이스연어,pending,,
+슬라이스치즈,pending,,
+시금치 소량,pending,,
+시금치우유 소스,pending,,
+시래기불린것,pending,,
+시레기,pending,,
+시판 누룽지,pending,,
+시판 크루통,pending,,
+식물성 생크림,pending,,
+신선초,pending,,
+실고추,pending,,
+실치,pending,,
+실파다진것,pending,,
+실파송송썬것,pending,,
+쌀겨,pending,,
+쌀국수가는것,pending,,
+쌀떡,pending,,
+쌀밥,pending,,
+쌀튀밥,pending,,
+쌀파스타면,pending,,
+쌈채,pending,,
+쌈추,pending,,
+쑥 파우더,pending,,
+씨겨자,pending,,
+아가베 시럽,pending,,
+아귀찜양념 다진 양파,pending,,
+아몬드 분말,pending,,
+아몬드 플레이크,pending,,
+아보카도유,pending,,
+아보카도작은것,pending,,
+아이스크림,pending,,
+안심,pending,,
+알감자,pending,,
+알룰로스 가루,pending,,
+알룰로스③,pending,,
+알비트,pending,,
+알토란,pending,,
+알파벳파스타,pending,,
+앞다리살 돈육,pending,,
+애플민트잎,pending,,
+앤다이브,pending,,
+앤쵸비,pending,,
+야채국물,pending,,
+얇게 썬 생강,pending,,
+얇게 썬 쇠고기,pending,,
+양고기,pending,,
+양념장,pending,,
+양념장 겨자가루,pending,,
+양념장 고춧가루,pending,,
+양념장 설탕,pending,,
+양념장 저염간장,pending,,
+양념족발,pending,,
+양송이버섯 밑동,pending,,
+양장피 면,pending,,
+양지육,pending,,
+양파 껍질,pending,,
+양파작게자른것,pending,,
+양파채썬것,pending,,
+양파채친것,pending,,
+어린싹,pending,,
+어린채소,pending,,
+어슷 썬 대파,pending,,
+어슷 썬 풋고추,pending,,
+얼갈이배추,pending,,
+얼린 홍시,pending,,
+얼린포도알,pending,,
+에멘탈 치즈,pending,,
+에벤탈치즈,pending,,
+연두부큰것,pending,,
+연어 필레,pending,,
+열무,pending,,
+엿기름,pending,,
+오가피,pending,,
+오곡,pending,,
+오곡밥,pending,,
+오레가노 다진것,pending,,
+오레가노다진것,pending,,
+오렌지 주스,pending,,
+오렌지소스 오렌지,pending,,
+오렌지소스 오렌지주스,pending,,
+오렌지즙,pending,,
+오리엔탈소스 식초,pending,,
+오릴브오일,pending,,
+오미자 액기스,pending,,
+오미자물,pending,,
+오미자액,pending,,
+오미자엑기스,pending,,
+오미자청,pending,,
+옥수수가루,pending,,
+옥수수가루플렌타가루,pending,,
+옥수수알,pending,,
+옥수수콘,pending,,
+올ㄹ브오일,pending,,
+올리 브유,pending,,
+올리브,pending,,
+올리브유엑스트라버전,pending,,
+올방개묵,pending,,
+와사미,pending,,
+와사비 갠 것,pending,,
+완두콩드레싱 삶은 완두콩,pending,,
+완두콩알,pending,,
+완숙 토마토,pending,,
+완자 다진 돼지고기,pending,,
+요플레,pending,,
+우동,pending,,
+우동면,pending,,
+우렁,pending,,
+우렁이,pending,,
+우목심,pending,,
+우무묵,pending,,
+우삼겹,pending,,
+우스터소스,pending,,
+우육,pending,,
+울금가루,pending,,
+월계수잎마른것,pending,,
+유기농 밀가루,pending,,
+유기농 아기치즈,pending,,
+유자,pending,,
+유자드레싱 식초,pending,,
+유자앙금,pending,,
+유자청간장소스 유자청,pending,,
+유자필,pending,,
+육수용 멸치,pending,,
+으깬두부,pending,,
+이태리시즈닝,pending,,
+익힌 전복내장,pending,,
+일본 된장,pending,,
+일식된장,pending,,
+일식된장 미소,pending,,
+잎녹차,pending,,
+자몽주수,pending,,
+잔새우살다진것,pending,,
+잘게 다진 새우젓,pending,,
+잡곡밥,pending,,
+잡곡밥흑미 검은콩,pending,,
+잣 바질페이소스,pending,,
+저나트륨 베이킹 파우더,pending,,
+저나트륨소금,pending,,
+저염간장양념 저염간장,pending,,
+저염살라미,pending,,
+저염재래된장 콩,pending,,
+저염진간장,pending,,
+적겨자,pending,,
+적근대,pending,,
+적포도주,pending,,
+전립분,pending,,
+전복살,pending,,
+전분물,pending,,
+절임 올리브,pending,,
+절임물,pending,,
+절편,pending,,
+제빵개량제,pending,,
+조개살,pending,,
+조갯살,pending,,
+조림양념 저염간장,pending,,
+조림장 감자전분,pending,,
+조선부추,pending,,
+족발,pending,,
+좁쌀,pending,,
+주먹밥 데친 꼬막살,pending,,
+주황 파프리카,pending,,
+죽순통조림,pending,,
+줄기토마토,pending,,
+증편,pending,,
+진달래꽃,pending,,
+쪽갈비,pending,,
+쫄면 사리,pending,,
+쭈꾸미,pending,,
+찐 감자,pending,,
+찐 고구마,pending,,
+찐 어묵,pending,,
+찜갈비,pending,,
+찰깨빵,pending,,
+찰보리,pending,,
+찰어묵,pending,,
+참께,pending,,
+참느타리버섯,pending,,
+참다래,pending,,
+참취,pending,,
+참치밑간 후춧가루,pending,,
+참치살,pending,,
+찹쌀현미밥,pending,,
+채 썬 돼지고기,pending,,
+채 썬 쇠고기,pending,,
+채 썬 양파,pending,,
+채소 육수,pending,,
+채소국물,pending,,
+천연다시다,pending,,
+천연조미료,pending,,
+청,pending,,
+청 피망,pending,,
+청·홍고추다진것,pending,,
+청경재,pending,,
+청고주,pending,,
+청고추 다진것,pending,,
+청국장소스 양송이버섯,pending,,
+청상추,pending,,
+청홍고추 각각,pending,,
+체더치즈,pending,,
+체리토마토,pending,,
+쳥양고추,pending,,
+치아바타,pending,,
+치자국수,pending,,
+치킨스톡,pending,,
+카스테라,pending,,
+카스텔라가루,pending,,
+카엔패퍼,pending,,
+카엔페퍼,pending,,
+카옌 페퍼,pending,,
+카카오 닙스,pending,,
+카카오닙스,pending,,
+카카오매스,pending,,
+칵텔새우,pending,,
+칼국수면,pending,,
+캔 옥수수,pending,,
+캔 토마토,pending,,
+커리 소스,pending,,
+커리가루,pending,,
+커민파우더,pending,,
+커피,pending,,
+케이엔페퍼,pending,,
+케이퍼,pending,,
+코리앤더 씨드,pending,,
+코리앤더가루,pending,,
+코리앤더파우더,pending,,
+코코넛 밀크,pending,,
+코코넛설탕,pending,,
+코코넛슬라이스,pending,,
+코코넛워터,pending,,
+코코아,pending,,
+콩국물,pending,,
+콩나물무침 콩나물,pending,,
+콩나물밥 양념,pending,,
+콩물,pending,,
+쿠스쿠스,pending,,
+큐민파우더,pending,,
+크래비,pending,,
+크래커,pending,,
+크레미,pending,,
+크린베리,pending,,
+크림,pending,,
+클로렐라가루,pending,,
+키엔페퍼,pending,,
+키위소스,pending,,
+키조개관자,pending,,
+타바스코,pending,,
+타비스코 소스,pending,,
+타임 마른것,pending,,
+타피오카 전분,pending,,
+탈리아텔레,pending,,
+탈지분유,pending,,
+토르티야,pending,,
+토마토 소스,pending,,
+토마토 페스트,pending,,
+토마토 홀,pending,,
+토마토페스트,pending,,
+토막 낸 닭,pending,,
+통도라지,pending,,
+통배추,pending,,
+통삼겹살,pending,,
+통생강,pending,,
+통아몬드,pending,,
+통오징어,pending,,
+통조림 연어,pending,,
+통조림 참치,pending,,
+통조림 홀토마토,pending,,
+통조림단팥장식용,pending,,
+통조림콩,pending,,
+통후추부순것,pending,,
+파래,pending,,
+파르미지아노 치즈,pending,,
+파마산가루,pending,,
+파마산치즈가루,pending,,
+파스리가루,pending,,
+파스타면,pending,,
+파스타소스 된장,pending,,
+파슬리말린것,pending,,
+파인소프트 C,pending,,
+파인소프트 T,pending,,
+파인애플 통조림,pending,,
+파인애플 통조림 국물,pending,,
+파인애플청,pending,,
+파채,pending,,
+파트 페레멘테,pending,,
+파프리카 가루,connect,파프리카가루,human
+판곤약,pending,,
+팔각,pending,,
+팥앙금,pending,,
+페이스트,pending,,
+페페론치노,pending,,
+펜넬파스타,pending,,
+편 마늘,pending,,
+편마늘,pending,,
+포도식초,pending,,
+포두부,pending,,
+포카치아빵,pending,,
+포항초,pending,,
+표고버섯 기둥,pending,,
+표고버섯 밑동,pending,,
+푸룬,pending,,
+풋 고추,pending,,
+풋마늘,pending,,
+풋사과,pending,,
+피넷버터,pending,,
+피망채친것,pending,,
+피쉬소스,pending,,
+피시볼반죽 검은콩,pending,,
+피칸,pending,,
+피클링 스파이스,connect,피클링스파이스,human
+핑크 페퍼,pending,,
+하얀된장,pending,,
+한돈,pending,,
+한천가루,pending,,
+할라피뇨다진것,pending,,
+해선장,pending,,
+해조국수,pending,,
+허니머스터드소스,pending,,
+허브가루,pending,,
+허브식초,pending,,
+허브오일드레싱 저염소금,pending,,
+허브크러스트,pending,,
+헤이즐넛,pending,,
+현미가루,pending,,
+현미식초,pending,,
+현미쌀가루,pending,,
+현미튀밥,pending,,
+현미휴,pending,,
+호떡반죽,pending,,
+호밀가루,pending,,
+호박고구마,pending,,
+호부추,pending,,
+호이트와인,pending,,
+혼다랑어가쓰오부시,pending,,
+혼합견과,pending,,
+혼합견과류,pending,,
+홀그레인,pending,,
+홀그레인 머스터즈,pending,,
+홀그레인머스터드,pending,,
+홀스레디쉬,pending,,
+홍 피망,pending,,
+홍고추 다진것,pending,,
+홍고추마른것,pending,,
+홍새우 튀김,pending,,
+홍초물 설탕,pending,,
+홍토마토,pending,,
+홍합살,pending,,
+화이트 와인,connect,화이트와인,human
+화이트 초콜릿,pending,,
+화이트와인식초,pending,,
+화이트크림,pending,,
+확인 필요,pending,,
+황도,pending,,
+황태 머리,pending,,
+후르츠칵테일,pending,,
+후추 소량,pending,,
+후추가루,pending,,
+훈재연어,pending,,
+훈제 닭가슴살,pending,,
+훈제 오리,pending,,
+훈제 파프리카파우더,pending,,
+훈제연어,pending,,
+훈제오리가슴살,pending,,
+흑마늘진액,pending,,
+흰강낭콩,pending,,
+흰깨,pending,,
+흰다리새우,pending,,
+흰로즈케일,pending,,
+흰목이버섯,pending,,
+흰살 생선,pending,,
+흰앙금,pending,,
+흰추후,pending,,

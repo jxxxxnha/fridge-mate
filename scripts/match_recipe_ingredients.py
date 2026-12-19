@@ -116,8 +116,8 @@ def automatic_decision(name, candidates):
     if len(matches) == 1:
         return {"recipe_name": name, "decision": "connect",
                 "ingredient_name": matches[0], "decision_source": "auto_exact_name"}
-    return {"recipe_name": name, "decision": "unmatched",
-            "ingredient_name": "", "decision_source": "auto_no_safe_match"}
+    return {"recipe_name": name, "decision": "pending",
+            "ingredient_name": "", "decision_source": ""}
 
 
 def require_complete(unresolved, decisions):
@@ -179,7 +179,8 @@ def main():
     write_csv(CANDIDATES, CANDIDATE_COLUMNS, candidate_rows)
     for row in candidate_rows:
         name = row["recipe_name"]
-        if name not in decisions or decisions[name]["decision"] == "pending":
+        if (name not in decisions or decisions[name]["decision"] == "pending"
+                or decisions[name]["decision_source"] == "auto_no_safe_match"):
             decisions[name] = automatic_decision(
                 name, [row[f"candidate_{rank}"] for rank in range(1, 6)])
     write_csv(DECISIONS, DECISION_COLUMNS, (decisions[name] for name in unresolved))
