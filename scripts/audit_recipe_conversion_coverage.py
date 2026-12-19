@@ -52,7 +52,8 @@ def audit(recipes_path):
     print(f"전체 레시피: {len(recipes)}건")
     print(f"사전에 연결된 수량·단위 있는 주재료: {total}행")
     print(f"환산이 필요한 주재료: {needs_conversion}행")
-    print(f"환산 불가 주재료: {unconvertible}행 ({unconvertible / needs_conversion:.2%})")
+    rate = unconvertible / needs_conversion if needs_conversion else 0
+    print(f"환산 불가 주재료: {unconvertible}행 ({rate:.2%})")
     print(f"사전에 연결되지 않아 분류할 수 없는 비중량 재료: {sum(unknown_names.values())}행")
     print(f"환산 불가 단위별 행 수: {dict(sorted(failed_units.items()))}")
     return unconvertible, needs_conversion
