@@ -1,0 +1,2 @@
+# DATA-10 only. Run in scripts/.venv, not web or ai-server.
+sentence-transformers==6.3.0
