@@ -1,0 +1,75 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import ts from "typescript";
+import { fileURLToPath } from "node:url";
+
+const routePath = path.join(path.dirname(fileURLToPath(import.meta.url)), "../src/app/api/notifications/send/route.ts");
+const js = ts.transpileModule(fs.readFileSync(routePath, "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+
+function route({ due = [], devices = [], send = async () => "sent", onDelete = () => {} } = {}) {
+  const mod = { exports: {} };
+  const mocks = {
+    "@/lib/notifications/query": { getDueNotifications: async () => due },
+    "@/lib/push/send": { sendPush: send },
+    "@/lib/supabase/fetch-all-rows": { fetchAllRows: async () => ({ data: devices, error: null }) },
+    "@/lib/supabase/admin": { createAdminClient: () => ({
+      from: () => ({
+        select: () => ({ eq: () => ({ order: () => ({ range: () => ({}) }) }) }),
+        delete: () => ({ eq: () => ({ eq: async () => { onDelete(); return { error: null }; } }) }),
+      }),
+    }) },
+  };
+  new Function("module", "exports", "require", js)(mod, mod.exports, (name) => mocks[name]);
+  return mod.exports.POST;
+}
+
+test("비밀 값이 없거나 틀리면 발송하지 않고 401을 돌려준다", async () => {
+  const before = process.env.CRON_SECRET;
+  try {
+    delete process.env.CRON_SECRET;
+    const post = route();
+    assert.equal((await post(new Request("http://localhost/api/notifications/send"))).status, 401);
+    process.env.CRON_SECRET = "test-secret";
+    assert.equal((await post(new Request("http://localhost/api/notifications/send"))).status, 401);
+  } finally {
+    if (before === undefined) delete process.env.CRON_SECRET;
+    else process.env.CRON_SECRET = before;
+  }
+});
+
+test("모든 구독에 보내고 gone만 지운 뒤 개수만 돌려준다", async () => {
+  const before = process.env.CRON_SECRET;
+  process.env.CRON_SECRET = "test-secret";
+  const called = [];
+  const deleted = [];
+  const payload = { title: "알림", body: "내용", url: "/recipes?from=notification" };
+  try {
+    const post = route({
+      due: [{ userId: "user-1", payload }],
+      devices: [
+        { id: 1, endpoint: "one" },
+        { id: 2, endpoint: "two" },
+        { id: 3, endpoint: "three" },
+      ],
+      send: async (device, message) => {
+        called.push([device.id, message]);
+        return device.id === 1 ? "sent" : device.id === 2 ? "gone" : "failed";
+      },
+      onDelete: () => deleted.push(2),
+    });
+    const response = await post(new Request("http://localhost/api/notifications/send", {
+      method: "POST", headers: { "X-Cron-Secret": "test-secret" },
+    }));
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { sent: 1, removed: 1, failed: 1 });
+    assert.deepEqual(called, [[1, payload], [2, payload], [3, payload]]);
+    assert.deepEqual(deleted, [2]);
+  } finally {
+    if (before === undefined) delete process.env.CRON_SECRET;
+    else process.env.CRON_SECRET = before;
+  }
+});
