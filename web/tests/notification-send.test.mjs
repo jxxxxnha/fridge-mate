@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { timingSafeEqual } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
@@ -10,15 +11,28 @@ const js = ts.transpileModule(fs.readFileSync(routePath, "utf8"), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
 
-function route({ due = [], devices = [], send = async () => "sent", onDelete = () => {} } = {}) {
+function route({ due = [], devices = [], send = async () => "sent", onDelete = () => {},
+  subscriptionsForUser = async () => ({ data: devices, error: null }) } = {}) {
   const mod = { exports: {} };
   const mocks = {
     "@/lib/notifications/query": { getDueNotifications: async () => due },
     "@/lib/push/send": { sendPush: send },
-    "@/lib/supabase/fetch-all-rows": { fetchAllRows: async () => ({ data: devices, error: null }) },
+    "node:crypto": { timingSafeEqual },
+    "@/lib/supabase/fetch-all-rows": { fetchAllRows: async (page) => {
+      const query = page(0, 999);
+      return subscriptionsForUser(query.userId);
+    } },
     "@/lib/supabase/admin": { createAdminClient: () => ({
       from: () => ({
-        select: () => ({ eq: () => ({ order: () => ({ range: () => ({}) }) }) }),
+        select: () => {
+          let userId;
+          const query = {
+            eq: (_column, value) => { userId = value; return query; },
+            order: () => query,
+            range: () => ({ userId }),
+          };
+          return query;
+        },
         delete: () => ({ eq: () => ({ eq: async () => { onDelete(); return { error: null }; } }) }),
       }),
     }) },
@@ -35,7 +49,49 @@ test("비밀 값이 없거나 틀리면 발송하지 않고 401을 돌려준다"
     assert.equal((await post(new Request("http://localhost/api/notifications/send"))).status, 401);
     process.env.CRON_SECRET = "test-secret";
     assert.equal((await post(new Request("http://localhost/api/notifications/send"))).status, 401);
+    assert.equal((await post(new Request("http://localhost/api/notifications/send", {
+      headers: { "X-Cron-Secret": "test-secre" },
+    }))).status, 401);
+    assert.equal((await post(new Request("http://localhost/api/notifications/send", {
+      headers: { "X-Cron-Secret": "test-secret-extra" },
+    }))).status, 401);
   } finally {
+    if (before === undefined) delete process.env.CRON_SECRET;
+    else process.env.CRON_SECRET = before;
+  }
+});
+
+test("한 사용자의 조회가 실패해도 다른 사용자 발송을 끝낸 뒤 응답한다", async () => {
+  const before = process.env.CRON_SECRET;
+  process.env.CRON_SECRET = "test-secret";
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  const originalError = console.error;
+  const logs = [];
+  console.error = (...parts) => logs.push(parts.join(" "));
+  try {
+    const post = route({
+      due: ["user-a", "user-b"].map((userId) => ({
+        userId, payload: { title: "", body: "", url: "/recipes" },
+      })),
+      subscriptionsForUser: async (userId) => userId === "user-a"
+        ? { data: null, error: new Error("user-a private detail") }
+        : { data: [{ id: 2 }], error: null },
+      send: async () => { await held; return "sent"; },
+    });
+    let finished = false;
+    const response = post(new Request("http://localhost/api/notifications/send", {
+      method: "POST", headers: { "X-Cron-Secret": "test-secret" },
+    })).then((value) => { finished = true; return value; });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(finished, false);
+    release();
+    assert.deepEqual(await (await response).json(), { sent: 1, removed: 0, failed: 1 });
+    assert.equal(logs.length, 1);
+    assert.ok(!logs[0].includes("user-a"));
+  } finally {
+    release?.();
+    console.error = originalError;
     if (before === undefined) delete process.env.CRON_SECRET;
     else process.env.CRON_SECRET = before;
   }
