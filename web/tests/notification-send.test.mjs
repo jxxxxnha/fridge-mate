@@ -73,3 +73,33 @@ test("모든 구독에 보내고 gone만 지운 뒤 개수만 돌려준다", asy
     else process.env.CRON_SECRET = before;
   }
 });
+
+test("한 기기의 발송이 끝나기를 기다리지 않고 다른 기기에도 보낸다", async () => {
+  const before = process.env.CRON_SECRET;
+  process.env.CRON_SECRET = "test-secret";
+  const started = [];
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  try {
+    const post = route({
+      due: [{ userId: "user-1", payload: { title: "", body: "", url: "/recipes" } }],
+      devices: [{ id: 1 }, { id: 2 }],
+      send: async (device) => {
+        started.push(device.id);
+        if (device.id === 1) await held;
+        return "sent";
+      },
+    });
+    const response = post(new Request("http://localhost/api/notifications/send", {
+      method: "POST", headers: { "X-Cron-Secret": "test-secret" },
+    }));
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(started, [1, 2]);
+    release();
+    assert.deepEqual(await (await response).json(), { sent: 2, removed: 0, failed: 0 });
+  } finally {
+    release?.();
+    if (before === undefined) delete process.env.CRON_SECRET;
+    else process.env.CRON_SECRET = before;
+  }
+});
