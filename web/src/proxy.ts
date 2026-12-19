@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 
+import { inviteGate, invitePath, isInviteRequired } from "@/lib/beta-invite"
 import { safeNextPath } from "@/lib/safe-next-path"
 import { updateSession } from "@/lib/supabase/proxy"
 
@@ -8,6 +9,10 @@ import { updateSession } from "@/lib/supabase/proxy"
 // 2. 로그인하지 않은 사용자를 막는다 (AUTH-2)
 //    - 화면: /login?next={원래 주소}로 보낸다. 로그인하면 next로 돌아간다
 //    - API(/api/...): 401로 거절한다
+// 3. 로그인했지만 베타 초대 코드를 넣지 않은 사용자를 막는다 (BETA-6). 환경 변수 BETA_INVITE_REQUIRED=false면 끈다
+//    - 화면: /invite?next={원래 주소}로 보낸다. 코드를 넣으면 next로 돌아간다
+//    - API(/api/...): 403으로 거절한다
+//    로그인 토큰의 표시만 보고 DB는 읽지 않는다. 표시가 없을 때만 DB를 한 번 본다 (lib/supabase/proxy.ts의 isInvited)
 // 공개 주소만 목록으로 두고 나머지는 모두 막는다. 새 화면과 API를 만들면 따로 할 일 없이 막힌다.
 // Server Action은 막지 않는다 (아래 GET 확인 참고). 새 Server Action은 액션 안에서 getUser()로 직접 확인한다.
 
@@ -32,7 +37,7 @@ export async function proxy(request: NextRequest) {
       const next = safeNextPath(request.nextUrl.searchParams.get("next"))
       return session.carryTo(NextResponse.redirect(new URL(next, request.url)))
     }
-    return session.response
+    return inviteCheck(request, session)
   }
 
   // 인증 서버가 잠깐 응답하지 않으면 로그인 여부를 모른다. 로그인 화면으로 보내지 않고 그대로 통과시킨다.
@@ -66,6 +71,27 @@ export async function proxy(request: NextRequest) {
     loginUrl.searchParams.set("next", `${pathname}${search}`)
   }
   return session.carryTo(NextResponse.redirect(loginUrl))
+}
+
+async function inviteCheck(request: NextRequest, session: Awaited<ReturnType<typeof updateSession>>) {
+  const { pathname, search } = request.nextUrl
+  const required = isInviteRequired()
+  // 토큰에 표시가 없을 때만 DB를 읽으므로, 막지 않아도 되는 요청이면 묻지 않는다
+  const gate = inviteGate({ pathname, method: request.method, invited: false, required })
+  if (gate === "pass") return session.response
+  if (await session.isInvited()) return session.response
+
+  if (gate === "forbidden") {
+    return session.carryTo(
+      NextResponse.json(
+        { ok: false, reason: "not_invited", error: "초대 코드 필요" },
+        { status: 403, headers: { "Cache-Control": "private, no-store" } },
+      ),
+    )
+  }
+  // 첫 화면(/)은 어차피 냉장고로 가니 next를 붙이지 않는다
+  const next = pathname === "/" ? safeNextPath(null) : safeNextPath(`${pathname}${search}`)
+  return session.carryTo(NextResponse.redirect(new URL(invitePath(next), request.url)))
 }
 
 export const config = {

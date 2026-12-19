@@ -230,11 +230,44 @@ export type Database = {
           },
         ]
       }
+      invite_codes: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          id: number
+          max_uses: number
+          note: string | null
+          used_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          code: string
+          created_at?: string
+          id?: never
+          max_uses: number
+          note?: string | null
+          used_count?: number
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          id?: never
+          max_uses?: number
+          note?: string | null
+          used_count?: number
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
           id: string
           image_consent_at: string | null
+          invite_code_id: number | null
+          invited_at: string | null
           nickname: string | null
           notify_days_before: number
           notify_enabled: boolean
@@ -246,6 +279,8 @@ export type Database = {
           created_at?: string
           id: string
           image_consent_at?: string | null
+          invite_code_id?: number | null
+          invited_at?: string | null
           nickname?: string | null
           notify_days_before?: number
           notify_enabled?: boolean
@@ -256,13 +291,23 @@ export type Database = {
           created_at?: string
           id?: string
           image_consent_at?: string | null
+          invite_code_id?: number | null
+          invited_at?: string | null
           nickname?: string | null
           notify_days_before?: number
           notify_enabled?: boolean
           notify_hour?: number
           onboarded_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_invite_code_id_fkey"
+            columns: ["invite_code_id"]
+            isOneToOne: false
+            referencedRelation: "invite_codes"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       push_subscriptions: {
         Row: {
@@ -575,6 +620,8 @@ export type Database = {
         }[]
       }
       give_image_consent: { Args: Record<PropertyKey, never>; Returns: Json }
+      mark_beta_invited: { Args: { p_user_id: string }; Returns: undefined }
+      redeem_invite_code: { Args: { p_code: string }; Returns: Json }
       save_recognition: {
         Args: { p_inventory: Json; p_items: Json; p_recognition_id: number }
         Returns: Json
