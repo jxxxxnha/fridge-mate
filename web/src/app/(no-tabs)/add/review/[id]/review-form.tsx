@@ -7,6 +7,7 @@ import { Plus } from "lucide-react";
 import type { DictionaryAlias } from "@/components/ingredient/ingredient-search";
 import { Button } from "@/components/ui/button";
 import { getTodayKST } from "@/lib/expiry";
+import { recognitionFlow } from "@/lib/registration-flow";
 import { MAX_SAVE_ITEMS, type SaveResponse } from "@/lib/recognition-save";
 import type { RecognizedItem } from "@/lib/recognition-transform";
 import {
@@ -122,7 +123,11 @@ export function ReviewForm({
       const response = await fetch("/api/recognitions/save", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ recognition_id: recognitionId, items: toSaveItems(live, today) }),
+        body: JSON.stringify({
+          recognition_id: recognitionId,
+          items: toSaveItems(live, today),
+          ...recognitionFlow(recognitionId),
+        }),
       });
       const result = (await response.json()) as SaveResponse;
       if (result.ok) {

@@ -1,8 +1,7 @@
-import { recordEvent, type EventLog } from "@/lib/event-log"
+import { isFlowId, recordEvent, type EventLog } from "@/lib/event-log"
 
 type ObjectValue = Record<string, unknown>
 const SOURCES = ["receipt", "photo", "manual"]
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 function object(value: unknown): value is ObjectValue {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -21,8 +20,8 @@ function parseEvent(value: unknown): EventLog | null {
   const properties = value.properties
   switch (value.event_name) {
     case "registration_started":
-      return keys(properties, ["flow_id", "source"]) && typeof properties.flow_id === "string" &&
-        UUID.test(properties.flow_id) && SOURCES.includes(properties.source as string)
+      return keys(properties, ["flow_id", "source"]) && isFlowId(properties.flow_id) &&
+        SOURCES.includes(properties.source as string)
         ? { event_name: "registration_started", properties: { flow_id: properties.flow_id, source: properties.source as "receipt" | "photo" | "manual" } }
         : null
     case "app_opened":
