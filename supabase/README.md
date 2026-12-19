@@ -16,10 +16,9 @@ DATA-10 PR이 머지되기 전에는 `python3 scripts/build_seed.py --decisions 
 
 ```sh
 npx supabase db push --dry-run --remote --include-seed
-python3 scripts/split_seed_sql.py /private/tmp/fridge-mate-seed-chunks
-failed=0; for file in /private/tmp/fridge-mate-seed-chunks/*.sql; do npx supabase db query --remote --file "$file" --yes || { failed=1; break; }; done; test "$failed" -eq 0
+python3 scripts/apply_seed.py --expected-project fridge-mate-dev
 ```
 
-`db query` 대상이 `fridge-mate-dev`인지 확인한다. 조각을 만드는 폴더는 비어 있어야 한다. 각 조각은 트랜잭션으로 적용하며 한 레시피의 재료 행은 같은 조각에 둔다. 두 번 적용해도 각 표의 행 수가 같아야 한다. 실제 행 수는 `npx supabase db query --remote --read-only "select count(*) from public.recipes"`처럼 조회한다. 다섯 표의 행 수와 미연결 레시피 재료 행 수를 PR 설명에 적는다. `supabase/config.jsonc`의 `db.seed.sql_paths`는 `./seed.sql`을 가리킨다.
+적재 스크립트는 연결된 프로젝트가 `fridge-mate-dev`인지 먼저 확인하고, SQL을 CLI 요청 한도에 맞게 나눠 모두 적용한 뒤 다섯 표의 행 수와 냉장고 재료 연결을 검사한다. 조각마다 트랜잭션을 사용하며 한 레시피의 재료 행은 같은 조각에 둔다. 두 번 실행해도 각 표의 행 수가 같아야 한다. 다섯 표의 행 수와 미연결 레시피 재료 행 수를 PR 설명에 적는다. `supabase/config.jsonc`의 `db.seed.sql_paths`는 `./seed.sql`을 가리킨다.
 
 `db reset --remote`는 기존 DB를 지우므로 초기 데이터 재적재에 사용하지 않는다. 베타용 DB 적재는 이 작업 범위 밖이다.
