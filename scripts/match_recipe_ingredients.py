@@ -70,7 +70,7 @@ def load_inputs():
     return sorted(names), mapped, counts, examples, unresolved
 
 
-def load_decisions(unresolved, names):
+def load_decisions(unresolved, names, mapped):
     if not DECISIONS.exists():
         return {}
     with DECISIONS.open(encoding="utf-8-sig", newline="") as file:
@@ -82,14 +82,21 @@ def load_decisions(unresolved, names):
     for row in rows:
         name, action, target = (row[column] for column in DECISION_COLUMNS[:3])
         row.setdefault("decision_source", "human" if action != "pending" else "")
-        if name in result or name not in unresolved:
-            raise ValueError(f"확정 파일에 중복되거나 더 이상 미연결이 아닌 이름: {name!r}")
+        if name in result:
+            raise ValueError(f"확정 파일에 중복된 이름: {name!r}")
         if action not in {"pending", "connect", "new", "unmatched"}:
             raise ValueError(f"잘못된 결정: {name!r} {action!r}")
+        # new 대상이 사전에 들어간 뒤에도 사람의 결정을 기록으로 남긴다.
+        # 레시피 이름 자체가 사전 이름이 되거나, 연결표가 그 새 이름을 가리킬 수 있다.
+        if name not in unresolved and not (
+            action == "new" and target in names
+            and (name == target or mapped.get(name) == target)
+        ):
+            raise ValueError(f"더 이상 미연결이 아닌 이름: {name!r}")
         if action == "connect" and target not in names:
             raise ValueError(f"사전에 없는 연결 대상: {name!r} → {target!r}")
-        if action == "new" and (not target or target in names):
-            raise ValueError(f"새 재료의 표준 이름은 사전에 없는 이름으로 적어야 합니다: {name!r}")
+        if action == "new" and not target:
+            raise ValueError(f"새 재료의 표준 이름을 적어야 합니다: {name!r}")
         if action in {"pending", "unmatched"} and target:
             raise ValueError(f"대상 이름을 비워야 합니다: {name!r}")
         if row["decision_source"] not in {"", "human", "auto_exact_name", "auto_no_safe_match"}:
@@ -128,6 +135,12 @@ def require_complete(unresolved, decisions):
                          f"예: {', '.join(pending[:5])}")
 
 
+def write_decisions(unresolved, decisions):
+    # 사전 추가로 미연결 목록에서 빠진 new 결정도 재실행 때 지우지 않는다.
+    ordered_names = list(unresolved) + [name for name in decisions if name not in unresolved]
+    write_csv(DECISIONS, DECISION_COLUMNS, (decisions[name] for name in ordered_names))
+
+
 def report(counts, names, mapped, unresolved, decisions):
     total = sum(counts.values())
     before = sum(count for name, count in counts.items() if name in names or name in mapped)
@@ -149,7 +162,7 @@ def main():
                         help="pending 또는 누락된 결정이 있으면 실패")
     args = parser.parse_args()
     names, mapped, counts, examples, unresolved = load_inputs()
-    decisions = load_decisions(unresolved, set(names))
+    decisions = load_decisions(unresolved, set(names), mapped)
     if args.require_complete:
         require_complete(unresolved, decisions)
     if args.check:
@@ -183,7 +196,7 @@ def main():
                 or decisions[name]["decision_source"] == "auto_no_safe_match"):
             decisions[name] = automatic_decision(
                 name, [row[f"candidate_{rank}"] for rank in range(1, 6)])
-    write_csv(DECISIONS, DECISION_COLUMNS, (decisions[name] for name in unresolved))
+    write_decisions(unresolved, decisions)
     report(counts, set(names), mapped, unresolved, decisions)
     print(f"후보: {CANDIDATES}\n결정: {DECISIONS}")
 
