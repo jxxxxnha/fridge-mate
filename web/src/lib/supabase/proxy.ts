@@ -19,8 +19,9 @@ export type SessionResult = {
   isAuthUnavailable: boolean
   /**
    * 인증 서버에 물어서(getUser) 세션이 아직 살아 있는지 다시 확인한다. 장애로 답을 못 받으면 false.
-   * getClaims()는 토큰 서명만 보므로, 다른 기기에서 전체 로그아웃해 세션이 취소돼도 토큰이 만료될 때까지(최대 1시간) 로그인으로 본다.
+   * getClaims()는 토큰 서명만 보므로, 다른 기기에서 전체 로그아웃하거나 탈퇴해 세션이 취소돼도 토큰이 만료될 때까지(최대 1시간) 로그인으로 본다.
    * 저장 기능은 getUser()로 확인해서 "로그인 필요"를 띄우니, 로그인 화면에서 돌려보낼 때는 같은 기준으로 다시 본다.
+   * 세션이 취소됐다는 답을 받으면 이 브라우저의 로그인 쿠키도 지운다 (FIX-2). 장애로 답을 못 받으면 지우지 않는다.
    * 요청마다 인증 서버를 부르면 느려지므로 꼭 필요한 곳(로그인 화면)에서만 쓴다.
    */
   confirmWithAuthServer: () => Promise<boolean>
@@ -87,7 +88,17 @@ export async function updateSession(request: NextRequest): Promise<SessionResult
     async confirmWithAuthServer() {
       const {
         data: { user },
+        error: userError,
       } = await supabase.auth.getUser()
+      // 취소된 세션의 쿠키가 남으면, 로그인 화면을 본 뒤에도 다른 화면은 토큰 서명만 보고 로그인한 사람으로 본다.
+      // - 다른 기기에서 로그아웃(session_not_found): auth-js가 getUser 안에서 쿠키를 지운다
+      // - 계정이 지워짐(user_not_found, 다른 기기에서 탈퇴): auth-js가 지우지 않아서 여기서 지운다. 탈퇴 화면과 같은 방법이다 (my/withdraw/actions.ts)
+      // 인증 서버 장애일 때는 지우지 않는다. 잠깐 끊긴 것만으로 로그아웃되면 안 된다
+      if (userError?.code === "user_not_found") {
+        // local은 Supabase 서버에 묻기 전에 쿠키부터 지운다. 계정이 없어 서버가 거절해도 오류로 보지 않는다
+        const { error: signOutError } = await supabase.auth.signOut({ scope: "local" })
+        if (signOutError) console.error("proxy: 지워진 계정의 로그인 쿠키 지우기 실패", signOutError.status)
+      }
       return user !== null
     },
     async isInvited() {

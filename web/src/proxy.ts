@@ -34,7 +34,8 @@ export async function proxy(request: NextRequest) {
     // 다른 탭에서 로그인한 뒤 이 탭을 새로고침하면 원래 가려던 화면으로 간다.
     // 단, 인증 서버에 다시 물어서 세션이 살아 있을 때만 보낸다. 세션이 취소됐는데 토큰만 남아 있으면
     // 저장할 때 "로그인 필요"가 뜨고, [로그인]을 눌러도 여기서 돌려보내져 다시 로그인할 길이 없어진다.
-    // 확인이 안 되면(취소된 세션, 인증 서버 장애) 로그인 화면을 그대로 보여 준다
+    // 확인이 안 되면(취소된 세션, 인증 서버 장애) 로그인 화면을 그대로 보여 준다.
+    // 취소된 세션이면 확인하면서 낡은 로그인 쿠키도 지운다 (FIX-2). 아래 inviteCheck는 /login을 막지 않고 그 응답을 그대로 돌려준다
     if (pathname === "/login" && (await session.confirmWithAuthServer())) {
       const next = safeNextPath(request.nextUrl.searchParams.get("next"))
       return session.carryTo(NextResponse.redirect(new URL(next, request.url)))
