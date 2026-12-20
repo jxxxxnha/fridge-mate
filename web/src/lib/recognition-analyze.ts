@@ -57,8 +57,9 @@ function parseAnalyzeBody(body: unknown): AnalyzeOutcome | null {
 export async function requestAnalyze(
   imagePath: string,
   sourceType: SourceType,
+  mockScenario: MockScenario | undefined,
+  /** 등록 한 번을 잇는 번호. 서버가 인식 실패 기록에만 쓴다 */
   flowId: string | null,
-  mockScenario?: MockScenario,
 ): Promise<AnalyzeOutcome> {
   try {
     const response = await fetch("/api/recognitions/analyze", {

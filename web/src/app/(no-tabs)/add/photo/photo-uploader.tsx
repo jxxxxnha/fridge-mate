@@ -140,7 +140,7 @@ function Uploader({
     setState({ step: "analyzing", shot, path });
 
     const requestedAt = performance.now();
-    const result = await requestAnalyze(path, sourceType, analyzeFlowId(sourceType), mockScenario);
+    const result = await requestAnalyze(path, sourceType, mockScenario, analyzeFlowId(sourceType));
     if (visit !== visitRef.current) return;
     const waitMs = performance.now() - requestedAt;
 

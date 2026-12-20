@@ -4,6 +4,9 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { Database } from "@/lib/supabase/database.types"
 import { createClient } from "@/lib/supabase/server"
+import { isUuid } from "@/lib/uuid"
+
+export { isUuid }
 
 export type RegistrationSource = "receipt" | "photo" | "manual"
 /** 레시피 상세로 들어온 추천 목록. notification은 소비기한 알림을 눌러 연 추천 목록이다 */
@@ -47,13 +50,6 @@ export type EventProperties = {
 
 export type EventName = keyof EventProperties
 export type EventLog = { [Name in EventName]: { event_name: Name; properties: EventProperties[Name] } }[EventName]
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-
-/** UUID 모양의 값인지 */
-export function isUuid(value: unknown): value is string {
-  return typeof value === "string" && UUID.test(value)
-}
 
 /** 등록 한 번을 잇는 번호(flow_id)로 쓸 수 있는 값인지 */
 export const isFlowId = isUuid

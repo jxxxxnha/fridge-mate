@@ -66,3 +66,19 @@ test("알림 기록 실패 후에는 같은 방문에서 다시 시도한다", a
     console.error = originalError;
   }
 });
+
+test("번호 없는 알림으로 들어오면 알림 번호를 null로 보낸다", async () => {
+  const requests = [];
+  const effects = [];
+  const mod = { exports: {} };
+  new Function("module", "exports", "require", "window", "fetch", js)(
+    mod, mod.exports,
+    () => ({ useEffect: (effect) => effects.push(effect) }),
+    { history: { state: {}, replaceState() {} } },
+    async (...args) => { requests.push(args); return { ok: true }; },
+  );
+  mod.exports.NotificationClickLog({ notificationId: null });
+  effects.pop()();
+  assert.deepEqual(JSON.parse(requests[0][1].body), { event_name: "notification_clicked", properties: { notification_id: null } });
+  await new Promise((resolve) => setImmediate(resolve));
+});

@@ -37,7 +37,10 @@ function setup({ user = { id: "signed-in-user" }, authError = null, insertError 
       return { insert: async (row) => { inserts.push(row); return { error: insertError } } }
     },
   }
-  const eventLog = load("lib/event-log", { "@/lib/supabase/server": { createClient: async () => client } })
+  const eventLog = load("lib/event-log", {
+    "@/lib/supabase/server": { createClient: async () => client },
+    "@/lib/uuid": load("lib/uuid", {}),
+  })
   const route = load("app/api/event-logs/route", { "@/lib/event-log": eventLog })
   return { eventLog, route, inserts, recipeLookups }
 }

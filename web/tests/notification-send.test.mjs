@@ -11,8 +11,11 @@ const transpile = (file) => ts.transpileModule(fs.readFileSync(path.join(src, fi
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
 const js = transpile("app/api/notifications/send/route.ts");
+const uuid = { exports: {} };
+new Function("module", "exports", transpile("lib/uuid.ts"))(uuid, uuid.exports);
 const recipesPath = { exports: {} };
-new Function("module", "exports", transpile("lib/recipes-path.ts"))(recipesPath, recipesPath.exports);
+new Function("module", "exports", "require", transpile("lib/recipes-path.ts"))(
+  recipesPath, recipesPath.exports, () => uuid.exports);
 
 function route({ due = [], devices = [], send = async () => "sent", onDelete = () => {},
   subscriptionsForUser = async () => ({ data: devices, error: null }),

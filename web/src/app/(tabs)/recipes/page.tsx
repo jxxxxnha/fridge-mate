@@ -3,14 +3,13 @@ import Link from "next/link";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import { RetryButton } from "@/components/retry-button";
-import { isUuid } from "@/lib/event-log";
 import { parseRecipeIngredientIds } from "@/lib/recipe-ingredient-filter";
 import {
   getRecipeRecommendations,
   RecommendationUnauthorizedError,
   type DisplayRecommendationResult,
 } from "@/lib/recipe-recommendation-data";
-import { recipesPath } from "@/lib/recipes-path";
+import { notificationIdFromParams, recipesPath } from "@/lib/recipes-path";
 import { NotificationClickLog } from "./notification-click-log";
 import { RecipeCard } from "./recipe-card";
 
@@ -45,7 +44,7 @@ async function Recommendations({ searchParams }: { searchParams: RecipesSearchPa
   const ingredientIds = parseRecipeIngredientIds(params.ingredients);
   const fromNotification = params.from === "notification";
   // 알림 한 통의 번호 (발송 서버가 붙인다). 모양이 틀리면 번호 없이 기록한다
-  const notificationId = fromNotification && isUuid(params.nid) ? params.nid : null;
+  const notificationId = notificationIdFromParams(params.from, params.nid);
   const clickLog = fromNotification && <NotificationClickLog notificationId={notificationId} />;
   let result: DisplayRecommendationResult;
   try {
