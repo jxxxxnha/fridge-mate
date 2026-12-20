@@ -24,6 +24,8 @@ function isPublicPath(pathname: string): boolean {
 }
 
 export async function proxy(request: NextRequest) {
+  // Supabase 예약 작업은 로그인 쿠키가 없다. 발송 주소 안에서 CRON_SECRET을 검사한다.
+  if (request.nextUrl.pathname === "/api/notifications/send") return NextResponse.next()
   const session = await updateSession(request)
   const { pathname, search } = request.nextUrl
 
