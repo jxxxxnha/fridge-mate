@@ -20,7 +20,7 @@ export function hasInviteClaim(claims: { app_metadata?: unknown } | null | undef
   return typeof meta === "object" && meta !== null && (meta as Record<string, unknown>).beta_invited === true
 }
 
-/** 코드 입력 화면 주소. 넣은 뒤 돌아갈 주소(safeNextPath를 거친 값)를 ?next=로 붙인다. 냉장고면 붙이지 않는다 */
+/** 코드 입력 화면 주소. 넣은 뒤 돌아갈 주소(safeNextPath를 거친 값)를 ?next=로 붙인다. 홈이면 붙이지 않는다 */
 export function invitePath(next: string): string {
   if (next === DEFAULT_AFTER_LOGIN) return INVITE_PATH
   return `${INVITE_PATH}?${new URLSearchParams({ next })}`

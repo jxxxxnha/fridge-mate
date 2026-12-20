@@ -49,7 +49,7 @@ export async function completeOnboarding(
     return { status: "error", message: "저장 실패" };
   }
 
-  // "saved"와 "already_onboarded"(두 번 누름, 다른 탭에서 이미 마침) 모두 next 주소로 간다. 없으면 냉장고다.
+  // "saved"와 "already_onboarded"(두 번 누름, 다른 탭에서 이미 마침) 모두 next 주소로 간다. 없으면 홈이다.
   // 온보딩 화면 기록을 그 주소로 바꿔서, 뒤로 가기로 온보딩에 다시 오지 않게 한다
   redirect(safeNextPath(typeof next === "string" ? next : null), RedirectType.replace);
 }

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-// Layer 1에는 홈 대시보드가 없어서 냉장고가 첫 화면이다.
+// 첫 화면은 홈 대시보드다 (HOME-1). 로그인 뒤 기본 화면(DEFAULT_AFTER_LOGIN)과 같다.
 export default function RootPage() {
-  redirect("/fridge");
+  redirect("/home");
 }

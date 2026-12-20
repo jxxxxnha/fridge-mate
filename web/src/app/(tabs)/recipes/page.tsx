@@ -11,7 +11,7 @@ import {
 } from "@/lib/recipe-recommendation-data";
 import { notificationIdFromParams, recipesPath } from "@/lib/recipes-path";
 import { NotificationClickLog } from "./notification-click-log";
-import { RecipeCard } from "./recipe-card";
+import { RecipeCard, RecipeCardSkeleton } from "./recipe-card";
 
 // 추천 목록 (RECIPE-3). 내 냉장고 재료로 만들 수 있는 레시피를 추천 순서대로 보여 준다.
 // 추천 계산(RECIPE-2)을 같은 서버 안에서 바로 부른다. /api/recipes/recommend와 같은 결과다.
@@ -124,14 +124,7 @@ function RecipeListSkeleton() {
     <div role="status" className="flex flex-col gap-2 p-4">
       <span className="sr-only">불러오는 중</span>
       {[0, 1, 2, 3].map((index) => (
-        <div key={index} aria-hidden className="flex gap-3 rounded-lg border border-border p-3">
-          <div className="size-20 shrink-0 rounded-md bg-muted motion-safe:animate-pulse" />
-          <div className="flex flex-1 flex-col gap-2 py-1">
-            <div className="h-5 w-2/3 rounded-sm bg-muted motion-safe:animate-pulse" />
-            <div className="h-4 w-full rounded-sm bg-muted motion-safe:animate-pulse" />
-            <div className="h-4 w-1/3 rounded-sm bg-muted motion-safe:animate-pulse" />
-          </div>
-        </div>
+        <RecipeCardSkeleton key={index} />
       ))}
     </div>
   );

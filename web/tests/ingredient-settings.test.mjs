@@ -58,7 +58,7 @@ test("두 목록을 DB 함수 하나로 한 번에 저장하고 추천 화면을
   const { result, calls, revalidated } = await save([1, 2, 2], []);
   assert.deepEqual(result, { status: "saved" });
   assert.deepEqual(calls, [{ name: "update_ingredient_prefs", args: { p_staple_ids: [1, 2], p_excluded_ids: [] } }]);
-  assert.deepEqual(revalidated, ["/my/ingredients", "/recipes", "/recipes/[id] page"]);
+  assert.deepEqual(revalidated, ["/my/ingredients", "/recipes", "/home", "/recipes/[id] page"]);
 });
 
 test("양식이 틀린 목록은 DB에 보내지 않는다", async () => {

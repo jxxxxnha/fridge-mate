@@ -4,7 +4,7 @@
 // 온보딩과 초대 코드 입력 화면도 돌아갈 곳으로 받지 않는다. 필요하면 콜백과 proxy가 알아서 보내고,
 // 마친 뒤 그 화면으로 돌아가면 같은 화면이 반복되기 때문이다.
 
-export const DEFAULT_AFTER_LOGIN = "/fridge"
+export const DEFAULT_AFTER_LOGIN = "/home"
 
 export function safeNextPath(value: string | null | undefined): string {
   if (
@@ -22,7 +22,7 @@ export function safeNextPath(value: string | null | undefined): string {
   return value
 }
 
-/** 온보딩 주소. 마친 뒤 돌아갈 주소(safeNextPath를 거친 값)를 ?next=로 붙인다. 냉장고면 붙이지 않는다 */
+/** 온보딩 주소. 마친 뒤 돌아갈 주소(safeNextPath를 거친 값)를 ?next=로 붙인다. 홈이면 붙이지 않는다 */
 export function onboardingPath(next: string): string {
   if (next === DEFAULT_AFTER_LOGIN) return "/onboarding"
   return `/onboarding?${new URLSearchParams({ next })}`
