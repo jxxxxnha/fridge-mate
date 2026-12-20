@@ -3,6 +3,7 @@
 import argparse
 import csv
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -30,8 +31,8 @@ def run(command):
     return result
 
 
-def counts(expected_project):
-    result = run(["npx", "supabase", "db", "query", "--remote", "--read-only", COUNTS_SQL])
+def counts(expected_project, npx):
+    result = run([npx, "supabase", "db", "query", "--remote", "--read-only", COUNTS_SQL])
     if f"Target: project {expected_project} (" not in result.stderr:
         raise RuntimeError(f"unexpected Supabase target; expected {expected_project}: {result.stderr[:300]}")
     rows = json.loads(result.stdout)["rows"]
@@ -59,7 +60,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--expected-project", required=True, help="Linked project name shown by Supabase CLI")
     args = parser.parse_args()
-    before = counts(args.expected_project)
+    npx = shutil.which("npx")
+    if npx is None:
+        raise RuntimeError("npx was not found; install Node.js and npm first")
+    before = counts(args.expected_project, npx)
     print(f"Target confirmed: {args.expected_project}", flush=True)
 
     with tempfile.TemporaryDirectory(prefix="fridge-mate-seed-") as folder:
@@ -69,12 +73,12 @@ def main():
         if not files:
             raise RuntimeError("no seed SQL chunks were generated")
         for index, path in enumerate(files, 1):
-            result = run(["npx", "supabase", "db", "query", "--remote", "--file", str(path), "--yes"])
+            result = run([npx, "supabase", "db", "query", "--remote", "--file", str(path), "--yes"])
             if f"Target: project {args.expected_project} (" not in result.stderr:
                 raise RuntimeError("Supabase target changed during seed application")
             print(f"Applied {index}/{len(files)}", flush=True)
 
-    after = counts(args.expected_project)
+    after = counts(args.expected_project, npx)
     expected = expected_counts()
     actual = {key: after[key] for key in expected}
     if actual != expected:

@@ -1,12 +1,12 @@
 # 초기 데이터 넣기
 
-`seed-data/`의 CSV·JSON이 원본이다. 전체 레시피 메타데이터 `seed-data/all-recipes.json`은 로컬 식약처 원본에서 `python3 scripts/prepare_all_recipe_seed.py`로 만들었다. 원본은 Git에서 제외되므로 시드만 다시 만들 때는 준비 단계를 반복할 필요가 없다. 추가 Python 패키지는 필요하지 않다.
+`seed-data/`의 CSV·JSON이 원본이다. 전체 레시피 메타데이터 `seed-data/all-recipes.json`은 로컬 식약처 원본에서 `python3 scripts/prepare_all_recipe_seed.py`로 만들었다. 원본은 Git에서 제외되므로 시드만 다시 만들 때는 준비 단계를 반복할 필요가 없다. Windows에서는 `python3` 대신 `python` 또는 `py`를 쓴다. 추가 Python 패키지는 필요하지 않다.
 
 ```sh
 python3 scripts/build_seed.py
 ```
 
-DATA-10 PR이 머지되기 전에는 `python3 scripts/build_seed.py --decisions /경로/recipe-ingredient-embedding-decisions.csv`로 PR의 결정 파일을 지정한다. 머지 후에는 기본 경로를 읽는다.
+DATA-10의 `seed-data/recipe-ingredient-embedding-decisions.csv`를 기본 경로에서 읽는다.
 
 스크립트는 표별 생성 행 수와 사전에 연결되지 않은 레시피 재료 이름 종류 수·행 수를 출력한다. 생성된 `seed.sql` 마지막에는 DB의 표별 행 수와 `ingredient_id`가 빈 레시피 재료 행 수·목록을 조회하는 SQL도 있다.
 
