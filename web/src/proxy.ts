@@ -16,8 +16,8 @@ import { updateSession } from "@/lib/supabase/proxy"
 // 공개 주소만 목록으로 두고 나머지는 모두 막는다. 새 화면과 API를 만들면 따로 할 일 없이 막힌다.
 // Server Action은 막지 않는다 (아래 GET 확인 참고). 새 Server Action은 액션 안에서 getUser()로 직접 확인한다.
 
-/** 로그인하지 않아도 들어올 수 있는 주소. 이 아래 주소도 포함한다 */
-const PUBLIC_PATHS = ["/login", "/auth/callback"]
+/** 로그인하지 않아도 들어올 수 있는 주소. 이 아래 주소도 포함한다. 처리방침은 가입 전에 읽어야 한다 (PRIV-3) */
+const PUBLIC_PATHS = ["/login", "/auth/callback", "/privacy"]
 
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))

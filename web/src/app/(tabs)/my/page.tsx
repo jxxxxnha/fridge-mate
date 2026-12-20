@@ -21,7 +21,7 @@ const MENU_GROUPS: MenuItem[][] = [
   // 안내
   [
     { label: "홈 화면 추가 방법", href: null }, // NOTI-6
-    { label: "개인정보 처리방침", href: null }, // PRIV-3
+    { label: "개인정보 처리방침", href: "/privacy" }, // PRIV-3
     { label: "피드백 남기기", href: null }, // BETA-8
   ],
 ];
