@@ -261,6 +261,33 @@ export type Database = {
         }
         Relationships: []
       }
+      notification_delivery_claims: {
+        Row: {
+          claimed_at: string
+          notification_date: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_at?: string
+          notification_date: string
+          user_id: string
+        }
+        Update: {
+          claimed_at?: string
+          notification_date?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_delivery_claims_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -268,6 +295,7 @@ export type Database = {
           image_consent_at: string | null
           invite_code_id: number | null
           invited_at: string | null
+          last_notified_on: string | null
           nickname: string | null
           notify_days_before: number
           notify_enabled: boolean
@@ -281,6 +309,7 @@ export type Database = {
           image_consent_at?: string | null
           invite_code_id?: number | null
           invited_at?: string | null
+          last_notified_on?: string | null
           nickname?: string | null
           notify_days_before?: number
           notify_enabled?: boolean
@@ -293,6 +322,7 @@ export type Database = {
           image_consent_at?: string | null
           invite_code_id?: number | null
           invited_at?: string | null
+          last_notified_on?: string | null
           nickname?: string | null
           notify_days_before?: number
           notify_enabled?: boolean
