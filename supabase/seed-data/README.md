@@ -1,5 +1,15 @@
 # DATA-4 식재료 별명 샘플
 
+## DATA-12 전체 초기 데이터
+
+`all-recipes.json`은 `python3 scripts/prepare_all_recipe_seed.py`로 로컬 식약처 원본 `scripts/output/recipes/`에서 만든 전체 1,156개 레시피 메타데이터다. 재료는 DATA-7의 `all-recipe-ingredients.json`을 사용한다. 기존 50개 샘플 `recipes.json`은 보존한다.
+
+`python3 scripts/build_seed.py`는 DATA-8 식재료·연결표, DATA-9 별명, DATA-11 환산표와 DATA-10의 `recipe-ingredient-embedding-decisions.csv`를 합쳐 `supabase/seed.sql`을 만든다. Windows에서는 `python3` 대신 `python` 또는 `py`를 쓴다. 명시적 연결표를 먼저 적용하고, 그 밖에는 DATA-9 별명 사전의 이름(공백·영문 대소문자 무시)과 DATA-10에서 사람이 확정한 `connect` 결정만 연결한다. `pending`은 연결하지 않으며, 알 수 없는 재료의 `ingredient_id`는 `null`로 남긴다. 원문 `raw_text`는 변경하지 않는다.
+
+SQL은 식재료 이름과 레시피 `(source, source_id)`로 upsert하므로 기존 번호를 유지한다. 레시피 재료 행은 해당 레시피 범위에서 다시 작성해 두 번 적용해도 행 수가 늘지 않는다. 개발용 DB 시험 데이터와 사용자 냉장고 행은 삭제하지 않는다.
+
+식약처 원본의 재료 칸이 빈 691·692·831번과 목록 기호만 있는 799번은 재료 행이 0개인 채 원본 레시피를 보존한다. 상세 화면의 재료 칸은 비어 보인다. 234번은 재료 4개 중 `통마늘`만 별명 사전으로 `마늘`에 연결되고 나머지 3개는 미연결이다. 미연결 재료는 현재 추천 계산에서 빠지므로 보유 비율이나 못 먹는 재료 필터를 실제보다 낙관적으로 만들 수 있다. 베타 전에 이 위험을 검토해야 한다.
+
 `aliases.csv`는 `alias,ingredient_name` 두 칸으로 된 별명 샘플이다. `ingredient_name`은 `ingredients.csv`의 `name`과 같은 표준 이름이며 DB 칸이 아니다. DATA-6에서 표준 이름으로 `ingredients.id`를 찾아 `ingredient_aliases.alias`와 `ingredient_aliases.ingredient_id`에 적재한다. `ingredient_aliases.id`는 DB가 만든다. 레시피 데이터에서 합의한 `파` → `대파`, 일반 `홍고추`·`청고추` → `고추`, `크래미` → `게맛살` 기준을 적용했다. 전체 별명 사전은 Layer 2에서 채운다.
 
 식약처 [식품원료 목록의 버섯 검색 결과](https://www.foodsafetykorea.go.kr/portal/safefoodlife/foodMeterial/foodMeterialDB.do?menu_grp=MENUNEW04&menu_no=2968&page=16&query=%EB%B2%84%EC%84%AF&search_type=1)에서 `표고버섯`의 기타명칭 `표고`·`마고`, `팽이버섯`의 기타명칭 `팽나무버섯`을 확인했다. [식품원료 상세 목록](https://www.foodsafetykorea.go.kr/popup/safefoodlife/food/foodRvlv/foodRvlvDetail.do?rvlv_no=814)에서는 `느타리버섯`의 기타명칭 `느타리`를 확인했다. 나머지는 일상 표현과 상품 표기 샘플이며 식약처 이명으로 검증했다고 보지 않는다.
