@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const source = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)),
   "../src/app/(tabs)/recipes/notification-click-log.tsx"), "utf8");
+const NID = "00000000-0000-4000-8000-000000000001";
 const js = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
@@ -23,16 +24,16 @@ test("알림 진입은 같은 방문에서 한 번만 기록하고 새 방문에
     async (...args) => { requests.push(args); return { ok: true }; },
   );
 
-  mod.exports.NotificationClickLog();
+  mod.exports.NotificationClickLog({ notificationId: NID });
   effects.pop()();
-  mod.exports.NotificationClickLog();
+  mod.exports.NotificationClickLog({ notificationId: NID });
   effects.pop()();
   assert.equal(requests.length, 1);
-  assert.deepEqual(JSON.parse(requests[0][1].body), { event_name: "notification_clicked", properties: {} });
+  assert.deepEqual(JSON.parse(requests[0][1].body), { event_name: "notification_clicked", properties: { notification_id: NID } });
 
   await new Promise((resolve) => setImmediate(resolve));
   state = {};
-  mod.exports.NotificationClickLog();
+  mod.exports.NotificationClickLog({ notificationId: NID });
   effects.pop()();
   assert.equal(requests.length, 2);
   await new Promise((resolve) => setImmediate(resolve));
@@ -52,11 +53,11 @@ test("알림 기록 실패 후에는 같은 방문에서 다시 시도한다", a
   const originalError = console.error;
   console.error = () => {};
   try {
-    mod.exports.NotificationClickLog();
+    mod.exports.NotificationClickLog({ notificationId: NID });
     effects.pop()();
     await new Promise((resolve) => setImmediate(resolve));
     assert.equal(state.notificationClicked, undefined);
-    mod.exports.NotificationClickLog();
+    mod.exports.NotificationClickLog({ notificationId: NID });
     effects.pop()();
     await new Promise((resolve) => setImmediate(resolve));
     assert.equal(requests, 2);

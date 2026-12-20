@@ -57,13 +57,14 @@ function parseAnalyzeBody(body: unknown): AnalyzeOutcome | null {
 export async function requestAnalyze(
   imagePath: string,
   sourceType: SourceType,
+  flowId: string | null,
   mockScenario?: MockScenario,
 ): Promise<AnalyzeOutcome> {
   try {
     const response = await fetch("/api/recognitions/analyze", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ image_path: imagePath, source_type: sourceType, mock_scenario: mockScenario }),
+      body: JSON.stringify({ image_path: imagePath, source_type: sourceType, flow_id: flowId, mock_scenario: mockScenario }),
     })
     const outcome = parseAnalyzeBody(await response.json())
     if (outcome) return outcome

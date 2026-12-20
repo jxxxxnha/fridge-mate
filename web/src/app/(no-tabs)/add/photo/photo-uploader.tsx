@@ -10,7 +10,7 @@ import { isMockScenario, type MockScenario } from "@/lib/mock-scenario";
 import { consentPath } from "@/lib/image-consent";
 import { ConsentRequiredError, NotLoggedInError, uploadRecognitionPhoto } from "@/lib/photo-upload";
 import { requestAnalyze } from "@/lib/recognition-analyze";
-import { ensureFlow, linkRecognition } from "@/lib/registration-flow";
+import { analyzeFlowId, ensureFlow, linkRecognition } from "@/lib/registration-flow";
 import type { AnalyzeFailureReason } from "@/lib/recognition-transform";
 import { isSourceType, type SourceType } from "@/lib/source-type";
 import { StartRegistrationLink } from "../start-registration-link";
@@ -140,7 +140,7 @@ function Uploader({
     setState({ step: "analyzing", shot, path });
 
     const requestedAt = performance.now();
-    const result = await requestAnalyze(path, sourceType, mockScenario);
+    const result = await requestAnalyze(path, sourceType, analyzeFlowId(sourceType), mockScenario);
     if (visit !== visitRef.current) return;
     const waitMs = performance.now() - requestedAt;
 

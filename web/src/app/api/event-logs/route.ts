@@ -1,7 +1,8 @@
-import { isFlowId, recordEvent, type EventLog } from "@/lib/event-log"
+import { isFlowId, isUuid, recordEvent, type EventLog, type RecipeEntry } from "@/lib/event-log"
 
 type ObjectValue = Record<string, unknown>
 const SOURCES = ["receipt", "photo", "manual"]
+const RECIPE_ENTRIES: RecipeEntry[] = ["recommend", "notification"]
 
 function object(value: unknown): value is ObjectValue {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -25,11 +26,25 @@ function parseEvent(value: unknown): EventLog | null {
         ? { event_name: "registration_started", properties: { flow_id: properties.flow_id, source: properties.source as "receipt" | "photo" | "manual" } }
         : null
     case "app_opened":
+      return keys(properties, []) ? { event_name: "app_opened", properties: {} } : null
     case "notification_clicked":
-      return keys(properties, []) ? { event_name: value.event_name, properties: {} } : null
-    case "recipe_clicked":
-      return keys(properties, ["recipe_id"]) && id(properties.recipe_id)
-        ? { event_name: "recipe_clicked", properties: { recipe_id: properties.recipe_id } } : null
+      // 알림 번호가 없는 주소(번호를 붙이기 전에 보낸 알림)로 들어오면 null이다.
+      // 배포 전에 열어 둔 화면은 {}를 보낸다
+      if (keys(properties, [])) return { event_name: "notification_clicked", properties: { notification_id: null } }
+      return keys(properties, ["notification_id"]) &&
+        (properties.notification_id === null || isUuid(properties.notification_id))
+        ? { event_name: "notification_clicked", properties: { notification_id: properties.notification_id } }
+        : null
+    case "recipe_clicked": {
+      if (!id(properties.recipe_id)) return null
+      // 배포 전에 열어 둔 화면은 entry 없이 보낸다. 그때는 알림 진입을 몰라서 일반 추천 목록으로 센다
+      if (keys(properties, ["recipe_id"])) {
+        return { event_name: "recipe_clicked", properties: { recipe_id: properties.recipe_id, entry: "recommend" } }
+      }
+      return keys(properties, ["recipe_id", "entry"]) && RECIPE_ENTRIES.includes(properties.entry as RecipeEntry)
+        ? { event_name: "recipe_clicked", properties: { recipe_id: properties.recipe_id, entry: properties.entry as RecipeEntry } }
+        : null
+    }
     default:
       // 저장 성공을 확인해야 하는 행동은 해당 서버에서 recordEvent를 호출한다.
       return null
