@@ -37,6 +37,7 @@ test("소비기한 가까운 순서로 두 개를 쓰고 나머지 수와 전체
   ], now);
   assert.deepEqual(result, {
     userId: "user-a",
+    itemCount: 3,
     payload: {
       title: "소비기한 알림",
       body: "우유 오늘까지, 두부 2일 남음 외 1개",

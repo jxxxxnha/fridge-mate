@@ -9,14 +9,18 @@ import {
   RecommendationUnauthorizedError,
   type DisplayRecommendationResult,
 } from "@/lib/recipe-recommendation-data";
-import { recipesPath } from "@/lib/recipes-path";
+import { notificationIdFromParams, recipesPath } from "@/lib/recipes-path";
 import { NotificationClickLog } from "./notification-click-log";
 import { RecipeCard } from "./recipe-card";
 
 // 추천 목록 (RECIPE-3). 내 냉장고 재료로 만들 수 있는 레시피를 추천 순서대로 보여 준다.
 // 추천 계산(RECIPE-2)을 같은 서버 안에서 바로 부른다. /api/recipes/recommend와 같은 결과다.
 // 재료를 바꾸고 돌아왔을 때 바로 반영되도록 캐시하지 않고 요청마다 계산한다.
-type RecipesSearchParams = Promise<{ ingredients?: string | string[]; from?: string | string[] }>;
+type RecipesSearchParams = Promise<{
+  ingredients?: string | string[];
+  from?: string | string[];
+  nid?: string | string[];
+}>;
 
 export default function RecipesPage({ searchParams }: { searchParams: RecipesSearchParams }) {
   return (
@@ -39,6 +43,9 @@ async function Recommendations({ searchParams }: { searchParams: RecipesSearchPa
   const params = await searchParams;
   const ingredientIds = parseRecipeIngredientIds(params.ingredients);
   const fromNotification = params.from === "notification";
+  // 알림 한 통의 번호 (발송 서버가 붙인다). 모양이 틀리면 번호 없이 기록한다
+  const notificationId = notificationIdFromParams(params.from, params.nid);
+  const clickLog = fromNotification && <NotificationClickLog notificationId={notificationId} />;
   let result: DisplayRecommendationResult;
   try {
     result = await getRecipeRecommendations({ ingredientIds });
@@ -48,12 +55,12 @@ async function Recommendations({ searchParams }: { searchParams: RecipesSearchPa
     // 로그인하지 않은 사용자는 proxy가 먼저 로그인 화면으로 보낸다 (AUTH-2).
     // 여기 오는 것은 세션이 취소됐는데 토큰이 남은 경우다. 로그인하면 이 화면으로 돌아온다
     if (error instanceof RecommendationUnauthorizedError) {
-      redirect(`/login?${new URLSearchParams({ next: recipesPath({ ingredientIds, from: fromNotification ? "notification" : undefined }) })}`);
+      redirect(`/login?${new URLSearchParams({ next: recipesPath({ ingredientIds, from: fromNotification ? "notification" : undefined, notificationId }) })}`);
     }
     console.error("레시피 추천 목록: 추천 조회 실패", error);
     return (
       <>
-        {fromNotification && <NotificationClickLog />}
+        {clickLog}
         <div className="flex items-center justify-between gap-3 px-4">
           <p role="status">불러오지 못함</p>
           <RetryButton />
@@ -78,7 +85,7 @@ async function Recommendations({ searchParams }: { searchParams: RecipesSearchPa
   if (result.recipes.length === 0) {
     return (
       <>
-        {fromNotification && <NotificationClickLog />}
+        {clickLog}
         {filterHeader}
         <div className="flex flex-col items-center gap-4 px-4 py-16">
           <p role="status" className="text-muted-foreground">
@@ -98,12 +105,12 @@ async function Recommendations({ searchParams }: { searchParams: RecipesSearchPa
   // 서버가 추천 순서대로 주므로 그대로 그린다
   return (
     <>
-      {fromNotification && <NotificationClickLog />}
+      {clickLog}
       {filterHeader}
       <ul className="flex flex-col gap-2 p-4">
         {result.recipes.map((recipe) => (
           <li key={recipe.recipe_id}>
-            <RecipeCard recipe={recipe} />
+            <RecipeCard recipe={recipe} entry={fromNotification ? "notification" : "recommend"} />
           </li>
         ))}
       </ul>

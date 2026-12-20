@@ -1,3 +1,4 @@
+import type { RecipeEntry } from "@/lib/event-log";
 import type { DisplayRecipe } from "@/lib/recipe-recommendation-data";
 import { RecipeLink } from "./recipe-link";
 import { RecipeThumbnail } from "./recipe-thumbnail";
@@ -18,12 +19,13 @@ function formatMissing(items: DisplayRecipe["missing_ingredients"]): string {
 // - 부족: 기본 양념까지 포함한 목록. 없으면 줄을 뺀다.
 //   목록은 재료가 있는지만 보고 상세는 양과 선택 재료까지 보여 줘서(설계 문서 6-2 표),
 //   "부족 재료 없음"이라고 적으면 상세의 부족한 재료와 어긋날 수 있다
-export function RecipeCard({ recipe }: { recipe: DisplayRecipe }) {
+export function RecipeCard({ recipe, entry }: { recipe: DisplayRecipe; entry: RecipeEntry }) {
   const expiringCount = recipe.uses_expiring_ids.length;
 
   return (
     <RecipeLink
       recipeId={recipe.recipe_id}
+      entry={entry}
       className="flex gap-3 rounded-lg border border-border p-3 active:bg-muted"
     >
       <RecipeThumbnail src={recipe.image_url} />

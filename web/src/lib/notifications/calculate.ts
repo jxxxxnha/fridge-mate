@@ -17,7 +17,8 @@ export type NotificationItem = {
   status: string;
 };
 
-export type DueNotification = { userId: string; payload: PushPayload };
+/** itemCount는 알림에 담긴 식재료 수다 (같은 식재료는 한 번). 행동 기록 notification_sent에 쓴다 */
+export type DueNotification = { userId: string; itemCount: number; payload: PushPayload };
 
 /** DB 조회 없이, 한 계정의 알림 한 통을 계산한다. */
 export function calculateNotification(
@@ -54,6 +55,7 @@ export function calculateNotification(
   const ingredientIds = distinct.map((item) => item.ingredient_id).slice(0, 10);
   return {
     userId: profile.id,
+    itemCount: distinct.length,
     payload: {
       title: "소비기한 알림",
       body,
