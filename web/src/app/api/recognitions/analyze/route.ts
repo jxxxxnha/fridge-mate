@@ -10,6 +10,7 @@
 //
 // 돌려주는 값은 lib/recognition-transform.ts의 AnalyzeResponse다.
 // 사진 보관에 동의하지 않았으면 403 consent_required로 거절한다 (PRIV-2).
+// 오늘(한국 날짜) 분석 횟수를 다 썼으면 AI 서버를 부르지 않고 429 daily_limit으로 거절한다 (AI-13).
 // 요청을 받아들인 뒤 인식에 실패하면 recognition_failed를 남긴다 (설계 문서 6-6).
 
 import { isAuthRetryableFetchError, StorageApiError } from "@supabase/supabase-js"
@@ -19,6 +20,7 @@ import { insertEvent, isFlowId, type RecognitionFailureReason } from "@/lib/even
 import { getTodayKST } from "@/lib/expiry"
 import { isMockScenario, type MockScenario } from "@/lib/mock-scenario"
 import { isOwnPhotoPath, RECOGNITION_BUCKET } from "@/lib/photo-path"
+import { DAILY_RECOGNITION_LIMIT } from "@/lib/recognition-limit"
 import { parseRecognitionResult } from "@/lib/recognition-result"
 import {
   transformRecognition,
@@ -41,6 +43,7 @@ const FAILURE_STATUS: Record<AnalyzeFailureReason, number> = {
   bad_request: 400,
   forbidden: 403,
   consent_required: 403,
+  daily_limit: 429,
   no_food: 422,
   error: 502,
   unreachable: 504,
@@ -141,6 +144,16 @@ export async function POST(request: Request) {
     // 5xx나 네트워크 장애(StorageUnknownError)는 잠깐의 장애라서 "오류"로 돌려준다
     return isClientStorageError(error) ? fail("bad_request") : failRecognition("error")
   }
+
+  // 오늘(한국 날짜) 분석 횟수를 하나 쓴다 (AI-13). AI 서버를 부르기 직전에 DB에서 한 번에 센다.
+  // AI 서버가 실패해도 쓴 횟수는 돌려주지 않는다. 실패한 호출에도 비용이 들 수 있기 때문이다.
+  // 횟수를 다 쓴 거절과 횟수를 세지 못한 오류는 인식까지 가지 않았으니 인식 실패로 세지 않는다 (설계 문서 6-6)
+  const quota = await supabase.rpc("use_recognition_quota", { p_limit: DAILY_RECOGNITION_LIMIT })
+  if (quota.error) {
+    console.error("분석 요청: 오늘 분석 횟수 세기 실패", quota.error.code)
+    return fail("error")
+  }
+  if (quota.data !== true) return fail("daily_limit")
 
   // 3. AI 서버 부르기 (30초 제한)
   const ai = await callRecognize(input.sourceType, signed.data.signedUrl, input.mockScenario)

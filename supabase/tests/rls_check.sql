@@ -93,6 +93,29 @@ exception
 end;
 $$;
 
+-- 오늘 분석 횟수 쓰기(use_recognition_quota)를 그 사용자로 부르고 결과를 글자로 준다 (AI-13).
+-- 한 일을 되돌리지 않는다. 부르는 쪽이 블록 끝에 오류를 내서 되돌린다
+create or replace function pg_temp.quota_as(who text, lim int)
+returns text
+language plpgsql
+as $$
+declare
+  prev_role text := current_setting('role');
+  result text;
+begin
+  perform set_config('request.jwt.claim.sub', who, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', who, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  select public.use_recognition_quota(lim)::text into result;
+  perform set_config('role', prev_role, true);
+  return result;
+exception
+  when others then
+    perform set_config('role', prev_role, true);
+    return 'error ' || sqlstate;
+end;
+$$;
+
 create temp table rls_result (
   no serial,
   test text,
@@ -135,6 +158,17 @@ declare
   i_a_still boolean;
   i_error text;
   i_short text;
+  q_1 text;
+  q_2 text;
+  q_3 text;
+  q_b text;
+  q_bad text;
+  q_used int;
+  q_read_a text;
+  q_read_b text;
+  q_update text;
+  q_delete text;
+  q_error text;
 begin
   select id::text into a from auth.users where email = 'test-a@example.com';
   select id::text into b from auth.users where email = 'test-b@example.com';
@@ -354,7 +388,7 @@ begin
   from pg_constraint
   where contype = 'f' and confrelid = 'public.profiles'::regclass and confdeltype = 'n';
   insert into rls_result (test, expected, actual)
-  select '탈퇴하면 같이 지울 표', 'inventory,push_subscriptions,user_ingredient_prefs',
+  select '탈퇴하면 같이 지울 표', 'inventory,push_subscriptions,recognition_usage,user_ingredient_prefs',
     coalesce(string_agg(conrelid::regclass::text, ',' order by conrelid::regclass::text), '')
   from pg_constraint
   where contype = 'f' and confrelid = 'public.profiles'::regclass and confdeltype = 'c';
@@ -426,6 +460,47 @@ begin
   end;
   insert into rls_result (test, expected, actual) values
     ('9자 초대 코드는 못 넣음', 'rejected', coalesce(i_short, 'null'));
+
+  -- 하루 분석 횟수 (AI-13). 사용량 표는 함수로만 바뀐다
+  insert into rls_result (test, expected, actual) values
+    ('A가 사용량 직접 넣기', 'denied', pg_temp.rls_try(a, format(
+      $q$insert into public.recognition_usage (user_id, usage_date, used) values (%L, current_date, 1)$q$, a))),
+    ('로그인 안 하면 횟수 함수 못 부름', 'denied', pg_temp.rls_try('anon',
+      'select public.use_recognition_quota(2)'));
+
+  -- 하루 2회로 불러 본다. A는 세 번, B는 한 번. 끝에 일부러 오류를 내서 이 안에서 한 일을 되돌린다
+  begin
+    delete from public.recognition_usage where user_id in (a::uuid, b::uuid);
+    q_1 := pg_temp.quota_as(a, 2);
+    q_2 := pg_temp.quota_as(a, 2);
+    q_3 := pg_temp.quota_as(a, 2);
+    q_b := pg_temp.quota_as(b, 2);
+    q_bad := pg_temp.quota_as(a, 0);
+    select u.used into q_used from public.recognition_usage u
+    where u.user_id = a::uuid and u.usage_date = (now() at time zone 'Asia/Seoul')::date;
+    q_read_a := pg_temp.rls_try(a, 'select * from public.recognition_usage');
+    q_read_b := pg_temp.rls_try(b, format($q$select * from public.recognition_usage where user_id = %L$q$, a));
+    q_update := pg_temp.rls_try(a, 'update public.recognition_usage set used = 1');
+    q_delete := pg_temp.rls_try(a, 'delete from public.recognition_usage');
+    raise exception using errcode = 'P0001', message = '__quota_try_done__';
+  exception
+    when others then
+      if sqlerrm <> '__quota_try_done__' then
+        q_error := sqlerrm;
+      end if;
+  end;
+  insert into rls_result (test, expected, actual) values
+    ('횟수 시험이 오류 없이 돎', 'null', coalesce(q_error, 'null')),
+    ('A 첫째 분석', 'true', coalesce(q_1, 'null')),
+    ('A 둘째 분석', 'true', coalesce(q_2, 'null')),
+    ('A 셋째 분석은 거절', 'false', coalesce(q_3, 'null')),
+    ('거절된 요청은 횟수를 안 씀', '2', coalesce(q_used::text, 'null')),
+    ('B의 횟수는 A와 따로', 'true', coalesce(q_b, 'null')),
+    ('하루 횟수 0은 오류', 'error 22023', coalesce(q_bad, 'null')),
+    ('A가 자기 사용량 읽기', 'ok 1', coalesce(q_read_a, 'null')),
+    ('B에게 A 사용량 안 보임', 'ok 0', coalesce(q_read_b, 'null')),
+    ('A가 자기 사용량 고치기', 'denied', coalesce(q_update, 'null')),
+    ('A가 자기 사용량 지우기', 'denied', coalesce(q_delete, 'null'));
 
   -- 로그인하지 않은 사람
   insert into rls_result (test, expected, actual) values

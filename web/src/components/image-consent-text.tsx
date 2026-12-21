@@ -1,6 +1,9 @@
+import { PrivacyPolicyLink } from "@/components/privacy-policy-link";
+
 // 사진 보관 동의 문구 (PRIV-2). 동의 화면(/consent)과 온보딩 첫 단계가 같이 쓴다.
 // 문구는 docs/개인정보_문구.md "동의 화면 문구"와 똑같이 둔다. 바꿀 때는 그 문서와 같은 PR에서 고친다.
 // 모르면 사용자가 손해를 보는 내용이라 DESIGN.md 1장의 "설명을 넣어도 되는 경우"에 든다.
+// 문구 아래에 처리방침 링크를 둔다 (PRIV-3). 온보딩에서 갔다가 뒤로 오면 동의 단계(첫 단계)로 돌아온다.
 export function ImageConsentText() {
   return (
     <div className="flex flex-col gap-3 text-base leading-relaxed">
@@ -18,6 +21,7 @@ export function ImageConsentText() {
         동의하지 않으면 영수증·식재료 사진 업로드와 사진 분석을 사용할 수 없습니다. 직접 입력,
         냉장고 관리, 레시피 추천은 사용할 수 있습니다. 나중에 마이페이지에서 동의할 수 있습니다.
       </p>
+      <PrivacyPolicyLink className="self-start" />
     </div>
   );
 }

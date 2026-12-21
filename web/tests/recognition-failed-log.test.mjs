@@ -34,6 +34,8 @@ function setup({
       return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { image_consent_at: consent }, error: null }) }) }) }
     },
     storage: { from: () => ({ createSignedUrl: async () => signed }) },
+    // 오늘 분석 횟수 쓰기 (AI-13). 이 파일에서는 늘 한도 안이다
+    rpc: async () => ({ data: true, error: null }),
   }
   const load = createLoader({
     "@/lib/supabase/server": { createClient: async () => client },

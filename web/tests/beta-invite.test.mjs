@@ -52,8 +52,9 @@ test("초대되지 않은 사람의 화면 요청은 코드 입력 화면으로,
   assert.equal(uninvited("/api/recipes/recommend"), "forbidden");
 });
 
-test("코드 입력·로그인·탈퇴 화면은 초대되지 않아도 들어온다", () => {
+test("코드 입력·로그인·탈퇴·처리방침 화면은 초대되지 않아도 들어온다", () => {
   assert.equal(uninvited("/invite"), "pass");
+  assert.equal(uninvited("/privacy"), "pass");
   assert.equal(uninvited("/login"), "pass");
   assert.equal(uninvited("/auth/callback"), "pass");
   assert.equal(uninvited("/my/withdraw"), "pass");
