@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { PrivacyPolicyLink } from "@/components/privacy-policy-link";
 import { APP_NAME } from "@/lib/app-info";
+import { InstallGuideSheet } from "./install-guide-sheet";
 import {
   SocialLoginButtons,
   SocialLoginButtonsFallback,
@@ -19,6 +20,7 @@ export default function LoginPage() {
         <SocialLoginButtons />
       </Suspense>
       <PrivacyPolicyLink className="mt-2 self-center px-3" />
+      <InstallGuideSheet />
     </div>
   );
 }
