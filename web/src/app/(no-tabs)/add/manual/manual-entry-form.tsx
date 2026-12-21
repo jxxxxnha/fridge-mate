@@ -48,7 +48,7 @@ const INITIAL_STATE: SaveState = { status: "idle" };
 const LABEL = "text-[13px] font-semibold text-ink-sub";
 const FOCUS = "focus-visible:border-main focus-visible:ring-[0.5px] focus-visible:ring-main";
 const FIELD = cn(
-  "h-11 rounded-sm border-line bg-background text-ink dark:bg-background",
+  "h-11 rounded-sm border-line-strong bg-background text-ink dark:bg-background",
   FOCUS,
   "aria-invalid:border-warn aria-invalid:ring-[0.5px] aria-invalid:ring-warn",
 );
@@ -221,6 +221,7 @@ function EntryFields({
         ) : (
           // 검색 칸에 글자를 치면 결과가 바로 아래에 나오므로, 그동안 자주 넣는 재료는 숨긴다.
           // 검색 부품에는 보이지 않는 input이 하나 더 있어서 role=combobox로 검색 칸만 가리킨다
+          // 글자가 있는지는 안내 글자(placeholder)가 보이는지로 안다. 검색 부품에서 안내 글자를 빼면 숨겨지지 않는다
           <div className="group/entry">
             <IngredientSearch
               ingredients={ingredients}
@@ -290,7 +291,7 @@ function EntryFields({
               {STORAGE_OPTIONS.map((option) => (
                 <label
                   key={option.value}
-                  className="flex h-11 items-center justify-center rounded-sm border border-line bg-background text-base text-ink active:bg-muted has-checked:border-main has-checked:bg-main-tint has-checked:font-bold has-focus-visible:ring-2 has-focus-visible:ring-main"
+                  className="flex h-11 items-center justify-center rounded-sm border border-line-strong bg-background text-base text-ink active:bg-muted has-checked:border-main has-checked:bg-main-tint has-checked:font-bold has-focus-visible:ring-2 has-focus-visible:ring-main"
                 >
                   <input
                     type="radio"
@@ -418,7 +419,7 @@ function FrequentIngredients({
             onClick={() => onSelect(row)}
             // 보이는 높이는 시안대로 36px, 누르는 곳은 위아래 4px씩 넓혀 44px (DESIGN.md 5장)
             className={cn(
-              "relative h-9 min-w-11 rounded-sm border border-line bg-background px-3.5 text-sm font-medium text-ink outline-none before:absolute before:-inset-x-px before:-inset-y-[5px] active:bg-muted disabled:opacity-50",
+              "relative h-9 min-w-11 rounded-sm border border-line-strong bg-background px-3.5 text-sm font-medium text-ink outline-none before:absolute before:-inset-x-px before:-inset-y-[5px] active:bg-muted disabled:opacity-50",
               FOCUS,
             )}
           >

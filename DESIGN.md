@@ -91,10 +91,11 @@ frontend-design 스킬의 방식이다.
 
 | 항목 | 값 |
 |---|---|
-| 색 | `web/src/app/globals.css`의 토큰. 시안 색(`--ink`, `--ink-sub`, `--ink-muted`, `--line`, `--warn`, `--warn-strong`, `--main`, `--main-tint`)은 재료 카드, 재료 검색 입력, 등록 방식 선택(`/add`), 직접 입력(`/add/manual`)에 입혔다. 나머지 화면은 시안을 입히기 전까지 shadcn 무채색 토큰(`--primary`, `--muted` 등)을 쓴다 |
+| 색 | `web/src/app/globals.css`의 토큰. 시안 색(`--ink`, `--ink-sub`, `--ink-muted`, `--line`, `--line-strong`, `--warn`, `--warn-strong`, `--main`, `--main-tint`)은 재료 카드, 재료 검색 입력, 등록 방식 선택(`/add`), 직접 입력(`/add/manual`)에 입혔다. 나머지 화면은 시안을 입히기 전까지 shadcn 무채색 토큰(`--primary`, `--muted` 등)을 쓴다 |
 | 둥글기 | 시안을 입힌 화면과 부품은 6px(`rounded-sm`). 나머지는 `--radius: 0.625rem`과 거기서 나온 `rounded-*` |
 | 부품 | `web/src/components/ui/` (shadcn, Base UI 기반) |
 | 버튼 | 시안을 입힌 화면의 주 버튼은 초록 `variant="main"`, 보조 버튼은 흰 바탕 `variant="sub"`. 둘 다 `size="cta"`(높이 48px)와 같이 쓴다 |
+| 테두리 | 목록 구분선은 `--line`, 입력 칸과 흰 버튼은 더 진한 `--line-strong` |
 | 화면 배경 | 시안을 입힌 화면은 위가 흰색이고 아래로 갈수록 옅은 회색이 되는 `bg-screen`. 다크 모드에서는 쓰지 않는다. 등록 흐름은 `web/src/app/(no-tabs)/add/flow-screen.tsx`가 배경과 위쪽 줄을 같이 그린다 |
 | 아이콘 | lucide-react |
 | 글꼴 | SUITE. 앱 전체에 쓴다. 파일은 `web/src/app/fonts/`에 있고 굵기 300~900이 한 파일에 들어 있다 |

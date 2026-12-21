@@ -91,7 +91,7 @@ export function IngredientSearch({
           placeholder="예: 두부, 애호박"
           // 글자는 시안(15px)과 달리 16px이다. 더 작으면 아이폰이 칸을 누를 때 화면을 확대한다 (DESIGN.md 5장)
           className={cn(
-            "h-11 w-full rounded-sm border-line bg-background",
+            "h-11 w-full rounded-sm border-line-strong bg-background",
             "[&_input]:text-base [&_input]:font-medium [&_input]:text-ink [&_input]:placeholder:text-ink-muted",
             "has-[>[data-align=inline-start]]:[&>input]:pl-3.5",
             // 포커스하면 테두리만 메인 그린 1.5px (테두리 1px + 바깥 0.5px이라 칸 크기는 그대로다)

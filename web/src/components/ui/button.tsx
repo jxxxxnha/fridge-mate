@@ -19,7 +19,7 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
         // 시안의 메인·보조 버튼 (DESIGN-2). size="cta"와 같이 쓴다
         main: "bg-main text-base font-bold text-main-foreground hover:bg-main/90 active:bg-main/90",
-        sub: "border-line bg-background text-[15px] font-semibold text-ink hover:bg-muted active:bg-muted",
+        sub: "border-line-strong bg-background text-[15px] font-semibold text-ink hover:bg-muted active:bg-muted",
       },
       size: {
         default:
