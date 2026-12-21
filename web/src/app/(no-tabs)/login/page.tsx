@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { PrivacyPolicyLink } from "@/components/privacy-policy-link";
 import { APP_NAME } from "@/lib/app-info";
 import { InstallGuideSheet } from "./install-guide-sheet";
 import {
@@ -6,7 +7,8 @@ import {
   SocialLoginButtonsFallback,
 } from "./social-login-buttons";
 
-// 로그인 화면. 앱 이름과 카카오·구글 로그인 버튼만 둔다.
+// 로그인 화면. 앱 이름과 카카오·구글 로그인 버튼, 그 아래 처리방침 링크(PRIV-3)를 둔다.
+// 처리방침을 보고 뒤로 오면 주소의 ?next=가 그대로 남아 있다.
 export default function LoginPage() {
   return (
     <div className="flex flex-1 flex-col px-6 pb-8">
@@ -17,6 +19,7 @@ export default function LoginPage() {
       <Suspense fallback={<SocialLoginButtonsFallback />}>
         <SocialLoginButtons />
       </Suspense>
+      <PrivacyPolicyLink className="mt-2 self-center px-3" />
       <InstallGuideSheet />
     </div>
   );
