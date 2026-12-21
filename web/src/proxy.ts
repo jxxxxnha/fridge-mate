@@ -30,7 +30,7 @@ export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
 
   if (session.isLoggedIn) {
-    // 이미 로그인한 사용자가 로그인 화면에 오면 next 주소로 보낸다. next가 없거나 바깥 주소면 냉장고로 간다.
+    // 이미 로그인한 사용자가 로그인 화면에 오면 next 주소로 보낸다. next가 없거나 바깥 주소면 홈으로 간다.
     // 다른 탭에서 로그인한 뒤 이 탭을 새로고침하면 원래 가려던 화면으로 간다.
     // 단, 인증 서버에 다시 물어서 세션이 살아 있을 때만 보낸다. 세션이 취소됐는데 토큰만 남아 있으면
     // 저장할 때 "로그인 필요"가 뜨고, [로그인]을 눌러도 여기서 돌려보내져 다시 로그인할 길이 없어진다.
@@ -69,7 +69,7 @@ export async function proxy(request: NextRequest) {
   }
 
   const loginUrl = new URL("/login", request.url)
-  // 첫 화면(/)은 어차피 냉장고로 가니 next를 붙이지 않는다
+  // 첫 화면(/)은 어차피 홈으로 가니 next를 붙이지 않는다
   if (pathname !== "/") {
     loginUrl.searchParams.set("next", `${pathname}${search}`)
   }
@@ -92,7 +92,7 @@ async function inviteCheck(request: NextRequest, session: Awaited<ReturnType<typ
       ),
     )
   }
-  // 첫 화면(/)은 어차피 냉장고로 가니 next를 붙이지 않는다
+  // 첫 화면(/)은 어차피 홈으로 가니 next를 붙이지 않는다
   const next = pathname === "/" ? safeNextPath(null) : safeNextPath(`${pathname}${search}`)
   return session.carryTo(NextResponse.redirect(new URL(invitePath(next), request.url)))
 }

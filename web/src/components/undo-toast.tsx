@@ -21,7 +21,7 @@ const STATUS_LABELS = { consumed: "다 먹음", discarded: "버림" } as const;
 type RestoreFailure = { key: number; message: string; needsLogin: boolean; notFound: boolean };
 
 /**
- * 냉장고 목록 아래의 되돌리기 알림. 상세 화면에서 다 먹음·버림을 누르고 돌아오면 5초 동안 보인다.
+ * 냉장고 목록과 홈 아래의 되돌리기 알림. 상세 화면에서 다 먹음·버림을 누르고 돌아오면 5초 동안 보인다.
  * 탭 바 바로 위, 오른쪽 + 버튼과 같은 줄에 둔다. + 버튼을 가리지 않게 오른쪽을 비운다.
  * [되돌리기]를 누르면 재료가 있음으로 돌아오고, 목록이 다시 그려져 원래 자리(정렬 순서)에 나타난다.
  */
