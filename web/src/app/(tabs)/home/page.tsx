@@ -108,11 +108,11 @@ async function Dashboard() {
             count={summary.expiringCount}
             action={<SectionLink href="/fridge">전체 보기</SectionLink>}
           />
-          <ul className="flex flex-col gap-2">
+          <ul>
             {summary.expiring.map((item) => (
               <li key={item.id}>
                 {/* 재료 상세(FRIDGE-2)로 간다. 상세에서 뒤로 가면 홈으로 돌아온다 */}
-                <Link href={`/fridge/${item.id}`} className="block rounded-lg active:bg-muted">
+                <Link href={`/fridge/${item.id}`} className="block active:bg-muted">
                   <IngredientCard
                     name={item.ingredients.name}
                     quantity={item.quantity}
