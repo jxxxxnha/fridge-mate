@@ -27,17 +27,15 @@ function setup({
     auth: { getUser: async () => ({ data: { user: { id: USER } }, error: null }) },
     from(table) {
       if (table === "event_logs") return { insert: async (row) => { events.push(row); return { error: eventError } } }
-      if (table === "recognitions") return {
-        // 오늘 분석 횟수 세기 (AI-13). 이 파일에서는 늘 한도 안이다
-        select: () => ({ eq: () => ({ gte: async () => ({ count: 0, error: null }) }) }),
-        insert: () => ({ select: () => ({ single: async () => ({ data: { id: 77 }, error: null }) }) }),
-      }
+      if (table === "recognitions") return { insert: () => ({ select: () => ({ single: async () => ({ data: { id: 77 }, error: null }) }) }) }
       if (table === "ingredients") return { select: async () => ({ data: dictionaryError ? null : [], error: dictionaryError }) }
       if (table === "ingredient_aliases") return { select: async () => ({ data: [], error: null }) }
       assert.equal(table, "profiles")
       return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { image_consent_at: consent }, error: null }) }) }) }
     },
     storage: { from: () => ({ createSignedUrl: async () => signed }) },
+    // 오늘 분석 횟수 쓰기 (AI-13). 이 파일에서는 늘 한도 안이다
+    rpc: async () => ({ data: true, error: null }),
   }
   const load = createLoader({
     "@/lib/supabase/server": { createClient: async () => client },
