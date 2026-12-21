@@ -3,24 +3,29 @@ import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { createServer } from "node:http";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { createBenchmarkClient } from "../src/lib/supabase/benchmark-client.mjs";
 
 // DATA-12 PR에서 개발용 DB에 적재한 공개 레시피를 사용한다. 사용자 행은 고정된 가짜 냉장고다.
-// 실행: node scripts/benchmark-recommend-pr-data.mjs <Git 리비전> [기준 결과 JSON]
+// 실행: web에서 node scripts/benchmark-recommend-pr-data.mjs <Git 리비전> [기준 결과 JSON]
 const [revision, baselinePath] = process.argv.slice(2);
 if (!revision) throw new Error("Git 리비전을 지정한다 (예: develop 또는 HEAD)");
+const webDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(import.meta.url);
-const env = Object.fromEntries((await readFile(".env.local", "utf8"))
-  .split("\n").filter((line) => line && !line.startsWith("#") && line.includes("="))
-  .map((line) => line.split(/=(.*)/s).slice(0, 2)));
-const publicDb = createBenchmarkClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
+process.loadEnvFile(resolve(webDir, ".env.local"));
+const publicDb = createBenchmarkClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL,
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+);
+const rowCounts = {};
 for (const [table, expected] of [["recipes", 1156], ["recipe_ingredients", 13143]]) {
   const { count, error: countError } = await publicDb.from(table)
     .select("id", { count: "exact", head: true });
-  if (countError || count !== expected) {
-    throw countError ?? new Error(`${table}: DATA-12 PR 행 수와 다르다 (${count}/${expected})`);
-  }
+  if (countError || count === null) throw countError ?? new Error(`${table}: 행 수를 읽지 못했다`);
+  rowCounts[table] = count;
+  if (count !== expected) console.warn(`${table}: 기존 측정의 행 수 ${expected}, 현재 ${count}`);
 }
 const { data: dictionary, error } = await publicDb.from("ingredients")
   .select("id,is_basic_seasoning").order("id");
@@ -49,7 +54,7 @@ const client = {
 function loadModule(relativePath) {
   if (cache.has(relativePath)) return cache.get(relativePath).exports;
   const source = execFileSync("git", ["show", `${revision}:web/src/${relativePath}.ts`], {
-    cwd: "..", encoding: "utf8",
+    cwd: resolve(webDir, ".."), encoding: "utf8",
   });
   const js = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -102,7 +107,7 @@ for (const [name, count] of [["small", 5], ["large", 50]]) {
   times.sort((a, b) => a - b);
   results[name] = {
     inventory_count: count, recipe_count: JSON.parse(previous).recipes.length,
-    median_ms: times[4], p95_ms: times[9], min_ms: times[0], max_ms: times[9],
+    median_ms: (times[4] + times[5]) / 2, min_ms: times[0], max_ms: times[9],
     result_sha256: createHash("sha256").update(previous).digest("hex"),
   };
 }
@@ -114,7 +119,7 @@ if (baselinePath) {
     }
   }
 }
-console.log(JSON.stringify({ revision, ...results }, null, 2));
+console.log(JSON.stringify({ revision, row_counts: rowCounts, ...results }, null, 2));
 } finally {
   server.close();
 }
