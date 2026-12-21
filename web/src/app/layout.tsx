@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { Suspense } from "react";
 import { AppOpenedLog } from "@/components/app-opened-log";
 import { HistoryTracker } from "@/components/history-tracker";
@@ -12,9 +13,13 @@ import {
 } from "@/lib/app-info";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+// 앱 전체 글꼴 (DESIGN-1). 굵기 300~900이 한 파일에 들어 있다. 받은 ttf(1.9MB)를 휴대폰에서 빨리 받게 woff2로 바꾼 것이다.
+// SIL Open Font License 1.1이라 앱에 넣어 쓸 수 있다
+const suite = localFont({
+  src: "./fonts/SUITE-Variable.woff2",
+  weight: "300 900",
+  variable: "--font-suite",
+  fallback: ["system-ui", "sans-serif"],
 });
 
 const geistMono = Geist_Mono({
@@ -41,7 +46,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ko"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${suite.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         {/* 휴대폰 기준 화면. PC에서는 가운데 최대 480px 폭으로 보인다 */}

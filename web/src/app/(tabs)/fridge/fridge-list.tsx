@@ -146,11 +146,11 @@ export function FridgeList({ items, today }: { items: FridgeItem[]; today: strin
           {searching ? "검색 결과 없음" : "등록된 재료 없음"}
         </p>
       ) : (
-        <ul className="flex flex-col gap-2 p-4">
+        <ul className="p-4">
           {visible.map((item) => (
             <li key={item.id}>
               {/* 재료 상세(FRIDGE-2)로 간다. 고르던 탭은 주소(?tab=)에 남아 뒤로 오면 그대로다 */}
-              <Link href={`/fridge/${item.id}`} className="block rounded-lg active:bg-muted">
+              <Link href={`/fridge/${item.id}`} className="block active:bg-muted">
                 <IngredientCard
                   name={item.name}
                   quantity={item.quantity}
