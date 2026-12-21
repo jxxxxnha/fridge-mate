@@ -10,6 +10,7 @@
 //
 // 돌려주는 값은 lib/recognition-transform.ts의 AnalyzeResponse다.
 // 사진 보관에 동의하지 않았으면 403 consent_required로 거절한다 (PRIV-2).
+// 오늘(한국 날짜) 분석 횟수를 다 썼으면 AI 서버를 부르지 않고 429 daily_limit으로 거절한다 (AI-13).
 // 요청을 받아들인 뒤 인식에 실패하면 recognition_failed를 남긴다 (설계 문서 6-6).
 
 import { isAuthRetryableFetchError, StorageApiError } from "@supabase/supabase-js"
@@ -19,6 +20,7 @@ import { insertEvent, isFlowId, type RecognitionFailureReason } from "@/lib/even
 import { getTodayKST } from "@/lib/expiry"
 import { isMockScenario, type MockScenario } from "@/lib/mock-scenario"
 import { isOwnPhotoPath, RECOGNITION_BUCKET } from "@/lib/photo-path"
+import { canAnalyzeToday, startOfTodayKST } from "@/lib/recognition-limit"
 import { parseRecognitionResult } from "@/lib/recognition-result"
 import {
   transformRecognition,
@@ -41,6 +43,7 @@ const FAILURE_STATUS: Record<AnalyzeFailureReason, number> = {
   bad_request: 400,
   forbidden: 403,
   consent_required: 403,
+  daily_limit: 429,
   no_food: 422,
   error: 502,
   unreachable: 504,
@@ -113,6 +116,21 @@ export async function POST(request: Request) {
 
   // 받은 사진 경로의 첫 폴더가 본인 id인지 본다. 남의 사진을 분석하게 하지 않는다
   if (!isOwnPhotoPath(input.imagePath, user.id)) return fail("forbidden")
+
+  // 오늘(한국 날짜) 분석한 횟수를 본다 (AI-13). AI 서버를 부르기 전에 막는다.
+  // 인식 기록(recognitions)은 AI 서버가 양식에 맞는 결과를 준 요청마다 한 행씩 남으므로 그 수를 센다.
+  // 이 거절은 인식까지 가지 않았으니 인식 실패로 세지 않는다 (설계 문서 6-6 인식 실패율).
+  // 동시에 여러 요청이 오면 몇 번 더 지나갈 수 있다. 비용을 묶어 두는 것이 목적이라 그만큼은 둔다
+  const used = await supabase
+    .from("recognitions")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", user.id)
+    .gte("created_at", startOfTodayKST())
+  if (used.error || used.count === null) {
+    console.error("분석 요청: 오늘 분석 횟수 확인 실패", used.error)
+    return fail("error")
+  }
+  if (!canAnalyzeToday(used.count)) return fail("daily_limit")
 
   // 여기부터의 실패는 인식 실패로 센다. 기록이 실패해도 응답은 그대로다
   const { flowId, sourceType } = input

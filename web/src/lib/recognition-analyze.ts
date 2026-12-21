@@ -24,6 +24,7 @@ const FAILURE_REASONS = {
   bad_request: true,
   forbidden: true,
   consent_required: true,
+  daily_limit: true,
 } satisfies Record<AnalyzeFailureReason, true>
 
 function isFailureReason(value: unknown): value is AnalyzeFailureReason {
