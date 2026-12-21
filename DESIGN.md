@@ -91,15 +91,17 @@ frontend-design 스킬의 방식이다.
 
 | 항목 | 값 |
 |---|---|
-| 색 | `web/src/app/globals.css`의 shadcn 토큰 (`--primary`, `--muted` 등). 아직 무채색 기본값이다 |
-| 둥글기 | `--radius: 0.625rem`과 거기서 나온 `rounded-*` |
+| 색 | `web/src/app/globals.css`의 토큰. 시안 색(`--ink`, `--ink-sub`, `--ink-muted`, `--line`, `--warn`, `--main`)은 재료 카드와 재료 검색 입력에 입혔다. 나머지 화면은 시안을 입히기 전까지 shadcn 무채색 토큰(`--primary`, `--muted` 등)을 쓴다 |
+| 둥글기 | 시안을 입힌 부품은 6px(`rounded-sm`). 나머지는 `--radius: 0.625rem`과 거기서 나온 `rounded-*` |
 | 부품 | `web/src/components/ui/` (shadcn, Base UI 기반) |
 | 아이콘 | lucide-react |
-| 글꼴 | Geist. 한글 글자가 없어서 한글은 기기 기본 글꼴로 나온다 |
+| 글꼴 | SUITE. 앱 전체에 쓴다. 파일은 `web/src/app/fonts/`에 있고 굵기 300~900이 한 파일에 들어 있다 |
+| 재료 카드 글자 | 이름 15px, 남은 날 13px, 수량 12px, 추정 11px. 5장의 16px 규칙에서 이 부품만 예외다 |
+| 재료 사진 | 배경이 투명한 그림, 화면에서 44px. 파일은 `web/public/ingredients/`, 재료 이름과 잇는 곳은 `web/src/components/ingredient/ingredient-photos.ts`. 사진이 없는 재료는 자리를 비워 둔다. 그림자는 `drop-shadow-photo`만 쓴다 |
 | 앱 아이콘 | 임시로 `--primary` 바탕에 흰 냉장고(lucide `Refrigerator`). 그림은 `web/public/icons/`의 네 개와 `web/src/app/favicon.ico`(브라우저 탭) |
 | 홈 화면 이름, 시작 화면 색 | `냉장고`, 흰색. `web/src/lib/app-info.ts`에서 바꾼다 |
 
-브랜드 색, 한글 글꼴, 앱 아이콘은 아직 정하지 않았다. 정하면 이 표를 고친다. 그 전까지는 위 토큰만 쓰고, 컴포넌트에 색 값(`#hex`, `oklch(...)`)을 직접 쓰지 않는다.
+앱 아이콘과 다크 모드 색은 아직 정하지 않았다. 정하면 이 표를 고친다. 위 토큰만 쓰고, 컴포넌트에 색 값(`#hex`, `oklch(...)`)을 직접 쓰지 않는다.
 
 ## 5. 기본기
 
