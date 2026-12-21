@@ -13,7 +13,7 @@ fridge-mate/
 ├── AGENTS.md        이 파일
 ├── CLAUDE.md        Claude Code가 이 파일을 읽게 연결해 둔 파일
 ├── DESIGN.md        화면 디자인 규칙
-├── docs/            설계 문서, 시작 가이드, 협업 가이드
+├── docs/            설계 문서, 시작 가이드, 협업 가이드, 디자인 시안(design/)
 ├── web/             Next.js. 화면과 일반 서버(로그인 확인, 저장, 레시피 추천 계산)
 ├── ai-server/       FastAPI. 영수증 인식(PaddleOCR + LLM), 식재료 사진 인식(VLM)
 ├── supabase/        DB 마이그레이션, 초기 데이터, 알림 예약 작업

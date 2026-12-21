@@ -42,6 +42,7 @@ scripts/output/
 !web/public/**/*.png
 !web/public/**/*.jpg
 !web/public/**/*.webp
+!docs/design/**/*.webp
 
 # 에디터, OS
 .DS_Store

@@ -91,6 +91,7 @@ frontend-design 스킬의 방식이다.
 
 | 항목 | 값 |
 |---|---|
+| 시안 | [docs/design/](docs/design/README.md). 시안과 다르게 정한 것도 거기에 적는다 |
 | 색 | `web/src/app/globals.css`의 토큰. 시안 색(`--ink`, `--ink-sub`, `--ink-muted`, `--line`, `--line-strong`, `--warn`, `--warn-strong`, `--main`, `--main-tint`)은 재료 카드, 재료 검색 입력, 등록 방식 선택(`/add`), 직접 입력(`/add/manual`)에 입혔다. 나머지 화면은 시안을 입히기 전까지 shadcn 무채색 토큰(`--primary`, `--muted` 등)을 쓴다 |
 | 둥글기 | 시안을 입힌 화면과 부품은 6px(`rounded-sm`). 나머지는 `--radius: 0.625rem`과 거기서 나온 `rounded-*` |
 | 부품 | `web/src/components/ui/` (shadcn, Base UI 기반) |
