@@ -33,9 +33,7 @@ export async function POST(request: Request) {
         .select("id, endpoint, p256dh, auth", { count: "exact" })
         .eq("user_id", userId).order("id").range(from, to));
       if (subscriptions.error) throw subscriptions.error;
-      const claimAt = new Date();
-      if (getTodayKST(claimAt) !== today) return;
-      const nextDate = getTodayKST(new Date(claimAt.getTime() + 60 * 60 * 1000));
+      if (getTodayKST(new Date()) !== today) return;
 
       // 복합 기본 키가 같은 사용자의 같은 한국 날짜 발송을 원자적으로 선점한다.
       const claim = await supabase.from("notification_delivery_claims")
@@ -45,35 +43,17 @@ export async function POST(request: Request) {
 
       let sentForUser = false;
       let deliveryUncertain = false;
-      let nextDayReserved = false;
-      const recordPromises = new Map<string, Promise<void>>();
-      const recordSentDate = async (sentOn: string) => {
-        if (sentOn !== today && !nextDayReserved) {
-          // 푸시 응답이 자정을 넘겼다면 새 날짜도 선점해 그날 다시 보내지 않는다.
-          const nextClaim = await supabase.from("notification_delivery_claims")
-            .insert({ user_id: userId, notification_date: sentOn });
-          if (nextClaim.error && nextClaim.error.code !== "23505") {
-            counts.failed++;
-            console.error("알림 발송: 새 날짜 선점 실패", nextClaim.error.code);
-          }
-        }
+      let recordPromise: Promise<void> | null = null;
+      const recordSentDate = async () => {
         const { error } = await supabase.from("profiles")
-          .update({ last_notified_on: sentOn }).eq("id", userId)
-          .or(`last_notified_on.is.null,last_notified_on.lt.${sentOn}`);
+          .update({ last_notified_on: today }).eq("id", userId)
+          .or(`last_notified_on.is.null,last_notified_on.lt.${today}`);
         if (error) {
           counts.failed++;
           console.error("알림 발송: 날짜 기록 실패", error.code);
         }
       };
       try {
-        if (nextDate !== today) {
-          // 23시대 발송은 자정을 넘길 수 있다. 다음 날짜를 먼저 선점한다.
-          const nextClaim = await supabase.from("notification_delivery_claims")
-            .insert({ user_id: userId, notification_date: nextDate });
-          if (nextClaim.error?.code === "23505") return;
-          if (nextClaim.error) throw nextClaim.error;
-          nextDayReserved = true;
-        }
         if (getTodayKST(new Date()) !== today) return;
         const devices = await Promise.allSettled(subscriptions.data.map(async (subscription) => {
           if (getTodayKST(new Date()) !== today) return;
@@ -81,10 +61,12 @@ export async function POST(request: Request) {
           if (result === "sent") {
             counts.sent++;
             sentForUser = true;
-            const sentOn = getTodayKST(new Date());
-            if (!recordPromises.has(sentOn)) recordPromises.set(sentOn, recordSentDate(sentOn));
+            recordPromise ??= recordSentDate();
           }
-          else if (result === "failed") { counts.failed++; deliveryUncertain = true; }
+          else if (result === "failed" || result === "uncertain") {
+            counts.failed++;
+            if (result === "uncertain") deliveryUncertain = true;
+          }
           else {
             const { error } = await supabase.from("push_subscriptions").delete()
               .eq("id", subscription.id).eq("user_id", userId);
@@ -103,7 +85,7 @@ export async function POST(request: Request) {
         }
       } finally {
         if (sentForUser) {
-          await Promise.all(recordPromises.values());
+          if (recordPromise) await recordPromise;
         } else if (!deliveryUncertain) {
           // 전송 실패는 전달 여부가 불분명할 수 있다. 확실히 보내지 않은 경우에만 선점을 푼다.
           const { error } = await supabase.from("notification_delivery_claims")
@@ -111,14 +93,6 @@ export async function POST(request: Request) {
           if (error) {
             counts.failed++;
             console.error("알림 발송: 선점 해제 실패", error.code);
-          }
-        }
-        if (nextDayReserved && (getTodayKST(new Date()) === today || (!sentForUser && !deliveryUncertain))) {
-          const { error } = await supabase.from("notification_delivery_claims")
-            .delete().eq("user_id", userId).eq("notification_date", nextDate);
-          if (error) {
-            counts.failed++;
-            console.error("알림 발송: 다음 날짜 선점 해제 실패", error.code);
           }
         }
       }

@@ -9,7 +9,7 @@ import { sendNotification } from "web-push";
 import type { PushPayload, PushTarget } from "./types";
 
 /** gone: 기기 주소가 더는 없다 (앱을 지웠거나 알림을 껐다). push_subscriptions에서 그 행을 지우면 된다 */
-export type SendPushResult = "sent" | "gone" | "failed";
+export type SendPushResult = "sent" | "gone" | "failed" | "uncertain";
 
 // 기기가 꺼져 있으면 알림 서버가 이만큼 들고 있다가 버린다. 하루 한 번 보내므로 지난 알림이 쌓여 오지 않게 하루로 둔다.
 const TTL_SECONDS = 24 * 60 * 60;
@@ -36,6 +36,7 @@ export async function sendPush(target: PushTarget, payload: PushPayload): Promis
     if (status === 404 || status === 410) return "gone";
     // 기기 주소를 아는 사람은 그 기기를 가리킬 수 있어서 기록하지 않는다
     console.error("알림 보내기 실패:", status ?? (error instanceof Error ? error.name : "알 수 없는 오류"));
-    return "failed";
+    // 응답이 없으면 서버가 받았는지 알 수 없다.
+    return status == null ? "uncertain" : "failed";
   }
 }

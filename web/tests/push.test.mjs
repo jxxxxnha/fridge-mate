@@ -110,10 +110,10 @@ test("기기 주소가 없어졌으면(404, 410) gone이다", async () => {
   assert.equal((await send(httpError(410))).result, "gone");
 });
 
-test("그 밖의 실패는 failed이고, 기기 주소를 기록하지 않는다", async () => {
+test("HTTP 실패는 failed, 응답 없는 실패는 uncertain이고 기기 주소를 기록하지 않는다", async () => {
   for (const error of [httpError(403), httpError(429), httpError(500), new Error("연결 끊김")]) {
     const { result, logs } = await send(error);
-    assert.equal(result, "failed");
+    assert.equal(result, "statusCode" in error ? "failed" : "uncertain");
     assert.ok(!logs.join().includes(ENDPOINT));
   }
 });

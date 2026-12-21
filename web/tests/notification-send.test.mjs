@@ -233,7 +233,7 @@ test("선점 중 날짜가 바뀌면 선점을 풀고 발송하지 않는다", a
   }
 });
 
-test("푸시 응답이 자정을 넘기면 새 날짜를 기록하고 당일 재발송을 막는다", async () => {
+test("푸시 응답이 자정을 넘겨도 시작 날짜를 기록하고 다음 날 다시 보낸다", async () => {
   const before = process.env.CRON_SECRET;
   process.env.CRON_SECRET = "test-secret";
   let today = "2026-12-20";
@@ -259,85 +259,10 @@ test("푸시 응답이 자정을 넘기면 새 날짜를 기록하고 당일 재
     });
     await post(request());
     await post(request());
-    assert.equal(sent, 1);
-    assert.deepEqual(recorded, ["2026-12-21"]);
-    assert.ok(claimed.has("user-1:2026-12-21"));
-  } finally {
-    if (before === undefined) delete process.env.CRON_SECRET;
-    else process.env.CRON_SECRET = before;
-  }
-});
-
-test("자정 전 발송 중에는 다음 날 예약 실행도 선점하지 못한다", async () => {
-  const before = process.env.CRON_SECRET;
-  process.env.CRON_SECRET = "test-secret";
-  let day = "2026-12-20";
-  let release;
-  const held = new Promise((resolve) => { release = resolve; });
-  const claimed = new Set();
-  let sent = 0;
-  try {
-    const post = route({
-      due: [{ userId: "user-1", payload: { title: "", body: "", url: "/recipes" } }],
-      devices: [{ id: 1 }],
-      today: (date) => date.getTime() > Date.now() + 30 * 60 * 1000
-        ? (day === "2026-12-20" ? "2026-12-21" : "2026-12-22") : day,
-      claim: async ({ user_id, notification_date }) => {
-        const key = `${user_id}:${notification_date}`;
-        if (claimed.has(key)) return { error: { code: "23505" } };
-        claimed.add(key);
-        return { error: null };
-      },
-      send: async () => { sent++; await held; return "sent"; },
-    });
-    const request = () => new Request("http://localhost/api/notifications/send", {
-      method: "POST", headers: { "X-Cron-Secret": "test-secret" },
-    });
-    const first = post(request());
-    await new Promise((resolve) => setImmediate(resolve));
-    assert.ok(claimed.has("user-1:2026-12-21"));
-    day = "2026-12-21";
-    await post(request());
-    assert.equal(sent, 1);
-    release();
-    await first;
-    assert.ok(claimed.has("user-1:2026-12-21"));
-  } finally {
-    release?.();
-    if (before === undefined) delete process.env.CRON_SECRET;
-    else process.env.CRON_SECRET = before;
-  }
-});
-
-test("23시대 발송이 자정 전에 끝나면 다음 날 선점을 풀어 다음 날 다시 보낸다", async () => {
-  const before = process.env.CRON_SECRET;
-  process.env.CRON_SECRET = "test-secret";
-  let day = "2026-12-20";
-  const claimed = new Set();
-  let sent = 0;
-  try {
-    const post = route({
-      due: [{ userId: "user-1", payload: { title: "", body: "", url: "/recipes" } }],
-      devices: [{ id: 1 }],
-      today: (date) => date.getTime() > Date.now() + 30 * 60 * 1000
-        ? (day === "2026-12-20" ? "2026-12-21" : "2026-12-22") : day,
-      claim: async ({ user_id, notification_date }) => {
-        const key = `${user_id}:${notification_date}`;
-        if (claimed.has(key)) return { error: { code: "23505" } };
-        claimed.add(key);
-        return { error: null };
-      },
-      onRelease: (date) => claimed.delete(`user-1:${date}`),
-      send: async () => { sent++; return "sent"; },
-    });
-    const request = () => new Request("http://localhost/api/notifications/send", {
-      method: "POST", headers: { "X-Cron-Secret": "test-secret" },
-    });
-    await post(request());
-    assert.ok(!claimed.has("user-1:2026-12-21"));
-    day = "2026-12-21";
-    await post(request());
     assert.equal(sent, 2);
+    assert.deepEqual(recorded, ["2026-12-20", "2026-12-21"]);
+    assert.ok(claimed.has("user-1:2026-12-20"));
+    assert.ok(claimed.has("user-1:2026-12-21"));
   } finally {
     if (before === undefined) delete process.env.CRON_SECRET;
     else process.env.CRON_SECRET = before;
@@ -360,7 +285,7 @@ test("전달 여부가 불분명한 실패에는 선점을 유지해 당일 중�
         claimed = true;
         return { error: null };
       },
-      send: async () => { attempted++; return "failed"; },
+      send: async () => { attempted++; return "uncertain"; },
       onRelease: () => { released++; },
       onRecord: () => { recorded++; },
     });
@@ -372,6 +297,36 @@ test("전달 여부가 불분명한 실패에는 선점을 유지해 당일 중�
     assert.equal(released, 0);
     assert.equal(recorded, 0);
     assert.equal(attempted, 1);
+  } finally {
+    if (before === undefined) delete process.env.CRON_SECRET;
+    else process.env.CRON_SECRET = before;
+  }
+});
+
+test("확실한 실패에는 선점을 풀어 같은 시각 재실행에서 보낸다", async () => {
+  const before = process.env.CRON_SECRET;
+  process.env.CRON_SECRET = "test-secret";
+  const claimed = new Set();
+  let attempted = 0;
+  try {
+    const post = route({
+      due: [{ userId: "user-1", payload: { title: "", body: "", url: "/recipes" } }],
+      devices: [{ id: 1 }],
+      claim: async ({ notification_date }) => {
+        if (claimed.has(notification_date)) return { error: { code: "23505" } };
+        claimed.add(notification_date);
+        return { error: null };
+      },
+      onRelease: (date) => claimed.delete(date),
+      send: async () => { attempted++; return "failed"; },
+    });
+    const request = () => new Request("http://localhost/api/notifications/send", {
+      method: "POST", headers: { "X-Cron-Secret": "test-secret" },
+    });
+    await post(request());
+    await post(request());
+    assert.equal(attempted, 2);
+    assert.equal(claimed.size, 0);
   } finally {
     if (before === undefined) delete process.env.CRON_SECRET;
     else process.env.CRON_SECRET = before;
