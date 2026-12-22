@@ -13,3 +13,6 @@ venv/
 Dockerfile
 docker-compose.yml
 .dockerignore
+
+# 실험 폴더는 본 이미지에 넣지 않는다
+experiments/
