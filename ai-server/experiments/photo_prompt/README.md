@@ -6,7 +6,7 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `app/prompts/photo.md` | 사진 프롬프트 첫 버전. 예시는 지어낸 재료다. 평가용 사진의 재료를 예시로 넣지 않는다 |
+| `app/prompts/photo.md` | 사진 프롬프트 첫 버전. 예시 사진은 지어낸 것이지만 재료 몇 개는 평가 사진과 겹친다 (아래 "읽을 때 조심할 것") |
 | `app/photo_prompt.py` | 프롬프트 만들기, VLM 답을 6-4 양식으로 정리하기 |
 | `tests/test_photo_prompt.py` | 정리 규칙 시험 (VLM을 부르지 않는다) |
 | `experiments/photo_prompt/run_photo.py` | 사진 폴더를 통째로 돌리고 결과를 저장한다 |
@@ -71,6 +71,7 @@ KORIE 영수증 10장, 긴 변 2400px OCR 글자, 프롬프트는 지금의 `rec
 - 정답은 모델 결과를 보기 전에 Claude가 사진을 보고 만들었고, 결과를 본 뒤 고치지 않았다. 재료 이름이 애매한 것(주키니를 애호박으로 봄, 리크를 대파로 봄)도 있어서 사람이 검수해야 한다.
 - 18장이고 외국 사진이 많다. 우리 사용자의 냉장고 사진과 다르다. 1~3개 차이는 우연일 수 있다.
 - 프롬프트는 첫 버전이다. 이 사진으로 점수를 보며 고치지 않았다.
+- **프롬프트의 예시와 규칙 설명에 평가 사진의 재료가 나온다** (가지, 양파, 김치, 방울토마토, 토마토, 대파, 달걀). 그래서 점수가 조금 높게 나왔을 수 있다. 이 재료들과 김을 빼고 다시 세면 두 번 합계로 재현율은 Helium 55/60, 3.8 Flash 54/60, 정밀도는 Helium 55/59, 3.8 Flash 54/63이라 순서는 같다. #129에서 프롬프트를 고칠 때 겹치지 않는 재료로 바꾸고 다시 잰다.
 
 ## 비용과 한도
 
@@ -103,7 +104,7 @@ KORIE 영수증 10장, 긴 변 2400px OCR 글자, 프롬프트는 지금의 `rec
 
 확인한 공식 문서 (2026-12-23): [요금](https://ai.google.dev/gemini-api/docs/pricing), [Helium](https://ai.google.dev/gemini-api/docs/models/gemini-helium), [출시 기록](https://ai.google.dev/gemini-api/docs/changelog), [종료 예정](https://ai.google.dev/gemini-api/docs/deprecations), [생각 수준](https://ai.google.dev/gemini-api/docs/thinking), [Helium에서 달라진 점](https://ai.google.dev/gemini-api/docs/whats-new-gemini-helium), [약관의 유료 서비스](https://ai.google.dev/gemini-api/terms#paid-services), [Logs](https://ai.google.dev/gemini-api/docs/logs-policy), [데이터 보관](https://ai.google.dev/gemini-api/docs/zdr)
 
-GPT mini는 OpenAI를 쓰지 않기로 해서, Qwen은 계정 제한으로 부르지 못해서 후보에서 뺐다.
+이슈에 후보로 적힌 GPT mini는 이번 비교에서 뺐다. 발급해 둔 키가 Gemini와 Qwen뿐이고(#77), OpenAI는 이번 후보에 넣지 않기로 했다. Qwen은 계정 제한(`403 AccessDenied.Unpurchased`)으로 부르지 못했다.
 
 ## 부르는 방법
 
