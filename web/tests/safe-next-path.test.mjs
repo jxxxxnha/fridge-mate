@@ -30,6 +30,10 @@ test("바깥 주소로 읽히는 값은 홈으로 바꾼다", () => {
     "/%2e//example.com",
     "/a/..//example.com",
     "/\t/",
+    // 검사할 때 기준으로 쓰는 이름을 적어도 통과하지 않는다
+    "//a.invalid/x",
+    "//b.invalid/x",
+    "/\t/a.invalid",
   ]) assert.equal(safeNextPath(value), "/home", JSON.stringify(value));
 });
 
