@@ -6,12 +6,25 @@
 
 export const DEFAULT_AFTER_LOGIN = "/home"
 
+/**
+ * 브라우저가 주소를 읽는 방법(new URL)으로 읽어도 우리 앱 안인지.
+ * 앞 글자만 보면 놓치는 주소가 있다. 브라우저는 탭과 줄바꿈을 지우고 "/./"을 정리한 뒤에 주소를 읽기 때문이다.
+ */
+function staysInApp(value: string): boolean {
+  const base = "http://app.invalid"
+  try {
+    const url = new URL(value, base)
+    return url.origin === base && !url.pathname.startsWith("//")
+  } catch {
+    return false
+  }
+}
+
 export function safeNextPath(value: string | null | undefined): string {
   if (
     !value ||
     !value.startsWith("/") ||
-    value.startsWith("//") ||
-    value.startsWith("/\\") ||
+    !staysInApp(value) ||
     value.startsWith("/login") ||
     value.startsWith("/auth/") ||
     value.startsWith("/onboarding") ||
