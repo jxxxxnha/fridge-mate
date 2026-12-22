@@ -324,6 +324,7 @@ class ReceiptApiTest(LlmServerCase):
         self.assertEqual(status, 500)
         self.assertIn(message, body["detail"])
         self.assertIn(message, self.logged)
+        self.assertIn("영수증 인식 실패", self.logged)
         self.assertClean(body["detail"], self.logged)
 
     def test_normal(self):
