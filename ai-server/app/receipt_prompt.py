@@ -1,0 +1,192 @@
+"""영수증 LLM 프롬프트 만들기와 답 정리 (#80).
+
+흐름: 개인정보를 가린 OCR 글자 → build_prompt → LLM(이 파일 밖) → parse_answer → 6-4 RecognitionResult
+
+LLM에게는 읽고 판단하는 일만 시키고, 정해진 규칙으로 되는 일은 여기서 한다.
+- 할인은 LLM이 금액만 따로 적고, 빼는 계산은 여기서 한다
+- 사전에 없는 이름을 지어내면 여기서 비운다
+- 영수증에 단위가 없으면 채운다. 사전 기본 단위가 g·ml인데 포장 용량을 모르면 팩으로 둔다
+- 품목 하나가 양식에 어긋나도 나머지는 살린다
+
+아직 인식 주소(app/recognize.py)에는 연결하지 않았다.
+"""
+
+import json
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from pydantic import ValidationError
+
+from app.schemas import RecognitionItem, RecognitionResult
+
+_TEMPLATE_PATH = Path(__file__).parent / "prompts" / "receipt.md"
+
+# 영수증에 적힌 단위가 없을 때 쓰는 단위
+# 사전에 없는 품목과 음식이 아닌 품목
+_FALLBACK_UNIT = "개"
+# 무게나 부피로 세는 재료인데 포장 용량을 모를 때. g로 두면 냉장고에 "새우 1 g"으로 들어간다
+_UNKNOWN_AMOUNT_UNIT = "팩"
+
+_ITEM_PROPERTIES: dict[str, Any] = {
+    "raw_name": {"type": "string"},
+    "is_food": {"type": "boolean"},
+    "name": {"type": ["string", "null"]},
+    "quantity": {"type": ["number", "null"]},
+    "unit": {"type": ["string", "null"]},
+    "package_amount": {"type": ["number", "null"]},
+    "amount_unit": {"type": ["string", "null"], "enum": ["g", "ml", None]},
+    "line_amount": {"type": ["integer", "null"]},
+    "discount": {"type": "integer"},
+    "needs_review": {"type": "boolean"},
+}
+
+# LLM 답의 모양. 6-4 양식이 아니라 parse_answer가 받는 중간 양식이다
+ANSWER_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "store_name": {"type": ["string", "null"]},
+        "purchased_at": {"type": ["string", "null"]},
+        "total_price": {"type": ["integer", "null"]},
+        "items": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": _ITEM_PROPERTIES,
+                "required": list(_ITEM_PROPERTIES),
+                "additionalProperties": False,
+            },
+        },
+    },
+    "required": ["store_name", "purchased_at", "total_price", "items"],
+    "additionalProperties": False,
+}
+
+
+class AnswerError(ValueError):
+    """LLM 답을 쓸 수 없다. JSON이 아니거나 items 목록이 없다."""
+
+
+@dataclass
+class ParsedReceipt:
+    result: RecognitionResult
+    # 고치거나 뺀 것. 영수증 글자가 로그에 남지 않게 품목 번호와 이유만 적는다
+    problems: list[str] = field(default_factory=list)
+
+
+def build_prompt(masked_text: str, ingredient_names: list[str]) -> str:
+    """프롬프트를 만든다. masked_text는 app.privacy.mask_personal_info를 거친 글자여야 한다."""
+    template = _TEMPLATE_PATH.read_text(encoding="utf-8")
+    # 영수증 글자를 마지막에 넣는다. 글자 안에 {{INGREDIENTS}}가 있어도 바뀌지 않는다
+    return template.replace("{{INGREDIENTS}}", ", ".join(ingredient_names)).replace(
+        "{{RECEIPT_TEXT}}", masked_text.strip().replace("</receipt>", "")
+    )
+
+
+def _load_json(answer: str) -> dict[str, Any]:
+    text = answer.strip()
+    if text.startswith("```"):
+        # JSON만 달라고 해도 코드 블록으로 감싸는 모델이 있다
+        text = text.split("\n", 1)[-1].rsplit("```", 1)[0]
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        raise AnswerError("LLM 답이 JSON이 아니다") from None
+    if not isinstance(data, dict) or not isinstance(data.get("items"), list):
+        raise AnswerError("LLM 답에 items 목록이 없다")
+    return data
+
+
+def _is_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _default_unit(name: str | None, has_package: bool, default_units: Mapping[str, str]) -> str:
+    unit = default_units.get(name or "", _FALLBACK_UNIT)
+    return _UNKNOWN_AMOUNT_UNIT if unit in ("g", "ml") and not has_package else unit
+
+
+def _to_item(raw: Mapping[str, Any], default_units: Mapping[str, str]) -> tuple[dict[str, Any], list[str]]:
+    notes: list[str] = []
+    review = raw.get("needs_review") is True
+    is_food = raw.get("is_food") is not False
+
+    name = raw.get("name") or None
+    if name is not None and (not is_food or not isinstance(name, str) or name not in default_units):
+        notes.append("사전에 없는 이름이라 비움" if is_food else "음식이 아닌데 이름이 있어 비움")
+        name = None
+
+    price, discount = raw.get("line_amount"), raw.get("discount") or 0
+    if _is_int(price) and _is_int(discount):
+        # 빼기 표시를 붙여 적는 모델도 있다
+        price -= abs(discount)
+        if price < 0:
+            notes.append("할인이 금액보다 커서 가격을 비움")
+            price, review = None, True
+
+    package_amount, amount_unit = raw.get("package_amount"), raw.get("amount_unit")
+    if not is_food:
+        package_amount = amount_unit = None
+    # 둘 중 하나만 있거나 0이면 양식 검사에서 비워지니 없는 것으로 본다
+    has_package = bool(package_amount) and bool(amount_unit)
+
+    raw_name = raw.get("raw_name")
+    if isinstance(raw_name, str):
+        # 아랫줄의 바코드와 가격까지 붙여 적는 일이 있다. 품목 이름은 첫 줄에 있다
+        raw_name = raw_name.strip().split("\n", 1)[0]
+
+    item = {
+        "raw_name": raw_name,
+        "name": name,
+        "unmatched": is_food and name is None,
+        "is_food": is_food,
+        "quantity": raw.get("quantity"),
+        "unit": raw.get("unit") or _default_unit(name, has_package, default_units),
+        "package_amount": package_amount,
+        "amount_unit": amount_unit,
+        "price": price,
+        "needs_review": review,
+    }
+    return item, notes
+
+
+def parse_answer(answer: str, default_units: Mapping[str, str]) -> ParsedReceipt:
+    """LLM 답을 6-4 양식으로 바꾼다. default_units는 {사전 이름: 기본 단위}다.
+
+    칸 하나가 틀리면 그 칸만 비우고 needs_review를 켠다. raw_name이 없는 품목만 뺀다.
+    답 전체를 쓸 수 없으면 AnswerError를 낸다.
+    """
+    data = _load_json(answer)
+    problems: list[str] = []
+
+    items: list[RecognitionItem] = []
+    for number, raw in enumerate(data["items"], 1):
+        if not isinstance(raw, dict):
+            problems.append(f"품목 {number}: 모양이 달라서 뺌")
+            continue
+        item, notes = _to_item(raw, default_units)
+        problems += [f"품목 {number}: {note}" for note in notes]
+        try:
+            items.append(RecognitionItem.model_validate(item))
+            continue
+        except ValidationError as error:
+            bad = {str(e["loc"][0]) for e in error.errors() if e["loc"]}
+        if "raw_name" in bad:
+            problems.append(f"품목 {number}: 원문이 없어서 뺌")
+            continue
+        problems.append(f"품목 {number}: 값이 틀려 비움 ({', '.join(sorted(bad))})")
+        for key in bad:
+            item[key] = None
+        item["needs_review"] = True
+        items.append(RecognitionItem.model_validate(item))
+
+    header = {key: data.get(key) for key in ("store_name", "purchased_at", "total_price")}
+    try:
+        result = RecognitionResult(source_type="receipt", items=items, **header)
+    except ValidationError as error:
+        bad = {str(e["loc"][0]) for e in error.errors() if e["loc"]}
+        problems.append(f"영수증: 값이 틀려 비움 ({', '.join(sorted(bad))})")
+        header.update({key: None for key in bad})
+        result = RecognitionResult(source_type="receipt", items=items, **header)
+    return ParsedReceipt(result, problems)
