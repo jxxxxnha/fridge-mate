@@ -89,10 +89,16 @@ def main() -> int:
         for problem in parsed.problems:
             print(f"  {problem}")
 
-    with (out / "_meta.csv").open("w", encoding="utf-8", newline="") as file:
+    # --only로 일부만 다시 돌려도 나머지 사진의 시간·비용은 남긴다
+    meta_path, sent = out / "_meta.csv", {path.stem for path in photos}
+    kept = []
+    if meta_path.is_file():
+        with meta_path.open(encoding="utf-8", newline="") as file:
+            kept = [row for row in csv.DictReader(file) if row["file"] not in sent]
+    with meta_path.open("w", encoding="utf-8", newline="") as file:
         writer = csv.DictWriter(file, ["file", "seconds", "cost_usd", "tokens_in", "tokens_out"])
         writer.writeheader()
-        writer.writerows(meta)
+        writer.writerows(sorted(kept + meta, key=lambda row: row["file"]))
     print(f"{len(photos) - failed}/{len(photos)}장 저장: {out}, 합계 ${sum(float(row['cost_usd']) for row in meta):.4f}")
     return 1 if failed else 0
 
