@@ -1,4 +1,4 @@
-// 홈 냉장고 문(fridge-door.tsx)의 시안 좌표 계산. 서버 부품과 브라우저 부품(polaroid-frame.tsx)이 같이 쓴다.
+// 홈 냉장고 문(fridge-door.tsx)의 시안 좌표 계산. 서버 부품과 브라우저 부품(paper-frame.tsx)이 같이 쓴다.
 
 /**
  * 시안(390 × 844) 좌표 n을 지금 화면에 맞춘 길이로 바꾼다. FridgeDoor 안에서만 쓴다.
@@ -13,7 +13,7 @@ export const DOOR_CENTER_Y = 422;
 
 /**
  * 메모 아래끝이 시안 가운데에서 내려온 거리.
- * 메모(위 384, 178 × 196)를 -2° 기울인 아래 모서리까지다. 폴라로이드가 이보다 길어지면 polaroid-frame.tsx가 바꿔 알린다
+ * 메모(위 384, 178 × 196)를 -2° 기울인 아래 모서리까지다. 이름이 길어 메모나 폴라로이드가 이보다 내려오면 paper-frame.tsx가 바꿔 알린다
  */
 export const MEMO_LOW = 161;
 

@@ -8,7 +8,7 @@ import {
 import { RecipeLink } from "../recipes/recipe-link";
 import { u } from "./door-units";
 import { PaperMagnet, PolaroidSheet } from "./paper";
-import { PolaroidFrame } from "./polaroid-frame";
+import { PaperFrame } from "./paper-frame";
 import { PolaroidPhoto } from "./polaroid-photo";
 
 // 문 오른쪽의 폴라로이드 (DESIGN-4 시안 01). 오늘의 추천 레시피 하나의 사진과 이름을 붙이고, 누르면 레시피 상세로 간다.
@@ -36,7 +36,8 @@ export async function Polaroid({ ingredientIds, magnet }: { ingredientIds: numbe
   if (!recipe?.image_url) return null;
 
   return (
-    <PolaroidFrame>
+    // 시안 좌표 왼쪽 212, 위 396, 폭 158, 3° 기울임
+    <PaperFrame name="polaroid" left={212} top={396} width={158} tilt={3}>
       {/* 홈에서 누른 것도 추천 목록에서 누른 것으로 센다 (설계 문서 6-6 recipe_clicked의 recommend) */}
       <RecipeLink recipeId={recipe.recipe_id} entry="recommend" className="group relative flex flex-col">
         <PolaroidSheet />
@@ -48,7 +49,7 @@ export async function Polaroid({ ingredientIds, magnet }: { ingredientIds: numbe
           <PolaroidPhoto src={recipe.image_url} />
         </span>
         {/* 이름은 줄이지 않고 줄을 넘긴다. 띄어쓰기에서 먼저 넘기고, 한 낱말이 한 줄보다 길 때만 낱말 안에서 넘긴다.
-            줄이 늘면 폴라로이드가 그만큼 아래로 길어진다 (polaroid-frame.tsx) */}
+            줄이 늘면 폴라로이드가 그만큼 아래로 길어진다 (paper-frame.tsx) */}
         <span
           className="font-hand font-normal break-words break-keep"
           style={{ padding: `${u(4)} ${u(8)} ${u(8)} ${u(13)}`, fontSize: u(18), lineHeight: 1.15 }}
@@ -57,6 +58,6 @@ export async function Polaroid({ ingredientIds, magnet }: { ingredientIds: numbe
           <span className="block">{recipe.title}</span>
         </span>
       </RecipeLink>
-    </PolaroidFrame>
+    </PaperFrame>
   );
 }
