@@ -20,7 +20,9 @@ from pydantic import (
 
 def _check_real_date(value: str) -> str:
     # 형식은 맞지만 없는 날짜(2026-02-30 등)를 막는다
-    date.fromisoformat(value)
+    if date.fromisoformat(value).year < 100:
+        # "26-12-10"을 0026-12-10으로 적은 값. web의 날짜 검사가 거절해서 영수증 전체가 실패한다
+        raise ValueError("연도가 두 자리다")
     return value
 
 

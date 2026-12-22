@@ -18,6 +18,7 @@ import threading
 import time
 import traceback
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
@@ -214,27 +215,29 @@ class GenerateJsonTest(LlmServerCase):
                 self.assertLess(time.monotonic() - started, 1)
 
     def test_caller_does_not_wait_for_busy_threads(self):
-        # 앞선 호출이 스레드를 다 쓰고 있어도 부른 쪽은 제때 돌아온다. 줄에서 기다리던 것은 LLM을 부르지 않는다
+        # 앞선 호출이 스레드를 다 쓰고 있어도 부른 쪽은 돌아온다. 줄에서 기다리던 것은 LLM을 부르지 않는다
         started = []
+        release = threading.Event()
+        self.addCleanup(release.set)
 
         def busy(*args):
             started.append(1)
-            time.sleep(0.6)
+            release.wait(30)
+            return None, "부른 쪽이 스레드가 끝날 때까지 기다렸다"
 
         async def call():
-            results = await asyncio.gather(
+            return await asyncio.gather(
                 *(generate_json(self.CONFIG, "보낼 글자", self.SCHEMA, api_key=API_KEY, timeout=0.1)
                   for _ in range(llm.MAX_CONCURRENT_CALLS + 4)),
                 return_exceptions=True,
             )
-            return results, time.monotonic() - begun
 
-        with mock.patch.object(llm, "_call", busy):
-            begun = time.monotonic()
-            results, took = asyncio.run(call())
-            self.assertLess(took, 0.5)
+        executor = ThreadPoolExecutor(max_workers=llm.MAX_CONCURRENT_CALLS)
+        with mock.patch.object(llm, "_call", busy), mock.patch.object(llm, "_executor", executor):
+            results = asyncio.run(call())
             self.assertEqual({str(result) for result in results}, {"LLM 답이 너무 오래 걸린다"})
-            time.sleep(0.8)  # 스레드가 비워진 뒤에도 남은 호출이 시작되지 않아야 한다
+            release.set()
+            executor.shutdown(wait=True)
         self.assertEqual(len(started), llm.MAX_CONCURRENT_CALLS)
 
     def test_waiting_time_is_shorter_than_web(self):
@@ -395,6 +398,12 @@ class ReceiptApiTest(LlmServerCase):
         status, body = self.post()
         self.assertEqual((status, body["total_price"], len(body["items"])), (200, None, 2))
         self.assertEqual((body["items"][0]["price"], body["items"][0]["needs_review"]), (None, True))
+
+    def test_two_digit_year_empties_only_the_date(self):
+        reply = json.loads(answer(answer_item()))
+        self.reply(interaction(json.dumps({**reply, "purchased_at": "0026-12-10"})))
+        status, body = self.post()
+        self.assertEqual((status, body["purchased_at"], len(body["items"])), (200, None, 1))
 
     def test_unexpected_parse_error_does_not_leak_answer(self):
         with mock.patch.object(receipt, "parse_answer", side_effect=ValueError("서울우유 1L")):
