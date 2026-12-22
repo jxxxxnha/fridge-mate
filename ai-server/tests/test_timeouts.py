@@ -277,6 +277,15 @@ class WorkerProcessTest(unittest.TestCase):
             self.assertLess(time.monotonic() - started, 30, "끊은 프로세스가 계속 돈다")
             time.sleep(0.05)
 
+    def test_cut_while_loading_is_not_logged_as_a_model_problem(self):
+        self.enterContext(mock.patch.object(ocr, "_load_engine", thread_worker.slow))
+        with self.assertRaises(TimeoutError), self.assertLogs("uvicorn.error", "WARNING") as logs:
+            self.run_worker(os.getpid, timeout=0.3)
+        ocr._worker.shutdown(wait=False, cancel_futures=True)
+        for process in multiprocessing.active_children():
+            process.kill()
+        self.assertNotIn("불러오지 못했다", "".join(logs.output))
+
     def test_giving_up_in_the_queue_does_not_stop_the_current_read(self):
         ocr.load()
         pid = self.run_worker(os.getpid)
@@ -288,7 +297,10 @@ class WorkerProcessTest(unittest.TestCase):
                 await asyncio.wait_for(ocr._run_in_worker(thread_worker.nap), 0.3)
             return await first
 
-        self.assertEqual(asyncio.run(both()), "끝")
+        with self.assertLogs("uvicorn.error", "INFO") as logs:
+            self.assertEqual(asyncio.run(both()), "끝")
+        # 기다린 시간과 읽은 시간을 나눠 남긴다
+        self.assertRegex(logs.output[-1], r"글자 읽기: 줄에서 기다림 0\.0초, 읽기 [1-9]\.\d초")
         self.assertEqual(self.run_worker(os.getpid), pid)
 
     def test_crashed_process_is_an_ocr_error_and_next_one_works(self):

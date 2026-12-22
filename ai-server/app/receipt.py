@@ -43,7 +43,7 @@ async def recognize_receipt_image(image_url: HttpUrl, deadline: Deadline) -> Rec
         raise RecognitionTimeout("글자 읽기가 너무 오래 걸렸다")
     read = time.perf_counter()
     if not masked_text.strip():
-        _log.info("영수증 인식: 글자 없음, 사진 받기 %.1f초, 글자 읽기 %.1f초", fetched - started, read - fetched)
+        _log.info("영수증 인식: 글자 없음, 사진 받기 %.1f초, 글자 읽기(기다린 시간 포함) %.1f초", fetched - started, read - fetched)
         return RecognitionResult(source_type="receipt", items=[])
 
     units = default_units()
@@ -57,7 +57,7 @@ async def recognize_receipt_image(image_url: HttpUrl, deadline: Deadline) -> Rec
     answered = time.perf_counter()
     parsed, problem = _parse(answer.text)
     _log.info(
-        "영수증 인식: 사진 받기 %.1f초, 글자 읽기 %.1f초, LLM %.1f초, 토큰 입력 %d 출력 %d, 품목 %s, 고친 값 %s",
+        "영수증 인식: 사진 받기 %.1f초, 글자 읽기(기다린 시간 포함) %.1f초, LLM %.1f초, 토큰 입력 %d 출력 %d, 품목 %s, 고친 값 %s",
         fetched - started,
         read - fetched,
         answered - read,

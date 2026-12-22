@@ -137,7 +137,11 @@ def _load_engine() -> tuple[int, float]:
 def _log_loaded(loading: Future[tuple[int, float]]) -> None:
     if loading.cancelled():
         return
-    if (error := loading.exception()) is not None:
+    error = loading.exception()
+    if isinstance(error, BrokenProcessPool):
+        # 불러오는 중에 프로세스가 꺼졌다. 모델 문제가 아니고, 끈 쪽이나 다음 읽기가 로그를 남긴다
+        return
+    if error is not None:
         _log.warning("PaddleOCR을 불러오지 못했다 (%s)", type(error).__name__)
         return
     # 스레드 수는 Railway(BETA-3)에서 CPU 한도를 제대로 읽었는지 확인하려고 남긴다
@@ -192,6 +196,7 @@ async def _run_in_worker(function: Callable[..., Any], *args: Any, queue_timeout
     queue_timeout초 안에 차례가 오지 않으면 돌리지 않고 OcrError를 낸다 (None이면 계속 기다린다).
     돌리던 중에 기다리는 쪽이 시간이 지나 떠나면(취소) 프로세스를 끈다. 줄에서 기다리던 중이면 줄에서만 빠진다.
     """
+    started = time.monotonic()
     my_turn = False
     try:
         async with asyncio.timeout(queue_timeout):
@@ -200,9 +205,13 @@ async def _run_in_worker(function: Callable[..., Any], *args: Any, queue_timeout
         pass
     if not my_turn:
         raise OcrError("앞 영수증을 읽느라 차례가 오지 않았다")
+    began = time.monotonic()
     crashed = False
     try:
-        return await asyncio.wrap_future(_submit(function, *args))
+        result = await asyncio.wrap_future(_submit(function, *args))
+        # 서버가 느린지 줄이 긴지 가릴 수 있게 나눠 남긴다
+        _log.info("글자 읽기: 줄에서 기다림 %.1f초, 읽기 %.1f초", began - started, time.monotonic() - began)
+        return result
     except asyncio.CancelledError:
         _log.warning("글자 읽기를 끊고 프로세스를 새로 띄운다")
         _restart_worker()
