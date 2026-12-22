@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createAdminClient } from "../supabase/admin";
+import { getTodayKST } from "../expiry";
 import { fetchAllRows } from "../supabase/fetch-all-rows";
 import { calculateNotification, type DueNotification, type NotificationItem } from "./calculate";
 
@@ -10,9 +11,11 @@ export async function getDueNotifications(now: Date = new Date()): Promise<DueNo
     timeZone: "Asia/Seoul", hour: "2-digit", hourCycle: "h23",
   }).format(now));
   const supabase = createAdminClient();
+  const today = getTodayKST(now);
   const profiles = await fetchAllRows((from, to) => supabase.from("profiles")
     .select("id, notify_hour, notify_days_before", { count: "exact" })
-    .eq("notify_hour", hour).order("id").range(from, to));
+    .eq("notify_hour", hour).or(`last_notified_on.is.null,last_notified_on.neq.${today}`)
+    .order("id").range(from, to));
   if (profiles.error) throw profiles.error;
 
   const results = await Promise.allSettled(profiles.data.map(async (profile) => {

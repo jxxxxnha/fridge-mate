@@ -264,6 +264,13 @@ begin
     ('B에게 A profiles 안 보임', 'ok 0', pg_temp.rls_try(b, format(
       $q$select * from public.profiles where id = %L$q$, a)));
 
+  -- 알림 발송 선점 기록 (NOTI-7). 발송 작업(service_role)만 쓰고, 사용자는 읽지도 만들지도 못한다
+  insert into rls_result (test, expected, actual) values
+    ('A가 알림 발송 선점 기록 읽기', 'denied', pg_temp.rls_try(a, 'select * from public.notification_delivery_claims')),
+    ('A가 자기 알림 발송 선점 만들기', 'denied', pg_temp.rls_try(a, format(
+      $q$insert into public.notification_delivery_claims (user_id, notification_date) values (%L, current_date)$q$, a))),
+    ('로그인 안 하면 알림 발송 선점 기록 못 읽음', 'denied', pg_temp.rls_try('anon', 'select * from public.notification_delivery_claims'));
+
   -- B가 A 이름으로 만들거나 A 것을 고치려 하면 막힌다
   insert into rls_result (test, expected, actual) values
     ('B가 A user_id로 냉장고 추가', 'denied', pg_temp.rls_try(b, format(
@@ -388,7 +395,7 @@ begin
   from pg_constraint
   where contype = 'f' and confrelid = 'public.profiles'::regclass and confdeltype = 'n';
   insert into rls_result (test, expected, actual)
-  select '탈퇴하면 같이 지울 표', 'inventory,push_subscriptions,recognition_usage,user_ingredient_prefs',
+  select '탈퇴하면 같이 지울 표', 'inventory,notification_delivery_claims,push_subscriptions,recognition_usage,user_ingredient_prefs',
     coalesce(string_agg(conrelid::regclass::text, ',' order by conrelid::regclass::text), '')
   from pg_constraint
   where contype = 'f' and confrelid = 'public.profiles'::regclass and confdeltype = 'c';

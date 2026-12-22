@@ -90,7 +90,7 @@ test("DB 조회는 구독이 있는 계정만 고르고 재고 조회를 계정�
   const mod = { exports: {} };
   const queried = [];
   const rows = {
-    profiles: [profile, { ...profile, id: "user-b" }, { ...profile, id: "user-c" }],
+    profiles: [{ ...profile }, { ...profile, id: "user-b" }, { ...profile, id: "user-c" }],
     push_subscriptions: [
       { id: 1, user_id: "user-a" }, { id: 2, user_id: "user-b" },
     ],
@@ -105,13 +105,20 @@ test("DB 조회는 구독이 있는 계정만 고르고 재고 조회를 계정�
     const query = {
       select() { return query; },
       eq(column, value) { filters.push([column, value]); return query; },
+      or(expression) {
+        const match = /^last_notified_on\.is\.null,last_notified_on\.neq\.(\d{4}-\d{2}-\d{2})$/.exec(expression);
+        assert.ok(match, `예상하지 못한 마지막 발송일 조건: ${expression}`);
+        filters.push(["last_notified_on_ne", match[1]]);
+        return query;
+      },
       not() { return query; },
       order() { return query; },
       limit() { return query; },
       range() { return query; },
       then(resolve) {
         queried.push({ table, filters: [...filters] });
-        const data = rows[table].filter((row) => filters.every(([key, value]) => row[key] === value));
+        const data = rows[table].filter((row) => filters.every(([key, value]) =>
+          key === "last_notified_on_ne" ? row.last_notified_on !== value : row[key] === value));
         return Promise.resolve(resolve({ data, count: data.length, error: null }));
       },
     };
@@ -124,6 +131,7 @@ test("DB 조회는 구독이 있는 계정만 고르고 재고 조회를 계정�
   new Function("require", "module", "exports", js)((specifier) => {
     if (specifier === "server-only") return {};
     if (specifier === "../supabase/admin") return { createAdminClient: () => client };
+    if (specifier === "../expiry") return { getTodayKST: load("expiry").getTodayKST };
     if (specifier === "../supabase/fetch-all-rows") return { fetchAllRows };
     if (specifier === "./calculate") return { calculateNotification };
     throw new Error(`unexpected import: ${specifier}`);
@@ -140,6 +148,14 @@ test("DB 조회는 구독이 있는 계정만 고르고 재고 조회를 계정�
     [["user_id", "user-a"], ["status", "active"]],
     [["user_id", "user-b"], ["status", "active"]],
   ]);
+  rows.profiles[0].last_notified_on = "2026-12-19";
+  assert.deepEqual((await mod.exports.getDueNotifications(now)).map((entry) => entry.userId), ["user-b"]);
+  rows.profiles[0].notify_hour = 18;
+  assert.deepEqual((await mod.exports.getDueNotifications(new Date("2026-12-19T09:00:00Z")))
+    .map((entry) => entry.userId), []);
+  rows.inventory[0].expires_at = "2026-12-21";
+  assert.deepEqual((await mod.exports.getDueNotifications(new Date("2026-12-20T09:00:00Z")))
+    .map((entry) => entry.userId), ["user-a"]);
 });
 
 test("한 계정의 재고 조회가 실패해도 다른 계정의 알림을 돌려준다", async () => {
@@ -154,6 +170,7 @@ test("한 계정의 재고 조회가 실패해도 다른 계정의 알림을 돌
     const query = {
       select() { return query; },
       eq(column, value) { filters.push([column, value]); return query; },
+      or() { return query; },
       not() { return query; },
       order() { return query; },
       limit() { return query; },
@@ -178,6 +195,7 @@ test("한 계정의 재고 조회가 실패해도 다른 계정의 알림을 돌
   new Function("require", "module", "exports", js)((specifier) => {
     if (specifier === "server-only") return {};
     if (specifier === "../supabase/admin") return { createAdminClient: () => client };
+    if (specifier === "../expiry") return { getTodayKST: () => "2026-12-20" };
     if (specifier === "../supabase/fetch-all-rows") return { fetchAllRows };
     if (specifier === "./calculate") return { calculateNotification };
     throw new Error(`unexpected import: ${specifier}`);
