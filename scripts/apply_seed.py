@@ -1,4 +1,4 @@
-"""Apply the complete seed to a linked Supabase project in one command."""
+"""Apply the complete seed to the linked Supabase project, or to --remote REF, in one command."""
 
 import argparse
 import csv
