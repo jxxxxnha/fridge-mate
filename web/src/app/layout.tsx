@@ -3,6 +3,7 @@ import { Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import { Suspense } from "react";
 import { AppOpenedLog } from "@/components/app-opened-log";
+import { FirstHomeTracker } from "@/components/first-home-tracker";
 import { HistoryTracker } from "@/components/history-tracker";
 import { ServiceWorkerRegister } from "@/components/service-worker-register";
 import {
@@ -63,6 +64,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         */}
         <Suspense fallback={null}>
           <HistoryTracker />
+        </Suspense>
+        {/* 홈을 떠났는지 본다. 앱을 열고 처음 보는 홈에서만 탭 바를 숨긴다 (DESIGN-4). 주소를 읽어서 Suspense로 감싼다 */}
+        <Suspense fallback={null}>
+          <FirstHomeTracker />
         </Suspense>
         <ServiceWorkerRegister />
       </body>

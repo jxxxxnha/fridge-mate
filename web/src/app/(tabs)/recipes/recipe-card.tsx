@@ -43,7 +43,7 @@ export function RecipeCard({ recipe, entry }: { recipe: DisplayRecipe; entry: Re
 }
 
 // 불러오는 동안 카드 자리에 두는 같은 크기의 빈 칸. 다 불러와도 화면이 덜컹이지 않는다.
-// 추천 목록과 홈의 추천 칸이 같이 쓴다. "불러오는 중" 알림(role="status")은 쓰는 쪽에서 한 번만 단다
+// "불러오는 중" 알림(role="status")은 쓰는 쪽(추천 목록)에서 한 번만 단다
 export function RecipeCardSkeleton() {
   return (
     <div aria-hidden className="flex gap-3 rounded-lg border border-border p-3">

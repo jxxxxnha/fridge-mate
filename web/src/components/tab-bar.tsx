@@ -1,25 +1,37 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BookOpen, House, Plus, Refrigerator, User } from "lucide-react";
+import { endFirstHome, HOME_PATH, useFirstHome } from "@/lib/first-home";
 import { cn } from "@/lib/utils";
 
 const TABS = [
-  { href: "/home", label: "홈", icon: House },
+  { href: HOME_PATH, label: "홈", icon: House },
   { href: "/fridge", label: "내 냉장고", icon: Refrigerator },
   { href: "/recipes", label: "레시피", icon: BookOpen },
   { href: "/my", label: "마이페이지", icon: User },
 ] as const;
 
 // 등록 버튼(+)은 IA대로 홈과 내 냉장고에만 보인다.
-const ADD_BUTTON_PATHS = ["/home", "/fridge"];
+const ADD_BUTTON_PATHS = [HOME_PATH, "/fridge"];
 
 // 하단 탭 바와 오른쪽 아래 등록 버튼.
 // 지금 주소를 읽어야 해서 브라우저에서 도는 컴포넌트("use client")로 만든다.
+// 앱을 열고 처음 보는 홈에서는 둘 다 숨겨 닫힌 냉장고 문만 보이게 한다 (DESIGN-4, lib/first-home.ts).
+// 홈 화면은 문이 화면에 고정돼 있어서 아래 빈 공간도 필요 없다
 export function TabBar() {
   const pathname = usePathname();
+  const firstHome = useFirstHome() && pathname === HOME_PATH;
   const showAddButton = ADD_BUTTON_PATHS.includes(pathname);
+
+  // 홈보다 먼저 탭 바가 있는 다른 화면을 보면, 그 뒤 홈은 처음 보는 홈이 아니다
+  useEffect(() => {
+    if (pathname !== HOME_PATH) endFirstHome();
+  }, [pathname]);
+
+  if (firstHome) return null;
 
   return (
     <>
