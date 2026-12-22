@@ -78,6 +78,8 @@ export type AnalyzeFailureReason =
   | "forbidden"
   // 사진 보관에 동의하지 않음 (PRIV-2). 화면은 동의 화면으로 보낸다
   | "consent_required"
+  // 오늘(한국 날짜) 분석 횟수를 다 씀 (AI-13). 화면은 직접 입력으로 안내한다
+  | "daily_limit"
 
 export type AnalyzeFailure = {
   ok: false

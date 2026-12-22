@@ -76,7 +76,7 @@ export default function IngredientPreviewPage() {
       <div className="flex flex-col gap-8 px-4 pb-8">
         <section className="flex flex-col gap-3">
           <h2 className="font-semibold">재료 카드 (오늘 {TODAY} 기준)</h2>
-          <ul className="flex flex-col gap-2">
+          <ul>
             {SAMPLE_CARDS.map((card) => (
               <li key={card.name}>
                 <IngredientCard {...card} today={TODAY} />

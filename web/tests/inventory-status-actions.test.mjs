@@ -78,6 +78,8 @@ test("다른 탭에서 이미 되돌렸으면 성공으로 본다", async () => 
   const { restoreInventoryItem, revalidated } = load(rows);
   assert.deepEqual(await restoreInventoryItem(1, "discarded"), { ok: true });
   assert.ok(revalidated.includes("/fridge"));
+  // 홈의 임박 재료와 냉장고 현황도 다시 그린다 (HOME-1)
+  assert.ok(revalidated.includes("/home"));
 });
 
 test("다른 상태로 바뀌었으면 다시 시도하지 않게 찾을 수 없음으로 알린다", async () => {

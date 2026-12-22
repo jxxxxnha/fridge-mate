@@ -1,10 +1,12 @@
-import { timingSafeEqual } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 
+import type { EventProperties } from "@/lib/event-log";
 import { getDueNotifications } from "@/lib/notifications/query";
 import { getTodayKST } from "@/lib/expiry";
 import { sendPush } from "@/lib/push/send";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
+import { withNotificationId } from "@/lib/recipes-path";
 
 function hasCronSecret(request: Request): boolean {
   const secret = process.env.CRON_SECRET;
@@ -27,12 +29,16 @@ export async function POST(request: Request) {
     const today = getTodayKST(now);
     const due = await getDueNotifications(now);
     const supabase = createAdminClient();
-    const users = await Promise.allSettled(due.map(async ({ userId, payload }) => {
-      // 대상 조회 중 한국 날짜가 바뀌면 이전 날짜의 내용으로 발송하지 않는다.
+    const users = await Promise.allSettled(due.map(async ({ userId, itemCount, payload }) => {
+      // 알림 한 통마다 번호를 붙인다. 누른 기록(notification_clicked)을 이 발송 기록과 잇는다 (설계 문서 6-6)
+      const notificationId = randomUUID();
+      const message = { ...payload, url: withNotificationId(payload.url, notificationId) };
+      // 관리용 연결은 RLS를 건너뛴다. 계정별 구독만 읽고 지운다.
       const subscriptions = await fetchAllRows((from, to) => supabase.from("push_subscriptions")
         .select("id, endpoint, p256dh, auth", { count: "exact" })
         .eq("user_id", userId).order("id").range(from, to));
       if (subscriptions.error) throw subscriptions.error;
+      // 대상 조회 중 한국 날짜가 바뀌면 이전 날짜의 내용으로 발송하지 않는다.
       if (getTodayKST(new Date()) !== today) return;
 
       // 복합 기본 키가 같은 사용자의 같은 한국 날짜 발송을 원자적으로 선점한다.
@@ -57,7 +63,7 @@ export async function POST(request: Request) {
         if (getTodayKST(new Date()) !== today) return;
         const devices = await Promise.allSettled(subscriptions.data.map(async (subscription) => {
           if (getTodayKST(new Date()) !== today) return;
-          const result = await sendPush(subscription, payload);
+          const result = await sendPush(subscription, message);
           if (result === "sent") {
             counts.sent++;
             sentForUser = true;
@@ -95,6 +101,13 @@ export async function POST(request: Request) {
             console.error("알림 발송: 선점 해제 실패", error.code);
           }
         }
+      }
+      // 한 기기에라도 보냈으면 한 통으로 남긴다. 기록이 실패해도 발송 결과는 그대로다
+      if (sentForUser) {
+        const properties: EventProperties["notification_sent"] = { notification_id: notificationId, item_count: itemCount };
+        const { error } = await supabase.from("event_logs")
+          .insert({ user_id: userId, event_name: "notification_sent", properties });
+        if (error) console.error("알림 발송: 발송 기록 실패", error.code);
       }
     }));
     for (const user of users) {

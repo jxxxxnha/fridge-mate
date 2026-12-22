@@ -20,7 +20,7 @@ export function hasInviteClaim(claims: { app_metadata?: unknown } | null | undef
   return typeof meta === "object" && meta !== null && (meta as Record<string, unknown>).beta_invited === true
 }
 
-/** 코드 입력 화면 주소. 넣은 뒤 돌아갈 주소(safeNextPath를 거친 값)를 ?next=로 붙인다. 냉장고면 붙이지 않는다 */
+/** 코드 입력 화면 주소. 넣은 뒤 돌아갈 주소(safeNextPath를 거친 값)를 ?next=로 붙인다. 홈이면 붙이지 않는다 */
 export function invitePath(next: string): string {
   if (next === DEFAULT_AFTER_LOGIN) return INVITE_PATH
   return `${INVITE_PATH}?${new URLSearchParams({ next })}`
@@ -28,9 +28,9 @@ export function invitePath(next: string): string {
 
 /**
  * 초대되지 않은 사람도 들어올 수 있는 주소. 이 아래 주소도 포함한다.
- * 코드 입력 화면, 로그인, 그리고 실수로 만든 계정을 지울 수 있게 탈퇴 화면
+ * 코드 입력 화면, 로그인, 실수로 만든 계정을 지울 수 있게 탈퇴 화면, 그리고 로그인 없이도 열리는 처리방침 (PRIV-3)
  */
-const OPEN_TO_UNINVITED = [INVITE_PATH, "/login", "/auth/callback", "/my/withdraw"]
+const OPEN_TO_UNINVITED = [INVITE_PATH, "/login", "/auth/callback", "/my/withdraw", "/privacy"]
 
 export type InviteGate = "pass" | "redirect" | "forbidden"
 

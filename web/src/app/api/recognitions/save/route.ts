@@ -148,8 +148,9 @@ export async function POST(request: Request) {
     return Response.json({ ok: true, status: "already_saved" } satisfies SaveResponse)
   }
 
-  // 냉장고 목록이 방금 저장한 재료를 보여 주도록 미리 받아 둔 화면을 버린다 (ADD-2와 같다)
+  // 냉장고 목록과 홈이 방금 저장한 재료를 보여 주도록 미리 받아 둔 화면을 버린다 (ADD-2와 같다)
   revalidatePath("/fridge")
+  revalidatePath("/home")
 
   // 응답을 보낸 뒤에 기록한다 (LOG-3). 이미 저장된 기록이면 위에서 끝나서 두 번 남지 않는다
   const itemCount = result?.inventory_count ?? inventory.rows.length

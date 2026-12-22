@@ -12,7 +12,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { cn } from "cn";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   IngredientSearch,
@@ -23,6 +23,7 @@ import { UNITS } from "@/lib/units";
 import { previewExpiry } from "@/lib/manual-entry";
 import { ensureFlow, reopenManualFlow, submitManualFlow } from "@/lib/registration-flow";
 import { saveManualEntry, type SaveState } from "./actions";
+import { FREQUENT_INGREDIENTS } from "./frequent-ingredients";
 
 /** 사전(ingredients) 행 중 이 화면이 쓰는 칸 */
 export type DictionaryRow = {
@@ -42,6 +43,15 @@ const STORAGE_OPTIONS: { value: StorageType; label: string }[] = [
 ];
 
 const INITIAL_STATE: SaveState = { status: "idle" };
+
+// 시안의 공통 값 (DESIGN-2). 포커스 테두리는 재료 검색 입력과 같다
+const LABEL = "text-[13px] font-semibold text-ink-sub";
+const FOCUS = "focus-visible:border-main focus-visible:ring-[0.5px] focus-visible:ring-main";
+const FIELD = cn(
+  "h-11 rounded-sm border-line-strong bg-background text-ink dark:bg-background",
+  FOCUS,
+  "aria-invalid:border-warn aria-invalid:ring-[0.5px] aria-invalid:ring-warn",
+);
 
 export function ManualEntryForm({
   ingredients,
@@ -65,8 +75,9 @@ export function ManualEntryForm({
   }, [state]);
 
   return (
-    <div className="flex flex-col gap-4 px-4 pb-8">
-      <p role="status" className="min-h-6 font-medium">
+    <div className="flex flex-col px-4 pt-3 pb-8">
+      {/* 화면 읽기 프로그램이 바뀐 글자를 읽도록 칸은 늘 둔다. 저장하기 전에는 자리를 차지하지 않는다 */}
+      <p role="status" className={cn("font-semibold", state.status === "saved" && "pb-3")}>
         {state.status === "saved" ? `${state.name} 저장됨` : null}
       </p>
       <EntryFields
@@ -193,7 +204,7 @@ function EntryFields({
         */}
         {selected ? (
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium">재료</span>
+            <span className={LABEL}>재료</span>
             <div className="flex h-11 items-center justify-between">
               <span className="text-lg font-semibold">{selected.name}</span>
               <Button
@@ -201,21 +212,32 @@ function EntryFields({
                 variant="ghost"
                 aria-label="재료 변경"
                 onClick={() => selectIngredient(null)}
-                className="h-11 px-3 text-base"
+                className="h-11 rounded-sm px-3 text-ink-sub font-semibold active:bg-ink/5"
               >
                 변경
               </Button>
             </div>
           </div>
         ) : (
-          <IngredientSearch
-            ingredients={ingredients}
-            aliases={aliases}
-            onSelect={({ id: ingredientId }) => {
-              const row = ingredients.find((item) => item.id === ingredientId);
-              if (row) selectIngredient(row);
-            }}
-          />
+          // 검색 칸에 글자를 치면 결과가 바로 아래에 나오므로, 그동안 자주 넣는 재료는 숨긴다.
+          // 검색 부품에는 보이지 않는 input이 하나 더 있어서 role=combobox로 검색 칸만 가리킨다
+          // 글자가 있는지는 안내 글자(placeholder)가 보이는지로 안다. 검색 부품에서 안내 글자를 빼면 숨겨지지 않는다
+          <div className="group/entry">
+            <IngredientSearch
+              ingredients={ingredients}
+              aliases={aliases}
+              labelClassName={LABEL}
+              onSelect={({ id: ingredientId }) => {
+                const row = ingredients.find((item) => item.id === ingredientId);
+                if (row) selectIngredient(row);
+              }}
+            />
+            <FrequentIngredients
+              ingredients={ingredients}
+              onSelect={selectIngredient}
+              className="mt-3.5 group-has-[[role=combobox]:not(:placeholder-shown)]/entry:hidden"
+            />
+          </div>
         )}
         <FieldError id={errorId("ingredient")} message={errors.ingredient} />
       </div>
@@ -235,7 +257,7 @@ function EntryFields({
                 onChange={(e) => setQuantity(e.target.value)}
                 aria-invalid={errors.quantity ? true : undefined}
                 aria-describedby={describedBy(errors.quantity && errorId("quantity"))}
-                className="h-11 tabular-nums"
+                className={cn(FIELD, "tabular-nums")}
               />
             </Field>
             <Field label="단위" htmlFor={`${id}-unit`} errorId={errorId("unit")} error={errors.unit}>
@@ -246,7 +268,10 @@ function EntryFields({
                 onChange={(e) => setUnit(e.target.value)}
                 aria-invalid={errors.unit ? true : undefined}
                 aria-describedby={describedBy(errors.unit && errorId("unit"))}
-                className="h-11 w-full rounded-lg border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive dark:bg-input/30"
+                className={cn(
+                  FIELD,
+                  "w-full border px-2.5 text-base outline-none",
+                )}
               >
                 {UNITS.map((option) => (
                   <option key={option} value={option}>
@@ -261,12 +286,12 @@ function EntryFields({
             aria-describedby={describedBy(errors.storageType && errorId("storageType"))}
             className="flex flex-col gap-2"
           >
-            <legend className="mb-2 text-sm font-medium">보관 위치</legend>
+            <legend className={cn("mb-2", LABEL)}>보관 위치</legend>
             <div className="grid grid-cols-3 gap-2">
               {STORAGE_OPTIONS.map((option) => (
                 <label
                   key={option.value}
-                  className="flex h-11 items-center justify-center rounded-lg border border-input text-base active:bg-muted has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+                  className="flex h-11 items-center justify-center rounded-sm border border-line-strong bg-background text-base text-ink active:bg-muted has-checked:border-main has-checked:bg-main-tint has-checked:font-bold has-focus-visible:ring-2 has-focus-visible:ring-main"
                 >
                   <input
                     type="radio"
@@ -293,7 +318,7 @@ function EntryFields({
               onChange={(e) => setPurchasedAt(e.target.value)}
               aria-invalid={errors.purchasedAt ? true : undefined}
               aria-describedby={describedBy(errors.purchasedAt && errorId("purchasedAt"))}
-              className="h-11 tabular-nums"
+              className={cn(FIELD, "tabular-nums")}
             />
           </Field>
 
@@ -309,10 +334,10 @@ function EntryFields({
                 expiresAt === "" && `${id}-estimated`,
                 errors.expiresAt && errorId("expiresAt"),
               )}
-              className={cn("h-11 tabular-nums", expiresAt === "" && "text-muted-foreground")}
+              className={cn(FIELD, "tabular-nums", expiresAt === "" && "text-ink-muted")}
             />
             {expiresAt === "" && (
-              <p id={`${id}-estimated`} className="text-sm text-muted-foreground tabular-nums">
+              <p id={`${id}-estimated`} className="text-sm text-ink-sub tabular-nums">
                 {estimated ? `${estimated} 추정` : "기본값 없음"}
               </p>
             )}
@@ -321,14 +346,14 @@ function EntryFields({
           <div className="flex flex-col gap-2">
             {message && (
               <div className="flex items-center justify-between gap-3">
-                <p role="alert" className="text-destructive">
+                <p role="alert" className="text-warn-strong">
                   {message}
                 </p>
                 {/* 오류는 원인 + 다음 행동 (DESIGN.md 2장). 로그인한 뒤 이 화면으로 돌아온다 */}
                 {needsLogin && (
                   <Link
                     href="/login?next=/add/manual"
-                    className="flex h-11 shrink-0 items-center rounded-lg border border-border px-4 text-base active:bg-muted"
+                    className={cn(buttonVariants({ variant: "sub", size: "cta" }), "h-11")}
                   >
                     로그인
                   </Link>
@@ -340,9 +365,9 @@ function EntryFields({
                 type="submit"
                 name="intent"
                 value="more"
-                variant="outline"
+                variant="sub"
+                size="cta"
                 disabled={pending}
-                className="h-12 text-base"
               >
                 {pending && pendingIntent === "more" ? "저장 중" : "저장하고 하나 더"}
               </Button>
@@ -350,8 +375,9 @@ function EntryFields({
                 type="submit"
                 name="intent"
                 value="done"
+                variant="main"
+                size="cta"
                 disabled={pending}
-                className="h-12 text-base"
               >
                 {pending && pendingIntent === "done" ? "저장 중" : "저장"}
               </Button>
@@ -361,6 +387,47 @@ function EntryFields({
       )}
       </fieldset>
     </form>
+  );
+}
+
+// 자주 넣는 재료. 누르면 검색해서 고른 것과 같다
+function FrequentIngredients({
+  ingredients,
+  onSelect,
+  className,
+}: {
+  ingredients: readonly DictionaryRow[];
+  onSelect: (row: DictionaryRow) => void;
+  className?: string;
+}) {
+  const labelId = useId();
+  const rows = FREQUENT_INGREDIENTS.flatMap(
+    (name) => ingredients.find((item) => item.name === name) ?? [],
+  );
+  if (rows.length === 0) return null;
+
+  return (
+    <div role="group" aria-labelledby={labelId} className={cn("flex flex-col gap-2", className)}>
+      <span id={labelId} className={LABEL}>
+        자주 넣는 재료
+      </span>
+      <div className="flex flex-wrap gap-2">
+        {rows.map((row) => (
+          <button
+            key={row.id}
+            type="button"
+            onClick={() => onSelect(row)}
+            // 보이는 높이는 시안대로 36px, 누르는 곳은 위아래 4px씩 넓혀 44px (DESIGN.md 5장)
+            className={cn(
+              "relative h-9 min-w-11 rounded-sm border border-line-strong bg-background px-3.5 text-sm font-medium text-ink outline-none before:absolute before:-inset-x-px before:-inset-y-[5px] active:bg-muted disabled:opacity-50",
+              FOCUS,
+            )}
+          >
+            {row.name}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -379,7 +446,7 @@ function Field({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={htmlFor} className="text-sm font-medium">
+      <label htmlFor={htmlFor} className={LABEL}>
         {label}
       </label>
       {children}
@@ -391,7 +458,7 @@ function Field({
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} className="text-sm text-destructive">
+    <p id={id} className="text-sm text-warn-strong">
       {message}
     </p>
   );

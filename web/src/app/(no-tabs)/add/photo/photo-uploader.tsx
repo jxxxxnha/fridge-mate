@@ -4,13 +4,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Camera, Images, LoaderCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { compressImage, ImageDecodeError } from "@/lib/image-compress";
 import { isMockScenario, type MockScenario } from "@/lib/mock-scenario";
 import { consentPath } from "@/lib/image-consent";
 import { ConsentRequiredError, NotLoggedInError, uploadRecognitionPhoto } from "@/lib/photo-upload";
 import { requestAnalyze } from "@/lib/recognition-analyze";
-import { ensureFlow, linkRecognition } from "@/lib/registration-flow";
+import { analyzeFlowId, ensureFlow, linkRecognition } from "@/lib/registration-flow";
 import type { AnalyzeFailureReason } from "@/lib/recognition-transform";
 import { isSourceType, type SourceType } from "@/lib/source-type";
 import { StartRegistrationLink } from "../start-registration-link";
@@ -47,6 +47,7 @@ const ANALYZE_FAIL_MESSAGES: Record<AnalyzeFailReason, string> = {
   bad_request: "인식 실패",
   forbidden: "인식 실패",
   no_food: "재료를 찾지 못함",
+  daily_limit: "오늘 인식 횟수 초과",
 };
 
 const RETRYABLE: ReadonlySet<AnalyzeFailReason> = new Set(["unreachable", "error"]);
@@ -140,7 +141,7 @@ function Uploader({
     setState({ step: "analyzing", shot, path });
 
     const requestedAt = performance.now();
-    const result = await requestAnalyze(path, sourceType, mockScenario);
+    const result = await requestAnalyze(path, sourceType, mockScenario, analyzeFlowId(sourceType));
     if (visit !== visitRef.current) return;
     const waitMs = performance.now() - requestedAt;
 
@@ -268,6 +269,10 @@ function Uploader({
               {state.reason === "no_food" && sourceType === "receipt" && (
                 <p className="text-muted-foreground">밝은 곳에서 영수증을 펴서 촬영</p>
               )}
+              {/* 언제 다시 되는지가 없으면 [다시 찍기]를 찾게 된다. 횟수는 한국 날짜 자정에 다시 센다 (AI-13) */}
+              {state.reason === "daily_limit" && (
+                <p className="text-muted-foreground">내일 다시 가능</p>
+              )}
             </div>
             {/* 잠깐의 장애면 같은 사진으로 다시 분석한다. 사진은 이미 올라가 있어서 다시 올리지 않는다 */}
             {RETRYABLE.has(state.reason) && (
@@ -304,7 +309,16 @@ function Uploader({
         aria-hidden
       />
 
-      {state.step === "analyzeFailed" ? (
+      {state.step === "analyzeFailed" && state.reason === "daily_limit" ? (
+        // 오늘 횟수를 다 썼으면 다시 찍어도 같은 거절이 온다. 직접 입력 하나만 주 버튼으로 준다
+        <StartRegistrationLink
+          source="manual"
+          href="/add/manual"
+          className={buttonVariants({ className: "h-12 w-full text-base" })}
+        >
+          직접 입력
+        </StartRegistrationLink>
+      ) : state.step === "analyzeFailed" ? (
         // 인식이 실패해도 막히지 않고 등록을 끝낼 수 있게 두 길을 준다.
         // 다시 찍기는 같은 종류(주소의 source_type)로 사진 고르기 처음 상태로 돌아간다
         <div className="grid grid-cols-2 gap-2">

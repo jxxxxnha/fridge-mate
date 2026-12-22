@@ -81,10 +81,12 @@ export async function finishInventoryItem(
   // 다른 탭이나 기기에서 이미 처리했다. 이 탭이 기억해 둔 목록에는 아직 남아 있으니 새로 그리게 한다
   if (data.length === 0) {
     revalidatePath("/fridge");
+    revalidatePath("/home");
     return { ok: false, message: "찾을 수 없음", notFound: true };
   }
 
   revalidatePath("/fridge");
+  revalidatePath("/home");
   // 응답을 보낸 뒤에 기록한다 (LOG-3). 되돌리면 inventory_restored가 따로 남는다
   after(() =>
     recordEvent(
@@ -129,6 +131,7 @@ export async function restoreInventoryItem(
   // 고친 행이 없다. 다른 탭에서 이미 되돌렸거나 상태가 바뀌었다. 목록을 지금 상태로 다시 그린다
   if (data.length === 0) {
     revalidatePath("/fridge");
+    revalidatePath("/home");
     const { data: row, error: readError } = await supabase
       .from("inventory")
       .select("status")
@@ -147,6 +150,7 @@ export async function restoreInventoryItem(
 
   // 목록이 다시 그려져 재료가 정렬 순서대로 원래 자리에 돌아온다
   revalidatePath("/fridge");
+  revalidatePath("/home");
   // 실수로 누른 다 먹음·버림을 분석에서 뺄 수 있게 남긴다 (LOG-3).
   // 다른 탭에서 이미 되돌린 경우(위의 고친 행이 없을 때)는 그쪽에서 남겼으니 남기지 않는다
   after(() =>

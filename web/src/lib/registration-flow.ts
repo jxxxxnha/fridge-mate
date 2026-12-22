@@ -93,6 +93,12 @@ export function reopenManualFlow() {
   if (current?.source === "manual" && current.submitted) write({ ...current, submitted: false })
 }
 
+/** 분석 요청에 붙일 번호. 이 방식의 등록이 인식 전이 아니면 null (서버는 번호 없이 실패를 기록한다) */
+export function analyzeFlowId(source: RegistrationSource): string | null {
+  const current = read()
+  return current?.source === source && current.recognitionId === null ? current.flowId : null
+}
+
 /** 인식이 끝나 확인 화면으로 갈 때. 어느 인식 기록으로 이어졌는지와 기다린 시간을 적는다 */
 export function linkRecognition(source: RegistrationSource, recognitionId: number, waitMs: number) {
   const current = read()

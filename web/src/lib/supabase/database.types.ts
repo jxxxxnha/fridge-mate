@@ -525,6 +525,36 @@ export type Database = {
           },
         ]
       }
+      recognition_usage: {
+        Row: {
+          updated_at: string
+          usage_date: string
+          used: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          updated_at?: string
+          usage_date: string
+          used: number
+          user_id: string
+        }
+        Update: {
+          updated_at?: string
+          usage_date?: string
+          used?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recognition_usage_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       recognitions: {
         Row: {
           ai_result: NonNullable<Json>
@@ -660,6 +690,7 @@ export type Database = {
         Args: { p_excluded_ids: number[]; p_staple_ids: number[] }
         Returns: Json
       }
+      use_recognition_quota: { Args: { p_limit: number }; Returns: boolean }
       user_image_paths: { Args: { p_user_id: string }; Returns: string[] }
     }
     Enums: {

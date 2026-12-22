@@ -52,8 +52,9 @@ test("초대되지 않은 사람의 화면 요청은 코드 입력 화면으로,
   assert.equal(uninvited("/api/recipes/recommend"), "forbidden");
 });
 
-test("코드 입력·로그인·탈퇴 화면은 초대되지 않아도 들어온다", () => {
+test("코드 입력·로그인·탈퇴·처리방침 화면은 초대되지 않아도 들어온다", () => {
   assert.equal(uninvited("/invite"), "pass");
+  assert.equal(uninvited("/privacy"), "pass");
   assert.equal(uninvited("/login"), "pass");
   assert.equal(uninvited("/auth/callback"), "pass");
   assert.equal(uninvited("/my/withdraw"), "pass");
@@ -72,12 +73,13 @@ test("초대됐거나 코드를 받지 않는 환경이면 모두 통과", () =>
   assert.equal(inviteGate({ pathname: "/fridge", method: "GET", invited: false, required: false }), "pass");
 });
 
-test("코드 입력 화면 주소는 돌아갈 곳을 ?next=로 붙이고, 냉장고면 붙이지 않는다", () => {
-  assert.equal(invitePath("/fridge"), "/invite");
+test("코드 입력 화면 주소는 돌아갈 곳을 ?next=로 붙이고, 홈(첫 화면)이면 붙이지 않는다", () => {
+  assert.equal(invitePath("/home"), "/invite");
+  assert.equal(invitePath("/fridge"), "/invite?next=%2Ffridge");
   assert.equal(invitePath("/recipes/12"), "/invite?next=%2Frecipes%2F12");
 });
 
 test("코드 입력 화면은 돌아갈 곳으로 받지 않는다 (같은 화면 반복)", () => {
-  assert.equal(safeNextPath("/invite"), "/fridge");
-  assert.equal(safeNextPath("/invite?next=/x"), "/fridge");
+  assert.equal(safeNextPath("/invite"), "/home");
+  assert.equal(safeNextPath("/invite?next=/x"), "/home");
 });

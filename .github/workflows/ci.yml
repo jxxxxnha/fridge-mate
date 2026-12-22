@@ -40,6 +40,20 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  seed-windows:
+    name: Windows 시드 CLI 실행
+    if: github.event_name == 'pull_request'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python scripts/test_apply_seed_windows.py
+
   pr-title:
     name: PR 제목 형식
     if: github.event_name == 'pull_request'
