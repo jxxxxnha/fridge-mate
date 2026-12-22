@@ -59,8 +59,8 @@ _MEMBER_NUMBER_LABEL = (
 )
 _MEMBER_WORDS = (
     _MEMBER_NUMBER_LABEL
-    + rf"|{_spaced('회원')}\s{{0,2}}(?:카드|[:：])|멤버[십쉽]|포인트\s{{0,2}}카드|적립\s{{0,2}}카드"
-    r"|OK\s{0,2}캐[쉬시]백|L\.?\s{0,2}POINT|CJ\s{0,2}ONE|해피\s{0,2}포인트|신세계\s{0,2}포인트"
+    + rf"|{_spaced('회원')}\s{{0,2}}(?:카드|[:：])|객\s{{0,3}}[:：]|멤버[십쉽]|포인트\s{{0,2}}카드|적립\s{{0,2}}카드"
+    r"|엘\s?포인트|GS\s?&?\s?POINT|OK\s{0,2}캐[쉬시]백|L\.?\s{0,2}POINT|CJ\s{0,2}ONE|해피\s{0,2}포인트|신세계\s{0,2}포인트"
 )
 _MEMBER_KEYWORDS = re.compile(_MEMBER_WORDS, re.IGNORECASE)
 _M = r"[A-Za-z\d*＊∗]"
@@ -82,6 +82,18 @@ _MEMBER_LABELED_DASHED = re.compile(
 _MEMBER_NUMBER_WORD = re.compile(rf"{_spaced('번호')}|카드|코드|ID|No", re.IGNORECASE)
 _MEMBER_NAME_LABEL = re.compile(
     rf"((?:{_spaced('회원')}|{_spaced('고객')})\s*(?:이름|성명|명)(?:\s*[:：]\s*|\s+))[A-Za-z가-힣*＊∗]+"
+)
+
+# "고 객 : 가나다(12345678)". OCR이 "고"를 다른 글자로 읽을 때가 많아서 "객"만 보고 찾는다
+_CUSTOMER_NAME = re.compile(
+    r"((?:객|회\s{0,2}원|성\s{0,2}명)\s{0,2}님?\s{0,3}[:：;]\s*)(?=[*＊∗]*[A-Za-z가-힣])[A-Za-z가-힣*＊∗]{2,}(?![\d*＊∗])"
+)
+# 쌍점이 안 읽혔으면 뒤에 괄호 속 번호가 있을 때만 이름으로 본다
+_CUSTOMER_NAME_NO_COLON = re.compile(r"(객\s{1,3})[가-힣*＊∗]{2,5}(?=\s*\(\s*\d{6,})")
+_NUMBER_AFTER_NAME = re.compile(rf"({re.escape(MEMBER_NAME)}\s*\(\s*)[A-Za-z\d*＊∗](?:{_M}|{_DASH}|\s(?!\s*\d+,)){{3,}}")
+# 이름과 일부 가린 회원번호만 있는 줄 (Ga**Na (1234-56**-**7890)). OCR이 번호 가운데를 빼먹기도 한다
+_MEMBER_NAME_NUMBER_LINE = re.compile(
+    r"^(\s*)(?!.*카드)[A-Za-z가-힣\d*＊∗]{2,}(\s*\()(?=[^)]*[*＊∗])[\d*＊∗xX×~‐‑‒–—−_\s-]{8,}(\)\s*)$"
 )
 
 # --- 카드번호 ------------------------------------------------------------------
@@ -114,15 +126,15 @@ _CARD_LABELED = re.compile(rf"({_CARD_LABEL}\s*[:：.]?\s*)(?!{_KEEP}){_D}(?:{_D
 
 # --- 전화번호 ------------------------------------------------------------------
 _PHONE_KEYWORDS = re.compile(
-    rf"TEL|(?<![A-Za-z.])T\s?[.:](?!\s?[A-Za-z])|☎|{_spaced('전화')}|연락처|H\.?\s?P|휴대폰|핸드폰|FAX|(?<![A-Za-z.])F\s?[.:](?!\s?[A-Za-z])|고객\s{{0,2}}센터|콜\s{{0,2}}센터|대표|문의",
+    rf"(?<![A-Za-z])TEL|(?<![A-Za-z.])T\s?[.:](?!\s?[A-Za-z])|☎|{_spaced('전화')}|연락처|(?<![A-Za-z])H\.?\s?P(?![A-Za-z])|휴대폰|핸드폰|FAX|(?<![A-Za-z.])F\s?[.:](?!\s?[A-Za-z])|고객\s{{0,2}}센터|콜\s{{0,2}}센터|대표|문의",
     re.IGNORECASE,
 )
 # "TEL02-123-4567"처럼 이름표에 붙은 번호는 영문 뒤에 와도 전화번호다
 _PHONE_START = rf"(?:{_START}|(?i:(?<=TEL)|(?<=FAX)|(?<=HP)|(?<=\bT)|(?<=\bF)))"
 # 전화번호 안의 이음매. 첫 번째는 "01  -500"(줄 번호와 할인)과 헷갈리지 않게 좁게 본다
-_PHONE_SEP = rf"(?:[-‐‑‒–—−.)]\s{{0,2}}|\s{{1,2}}{_DASH}\s{{1,2}})"
-_PHONE_SEP_NEXT = r"\s{0,2}[-‐‑‒–—−.]\s{0,2}"
-_PHONE_SEP_LOOSE = r"\s{0,2}[-‐‑‒–—−.)]?\s{0,2}"
+_PHONE_SEP = rf"(?:[-‐‑‒–—−_~.)]\s{{0,2}}|\s{{1,2}}{_DASH}\s{{1,2}})"
+_PHONE_SEP_NEXT = r"\s{0,2}[-‐‑‒–—−_~.]\s{0,2}"
+_PHONE_SEP_LOOSE = r"\s{0,2}[-‐‑‒–—−_~.)]?\s{0,2}"
 # OCR은 맨 앞 0을 O로, 1을 I나 l로 읽기도 한다
 _MOBILE_PREFIX = r"\(?[0Oo][1Il][016789]"
 _AREA_PREFIX = r"\(?[0Oo](?:5\d{2}|\d{1,2})"
@@ -159,6 +171,7 @@ _AREA_SPLIT = re.compile(
 # 대표번호 (1588-1234 등). "1500  -  1500"(단가, 할인 없음, 금액)과 헷갈려서 빈칸이 있으면 전화라는 말이 있을 때만 본다
 _SERVICE_STRICT = re.compile(_PHONE_START + rf"1[5-9]\d{{2}}{_DASH}\d{{4}}" + _END)
 _SERVICE_LOOSE = re.compile(_PHONE_START + rf"1[5-9]\d{{2}}{_PHONE_SEP_LOOSE}\d{{4}}" + _END)
+_PHONE_LABEL_BEFORE = re.compile(r"(?:TEL|전화|센터|문의|번호)[\s:：.)]*$", re.IGNORECASE)
 # 지역번호가 빠진 번호 (TEL 123-4567). 이름표 바로 뒤에 올 때만 본다
 _LOCAL_LABELED = re.compile(
     rf"((?:TEL|FAX|☎|\bT\s?[.:]|\bF\s?[.:]|{_spaced('전화')}(?:\s{{0,2}}{_spaced('번호')})?|연락처)[\s:：.)]*)"
@@ -185,10 +198,11 @@ _SIDO = (
 _ADDRESS_WITH_SIDO = re.compile(
     _ADDRESS_START + _SIDO + r"\s+(?:[가-힣]+(?:시|군|구)\s+)+[가-힣0-9]+(?:로|길|동|읍|면|리|가)(?![가-힣]).*"
 )
-# 동·읍·면·리 뒤의 번지. "우동 1", "젤리 50g"의 수량이나 무게는 번지로 보지 않는다
+# 동·읍·면·리 뒤의 번지. "우동 1", "젤리 50g", "우동  980  1  980"의 수량, 무게, 가격은 번지로 보지 않는다
 _LOT = (
     r"(?:동|읍|면|리|가)\s*(?:\d+\s*-\s*\d|\d+\s*번지"
-    r"|\d{2,}(?![\d.]|\s?(?:k?g|m?l|cc|cm|개|입|봉|팩|매|구|인|알|병|캔|종|%)))"
+    r"|\d\s*가\s*\d|\d+\s*,?\s*(?:지하\s*)?\d+\s*[층호]"
+    r"|\d{2,}(?![\d.]|\s+\d{1,3}\s+[\d,.]+\s*$|\s?(?:k?g|m?l|cc|cm|개|입|봉|팩|매|구|인|알|병|캔|종|%)))"
 )
 _ROAD = r"(?:로|길)\s*(?:지하\s*)?\d"
 # 세종처럼 시·군·구 없이 바로 도로명이 오는 주소
@@ -236,7 +250,9 @@ _ADDRESS_DETAIL = re.compile(
     rf"|(?:[가-힣A-Za-z0-9]+\s)?{_ADDRESS_UNIT}(?:[\s,]*{_ADDRESS_UNIT})*[\s,]*(?:\(.*)?)$"
 )
 # 시·군·구에서 줄이 끝난 주소. 다음 줄이 도로명일 때만 주소로 본다
-_ADDRESS_REGION_ONLY = re.compile(_ADDRESS_START + _SIDO + r"(?:\s+[가-힣]+(?:시|군|구))+\s*$")
+_ADDRESS_REGION_ONLY = re.compile(
+    _ADDRESS_START + rf"(?:{_SIDO}(?:\s+[가-힣]+(?:시|군|구))+|[가-힣]{{2,}}시\s+[가-힣]+구)\s*$"
+)
 
 # --- 이름표만 있는 줄 ------------------------------------------------------------
 # 사진이 기울면 이름표와 값이 다른 줄로 나뉜다. 값은 이름표 바로 아래나 위에 온다
@@ -372,6 +388,13 @@ def _mask_mobile(match: re.Match[str]) -> str:
     return match.group(0) if len(groups) == 3 and _are_amounts(groups[1:]) else PHONE
 
 
+def _mask_service(match: re.Match[str]) -> str:
+    # "대표 김치  1500  4500"은 단가와 금액이다. 전화 이름표 바로 뒤에 오면 번호로 본다
+    if _are_amounts(match.group(0).split()) and not _PHONE_LABEL_BEFORE.search(match.string[: match.start()]):
+        return match.group(0)
+    return PHONE
+
+
 def _mask_phone(line: str) -> str:
     line = _INTERNATIONAL.sub(PHONE, line)
     line = _AREA_STRICT.sub(PHONE, line)
@@ -379,7 +402,7 @@ def _mask_phone(line: str) -> str:
     line = _MOBILE.sub(_mask_mobile, line)
     if _PHONE_KEYWORDS.search(line):
         line = _AREA_LOOSE.sub(PHONE, line)
-        line = _SERVICE_LOOSE.sub(PHONE, line)
+        line = _SERVICE_LOOSE.sub(_mask_service, line)
         return _LOCAL_LABELED.sub(r"\g<1>" + PHONE, line)
     return _SERVICE_STRICT.sub(PHONE, line)
 
@@ -402,7 +425,11 @@ def _mask_address(line: str) -> str:
 def _mask_line(line: str, next_line: str) -> str:
     line = _mask_address(line)
     line = _MEMBER_NAME_LABEL.sub(r"\g<1>" + MEMBER_NAME, line)
+    line = _CUSTOMER_NAME.sub(r"\g<1>" + MEMBER_NAME, line)
+    line = _CUSTOMER_NAME_NO_COLON.sub(r"\g<1>" + MEMBER_NAME, line)
+    line = _NUMBER_AFTER_NAME.sub(r"\g<1>" + MEMBER, line)
     line = _mask_member_point_line(line, next_line)
+    line = _MEMBER_NAME_NUMBER_LINE.sub(rf"\g<1>{MEMBER_NAME}\g<2>{MEMBER}\g<3>", line)
     if _MEMBER_KEYWORDS.search(line):
         line = _mask_member(line)
     line = _mask_card(line)
