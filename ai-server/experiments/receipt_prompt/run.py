@@ -46,7 +46,9 @@ def post(url: str, headers: dict[str, str], body: dict) -> dict:
         raise RuntimeError(f"HTTP {error.code}: {error.read().decode(errors='replace')[:400]}") from None
 
 
-def ask_gemini(model: str, prompt: str, key: str, thinking: str | None) -> tuple[str, int, int]:
+def ask_gemini(
+    model: str, prompt: str | list[dict], key: str, thinking: str | None, schema: dict = ANSWER_SCHEMA
+) -> tuple[str, int, int]:
     config: dict = {"temperature": 0}
     if thinking:
         config["thinking_level"] = thinking
@@ -54,7 +56,7 @@ def ask_gemini(model: str, prompt: str, key: str, thinking: str | None) -> tuple
         "model": model,
         "input": prompt,
         "store": False,  # 구글 쪽에 대화를 저장하지 않는다
-        "response_format": {"type": "text", "mime_type": "application/json", "schema": ANSWER_SCHEMA},
+        "response_format": {"type": "text", "mime_type": "application/json", "schema": schema},
         "generation_config": config,
     })
     if data.get("status") != "completed":
