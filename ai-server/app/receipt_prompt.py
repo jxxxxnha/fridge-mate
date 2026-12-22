@@ -1,6 +1,6 @@
 """영수증 LLM 프롬프트 만들기와 답 정리 (#80).
 
-흐름: 개인정보를 가린 OCR 글자 → build_prompt → LLM(이 파일 밖) → parse_answer → 6-4 RecognitionResult
+흐름: 개인정보를 가린 OCR 글자 → build_prompt → LLM(app/llm.py) → parse_answer → 6-4 RecognitionResult
 
 LLM에게는 읽고 판단하는 일만 시키고, 정해진 규칙으로 되는 일은 여기서 한다.
 - 할인은 LLM이 금액만 따로 적고, 빼는 계산은 여기서 한다
@@ -9,7 +9,7 @@ LLM에게는 읽고 판단하는 일만 시키고, 정해진 규칙으로 되는
 - 낱개로 세는 재료는 포장 안에 든 개수를 곱해 "개"로 적는다 (달걀 30구 2판 → 60개)
 - 품목 하나가 양식에 어긋나도 나머지는 살린다
 
-아직 인식 주소(app/recognize.py)에는 연결하지 않았다.
+app/receipt.py가 이 순서로 부른다.
 """
 
 import json
@@ -86,7 +86,7 @@ class ParsedReceipt:
 
 
 def build_prompt(masked_text: str, ingredient_names: list[str]) -> str:
-    """프롬프트를 만든다. masked_text는 app.privacy.mask_personal_info를 거친 글자여야 한다."""
+    """프롬프트를 만든다. masked_text는 app.receipt_text.read_masked_receipt로 받은 글자여야 한다."""
     template = _TEMPLATE_PATH.read_text(encoding="utf-8")
     text = masked_text.strip()
     # 한 번만 지우면 남은 글자가 이어져 다시 </receipt>가 될 수 있다
@@ -108,7 +108,10 @@ def _load_json(answer: str) -> dict[str, Any]:
     try:
         data = json.loads(text)
     except json.JSONDecodeError:
-        raise AnswerError("LLM 답이 JSON이 아니다") from None
+        data = None
+    # except 블록 밖에서 낸다. 안에서 내면 답 전체를 들고 있는 JSONDecodeError가 __context__에 남는다
+    if data is None:
+        raise AnswerError("LLM 답이 JSON이 아니다")
     if not isinstance(data, dict) or not isinstance(data.get("items"), list):
         raise AnswerError("LLM 답에 items 목록이 없다")
     return data
