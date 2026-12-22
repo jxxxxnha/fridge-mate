@@ -26,16 +26,20 @@ LLM은 읽고 판단하는 일만 한다. 아래는 코드가 한다.
 OCR 글자와 결과에는 영수증 내용이 들어 있어서 **저장소 밖**에 둔다. `run.py`는 저장소 안 경로를 주면 멈춘다. 키는 `ai-server/.env`의 `GEMINI_API_KEY`를 쓴다.
 
 ```powershell
-$K = "C:\task\냉장고를 부탁해\평가데이터\korie"
-python run.py --ocr "$K\ocr\mobile-mid2400" --out "$K\results\lite" --model gemini-3.5-flash-lite --price 0.30 2.50
-python run.py --ocr "$K\ocr\mobile-mid2400" --out "$K\results\flash" --model gemini-3.8-flash --thinking low --price 0.75 3.75
+$K = "C:\task\냉장고를 부탁해\평가데이터\korie_임시검수"
+python run.py --ocr "$K\ocr\send-mid2400" --out "$K\results\lite" --model gemini-3.5-flash-lite --price 0.30 2.50
+python run.py --ocr "$K\ocr\send-mid2400" --out "$K\results\flash" --model gemini-3.8-flash --thinking low --price 0.75 3.75
 ```
 
-`run.py`가 `app/privacy.py`로 가린 뒤 보낸다.
+`run.py`가 `app/privacy.py`로 가린 뒤 보내지만, **자동 가리기만으로는 부족하다.** OCR이 "고객" 같은 글자를 깨뜨리면 그 줄의 이름과 회원번호를 놓친다. 보내기 전에 가린 글자를 눈으로 보고 남은 것을 손으로 가린다.
 
-새로 더한 5장은 `평가데이터\korie_임시검수`에 있다. 이 5장은 `ocr\mobile-*`를 넣지 말고 **`ocr\send-*`를 넣는다.** 가리기가 가게 주소나 대표자 이름을 놓친 줄이 있어서 손으로 한 번 더 가린 글자다. 10장 합계는 두 폴더의 정답(`receipts`)과 결과(`results`)를 한 폴더에 모아 채점한다.
+손으로 더 가린 글자는 `평가데이터\korie_임시검수`에 있다. 새로 더한 5장은 `ocr\send-*`, 원래 5장은 `ocr_원래5장\send-*`다. `mobile-*`나 `masked-*`는 넣지 않는다.
 
-채점은 평가데이터 폴더에서 `score_results.py --data korie --repo ../fridge-mate --detail`로 한다.
+아래 결과를 낼 때 새 5장은 손으로 더 가린 글자를 보냈다. 원래 5장은 자동으로만 가린 글자를 보내서, 가게 대표자·계산원 이름과 한 장의 손님 이름·회원번호가 Gemini에 그대로 갔다 (공개 데이터이고, 구글 쪽에 대화를 저장하지 않는 설정(`store: false`)으로 보냈다). 손으로 더 가린 원래 5장으로는 아직 점수를 재지 않았다.
+
+10장 합계는 두 폴더의 정답(`receipts`)과 결과(`results`)를 한 폴더에 모아 채점한다.
+
+채점은 평가데이터 폴더에서 `score_results.py --data korie_임시검수 --repo ../fridge-mate --detail`로 한다.
 
 ## 결과 (2026-12-23)
 
