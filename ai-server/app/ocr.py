@@ -1,7 +1,7 @@
 """영수증 글자 읽기 (AI-7, #125).
 
 영수증 사진(바이트)을 받아 PaddleOCR로 글자를 읽고, 영수증의 한 줄씩 묶은 글자 목록을 돌려준다.
-이 목록을 개인정보 가리기(#78, app/privacy.py)를 거쳐 LLM에 보낸다 (AI-9, AI-10에서 연결한다).
+이 목록은 가리기 전 글자다. LLM에 보낼 글자는 app/receipt_text.py의 read_masked_receipt로 받는다 (AI-9, #127).
 
 설정은 #79에서 잰 값으로 골랐다 (ai-server/experiments/paddleocr/README.md, 설계 문서 10장).
 
