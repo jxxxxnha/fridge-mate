@@ -427,8 +427,7 @@ class ReceiptApiTest(LlmServerCase):
         self.assertClean(self.logged)
         self.assertEqual(self.server.requests, [])
 
-    def test_photo_is_not_ready_and_mock_scenario_is_rejected(self):
-        self.assertEqual(self.post("/recognize/photo")[0], 501)
+    def test_mock_scenario_is_rejected(self):
         self.assertEqual(self.post(mock_scenario="normal")[0], 400)
         self.assertEqual(self.server.requests, [])
 
@@ -447,15 +446,18 @@ class ReceiptApiTest(LlmServerCase):
 
 
 class StartTest(unittest.TestCase):
-    def test_real_mode_needs_llm_key(self):
-        env = {**os.environ, "MOCK_MODE": "false", "LLM_API_KEY": " "}
-        result = subprocess.run(
-            [sys.executable, "-c", "from app.config import get_settings; get_settings()"],
-            cwd=Path(__file__).resolve().parent.parent, env=env, capture_output=True, encoding="utf-8",
-            errors="replace", timeout=60,
-        )
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("LLM_API_KEY", result.stderr)
+    def test_real_mode_needs_both_keys(self):
+        for missing in ("LLM_API_KEY", "VLM_API_KEY"):
+            with self.subTest(missing):
+                env = {**os.environ, "MOCK_MODE": "false", "LLM_API_KEY": API_KEY, "VLM_API_KEY": API_KEY, missing: " "}
+                result = subprocess.run(
+                    [sys.executable, "-c", "from app.config import get_settings; get_settings()"],
+                    cwd=Path(__file__).resolve().parent.parent, env=env, capture_output=True, encoding="utf-8",
+                    errors="replace", timeout=60,
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(missing, result.stderr)
+                self.assertNotIn(API_KEY, result.stderr)
 
     def test_real_mode_loads_ocr_and_dictionary_before_first_request(self):
         code = (
@@ -464,7 +466,8 @@ class StartTest(unittest.TestCase):
         )
         result = subprocess.run(
             [sys.executable, "-c", code], cwd=Path(__file__).resolve().parent.parent,
-            env={**os.environ, "MOCK_MODE": "false", "LLM_API_KEY": API_KEY}, capture_output=True, text=True, timeout=60,
+            env={**os.environ, "MOCK_MODE": "false", "LLM_API_KEY": API_KEY, "VLM_API_KEY": API_KEY},
+            capture_output=True, text=True, timeout=60,
         )
         self.assertEqual(result.stdout.split(), ["ocr", "1"], result.stderr[-500:])
 

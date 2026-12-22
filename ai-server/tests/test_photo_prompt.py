@@ -1,4 +1,4 @@
-"""식재료 사진 프롬프트와 답 정리(#124) 시험. VLM은 부르지 않는다. 예시는 모두 지어낸 값이다.
+"""식재료 사진 프롬프트와 답 정리(#124, #129) 시험. VLM은 부르지 않는다. 예시는 모두 지어낸 값이다.
 
 실행: ai-server 폴더에서 python -m unittest discover -s tests
 """
@@ -15,7 +15,8 @@ UNITS = {"양파": "개", "두유": "ml", "딸기": "g"}
 def item(**changes):
     base = {
         "raw_name": "고소한 두유 950ml", "is_food": True, "name": "두유", "quantity": 1, "unit": "팩",
-        "package_amount": 950, "amount_unit": "ml", "expires_at": "2026-03-05", "needs_review": False,
+        "package_amount": 950, "amount_unit": "ml", "date_text": "2099.03.05까지", "date_kind": "expiry",
+        "expires_at": "2099-03-05", "needs_review": False,
     }
     return {**base, **changes}
 
@@ -40,7 +41,7 @@ class PhotoPromptTest(unittest.TestCase):
         self.assertEqual(parsed.result.source_type, "photo")
         got = parsed.result.items[0]
         self.assertEqual((got.name, got.quantity, got.unit, got.package_amount), ("두유", 1, "팩", 950))
-        self.assertEqual(got.expires_at, "2026-03-05")
+        self.assertEqual(got.expires_at, "2099-03-05")
         self.assertIsNone(got.price)
         self.assertFalse(got.needs_review)
 
@@ -49,10 +50,24 @@ class PhotoPromptTest(unittest.TestCase):
         self.assertEqual((got.name, got.unmatched, got.needs_review), (None, True, True))
 
     def test_bad_date_is_blanked_but_item_stays(self):
-        for value in ("2026.03.05", "2026-02-30", "03-05"):
+        for value in ("2099.03.05", "2026-02-30", "03-05"):
             with self.subTest(value):
                 got = parse(item(expires_at=value)).result.items[0]
                 self.assertEqual((got.name, got.expires_at, got.needs_review), ("두유", None, True))
+
+    def test_date_that_is_not_an_expiry_is_blanked(self):
+        # 제조일은 소비기한이 아니니 비우기만 하고, 글자와 다른 날짜는 사람이 보게 한다
+        for changes, review in (
+            ({"date_text": "제조 2099.03.05", "date_kind": "made"}, False),
+            ({"date_text": "03.05까지"}, True),
+            ({"date_text": None, "date_kind": None}, True),
+        ):
+            with self.subTest(changes):
+                parsed = parse(item(**changes))
+                got = parsed.result.items[0]
+                self.assertEqual((got.name, got.expires_at, got.needs_review), ("두유", None, review))
+                self.assertEqual(len(parsed.problems), 1)
+                self.assertNotIn("03.05", parsed.problems[0])
 
     def test_unit_defaults(self):
         self.assertEqual(parse(item(name="양파", unit=None)).result.items[0].unit, "개")

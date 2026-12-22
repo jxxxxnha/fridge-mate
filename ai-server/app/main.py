@@ -6,7 +6,6 @@ from pydantic import BaseModel
 from app import ingredients, mock, ocr, recognize, security
 from app.config import get_settings
 from app.image_fetch import ImageFetchError, image_fetch_error_handler
-from app.receipt import RECEIPT_ERRORS, receipt_error_handler
 
 settings = get_settings()
 
@@ -31,9 +30,9 @@ app = FastAPI(
 security.install(app)
 # 사진을 받지 못하면 주소를 빼고 500으로 답한다 (AI-8)
 app.add_exception_handler(ImageFetchError, image_fetch_error_handler)
-# 글자 읽기, LLM, 답 정리에서 실패하면 영수증 글자를 빼고 500으로 답한다 (AI-10)
-for error_type in RECEIPT_ERRORS:
-    app.add_exception_handler(error_type, receipt_error_handler)
+# 글자 읽기, LLM·VLM, 답 정리에서 실패하면 읽은 내용을 빼고 500으로 답한다 (AI-10, AI-11)
+for error_type in recognize.RECOGNITION_ERRORS:
+    app.add_exception_handler(error_type, recognize.recognition_error_handler)
 
 app.include_router(recognize.router)
 

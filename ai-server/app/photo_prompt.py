@@ -1,9 +1,10 @@
-"""식재료 사진 VLM 프롬프트 만들기와 답 정리 (#124에서 모델을 비교하려고 만든 첫 버전. #129가 이어 쓴다).
+"""식재료 사진 VLM 프롬프트 만들기와 답 정리 (#124에서 만들고 #129에서 인식 주소에 연결했다).
 
-흐름: 사진 + build_prompt → VLM(이 파일 밖) → parse_answer → 6-4 RecognitionResult
+흐름: 사진 + build_prompt → VLM(app/llm.py) → parse_answer → 6-4 RecognitionResult
 
 사전에 없는 이름 비우기, 단위 목록 맞추기, 품목 하나씩 검증하기는 영수증(app/receipt_prompt.py)과 같은 규칙이다.
-아직 인식 주소(app/recognize.py)에는 연결하지 않았다.
+소비기한은 VLM이 적은 날짜를 그대로 믿지 않고, 같이 적게 한 포장지 글자와 맞춰 본다 (app/package_date.py).
+app/photo.py가 이 순서로 부른다.
 """
 
 from collections.abc import Mapping
@@ -12,6 +13,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from app.package_date import DATE_KINDS, check_expiry
 from app.receipt_prompt import _COUNT_UNITS, ParsedReceipt, _default_unit, _load_json
 from app.schemas import RecognitionItem, RecognitionResult
 
@@ -25,6 +27,9 @@ _ITEM_PROPERTIES: dict[str, Any] = {
     "unit": {"type": ["string", "null"], "enum": [*_COUNT_UNITS, None]},
     "package_amount": {"type": ["number", "null"]},
     "amount_unit": {"type": ["string", "null"], "enum": ["g", "ml", None]},
+    # 날짜를 고르기 전에 찍힌 글자부터 적게 한다. 이 두 칸은 6-4 결과에 넣지 않는다
+    "date_text": {"type": ["string", "null"]},
+    "date_kind": {"type": ["string", "null"], "enum": [*DATE_KINDS, None]},
     "expires_at": {"type": ["string", "null"]},
     "needs_review": {"type": "boolean"},
 }
@@ -68,6 +73,12 @@ def _to_item(raw: Mapping[str, Any], default_units: Mapping[str, str]) -> tuple[
         notes.append("단위 목록에 없는 단위라 비움")
         unit, review = None, True
 
+    expires_at = None
+    if is_food:
+        expires_at, check_date, note = check_expiry(raw.get("expires_at"), raw.get("date_text"), raw.get("date_kind"))
+        review = review or check_date
+        notes += [note] if note else []
+
     item = {
         "raw_name": raw.get("raw_name"),
         "name": name,
@@ -78,7 +89,7 @@ def _to_item(raw: Mapping[str, Any], default_units: Mapping[str, str]) -> tuple[
         "unit": unit or _default_unit(name, False, default_units),
         "package_amount": raw.get("package_amount") if is_food else None,
         "amount_unit": raw.get("amount_unit") if is_food else None,
-        "expires_at": raw.get("expires_at") if is_food else None,
+        "expires_at": expires_at,
         "needs_review": review,
     }
     return item, notes

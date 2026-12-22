@@ -11,32 +11,39 @@
 
 각 칸은 이렇게 적는다.
 
-- raw_name: 포장지에 상품 이름이 보이면 그 글자 그대로. 글자가 없으면 무엇이 보이는지 짧은 한국어로 적는다. 예: "양파", "반찬통에 담긴 김치"
+- raw_name: 포장지에 상품 이름이 보이면 그 글자 그대로. 글자가 없으면 무엇이 보이는지 짧은 한국어로 적는다. 예: "감자", "반찬통에 담긴 콩나물"
 - is_food: 먹거나 마시는 것이면 true.
 - name: 아래 "식재료 사전"에 있는 이름 하나를 글자 그대로 적는다. 없으면 null.
   - 브랜드, 용량, 산지, 손질 상태는 빼고 어떤 재료인지 본다. 껍질을 벗기거나 자른 것도 그 재료다.
   - 과자, 빵, 음료, 만든 요리처럼 재료가 들어간 완제품은 null이다.
-  - 사전에 구체적인 이름과 넓은 이름이 다 있으면 구체적인 쪽을 고른다. 예: 작은 방울토마토는 "토마토"가 아니라 "방울토마토"
+  - 사전에 구체적인 이름과 넓은 이름이 다 있으면 구체적인 쪽을 고른다. 예: 삶은 메추리알은 "달걀"이 아니라 "메추리알"
   - 사전에 없는 재료를 비슷한 재료로 바꾸지 않는다. 생김새만으로 확실하지 않으면 가장 그럴듯한 이름을 적고 needs_review를 true로 한다.
 - quantity: 보이는 개수. unit으로 센 수다. 달걀은 판이나 팩이 아니라 알 수를 적는다. 겹치거나 가려서 셀 수 없으면 짐작하지 말고 null로 둔다.
 - unit: {{UNITS}} 중에서 고른다.
-  - 낱개로 놓인 것은 "개", 묶어서 파는 채소 묶음은 "단", 대파·샐러리 한 줄기는 "대", 두부는 "모", 생선은 "마리".
+  - 낱개로 놓인 것은 "개", 묶어서 파는 채소 묶음은 "단", 줄기채소 한 줄기는 "대", 두부는 "모", 생선은 "마리".
   - 봉지에 든 것은 "봉", 상자·팩·병·캔·통에 든 것은 "팩".
 - package_amount, amount_unit: 포장지에 적힌 용량. kg은 g으로, L은 ml로 바꾼다. 예: "1.5L" → 1500, "ml". 안 보이면 둘 다 null.
-- expires_at: 포장지에 찍힌 소비기한이나 유통기한(best before, use by, 賞味期限, 消費期限도 같다)을 YYYY-MM-DD로 적는다. 제조일은 적지 않는다. 연·월·일 가운데 하나라도 안 보이면 null.
+- date_text: 포장지에 찍힌 날짜를 보이는 글자 그대로 옮겨 적는다. 날짜 앞뒤에 붙은 말("까지", "소비기한", "제조", "best before")도 같이 적는다. 옆으로 눕거나 뒤집힌 글자도 읽는다. 날짜가 여러 개면 소비기한을 적는다. 날짜가 없거나 흐려서 숫자를 못 읽으면 null. 상품 번호나 바코드는 날짜가 아니다.
+- date_kind: date_text가 어떤 날짜인지 적는다. 날짜가 없으면 null.
+  - "expiry": 먹어도 되는 마지막 날. 소비기한, 유통기한, "까지", best before, use by, EXP, 賞味期限, 消費期限
+  - "made": 만든 날. 제조, 생산, 산란, 포장, MFG
+  - "unknown": 무슨 날짜인지 적혀 있지 않다. 짐작해서 "expiry"로 적지 않는다
+- expires_at: date_text를 YYYY-MM-DD로 바꿔 적는다. date_kind가 "made"면 null. 연·월·일 가운데 하나라도 안 보이면 채워 넣지 말고 null로 둔다.
+  - 한국어 포장지의 두 자리 연도는 앞에 온다. "26.03.05까지" → 2026-03-05
+  - 유럽 포장지는 일, 월, 연도 순서가 많다. "05.03.26" → 2026-03-05
 - needs_review: 어떤 재료인지, 몇 개인지, 날짜가 맞는지 확실하지 않으면 true.
 
 모르는 값은 지어내지 말고 null로 둔다.
 
 # 예시
 
-도마 위에 가지 두 개, 뜯지 않은 두유 한 팩(950ml, 소비기한 2026.03.05), 그릇에 수북한 완두콩이 있는 사진:
+도마 위에 감자 두 개, 뜯지 않은 두유 한 팩(950ml, "2026.03.05까지"), 그릇에 수북한 완두콩이 있는 사진:
 
 ```json
 {"items": [
-  {"raw_name": "가지", "is_food": true, "name": "가지", "quantity": 2, "unit": "개", "package_amount": null, "amount_unit": null, "expires_at": null, "needs_review": false},
-  {"raw_name": "고소한 두유 950ml", "is_food": true, "name": "두유", "quantity": 1, "unit": "팩", "package_amount": 950, "amount_unit": "ml", "expires_at": "2026-03-05", "needs_review": false},
-  {"raw_name": "그릇에 담긴 완두콩", "is_food": true, "name": "완두콩", "quantity": null, "unit": null, "package_amount": null, "amount_unit": null, "expires_at": null, "needs_review": true}
+  {"raw_name": "감자", "is_food": true, "name": "감자", "quantity": 2, "unit": "개", "package_amount": null, "amount_unit": null, "date_text": null, "date_kind": null, "expires_at": null, "needs_review": false},
+  {"raw_name": "고소한 두유 950ml", "is_food": true, "name": "두유", "quantity": 1, "unit": "팩", "package_amount": 950, "amount_unit": "ml", "date_text": "2026.03.05까지", "date_kind": "expiry", "expires_at": "2026-03-05", "needs_review": false},
+  {"raw_name": "그릇에 담긴 완두콩", "is_food": true, "name": "완두콩", "quantity": null, "unit": null, "package_amount": null, "amount_unit": null, "date_text": null, "date_kind": null, "expires_at": null, "needs_review": true}
 ]}
 ```
 
