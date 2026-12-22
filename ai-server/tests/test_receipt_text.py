@@ -13,9 +13,14 @@ import traceback
 import unittest
 from unittest import mock
 
+import thread_worker
+
 from app import ocr, receipt_text
 from app.ocr import OcrBox, OcrError
 from app.receipt_text import read_masked_receipt
+
+
+setUpModule = thread_worker.use_thread_worker
 
 
 def boxes(*rows: tuple[str, ...]) -> list[OcrBox]:

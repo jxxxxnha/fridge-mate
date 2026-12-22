@@ -32,7 +32,7 @@ import { isSourceType, type SourceType } from "@/lib/source-type"
 import type { Json } from "@/lib/supabase/database.types"
 import { createClient } from "@/lib/supabase/server"
 
-// AI 서버를 30초까지 기다리고, 그 앞뒤로 임시 주소 만들기와 저장이 있다
+// AI 서버를 50초까지 기다리고(AI_TIMEOUT_MS), 그 앞뒤로 임시 주소 만들기와 저장이 있다. 순서는 설계 문서 6-4에 있다
 export const maxDuration = 60
 
 // 사진 임시 주소(signed URL)의 유효 시간. AI 서버가 이 안에 사진을 받아 간다
@@ -155,7 +155,7 @@ export async function POST(request: Request) {
   }
   if (quota.data !== true) return fail("daily_limit")
 
-  // 3. AI 서버 부르기 (30초 제한)
+  // 3. AI 서버 부르기 (50초 제한)
   const ai = await callRecognize(input.sourceType, signed.data.signedUrl, input.mockScenario)
   if (!ai.ok) {
     console.error("분석 요청:", ai.detail)

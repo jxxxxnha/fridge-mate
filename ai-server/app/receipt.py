@@ -4,6 +4,7 @@
 로그에는 걸린 시간과 개수만 남긴다. 영수증 글자, 사진 주소, LLM 답은 남기지 않는다.
 """
 
+import asyncio
 import logging
 import time
 
@@ -16,12 +17,13 @@ from app.llm import RECEIPT_MODEL, generate_json
 from app.receipt_prompt import ANSWER_SCHEMA, AnswerError, ParsedReceipt, build_prompt, parse_answer
 from app.receipt_text import read_masked_receipt
 from app.schemas import RecognitionResult
+from app.timeouts import Deadline, RecognitionTimeout
 
 # 따로 로그 설정을 하지 않아도 uvicorn 로그에 같이 나온다
 _log = logging.getLogger("uvicorn.error")
 
 
-async def recognize_receipt_image(image_url: HttpUrl) -> RecognitionResult:
+async def recognize_receipt_image(image_url: HttpUrl, deadline: Deadline) -> RecognitionResult:
     """영수증 사진을 읽어 6-4 결과를 돌려준다. 글자가 없으면 LLM을 부르지 않고 빈 목록을 돌려준다.
 
     실패하면 ImageFetchError나 recognize.py의 RECOGNITION_ERRORS 중 하나를 낸다. 모두 500이 된다.
@@ -29,7 +31,14 @@ async def recognize_receipt_image(image_url: HttpUrl) -> RecognitionResult:
     started = time.perf_counter()
     image = await fetch_image(image_url)
     fetched = time.perf_counter()
-    masked_text = await read_masked_receipt(image)
+    masked_text = None
+    try:
+        # 앞 영수증을 기다린 시간도 들어간다. LLM을 부를 시간이 모자라게 되면 여기서 그만둔다
+        masked_text = await asyncio.wait_for(read_masked_receipt(image), deadline.left_before_llm())
+    except TimeoutError:
+        pass
+    if masked_text is None:
+        raise RecognitionTimeout("글자 읽기가 너무 오래 걸렸다")
     read = time.perf_counter()
     if not masked_text.strip():
         _log.info("영수증 인식: 글자 없음, 사진 받기 %.1f초, 글자 읽기 %.1f초", fetched - started, read - fetched)
@@ -41,6 +50,7 @@ async def recognize_receipt_image(image_url: HttpUrl) -> RecognitionResult:
         build_prompt(masked_text, list(units)),
         ANSWER_SCHEMA,
         api_key=get_settings().llm_api_key,
+        timeout=deadline.llm_timeout(),
     )
     answered = time.perf_counter()
     parsed, problem = _parse(answer.text)

@@ -8,6 +8,8 @@
 - 모델 이름과 PaddleOCR 설정은 app/ocr_models.py에 있다 (mobile 글자 찾기, 한국어 글자 읽기, oneDNN 끔).
 - 긴 변이 MAX_LONG_SIDE보다 큰 사진은 줄여서 읽는다. 휴대폰 원본을 그대로 읽으면 한 장에 4.7 GB까지 오른다.
 - 한 번에 한 장씩만 읽는다. 두 장을 같이 읽으면 최고 메모리가 더해진다.
+- 서버와 다른 프로세스에서 읽는다 (AI-12, #130). Paddle이 도는 동안 파이썬 전체가 묶여서(GIL), 같은 프로세스에서
+  읽으면 다른 요청과 시간 제한이 몇 초씩 늦어진다. 너무 오래 걸리는 읽기를 끊을 수도 없다.
 
 PaddleOCR은 무거워서 처음 쓸 때 불러온다. 가짜 응답 모드에서는 불러오지 않는다 (main.py).
 모델 파일은 Docker 이미지를 만들 때 받아 둔다 (Dockerfile, ocr_models.py). 켤 때마다 받으면 첫 요청이 느려진다.
@@ -20,11 +22,14 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
+import multiprocessing
 import os
 import statistics
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
+from collections.abc import Callable
+from concurrent.futures import Executor, Future, ProcessPoolExecutor
+from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass
 from typing import Any
 
@@ -47,8 +52,12 @@ _log = logging.getLogger("uvicorn.error")
 # 같은 줄로 묶을 때, 글자 상자 높이(중앙값)의 몇 배까지 세로로 떨어져도 같은 줄로 보나
 _SAME_LINE_RATIO = 0.5
 
-# 한 번에 한 장씩만 읽는다. 다른 요청은 이 줄에서 기다린다 (시간 제한은 AI-12에서 정한다)
-_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ocr")
+# 한 번에 한 장씩만 읽는다. 다른 요청은 이 줄에서 기다리고, 기다리다 시간이 지나면 읽지 않고 줄에서 빠진다
+_turn = asyncio.Lock()
+# 글자를 읽는 프로세스 (하나). 서버 프로세스에서만 쓴다
+_worker: Executor | None = None
+
+# PaddleOCR. 글자를 읽는 프로세스에서만 불러온다
 _engine: Any = None
 _engine_lock = threading.Lock()
 
@@ -110,22 +119,82 @@ def _cgroup_cpu_limit() -> int | None:
         return None
 
 
-def _build_engine() -> Any:
+def _load_engine() -> tuple[int, float]:
+    """이 프로세스에 PaddleOCR 모델을 불러 둔다. 여러 번 불러도 한 번만 불러온다 (2~5초).
+
+    (스레드 수, 걸린 시간)을 돌려준다. 글자를 읽는 프로세스에는 로그 설정이 없어서 서버 쪽에서 남긴다.
+    """
+    global _engine
     # 기본값(8)을 쓰지 않고 쓸 수 있는 CPU 수에 맞춘다
     threads = _cpu_count()
     started = time.monotonic()
-    engine = ocr_models.build(cpu_threads=threads)
+    with _engine_lock:
+        if _engine is None:
+            _engine = ocr_models.build(cpu_threads=threads)
+    return threads, time.monotonic() - started
+
+
+def _log_loaded(loading: Future[tuple[int, float]]) -> None:
+    if loading.cancelled():
+        return
+    if (error := loading.exception()) is not None:
+        _log.warning("PaddleOCR을 불러오지 못했다 (%s)", type(error).__name__)
+        return
     # 스레드 수는 Railway(BETA-3)에서 CPU 한도를 제대로 읽었는지 확인하려고 남긴다
-    _log.info("PaddleOCR 불러옴: 스레드 %d개, %.1f초", threads, time.monotonic() - started)
-    return engine
+    _log.info("PaddleOCR 불러옴: 스레드 %d개, %.1f초", *loading.result())
+
+
+def _start_worker() -> Executor:
+    """글자를 읽는 프로세스를 띄우고 모델을 불러오게 한다. 모델이 준비될 때까지 기다리지는 않는다."""
+    # fork는 서버의 스레드가 잡고 있던 잠금까지 복사해 멈출 수 있어서 새로 띄운다(spawn)
+    worker = ProcessPoolExecutor(max_workers=1, mp_context=multiprocessing.get_context("spawn"))
+    worker.submit(_load_engine).add_done_callback(_log_loaded)
+    return worker
+
+
+def _get_worker() -> Executor:
+    global _worker
+    if _worker is None:
+        _worker = _start_worker()
+    return _worker
+
+
+def _restart_worker() -> None:
+    """글자를 읽는 프로세스를 끄고 새로 띄운다. 다음 영수증이 끝나지 않는 읽기를 기다리지 않게 한다."""
+    global _worker
+    old, _worker = _worker, None
+    # 이 서버가 띄우는 프로세스는 글자를 읽는 것 하나뿐이다
+    for process in multiprocessing.active_children():
+        process.kill()
+    if old is not None:
+        old.shutdown(wait=False, cancel_futures=True)
+    _get_worker()
 
 
 def load() -> None:
-    """PaddleOCR 모델을 불러 둔다. 여러 번 불러도 한 번만 불러온다 (2~5초)."""
-    global _engine
-    with _engine_lock:
-        if _engine is None:
-            _engine = _build_engine()
+    """글자를 읽는 프로세스를 띄우고 모델이 준비될 때까지 기다린다. 서버가 뜰 때 부른다 (main.py)."""
+    _get_worker().submit(_load_engine).result()
+
+
+async def _run_in_worker(function: Callable[..., Any], *args: Any) -> Any:
+    """글자를 읽는 프로세스에서 한 번에 하나씩 돌린다.
+
+    기다리는 쪽이 시간이 지나 떠나면(취소) 읽던 프로세스를 끈다. 줄에서 기다리던 중이면 줄에서만 빠진다.
+    """
+    async with _turn:
+        crashed = False
+        try:
+            return await asyncio.get_running_loop().run_in_executor(_get_worker(), function, *args)
+        except asyncio.CancelledError:
+            _log.warning("글자 읽기를 끊고 프로세스를 새로 띄운다")
+            _restart_worker()
+            raise
+        except BrokenProcessPool:
+            # 메모리가 모자라 꺼진 경우 등
+            crashed = True
+        if crashed:
+            _restart_worker()
+            raise OcrError("글자를 읽는 프로세스가 꺼졌다")
 
 
 def _decode(image: bytes) -> Any:
@@ -186,7 +255,7 @@ def read_boxes_sync(image: bytes) -> list[OcrBox]:
     """
     problem: str | None = None
     try:
-        load()
+        _load_engine()
     except Exception as error:
         problem = f"글자 읽기 모델을 불러오지 못했다 ({type(error).__name__})"
     if problem is not None:
@@ -237,8 +306,7 @@ async def read_receipt_lines(image: bytes) -> list[str]:
 
     글자가 하나도 없으면 빈 목록이다. 개인정보는 가리지 않은 그대로다 (가리기는 app/privacy.py).
     """
-    loop = asyncio.get_running_loop()
-    boxes = await loop.run_in_executor(_executor, read_boxes_sync, image)
+    boxes = await _run_in_worker(read_boxes_sync, image)
     return group_lines(boxes)
 
 

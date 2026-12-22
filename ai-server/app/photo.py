@@ -21,6 +21,7 @@ from app.ocr import OcrError, _decode, _shrink
 from app.photo_prompt import ANSWER_SCHEMA, build_prompt, parse_answer
 from app.receipt_prompt import AnswerError, ParsedReceipt
 from app.schemas import RecognitionResult
+from app.timeouts import Deadline
 
 # 화면이 올리는 크기와 같다 (web/src/lib/image-compress.ts의 photo). 모델도 이 크기로 비교했다 (#124)
 MAX_LONG_SIDE = 1600
@@ -43,7 +44,7 @@ def _redraw(image: bytes) -> bytes:
     return encoded.tobytes()
 
 
-async def recognize_photo_image(image_url: HttpUrl) -> RecognitionResult:
+async def recognize_photo_image(image_url: HttpUrl, deadline: Deadline) -> RecognitionResult:
     """식재료 사진을 보고 6-4 결과를 돌려준다. 먹을거리가 없으면 빈 목록이다.
 
     실패하면 ImageFetchError나 recognize.py의 RECOGNITION_ERRORS 중 하나를 낸다. 모두 500이 된다.
@@ -60,6 +61,7 @@ async def recognize_photo_image(image_url: HttpUrl) -> RecognitionResult:
         ANSWER_SCHEMA,
         api_key=get_settings().vlm_api_key,
         image=Image(redrawn, "image/jpeg"),
+        timeout=deadline.llm_timeout(),
     )
     answered = time.perf_counter()
     parsed, problem = _parse(answer.text)

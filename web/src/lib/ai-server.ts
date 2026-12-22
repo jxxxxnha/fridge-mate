@@ -10,8 +10,12 @@ import "server-only"
 import type { MockScenario } from "@/lib/mock-scenario"
 import type { SourceType } from "@/lib/source-type"
 
-/** AI 서버를 기다리는 최대 시간. 넘으면 끊고 "응답 없음"으로 본다 */
-export const AI_TIMEOUT_MS = 30_000
+/**
+ * AI 서버를 기다리는 최대 시간. 넘으면 끊고 "응답 없음"으로 본다.
+ * AI 서버가 스스로 그만두는 시간(ai-server/app/timeouts.py, 45초)보다 길어야 한다.
+ * 짧으면 답을 받을 사람이 없는데 AI 서버가 LLM을 불러 요금이 나간다. 순서는 설계 문서 6-4에 있다
+ */
+export const AI_TIMEOUT_MS = 50_000
 
 export type AiCallResult =
   | { ok: true; body: unknown }

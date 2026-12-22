@@ -26,13 +26,17 @@ from unittest import mock
 os.environ.setdefault("AI_SERVER_SECRET", "x" * 40)
 os.environ.setdefault("SUPABASE_URL", "https://abcdefgh.supabase.co")
 
-from app import llm, ocr, receipt, recognize  # noqa: E402  (환경 변수를 먼저 넣는다)
+import thread_worker  # noqa: E402  (환경 변수를 먼저 넣는다)
+
+from app import llm, ocr, receipt, recognize, timeouts  # noqa: E402
 from app.config import Settings, get_settings  # noqa: E402
 from app.image_fetch import ImageFetchError  # noqa: E402
 from app.llm import Image, LlmError, ModelConfig, generate_json  # noqa: E402
 from app.main import app  # noqa: E402
 from app.ocr import OcrBox  # noqa: E402
 from app.receipt_prompt import ANSWER_SCHEMA, AnswerError, parse_answer  # noqa: E402
+
+setUpModule = thread_worker.use_thread_worker
 
 API_KEY = "FAKE-LLM-KEY-9876"
 TOKEN = "SECRET-TOKEN-1234"
@@ -124,6 +128,7 @@ class LlmServerCase(unittest.TestCase):
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
         self.patch(llm, "GEMINI_URL", f"http://127.0.0.1:{self.server.server_port}/v1beta/interactions")
+        self.patch(timeouts, "LLM_RETRY_WAIT_SECONDS", 0)
 
     def patch(self, target, name, value):
         patcher = mock.patch.object(target, name, value)
@@ -137,6 +142,10 @@ class LlmServerCase(unittest.TestCase):
 class GenerateJsonTest(LlmServerCase):
     CONFIG = ModelConfig("fake-model", thinking_level="low", temperature=0)
     SCHEMA = {"type": "object"}
+
+    def setUp(self):
+        super().setUp()
+        self.patch(timeouts, "MIN_LLM_SECONDS", 0)  # 짧은 시간 제한으로 시험한다
 
     def call(self, config=CONFIG, api_key=API_KEY, **options):
         return asyncio.run(generate_json(config, "보낼 글자", self.SCHEMA, api_key=api_key, **options))
@@ -178,7 +187,8 @@ class GenerateJsonTest(LlmServerCase):
             with self.subTest(status):
                 self.reply('{"error": "받은 글자"}'.encode(), status=status)
                 self.assertFails(f"{status} 오류")
-        self.assertEqual(len(self.server.requests), 4)  # 다시 부르지 않고 리다이렉트도 따라가지 않는다
+        # 리다이렉트를 따라가지 않는다. 다시 부르는 것은 503뿐이다
+        self.assertEqual(len(self.server.requests), 4 + timeouts.MAX_LLM_RETRIES)
 
     def test_broken_answers(self):
         cases = {
@@ -207,7 +217,9 @@ class GenerateJsonTest(LlmServerCase):
         body = llm._body(self.CONFIG, "보낼 글자", self.SCHEMA, None)
         for name, call in {
             "부른 쪽": lambda: self.assertFails("너무 오래 걸린다", timeout=0.3),
-            "스레드": lambda: self.assertEqual(llm._call(body, API_KEY, 0.3), (None, "LLM 답이 너무 오래 걸린다")),
+            "스레드": lambda: self.assertEqual(
+                llm._call(body, API_KEY, time.monotonic() + 0.3).problem, "LLM 답이 너무 오래 걸린다"
+            ),
         }.items():
             with self.subTest(name):
                 started = time.monotonic()
@@ -223,7 +235,7 @@ class GenerateJsonTest(LlmServerCase):
         def busy(*args):
             started.append(1)
             release.wait(30)
-            return None, "부른 쪽이 스레드가 끝날 때까지 기다렸다"
+            return llm._Reply(problem="부른 쪽이 스레드가 끝날 때까지 기다렸다")
 
         async def call():
             return await asyncio.gather(
@@ -233,15 +245,12 @@ class GenerateJsonTest(LlmServerCase):
             )
 
         executor = ThreadPoolExecutor(max_workers=llm.MAX_CONCURRENT_CALLS)
-        with mock.patch.object(llm, "_call", busy), mock.patch.object(llm, "_executor", executor):
+        with mock.patch.object(llm, "_call_with_retry", busy), mock.patch.object(llm, "_executor", executor):
             results = asyncio.run(call())
             self.assertEqual({str(result) for result in results}, {"LLM 답이 너무 오래 걸린다"})
             release.set()
             executor.shutdown(wait=True)
         self.assertEqual(len(started), llm.MAX_CONCURRENT_CALLS)
-
-    def test_waiting_time_is_shorter_than_web(self):
-        self.assertLess(llm.LLM_TIMEOUT_SECONDS, 30)
 
     def test_cannot_connect(self):
         self.patch(llm, "GEMINI_URL", "http://127.0.0.1:1/")
@@ -255,8 +264,8 @@ class GenerateJsonTest(LlmServerCase):
         self.assertEqual(self.server.requests, [])
 
 
-class ReceiptApiTest(LlmServerCase):
-    """진짜 모드의 /recognize 주소를 요청부터 응답까지 확인한다."""
+class ReceiptCase(LlmServerCase):
+    """진짜 모드의 /recognize 주소에 요청을 보내는 준비와 도구. 시간 제한 시험(test_timeouts.py)도 쓴다."""
 
     IMAGE_URL = f"https://{get_settings().supabase_url.host}/storage/v1/object/sign/recognition-images/u/a.jpg?token={TOKEN}"
 
@@ -326,6 +335,10 @@ class ReceiptApiTest(LlmServerCase):
         self.assertIn(message, self.logged)
         self.assertIn("영수증 인식 실패", self.logged)
         self.assertClean(body["detail"], self.logged)
+
+
+class ReceiptApiTest(ReceiptCase):
+    """진짜 모드의 /recognize 주소를 요청부터 응답까지 확인한다."""
 
     def test_normal(self):
         status, body = self.post()
