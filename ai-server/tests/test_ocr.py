@@ -6,7 +6,12 @@ PaddleOCR 모델은 부르지 않는다. 진짜 모델로 읽는 확인은 Docke
 """
 
 import asyncio
+import contextlib
+import os
+import subprocess
+import sys
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from app import ocr
@@ -47,32 +52,78 @@ class GroupLinesTest(unittest.TestCase):
         self.assertEqual(group_lines(boxes), ["위", "아래"])
 
 
-class CpuCountTest(unittest.TestCase):
-    def count_with(self, cpu_max: str | None, available: int = 8) -> int:
-        def fake_open(path, *args, **kwargs):
-            if cpu_max is None:
-                raise FileNotFoundError(path)
-            return mock.mock_open(read_data=cpu_max)()
+V2 = "/sys/fs/cgroup/cpu.max"
+V1_QUOTA = "/sys/fs/cgroup/cpu/cpu.cfs_quota_us"
+V1_PERIOD = "/sys/fs/cgroup/cpu/cpu.cfs_period_us"
 
-        with (
-            mock.patch("os.sched_getaffinity", return_value=set(range(available)), create=True),
-            mock.patch("builtins.open", fake_open),
-        ):
+
+class CpuCountTest(unittest.TestCase):
+    def count_with(self, files: dict[str, str], available: int | None = 8) -> int:
+        """files: cgroup 파일 경로 → 내용. 없는 경로는 읽지 못한 것으로 본다.
+        available=None이면 sched_getaffinity가 없는 환경(Windows·macOS)이다."""
+        patches = [mock.patch.object(ocr, "_read_text", side_effect=files.get)]
+        if available is None:
+            patches.append(mock.patch.object(ocr.os, "sched_getaffinity", create=True, new=None))
+            patches.append(mock.patch.object(ocr.os, "cpu_count", return_value=6))
+        else:
+            patches.append(
+                mock.patch.object(ocr.os, "sched_getaffinity", create=True, return_value=set(range(available)))
+            )
+        with contextlib.ExitStack() as stack:
+            for patch in patches:
+                stack.enter_context(patch)
             return ocr._cpu_count()
 
-    def test_uses_cgroup_limit(self):
-        self.assertEqual(self.count_with("200000 100000\n"), 2)
+    def test_uses_cgroup_v2_limit(self):
+        self.assertEqual(self.count_with({V2: "200000 100000\n"}), 2)
 
     def test_rounds_up_fractional_limit(self):
-        self.assertEqual(self.count_with("150000 100000\n"), 2)
-        self.assertEqual(self.count_with("50000 100000\n"), 1)
+        self.assertEqual(self.count_with({V2: "150000 100000\n"}), 2)
+        self.assertEqual(self.count_with({V2: "50000 100000\n"}), 1)
+
+    def test_uses_cgroup_v1_limit(self):
+        self.assertEqual(self.count_with({V1_QUOTA: "300000\n", V1_PERIOD: "100000\n"}), 3)
 
     def test_no_limit_uses_available_cpus(self):
-        self.assertEqual(self.count_with("max 100000\n"), 8)
-        self.assertEqual(self.count_with(None, available=4), 4)
+        self.assertEqual(self.count_with({V2: "max 100000\n"}), 8)
+        self.assertEqual(self.count_with({V1_QUOTA: "-1\n", V1_PERIOD: "100000\n"}), 8)
+        self.assertEqual(self.count_with({}, available=4), 4)
 
     def test_limit_never_above_available(self):
-        self.assertEqual(self.count_with("800000 100000\n", available=2), 2)
+        self.assertEqual(self.count_with({V2: "800000 100000\n"}, available=2), 2)
+
+    def test_broken_file_is_ignored(self):
+        self.assertEqual(self.count_with({V2: "엉뚱한 값"}), 8)
+        self.assertEqual(self.count_with({V2: "100000 0"}), 8)
+
+    def test_without_sched_getaffinity_uses_cpu_count(self):
+        self.assertEqual(self.count_with({}, available=None), 6)
+        self.assertEqual(self.count_with({V2: "200000 100000"}, available=None), 2)
+
+
+class MockModeTest(unittest.TestCase):
+    def test_mock_mode_does_not_import_paddle_or_opencv(self):
+        # 이미 불러온 모듈이 섞이지 않게 새 파이썬에서 확인한다
+        env = {
+            **os.environ,
+            "MOCK_MODE": "true",
+            "AI_SERVER_SECRET": "x" * 43,
+            "SUPABASE_URL": "https://exampleproject.supabase.co",
+        }
+        code = (
+            "import sys, app.main\n"
+            "print(','.join(m for m in ('paddle', 'paddleocr', 'paddlex', 'cv2') if m in sys.modules))"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", code],
+            cwd=Path(__file__).resolve().parent.parent,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr[-500:])
+        self.assertEqual(result.stdout.strip(), "")
 
 
 @unittest.skipIf(cv2 is None, "opencv가 없다 (requirements.txt를 설치한 환경에서 돈다)")
@@ -120,12 +171,36 @@ class ReadReceiptTest(unittest.TestCase):
             asyncio.run(ocr.read_receipt_lines(b""))
         self.engine.predict.assert_not_called()
 
+    def test_too_many_pixels_is_ocr_error(self):
+        # 단색 사진은 압축하면 작아서 5MB 제한을 통과한다. 풀면 MAX_PIXELS를 넘는다
+        ok, png = cv2.imencode(".png", np.zeros((7000, 8000), dtype=np.uint8))
+        self.assertTrue(ok)
+        self.assertLess(len(png), 1024 * 1024)
+        with self.assertRaises(OcrError) as caught:
+            asyncio.run(ocr.read_receipt_lines(png.tobytes()))
+        self.assertIn("너무 크다", str(caught.exception))
+        self.assertIsNone(caught.exception.__context__)
+        self.engine.predict.assert_not_called()
+
     def test_engine_error_hides_message(self):
         self.engine.predict.side_effect = RuntimeError("/home/app/.paddlex/secret/path")
         with self.assertRaises(OcrError) as caught:
             asyncio.run(ocr.read_receipt_lines(self.jpeg(300, 400)))
         self.assertNotIn("/home/app", str(caught.exception))
+        # 원래 예외가 남으면 그 기록이 사진을 붙잡고, 로그에 내부 경로가 찍힐 수 있다
         self.assertIsNone(caught.exception.__cause__)
+        self.assertIsNone(caught.exception.__context__)
+
+    def test_load_failure_is_ocr_error(self):
+        with (
+            mock.patch.object(ocr, "_engine", None),
+            mock.patch.object(ocr.ocr_models, "build", side_effect=RuntimeError("/home/app/.paddlex/x")),
+        ):
+            with self.assertRaises(OcrError) as caught:
+                asyncio.run(ocr.read_receipt_lines(self.jpeg(300, 400)))
+        self.assertIn("불러오지 못했다", str(caught.exception))
+        self.assertNotIn("/home/app", str(caught.exception))
+        self.assertIsNone(caught.exception.__context__)
 
 
 if __name__ == "__main__":

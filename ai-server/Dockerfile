@@ -7,7 +7,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     # PaddleOCR이 켜질 때 모델 받는 곳에 접속해 보는 확인을 건너뛴다. 모델은 이미지 안에 있다
-    PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK=True
+    PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK=True \
+    # 이보다 화소가 많은 사진은 풀기 전에 거절한다. app/ocr.py의 MAX_PIXELS와 같은 값이다
+    OPENCV_IO_MAX_IMAGE_PIXELS=50000000
 
 # OpenCV(libGL, glib)와 Paddle(OpenMP)이 쓰는 시스템 라이브러리
 RUN apt-get update \
@@ -26,9 +28,10 @@ RUN pip install -r requirements.txt
 USER app
 
 # PaddleOCR 모델을 이미지 안에 받아 둔다 (/home/app/.paddlex). 켤 때마다 받으면 첫 요청이 느려지고,
-# 받는 곳이 막히면 서버가 못 뜬다. 모델 이름이 ocr.py에 있어서 그 파일만 먼저 넣는다
-COPY --chown=app app/ocr.py /tmp/ocr-models/ocr.py
-RUN cd /tmp/ocr-models && python -c "import ocr; ocr.load()" && rm -rf /tmp/ocr-models
+# 받는 곳이 막히면 서버가 못 뜬다. 모델 이름이 든 ocr_models.py만 먼저 넣어서,
+# 다른 코드를 고쳐도 모델을 다시 받지 않는다
+COPY --chown=app app/ocr_models.py /tmp/ocr-models/ocr_models.py
+RUN python /tmp/ocr-models/ocr_models.py && rm -rf /tmp/ocr-models
 
 COPY app ./app
 

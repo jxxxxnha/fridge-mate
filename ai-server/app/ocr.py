@@ -5,13 +5,12 @@
 
 설정은 #79에서 잰 값으로 골랐다 (ai-server/experiments/paddleocr/README.md, 설계 문서 10장).
 
-- 글자 찾기는 가벼운 mobile 모델, 글자 읽기는 한국어 모델. server 모델은 메모리가 너무 커서 쓰지 않는다.
-- paddlepaddle 3.3.1은 oneDNN(CPU 가속)을 켜면 PP-OCRv5에서 오류가 나서 끈다.
+- 모델 이름과 PaddleOCR 설정은 app/ocr_models.py에 있다 (mobile 글자 찾기, 한국어 글자 읽기, oneDNN 끔).
 - 긴 변이 MAX_LONG_SIDE보다 큰 사진은 줄여서 읽는다. 휴대폰 원본을 그대로 읽으면 한 장에 4.7 GB까지 오른다.
 - 한 번에 한 장씩만 읽는다. 두 장을 같이 읽으면 최고 메모리가 더해진다.
 
 PaddleOCR은 무거워서 처음 쓸 때 불러온다. 가짜 응답 모드에서는 불러오지 않는다 (main.py).
-모델 파일은 Docker 이미지를 만들 때 받아 둔다 (Dockerfile). 켤 때마다 받으면 첫 요청이 느려진다.
+모델 파일은 Docker 이미지를 만들 때 받아 둔다 (Dockerfile, ocr_models.py). 켤 때마다 받으면 첫 요청이 느려진다.
 
 직접 돌려 보기 (Docker 안): python -m app.ocr /data/영수증.jpeg
 """
@@ -19,17 +18,17 @@ PaddleOCR은 무거워서 처음 쓸 때 불러온다. 가짜 응답 모드에�
 from __future__ import annotations
 
 import asyncio
+import logging
 import math
 import os
 import statistics
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any
 
-# 글자 찾기(det)·읽기(rec) 모델. 바꾸면 AGENTS.md와 설계 문서 10장도 같이 고친다
-DET_MODEL = "PP-OCRv5_mobile_det"
-REC_MODEL = "korean_PP-OCRv5_mobile_rec"
+from app import ocr_models
 
 # 이보다 긴 변은 줄여서 읽는다 (px). #100의 영수증 임시 값(긴 변 2400px)과 같게 둔다.
 # 화면에서 이미 줄여 올리지만, 서버에서 한 번 더 막아야 최고 메모리(약 1.6 GB)가 정해진다
@@ -38,8 +37,12 @@ MAX_LONG_SIDE = 2400
 # 이보다 픽셀이 많은 사진은 풀기 전에 거절한다. 5MB 안에 든 PNG도 풀면 수 GB가 될 수 있다.
 # 4800만 화소 휴대폰 사진(8000×6000)까지 받는다
 MAX_PIXELS = 50_000_000
-# OpenCV가 사진을 풀 때 이 값을 본다. cv2를 불러오기 전에 넣어야 한다
+# OpenCV는 cv2를 처음 불러올 때 이 값을 읽는다. 다른 파일이 cv2를 먼저 불러오면 여기서 넣은 값은 먹지 않아서,
+# Dockerfile에도 같은 값을 환경 변수로 넣어 둔다
 os.environ.setdefault("OPENCV_IO_MAX_IMAGE_PIXELS", str(MAX_PIXELS))
+
+# uvicorn이 화면에 찍어 주는 로거. 영수증 글자나 사진 정보는 남기지 않는다
+_log = logging.getLogger("uvicorn.error")
 
 # 같은 줄로 묶을 때, 글자 상자 높이(중앙값)의 몇 배까지 세로로 떨어져도 같은 줄로 보나
 _SAME_LINE_RATIO = 0.5
@@ -69,39 +72,56 @@ def _cpu_count() -> int:
 
     os.cpu_count()는 컨테이너 한도가 아니라 컴퓨터 전체 CPU 수를 돌려준다. Paddle 스레드가 한도보다 많으면
     서로 CPU를 기다리느라 크게 느려진다 (CPU 2개 한도에 기본 8스레드: 한 장 46초, 2스레드: 10초).
-    그래서 cgroup의 CPU 한도(cpu.max)를 먼저 본다.
+    그래서 cgroup의 CPU 한도를 먼저 본다. 새 방식(v2)은 cpu.max, 옛 방식(v1)은 cpu.cfs_quota_us·cpu.cfs_period_us다.
     """
-    count = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else (os.cpu_count() or 1)
-    try:
-        with open("/sys/fs/cgroup/cpu.max") as f:
-            quota, period = f.read().split()[:2]
-        if quota != "max":
-            count = min(count, max(1, math.ceil(int(quota) / int(period))))
-    except (OSError, ValueError):
-        pass
+    # sched_getaffinity는 Linux에만 있다 (Windows에서 시험을 돌릴 때는 없다)
+    affinity = getattr(os, "sched_getaffinity", None)
+    count = len(affinity(0)) if affinity else (os.cpu_count() or 1)
+    limit = _cgroup_cpu_limit()
+    if limit is not None:
+        count = min(count, limit)
     return max(1, count)
 
 
-def _build_engine() -> Any:
-    from paddleocr import PaddleOCR
+def _read_text(path: str) -> str | None:
+    try:
+        with open(path) as f:
+            return f.read()
+    except OSError:
+        return None
 
-    return PaddleOCR(
-        # 기본값(8)을 쓰지 않고 쓸 수 있는 CPU 수에 맞춘다
-        cpu_threads=_cpu_count(),
-        text_detection_model_name=DET_MODEL,
-        text_recognition_model_name=REC_MODEL,
-        # 영수증은 똑바로 찍는다고 보고 문서 방향 돌리기·휘어짐 펴기·줄 방향 판단은 끈다.
-        # 켜면 모델이 3개 더 올라가 메모리가 늘어난다 (#79)
-        use_doc_orientation_classify=False,
-        use_doc_unwarping=False,
-        use_textline_orientation=False,
-        # paddlepaddle 3.3.1 + oneDNN은 "ConvertPirAttribute2RuntimeAttribute not support" 오류가 난다
-        enable_mkldnn=False,
-    )
+
+def _cgroup_cpu_limit() -> int | None:
+    """cgroup의 CPU 한도를 올림한 개수. 한도가 없거나 읽지 못하면 None."""
+    try:
+        v2 = _read_text("/sys/fs/cgroup/cpu.max")
+        if v2 is not None:
+            quota, period = v2.split()[:2]
+            if quota == "max":
+                return None
+            return max(1, math.ceil(int(quota) / int(period)))
+        quota_v1 = _read_text("/sys/fs/cgroup/cpu/cpu.cfs_quota_us")
+        period_v1 = _read_text("/sys/fs/cgroup/cpu/cpu.cfs_period_us")
+        if quota_v1 is None or period_v1 is None or int(quota_v1) <= 0:
+            # v1은 한도가 없으면 -1이다
+            return None
+        return max(1, math.ceil(int(quota_v1) / int(period_v1)))
+    except (ValueError, ZeroDivisionError):
+        return None
+
+
+def _build_engine() -> Any:
+    # 기본값(8)을 쓰지 않고 쓸 수 있는 CPU 수에 맞춘다
+    threads = _cpu_count()
+    started = time.monotonic()
+    engine = ocr_models.build(cpu_threads=threads)
+    # 스레드 수는 Railway(BETA-3)에서 CPU 한도를 제대로 읽었는지 확인하려고 남긴다
+    _log.info("PaddleOCR 불러옴: 스레드 %d개, %.1f초", threads, time.monotonic() - started)
+    return engine
 
 
 def load() -> None:
-    """PaddleOCR 모델을 불러 둔다. 여러 번 불러도 한 번만 불러온다 (3~5초)."""
+    """PaddleOCR 모델을 불러 둔다. 여러 번 불러도 한 번만 불러온다 (2~5초)."""
     global _engine
     with _engine_lock:
         if _engine is None:
@@ -114,10 +134,18 @@ def _decode(image: bytes) -> Any:
 
     if not image:
         raise OcrError("사진이 비어 있다")
-    # 사진이 MAX_PIXELS를 넘거나 사진 형식이 아니면 None이 돌아온다
-    img = cv2.imdecode(np.frombuffer(image, dtype=np.uint8), cv2.IMREAD_COLOR)
+    # 사진 형식이 아니면 None이 돌아오고, MAX_PIXELS를 넘으면 풀기 전에 cv2.error가 난다.
+    # OcrError는 except 블록 밖에서 낸다. 안에서 내면 원래 예외가 __context__에 남는다
+    img = None
+    too_large = False
+    try:
+        img = cv2.imdecode(np.frombuffer(image, dtype=np.uint8), cv2.IMREAD_COLOR)
+    except cv2.error:
+        too_large = True
+    if too_large:
+        raise OcrError("사진이 너무 크다")
     if img is None:
-        raise OcrError("사진을 열지 못했다 (형식이 아니거나 너무 크다)")
+        raise OcrError("사진을 열지 못했다")
     return img
 
 
@@ -151,14 +179,27 @@ def _boxes_from_results(results: Any) -> list[OcrBox]:
 
 
 def read_boxes_sync(image: bytes) -> list[OcrBox]:
-    """사진을 읽어 글자 상자 목록을 돌려준다. 오래 걸리니(한 장 수 초) read_receipt_lines를 쓴다."""
-    load()
+    """사진을 읽어 글자 상자 목록을 돌려준다. 오래 걸리니(한 장 수 초) read_receipt_lines를 쓴다.
+
+    Paddle 예외 문구에는 내부 경로가 들어갈 수 있어서 종류만 남긴다. OcrError는 except 블록 밖에서 낸다.
+    안에서 내면 원래 예외가 __context__에 남고, 그 기록이 사진 바이트를 계속 붙잡는다.
+    """
+    problem: str | None = None
+    try:
+        load()
+    except Exception as error:
+        problem = f"글자 읽기 모델을 불러오지 못했다 ({type(error).__name__})"
+    if problem is not None:
+        raise OcrError(problem)
+
     img = _shrink(_decode(image))
+    results: Any = None
     try:
         results = _engine.predict(img)
     except Exception as error:
-        # Paddle 예외 문구에는 내부 경로가 들어갈 수 있어서 종류만 남긴다
-        raise OcrError(f"글자를 읽다가 오류가 났다 ({type(error).__name__})") from None
+        problem = f"글자를 읽다가 오류가 났다 ({type(error).__name__})"
+    if problem is not None:
+        raise OcrError(problem)
     return _boxes_from_results(results)
 
 
