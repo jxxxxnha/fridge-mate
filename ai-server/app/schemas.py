@@ -84,7 +84,7 @@ class RecognitionItem(BaseModel):
         default=None,
         gt=0,
         strict=True,
-        description="수량. 영수증은 산 개수, 사진은 보이는 개수",
+        description="수량. 영수증은 산 개수, 사진은 보이는 개수. 달걀 30구처럼 낱개로 세는 묶음은 낱개 수 (30)",
         examples=[2],
     )
     unit: OptionalText = Field(

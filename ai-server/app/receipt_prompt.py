@@ -13,6 +13,7 @@ LLM에게는 읽고 판단하는 일만 시키고, 정해진 규칙으로 되는
 """
 
 import json
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -84,11 +85,15 @@ class ParsedReceipt:
 def build_prompt(masked_text: str, ingredient_names: list[str]) -> str:
     """프롬프트를 만든다. masked_text는 app.privacy.mask_personal_info를 거친 글자여야 한다."""
     template = _TEMPLATE_PATH.read_text(encoding="utf-8")
+    text = masked_text.strip()
+    # 한 번만 지우면 남은 글자가 이어져 다시 </receipt>가 될 수 있다
+    while "</receipt>" in text:
+        text = text.replace("</receipt>", "")
     # 영수증 글자를 마지막에 넣는다. 글자 안에 {{INGREDIENTS}}가 있어도 바뀌지 않는다
     return (
         template.replace("{{UNITS}}", ", ".join(_COUNT_UNITS))
         .replace("{{INGREDIENTS}}", ", ".join(ingredient_names))
-        .replace("{{RECEIPT_TEXT}}", masked_text.strip().replace("</receipt>", ""))
+        .replace("{{RECEIPT_TEXT}}", text)
     )
 
 
@@ -110,6 +115,10 @@ def _is_int(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
+def _is_positive(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value > 0
+
+
 def _default_unit(name: str | None, has_package: bool, default_units: Mapping[str, str]) -> str:
     unit = default_units.get(name or "", _FALLBACK_UNIT)
     return _UNKNOWN_AMOUNT_UNIT if unit in ("g", "ml") and not has_package else unit
@@ -126,7 +135,11 @@ def _to_item(raw: Mapping[str, Any], default_units: Mapping[str, str]) -> tuple[
         name = None
 
     price, discount = raw.get("line_amount"), raw.get("discount") or 0
-    if _is_int(price) and _is_int(discount):
+    if _is_int(price) and not _is_int(discount):
+        # 할인을 못 읽었는데 그대로 두면 할인 전 가격이 맞는 값처럼 들어간다
+        notes.append("할인이 정수가 아니라 가격을 비움")
+        price, review = None, True
+    elif _is_int(price):
         # 빼기 표시를 붙여 적는 모델도 있다
         price -= abs(discount)
         if price < 0:
@@ -136,8 +149,8 @@ def _to_item(raw: Mapping[str, Any], default_units: Mapping[str, str]) -> tuple[
     package_amount, amount_unit = raw.get("package_amount"), raw.get("amount_unit")
     if not is_food:
         package_amount = amount_unit = None
-    # 둘 중 하나만 있거나 0이면 양식 검사에서 비워지니 없는 것으로 본다
-    has_package = bool(package_amount) and bool(amount_unit)
+    # 둘 중 하나만 있거나 값이 틀리면 양식 검사에서 비워지니 없는 것으로 본다
+    has_package = _is_positive(package_amount) and amount_unit in ("g", "ml")
 
     unit = raw.get("unit") or None
     if unit is not None and unit not in _COUNT_UNITS:
@@ -146,10 +159,14 @@ def _to_item(raw: Mapping[str, Any], default_units: Mapping[str, str]) -> tuple[
     unit = unit or _default_unit(name, has_package, default_units)
 
     quantity, pieces = raw.get("quantity"), raw.get("pieces")
+    if _is_positive(quantity) and quantity != int(quantity):
+        # 수량 칸에 무게(0.632)가 찍힌 품목이다. 단위를 알 수 없으니 사람이 보게 한다
+        notes.append("수량이 정수가 아니라 확인 필요")
+        review = True
     # 달걀 30구 한 판을 "1개"로 두면 냉장고에 달걀이 한 알만 들어간다. 낱개로 세는 재료만 곱한다.
     # 용량을 알면 냉장고에는 g·ml로 들어가니 곱하지 않는다
     if default_units.get(name or "") == "개" and not has_package and _is_int(pieces) and pieces > 1:
-        if isinstance(quantity, (int, float)) and not isinstance(quantity, bool):
+        if _is_positive(quantity):
             quantity *= pieces
         unit = "개"
 

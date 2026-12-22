@@ -6,6 +6,7 @@ OCR 글자(.txt)를 가린 뒤 LLM에 보내고, 6-4 양식으로 정리한 결�
 
 import argparse
 import csv
+import http.client
 import json
 import os
 import sys
@@ -69,8 +70,9 @@ def ask_gemini(model: str, prompt: str, key: str, thinking: str | None) -> tuple
 
 def outside_repo(path: Path) -> Path:
     path = path.resolve()
-    if path.is_relative_to(REPO):
-        raise SystemExit(f"저장소 안에는 저장하지 않는다 (영수증 글자가 들어 있다): {path}")
+    # 옆에 있는 다른 워크트리나 원래 저장소도 막는다
+    if any((folder / ".git").exists() for folder in (path, *path.parents)):
+        raise SystemExit(f"저장소 안에는 두지 않는다 (영수증 글자가 들어 있다): {path}")
     return path
 
 
@@ -86,7 +88,7 @@ def main() -> int:
     parser.add_argument("--env", type=Path, default=AI_SERVER / ".env")
     args = parser.parse_args()
 
-    out = outside_repo(args.out)
+    out, ocr = outside_repo(args.out), outside_repo(args.ocr)
     env = {**read_env(args.env), **os.environ} if args.env.is_file() else dict(os.environ)
     key = env.get("GEMINI_API_KEY")
     if not key:
@@ -95,7 +97,7 @@ def main() -> int:
     with (REPO / "supabase/seed-data/ingredients.csv").open(encoding="utf-8-sig", newline="") as file:
         units = {row["name"]: row["default_unit"] for row in csv.DictReader(file)}
 
-    texts = sorted(args.ocr.glob("*.txt"))
+    texts = sorted(ocr.glob("*.txt"))
     if not texts:
         raise SystemExit(f"OCR 글자가 없다: {args.ocr}")
     (out / "raw").mkdir(parents=True, exist_ok=True)
@@ -106,9 +108,13 @@ def main() -> int:
         (out / f"{path.stem}.json").unlink(missing_ok=True)
         started = time.perf_counter()
         try:
-            return ask_gemini(args.model, prompt, key, args.thinking), time.perf_counter() - started
-        except (RuntimeError, OSError) as error:
+            reply = ask_gemini(args.model, prompt, key, args.thinking)
+        except (RuntimeError, OSError, ValueError, KeyError, http.client.HTTPException) as error:
             return error, 0.0
+        seconds = time.perf_counter() - started
+        # 다른 장에서 멈춰도 이미 받은 답은 남게 바로 저장한다
+        (out / "raw" / f"{path.stem}.txt").write_text(reply[0], encoding="utf-8")
+        return reply, seconds
 
     with ThreadPoolExecutor(args.workers) as pool:
         answers = list(pool.map(call, texts))
@@ -117,13 +123,12 @@ def main() -> int:
     for path, (reply, seconds) in zip(texts, answers):
         if isinstance(reply, Exception):
             failed += 1
-            print(f"{path.stem}: 호출 실패 - {reply}")
+            print(f"{path.stem}: 호출 실패 - {type(reply).__name__}: {reply}")
             continue
         answer, tokens_in, tokens_out = reply
         cost = (tokens_in * args.price[0] + tokens_out * args.price[1]) / 1e6 if args.price else None
         meta.append({"file": path.stem, "seconds": f"{seconds:.2f}", "cost_usd": "" if cost is None else f"{cost:.6f}",
                      "tokens_in": tokens_in, "tokens_out": tokens_out})
-        (out / "raw" / f"{path.stem}.txt").write_text(answer, encoding="utf-8")
         try:
             parsed = parse_answer(answer, units)
         except AnswerError as error:
