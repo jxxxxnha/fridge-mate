@@ -45,7 +45,7 @@ export function TodayMemo({
 }) {
   return (
     <MemoFrame>
-      <Link href={total === 0 ? "/add" : "/fridge"} className={cn(PAPER_CLASS, "group")} style={PAPER_STYLE}>
+      <Link href={total === 0 ? "/add" : "/fridge/list"} className={cn(PAPER_CLASS, "group")} style={PAPER_STYLE}>
         <MemoSheet />
         <PaperMagnet magnet={magnet} />
         <MemoTitle />

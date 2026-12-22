@@ -6,13 +6,14 @@
 |---|---|---|---|
 | `/` | 냉장고(`/fridge`)로 보낸다 | | `src/app/page.tsx` |
 | `/home` | 홈 (닫힌 냉장고 문) | 있음. 앱을 열고 처음 보는 홈에서는 숨김 (`src/lib/first-home.ts`) | `src/app/(tabs)/home` |
-| `/fridge` | 내 냉장고 (첫 화면). `tab`은 `fridge`·`freezer`·`room`, 없으면 전체. 위 검색칸은 재료 이름과 별명으로 거르고 주소에 남기지 않는다 | 있음 | `src/app/(tabs)/fridge` |
+| `/fridge` | 내 냉장고 · 냉장고 안 장면. 냉장·냉동 재료를 선반에 놓고(칸보다 많으면 개수에만 센다) 임박 재료에 남은 날을 단다. 재료를 누르면 재료 상세, [목록으로 보기]는 `/fridge/list`, [냉장고 털기]는 완료 창의 [요리하러 가기]로 추천 목록에 간다 | 있음 | `src/app/(tabs)/fridge` |
+| `/fridge/list` | 내 냉장고 목록. `tab`은 `fridge`·`freezer`·`room`, 없으면 전체. 위 검색칸은 재료 이름과 별명으로 거르고 주소에 남기지 않는다. 홈의 "오늘 먹을 것" 메모를 누르면 여기로 온다 | 있음 | `src/app/(tabs)/fridge/list` |
 | `/recipes` | 레시피 | 있음 | `src/app/(tabs)/recipes` |
 | `/my` | 마이페이지 (Layer 1은 로그인 확인용 임시 로그아웃 버튼만) | 있음 | `src/app/(tabs)/my` |
 | `/add` | 등록 방식 선택 | 없음 | `src/app/(no-tabs)/add` |
 | `/add/photo?source_type=receipt` 또는 `=photo` | 사진 찍기와 올리기 (ADD-3에서 채움) | 없음 | `src/app/(no-tabs)/add/photo` |
 | `/add/manual` | 직접 입력. "저장"은 `/fridge`로 간다 | 없음 | `src/app/(no-tabs)/add/manual` |
-| `/fridge/{inventory.id}` | 재료 상세와 수정. "저장"하면 목록으로 돌아간다. 남의 재료, 다 먹음·버림 재료는 "찾을 수 없음" | 없음 | `src/app/(no-tabs)/fridge/[id]` |
+| `/fridge/{inventory.id}` | 재료 상세와 수정. "저장"하면 왔던 화면(냉장고 안 장면이나 목록)으로 돌아간다. 남의 재료, 다 먹음·버림 재료는 "찾을 수 없음" | 없음 | `src/app/(no-tabs)/fridge/[id]` |
 | `/login?next=/돌아갈주소` | 카카오·구글 로그인. `next`가 없으면 로그인 뒤 `/fridge`로 간다. 이미 로그인했으면 `next`로 보낸다 (없으면 `/fridge`) | 없음 | `src/app/(no-tabs)/login` |
 | `/auth/callback` | 화면 없음. 로그인을 마치고 돌아오는 주소 (Supabase Redirect URLs에 등록된 주소여야 한다) | - | `src/app/auth/callback` |
 | `/onboarding` | 온보딩 (기본 양념, 못 먹는 재료). 로그인했는데 `profiles.onboarded_at`이 비어 있으면 `/auth/callback`이 `/onboarding?next=원래주소`로 보낸다. 마치면 `next`(없으면 `/fridge`)로 가고, 이미 마쳤거나 `profiles` 행이 없으면 바로 `next`로 보낸다. `next`에 온보딩 주소는 받지 않는다. 온보딩을 마치지 않았으면 냉장고(`/fridge`)를 열 때도 여기로 보낸다 (`src/app/(tabs)/fridge/layout.tsx`) | 없음 | `src/app/(no-tabs)/onboarding` |
