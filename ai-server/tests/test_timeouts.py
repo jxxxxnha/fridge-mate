@@ -128,6 +128,7 @@ class DeadlineTest(shared.ReceiptCase):
         super().setUp()
         self.patch(timeouts, "RECOGNITION_TIMEOUT_SECONDS", self.LIMIT)
         self.patch(timeouts, "MIN_LLM_SECONDS", 0.3)
+        self.patch(timeouts, "MIN_OCR_SECONDS", 0.2)
         self.release = threading.Event()
         self.addCleanup(self.release.set)
 
@@ -175,12 +176,38 @@ class DeadlineTest(shared.ReceiptCase):
 
         with self.assertLogs("uvicorn.error", "WARNING"):
             results, elapsed = asyncio.run(both())
-        self.assertEqual([type(result) for result in results], [RecognitionTimeout] * 2)
+        self.assertEqual([type(result) for result in results], [RecognitionTimeout, OcrError])
         self.assertLess(elapsed, self.LIMIT + 0.5)
         self.release.set()
         time.sleep(0.1)
         self.assertEqual(len(read), 1)
         self.assertEqual(self.server.requests, [])
+
+    def test_late_receipt_gives_up_instead_of_being_cut_while_reading(self):
+        # 시간이 모자란 채로 읽기 시작하면 중간에 끊겨 뒤 영수증까지 늦어진다. 그 전에 줄에서 빠져야 한다
+        read = []
+
+        def slow(image):
+            read.append(image)
+            time.sleep(0.4)
+            return []
+
+        self.patch(ocr, "read_boxes_sync", slow)
+        restart = mock.Mock()
+        self.patch(ocr, "_restart_worker", restart)
+
+        async def three():
+            return await asyncio.gather(
+                *(recognize._recognize_in_time("receipt", self.IMAGE_URL) for _ in range(3)), return_exceptions=True
+            )
+
+        first, *late = asyncio.run(three())
+        self.assertEqual(first.items, [])
+        self.assertEqual({str(error) for error in late}, {"앞 영수증을 읽느라 차례가 오지 않았다"})
+        self.assertEqual(len(read), 1)
+        restart.assert_not_called()
+        # 줄이 풀려 다음 영수증은 바로 읽는다
+        self.assertEqual(self.post()[0], 200)
 
     def test_photo_uses_the_same_limits(self):
         case = test_photo.PhotoApiTest
@@ -270,6 +297,16 @@ class WorkerProcessTest(unittest.TestCase):
             self.run_worker(thread_worker.crash)
         self.assertIsNone(caught.exception.__context__)
         self.assertNotEqual(self.run_worker(os.getpid), os.getpid())
+
+    def test_process_that_died_while_idle_does_not_fail_the_next_receipt(self):
+        ocr.load()
+        pid = self.run_worker(os.getpid)
+        for process in multiprocessing.active_children():
+            process.kill()
+            process.join(10)
+        time.sleep(0.5)  # 꺼진 것을 알아챌 시간
+        with self.assertLogs("uvicorn.error", "WARNING"):
+            self.assertNotEqual(self.run_worker(os.getpid), pid)
 
 
 # setUpModule이 바꾸기 전의 진짜 함수

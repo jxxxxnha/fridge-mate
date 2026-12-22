@@ -34,7 +34,9 @@ async def recognize_receipt_image(image_url: HttpUrl, deadline: Deadline) -> Rec
     masked_text = None
     try:
         # 앞 영수증을 기다린 시간도 들어간다. LLM을 부를 시간이 모자라게 되면 여기서 그만둔다
-        masked_text = await asyncio.wait_for(read_masked_receipt(image), deadline.left_before_llm())
+        masked_text = await asyncio.wait_for(
+            read_masked_receipt(image, queue_timeout=deadline.ocr_queue_timeout()), deadline.left_before_llm()
+        )
     except TimeoutError:
         pass
     if masked_text is None:

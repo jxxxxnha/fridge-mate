@@ -176,25 +176,45 @@ def load() -> None:
     _get_worker().submit(_load_engine).result()
 
 
-async def _run_in_worker(function: Callable[..., Any], *args: Any) -> Any:
+def _submit(function: Callable[..., Any], *args: Any) -> Future[Any]:
+    try:
+        return _get_worker().submit(function, *args)
+    except BrokenProcessPool:
+        # 쉬는 동안 꺼졌다 (메모리가 모자란 경우 등). 이 사진 탓이 아니니 새로 띄워서 읽는다
+        _log.warning("글자 읽기 프로세스가 꺼져 있어 새로 띄운다")
+    _restart_worker()
+    return _get_worker().submit(function, *args)
+
+
+async def _run_in_worker(function: Callable[..., Any], *args: Any, queue_timeout: float | None = None) -> Any:
     """글자를 읽는 프로세스에서 한 번에 하나씩 돌린다.
 
-    기다리는 쪽이 시간이 지나 떠나면(취소) 읽던 프로세스를 끈다. 줄에서 기다리던 중이면 줄에서만 빠진다.
+    queue_timeout초 안에 차례가 오지 않으면 돌리지 않고 OcrError를 낸다 (None이면 계속 기다린다).
+    돌리던 중에 기다리는 쪽이 시간이 지나 떠나면(취소) 프로세스를 끈다. 줄에서 기다리던 중이면 줄에서만 빠진다.
     """
-    async with _turn:
-        crashed = False
-        try:
-            return await asyncio.get_running_loop().run_in_executor(_get_worker(), function, *args)
-        except asyncio.CancelledError:
-            _log.warning("글자 읽기를 끊고 프로세스를 새로 띄운다")
-            _restart_worker()
-            raise
-        except BrokenProcessPool:
-            # 메모리가 모자라 꺼진 경우 등
-            crashed = True
-        if crashed:
-            _restart_worker()
-            raise OcrError("글자를 읽는 프로세스가 꺼졌다")
+    my_turn = False
+    try:
+        async with asyncio.timeout(queue_timeout):
+            my_turn = await _turn.acquire()
+    except TimeoutError:
+        pass
+    if not my_turn:
+        raise OcrError("앞 영수증을 읽느라 차례가 오지 않았다")
+    crashed = False
+    try:
+        return await asyncio.wrap_future(_submit(function, *args))
+    except asyncio.CancelledError:
+        _log.warning("글자 읽기를 끊고 프로세스를 새로 띄운다")
+        _restart_worker()
+        raise
+    except BrokenProcessPool:
+        # 읽다가 꺼졌다. 이 사진 탓일 수 있어서 다시 읽지 않는다
+        crashed = True
+        _restart_worker()
+    finally:
+        _turn.release()
+    if crashed:
+        raise OcrError("글자를 읽는 프로세스가 꺼졌다")
 
 
 def _decode(image: bytes) -> Any:
@@ -301,12 +321,12 @@ def group_lines(boxes: list[OcrBox]) -> list[str]:
     return ["  ".join(text for _, text in sorted(r)) for r in rows]
 
 
-async def read_receipt_lines(image: bytes) -> list[str]:
-    """영수증 사진을 읽어 줄 단위 글자 목록을 돌려준다. 못 읽으면 OcrError를 낸다.
+async def read_receipt_lines(image: bytes, *, queue_timeout: float | None = None) -> list[str]:
+    """영수증 사진을 읽어 줄 단위 글자 목록을 돌려준다. 못 읽거나 queue_timeout초 안에 차례가 안 오면 OcrError를 낸다.
 
     글자가 하나도 없으면 빈 목록이다. 개인정보는 가리지 않은 그대로다 (가리기는 app/privacy.py).
     """
-    boxes = await _run_in_worker(read_boxes_sync, image)
+    boxes = await _run_in_worker(read_boxes_sync, image, queue_timeout=queue_timeout)
     return group_lines(boxes)
 
 
@@ -318,7 +338,7 @@ if __name__ == "__main__":
     if len(sys.argv) != 2:
         raise SystemExit("사용법: python -m app.ocr <사진 경로>")
     started = time.monotonic()
-    load()
+    _load_engine()  # 서버와 달리 이 프로세스에서 바로 읽는다
     loaded = time.monotonic()
     with open(sys.argv[1], "rb") as f:
         lines = group_lines(read_boxes_sync(f.read()))

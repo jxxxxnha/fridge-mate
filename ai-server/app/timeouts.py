@@ -21,6 +21,10 @@ LLM_TIMEOUT_SECONDS = 20.0
 # 영수증 LLM이 보통 3.6~6.3초 걸려서 조금 넉넉하게 둔다
 MIN_LLM_SECONDS = 8.0
 
+# 차례가 왔을 때 글자를 읽을 시간이 이보다 짧으면 읽지 않는다 (초). 보통 영수증 한 장이 7~13초 걸린다.
+# 모자란 채로 읽으면 중간에 끊겨 그동안 읽은 것을 버린다. 그만큼 뒤 영수증도 늦어져서 계속 실패한다
+MIN_OCR_SECONDS = 15.0
+
 # LLM·VLM이 바로 실패했을 때 다시 부르는 횟수. 어떤 오류에 다시 부르는지는 app/llm.py에 있다
 MAX_LLM_RETRIES = 1
 LLM_RETRY_WAIT_SECONDS = 1.0
@@ -45,6 +49,10 @@ class Deadline:
     def left_before_llm(self) -> float:
         """LLM을 부를 시간을 남겨 두고 쓸 수 있는 시간."""
         return max(0.0, self.left() - MIN_LLM_SECONDS)
+
+    def ocr_queue_timeout(self) -> float:
+        """앞 영수증을 기다려도 되는 시간. 글자를 읽을 시간은 남겨 둔다."""
+        return max(0.0, self.left_before_llm() - MIN_OCR_SECONDS)
 
     def llm_timeout(self) -> float:
         return min(LLM_TIMEOUT_SECONDS, self.left())

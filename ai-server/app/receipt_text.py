@@ -11,27 +11,27 @@ from app.ocr import OcrError, read_receipt_lines
 from app.privacy import mask_personal_info
 
 
-async def read_masked_receipt(image: bytes) -> str:
+async def read_masked_receipt(image: bytes, *, queue_timeout: float | None = None) -> str:
     """영수증 사진을 읽어 개인정보를 가린 글자를 돌려준다. 못 읽거나 못 가리면 OcrError를 낸다.
 
     영수증 한 줄이 글자 한 줄이고, 줄은 \\n으로 나눈다. 같은 줄의 칸은 빈칸 두 개로 나뉘어 있다.
-    사진에 글자가 없으면 빈 글자("")다.
+    사진에 글자가 없으면 빈 글자("")다. queue_timeout은 앞 영수증을 기다리는 시간(초)이다.
     """
-    masked, problem = await _read_and_mask(image)
+    masked, problem = await _read_and_mask(image, queue_timeout)
     # 예외는 except 블록 밖에서 낸다. 안에서 내면 원래 예외가 __context__에 남아 로그에 같이 찍힌다
     if masked is None:
         raise OcrError(problem)
     return masked
 
 
-async def _read_and_mask(image: bytes) -> tuple[str | None, str]:
+async def _read_and_mask(image: bytes, queue_timeout: float | None) -> tuple[str | None, str]:
     """(가린 글자, 문제)를 돌려준다. 실패하면 가린 글자가 None이다.
 
     가리지 않은 글자는 이 함수의 지역 변수에만 둔다. 예외를 여기서 내면 예외 기록(traceback)이
     지역 변수를 붙잡아서, 변수 값까지 남기는 오류 수집 도구가 가리지 않은 글자를 볼 수 있다.
     """
     try:
-        lines = await read_receipt_lines(image)
+        lines = await read_receipt_lines(image, queue_timeout=queue_timeout)
         return mask_personal_info("\n".join(lines)), ""
     except OcrError as error:
         # OcrError 문구에는 사진 내용이 없다 (app/ocr.py)
