@@ -25,7 +25,7 @@ python3 scripts/apply_seed.py --expected-project fridge-mate-dev
 
 ## 베타용 DB
 
-관리자만 한다 (BETA-1). 연결은 개발용 프로젝트에 그대로 두고, 명령마다 `--remote=<베타용 ref>`로 베타용 DB를 지정한다. `supabase link`로 연결을 베타용으로 바꾸면, 나중에 개발용에 올릴 마이그레이션이 베타용에 들어갈 수 있다. 베타용 ref는 `npx supabase projects list`의 `fridge-mate-beta` 줄에서 확인한다. 명령마다 출력 첫 줄의 `Target: project ...`가 베타용인지 본다.
+관리자만 한다 (BETA-1). 연결은 개발용 프로젝트에 그대로 두고, 명령마다 `--remote=<베타용 ref>`로 베타용 DB를 지정한다. `supabase link`로 연결을 베타용으로 바꾸면, 나중에 개발용에 올릴 마이그레이션이 베타용에 들어갈 수 있다. 베타용 ref는 `npx supabase projects list`의 `fridge-mate-beta` 줄에서 확인한다. 명령마다 출력 첫 줄의 `Target: project ...`가 베타용인지 본다. npx 명령은 `--remote=<ref>`처럼 등호로 붙이고, 파이썬 스크립트는 `--remote <ref>`처럼 띄어 쓴다. 파이썬 스크립트는 `Target confirmed: <ref> (<프로젝트 이름>)`으로 이름도 보여 준다.
 
 ```sh
 npx supabase db push --dry-run --remote=<베타용 ref>
@@ -36,7 +36,7 @@ python3 scripts/run_db_checks.py --remote <베타용 ref>
 
 1. 마이그레이션을 올린다. dry-run 목록이 develop의 `supabase/migrations/`와 같은지 먼저 본다. 늦게 나온 마이그레이션은 같은 명령으로 다시 올린다.
 2. 초기 데이터를 넣는다. 개발용과 같은 적재 스크립트이며, 다섯 표의 행 수가 시드 파일과 같은지 검사한다.
-3. 점검 SQL을 돌린다. `supabase/tests/`의 점검 파일 4개를 하나씩 트랜잭션 안에서 돌린다. 시험 사용자(`test-a@example.com`, `test-b@example.com`)가 없으면 그 안에서 만들고, 끝나면 모두 되돌린다. 모든 항목이 pass이고 마지막 줄의 시험 사용자 수가 전과 같으면 통과다. 점검 파일을 SQL Editor에 직접 붙여 넣으면 시험 사용자를 미리 만들어야 하고 그 데이터가 남으므로 베타용에서는 하지 않는다.
+3. 점검 SQL을 돌린다. `supabase/tests/`의 점검 파일 4개를 하나씩 트랜잭션 안에서 돌린다. 시험 사용자(`test-a@example.com`, `test-b@example.com`)가 없으면 그 안에서 만들고, 끝나면 모두 되돌린다. 모든 항목이 pass이고 마지막 줄의 시험 사용자 수가 전과 같으면 통과다. 점검하는 동안 사용자 표 일부에 잠깐 쓰기 잠금이 걸리므로, 베타 참가자가 있을 때는 사용자가 적은 시간에 돌린다. 점검 파일 하나가 오류로 멈춰도 나머지를 돌리고 실패로 센 뒤, 마지막에 시험 사용자 수를 다시 확인한다. 점검 파일을 SQL Editor에 직접 붙여 넣으면 시험 사용자를 미리 만들어야 하고 그 데이터가 남으므로 베타용에서는 하지 않는다.
 
 DB가 오래 쉬면 명령이 `544 ... connection timeout`으로 실패할 수 있다. 대시보드에서 베타용 프로젝트를 한 번 열어 DB를 깨운 뒤 다시 한다.
 

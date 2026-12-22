@@ -12,7 +12,7 @@
 -- 그 사용자 권한으로 행을 넣고 읽어 보면서 규칙만 확인한다. 끝나면 모두 되돌려서 아무것도 남지 않는다.
 -- 파일 크기·형식 제한과 임시 주소는 Storage 화면에서 따로 확인한다.
 -- 개발용 DB에서는 SQL Editor에 붙여 넣어 돌려도 된다. 베타용 DB에서는 이 파일을 직접 돌리지 않고
--- `python scripts/run_db_checks.py --remote <베타용 ref>`로 돌린다. 시험 사용자 만들기부터 끝까지를
+-- `python3 scripts/run_db_checks.py --remote <베타용 ref>`로 돌린다. 시험 사용자 만들기부터 끝까지를
 -- 한 트랜잭션으로 묶고 되돌려서 시험 데이터가 남지 않는다 (supabase/README.md "베타용 DB").
 
 

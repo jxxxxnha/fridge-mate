@@ -41,13 +41,31 @@ COUNT_USERS_SQL = (
 def query(npx, remote, label, args):
     result = subprocess.run([npx, "supabase", "db", "query", remote, *args],
                             cwd=ROOT, text=True, encoding="utf-8", capture_output=True, check=False)
+    if result.returncode:
+        raise RuntimeError(f"query failed ({result.returncode}): {result.stderr[-1000:]}\n{result.stdout[-1000:]}")
     if not target_matches(result.stderr, label):
         raise RuntimeError(f"unexpected Supabase target; expected {label}: {result.stderr[:300]}")
-    start = result.stdout.find("{")
-    data = json.loads(result.stdout[start:]) if start >= 0 else {}
-    if result.returncode or "rows" not in data:
-        raise RuntimeError(f"query failed: {result.stderr[-1000:]}\n{result.stdout[-1000:]}")
+    try:
+        data, _ = json.JSONDecoder().raw_decode(result.stdout[result.stdout.index("{"):])
+    except ValueError as error:
+        raise RuntimeError(f"could not read query result ({error}): {result.stdout[-1000:]}") from None
+    if "rows" not in data:
+        raise RuntimeError(f"query returned no rows field: {result.stdout[-1000:]}")
     return data["rows"]
+
+
+def project_name(npx, ref):
+    """Name shown in `supabase projects list` for this ref, so a wrong ref is easy to spot."""
+    result = subprocess.run([npx, "supabase", "projects", "list", "--output-format", "json"],
+                            cwd=ROOT, text=True, encoding="utf-8", capture_output=True, check=False)
+    try:
+        out = result.stdout
+        start = min(i for i in (out.find("{"), out.find("[")) if i >= 0)
+        data, _ = json.JSONDecoder().raw_decode(out[start:])
+        projects = data["projects"] if isinstance(data, dict) else data
+        return next((p["name"] for p in projects if ref in (p.get("ref"), p.get("id"))), "unknown")
+    except (ValueError, KeyError, TypeError):
+        return "unknown"
 
 
 def test_user_count(npx, remote, label):
@@ -70,25 +88,36 @@ def main():
         raise RuntimeError("npx was not found; install Node.js and npm first")
 
     before = test_user_count(npx, remote, label)
-    print(f"Target confirmed: {label}", flush=True)
+    name = project_name(npx, args.remote) if args.remote else label
+    print(f"Target confirmed: {label} ({name})", flush=True)
     failed = 0
-    with tempfile.TemporaryDirectory(prefix="fridge-mate-checks-") as folder:
-        for name in CHECKS:
-            body = (TESTS / f"{name}.sql").read_text(encoding="utf-8")
-            path = Path(folder) / f"{name}.sql"
-            path.write_text(f"{SETUP_SQL}\n{body}\nrollback;\n", encoding="utf-8")
-            rows = query(npx, remote, label, ["--file", str(path), "--yes"])
-            bad = [row for row in rows if row.get("pass") is not True]
-            failed += len(bad)
-            print(f"{name}: {len(rows) - len(bad)}/{len(rows)} pass", flush=True)
-            for row in bad:
-                print(f"  FAIL {row.get('no')}: {row.get('test')} "
-                      f"(expected {row.get('expected')}, got {row.get('actual')})")
-
-    after = test_user_count(npx, remote, label)
-    if after != before:
-        raise RuntimeError(f"test users changed: {before} before, {after} after")
-    print(f"Test users unchanged: {after}")
+    try:
+        with tempfile.TemporaryDirectory(prefix="fridge-mate-checks-") as folder:
+            for check in CHECKS:
+                body = (TESTS / f"{check}.sql").read_text(encoding="utf-8")
+                path = Path(folder) / f"{check}.sql"
+                path.write_text(f"{SETUP_SQL}\n{body}\nrollback;\n", encoding="utf-8")
+                try:
+                    rows = query(npx, remote, label, ["--file", str(path), "--yes"])
+                except RuntimeError as error:
+                    failed += 1
+                    print(f"{check}: ERROR {str(error)[:500]}", flush=True)
+                    continue
+                if not rows:
+                    failed += 1
+                    print(f"{check}: FAIL no result rows (the check did not report anything)", flush=True)
+                    continue
+                bad = [row for row in rows if row.get("pass") is not True]
+                failed += len(bad)
+                print(f"{check}: {len(rows) - len(bad)}/{len(rows)} pass", flush=True)
+                for row in bad:
+                    print(f"  FAIL {row.get('no')}: {row.get('test')} "
+                          f"(expected {row.get('expected')}, got {row.get('actual')})")
+    finally:
+        after = test_user_count(npx, remote, label)
+        if after != before:
+            raise RuntimeError(f"test users changed: {before} before, {after} after")
+        print(f"Test users unchanged: {after}")
     return 1 if failed else 0
 
 
