@@ -109,7 +109,6 @@ class _Handler(BaseHTTPRequestHandler):
                 for byte in reply:
                     self.wfile.write(bytes([byte]))
                     time.sleep(0.05)
-                    self.server.trickled += 1
             else:
                 self.wfile.write(reply)
 
@@ -118,7 +117,7 @@ class LlmServerCase(unittest.TestCase):
     def setUp(self):
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
         self.server.requests = []
-        self.server.trickle, self.server.trickled = False, 0
+        self.server.trickle = False
         self.reply(interaction(answer(answer_item(), BAG)))
         threading.Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
         self.addCleanup(self.server.server_close)
@@ -215,16 +214,28 @@ class GenerateJsonTest(LlmServerCase):
                 self.assertLess(time.monotonic() - started, 1)
 
     def test_caller_does_not_wait_for_busy_threads(self):
-        # 앞선 호출이 스레드를 다 쓰고 있어도 부른 쪽은 제때 돌아온다
-        with mock.patch.object(llm, "_call", lambda *args: time.sleep(0.6)):
-            started = time.monotonic()
+        # 앞선 호출이 스레드를 다 쓰고 있어도 부른 쪽은 제때 돌아온다. 줄에서 기다리던 것은 LLM을 부르지 않는다
+        started = []
 
-            async def call():
-                with self.assertRaisesRegex(LlmError, "너무 오래 걸린다"):
-                    await generate_json(self.CONFIG, "보낼 글자", self.SCHEMA, api_key=API_KEY, timeout=0.1)
-                return time.monotonic() - started
+        def busy(*args):
+            started.append(1)
+            time.sleep(0.6)
 
-            self.assertLess(asyncio.run(call()), 0.4)
+        async def call():
+            results = await asyncio.gather(
+                *(generate_json(self.CONFIG, "보낼 글자", self.SCHEMA, api_key=API_KEY, timeout=0.1)
+                  for _ in range(llm.MAX_CONCURRENT_CALLS + 4)),
+                return_exceptions=True,
+            )
+            return results, time.monotonic() - begun
+
+        with mock.patch.object(llm, "_call", busy):
+            begun = time.monotonic()
+            results, took = asyncio.run(call())
+            self.assertLess(took, 0.5)
+            self.assertEqual({str(result) for result in results}, {"LLM 답이 너무 오래 걸린다"})
+            time.sleep(0.8)  # 스레드가 비워진 뒤에도 남은 호출이 시작되지 않아야 한다
+        self.assertEqual(len(started), llm.MAX_CONCURRENT_CALLS)
 
     def test_waiting_time_is_shorter_than_web(self):
         self.assertLess(llm.LLM_TIMEOUT_SECONDS, 30)
@@ -284,7 +295,7 @@ class ReceiptApiTest(LlmServerCase):
 
         stream = io.StringIO()
         handler = logging.StreamHandler(stream)
-        loggers = (logging.getLogger(), receipt._logger)
+        loggers = (logging.getLogger(), receipt._log)
         levels = [logger.level for logger in loggers]
         for logger in loggers:
             logger.addHandler(handler)
@@ -403,6 +414,8 @@ class ReceiptApiTest(LlmServerCase):
         with mock.patch.object(receipt, "fetch_image", side_effect=ImageFetchError("사진이 비어 있다")):
             status, body = self.post()
         self.assertEqual((status, body["detail"]), (500, "사진을 받지 못했다: 사진이 비어 있다"))
+        self.assertIn("사진 받기 실패: 사진이 비어 있다", self.logged)
+        self.assertClean(self.logged)
         self.assertEqual(self.server.requests, [])
 
     def test_photo_is_not_ready_and_mock_scenario_is_rejected(self):

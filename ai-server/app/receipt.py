@@ -21,7 +21,7 @@ from app.receipt_text import read_masked_receipt
 from app.schemas import RecognitionResult
 
 # 따로 로그 설정을 하지 않아도 uvicorn 로그에 같이 나온다
-_logger = logging.getLogger("uvicorn.error")
+_log = logging.getLogger("uvicorn.error")
 
 # 사진을 받은 뒤에 나는 오류. main.py가 receipt_error_handler를 붙인다
 RECEIPT_ERRORS = (OcrError, LlmError, AnswerError)
@@ -38,7 +38,7 @@ async def recognize_receipt_image(image_url: HttpUrl) -> RecognitionResult:
     masked_text = await read_masked_receipt(image)
     read = time.perf_counter()
     if not masked_text.strip():
-        _logger.info("영수증 인식: 글자 없음, 사진 받기 %.1f초, 글자 읽기 %.1f초", fetched - started, read - fetched)
+        _log.info("영수증 인식: 글자 없음, 사진 받기 %.1f초, 글자 읽기 %.1f초", fetched - started, read - fetched)
         return RecognitionResult(source_type="receipt", items=[])
 
     units = default_units()
@@ -50,7 +50,7 @@ async def recognize_receipt_image(image_url: HttpUrl) -> RecognitionResult:
     )
     answered = time.perf_counter()
     parsed, problem = _parse(answer.text)
-    _logger.info(
+    _log.info(
         "영수증 인식: 사진 받기 %.1f초, 글자 읽기 %.1f초, LLM %.1f초, 토큰 입력 %d 출력 %d, 품목 %s, 고친 값 %s",
         fetched - started,
         read - fetched,
@@ -77,7 +77,7 @@ def _parse(answer: str) -> tuple[ParsedReceipt | None, str]:
 
 async def receipt_error_handler(request: Request, exc: Exception) -> JSONResponse:
     """RECEIPT_ERRORS를 500으로 바꾼다 (설계 문서 6-4). 세 예외의 문구에는 영수증 글자와 키가 없다."""
-    _logger.warning("영수증 인식 실패: %s", exc)
+    _log.warning("영수증 인식 실패: %s", exc)
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content={"detail": f"영수증을 인식하지 못했다: {exc}"},
