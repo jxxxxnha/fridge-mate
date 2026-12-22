@@ -43,6 +43,9 @@ IsoDate = Annotated[
 OptionalText = Annotated[str | None, BeforeValidator(_blank_to_none)]
 OptionalDate = Annotated[IsoDate | None, BeforeValidator(_blank_to_none)]
 
+# DB의 금액 칸(int)에 들어가는 가장 큰 값. 넘으면 저장할 때 영수증 전체가 실패한다
+MAX_WON = 2_147_483_647
+
 _MODEL_CONFIG = ConfigDict(
     # 6-4에 없는 칸이 들어오면 거절한다. 칸 이름 오타를 일찍 잡기 위해서다
     extra="forbid",
@@ -107,6 +110,7 @@ class RecognitionItem(BaseModel):
     price: int | None = Field(
         default=None,
         ge=0,
+        le=MAX_WON,
         strict=True,
         description="가격(원). 영수증만 해당한다",
         examples=[5800],
@@ -164,6 +168,7 @@ class RecognitionResult(BaseModel):
     total_price: int | None = Field(
         default=None,
         ge=0,
+        le=MAX_WON,
         strict=True,
         description="영수증에서 읽은 총액(원). 사진이면 null",
         examples=[23500],

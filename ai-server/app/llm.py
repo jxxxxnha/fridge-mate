@@ -12,6 +12,7 @@ Gemini Interactions API를 HTTP로 부르고, 답 글자와 쓴 토큰 수를 �
 import asyncio
 import base64
 import json
+import time
 import urllib.error
 import urllib.request
 from collections.abc import Mapping
@@ -25,8 +26,8 @@ from app.image_fetch import _describe, _opener
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
 _API_REVISION = "2026-05-20"
 
-# 답을 기다리는 시간 (초). 임시 값이고 #130에서 정한다. Next.js 서버가 인식 전체를 30초까지 기다리니
-# 그 전에 끝나게 한다
+# 답을 기다리는 시간 (초). 임시 값이고 #130에서 정한다. Next.js 서버는 인식 전체를 30초까지만 기다리는데,
+# 글자 읽기가 오래 걸린 영수증은 이 시간을 더하면 30초를 넘을 수 있다
 LLM_TIMEOUT_SECONDS = 20.0
 # 품목이 100개여도 답은 수십 KB다. 이보다 크면 잘못된 답으로 본다
 MAX_ANSWER_BYTES = 2 * 1024 * 1024
@@ -35,6 +36,8 @@ MAX_CONCURRENT_CALLS = 8
 
 # completed가 아닌 상태 중 오류 문구에 그대로 적어도 되는 것
 _KNOWN_STATUSES = frozenset({"incomplete", "failed", "cancelled", "in_progress", "requires_action"})
+
+_TOO_SLOW = "LLM 답이 너무 오래 걸린다"
 
 _executor = ThreadPoolExecutor(max_workers=MAX_CONCURRENT_CALLS, thread_name_prefix="llm")
 
@@ -115,15 +118,24 @@ def _call(body: bytes, api_key: str, timeout: float) -> tuple[LlmAnswer | None, 
     except 블록 안에서 새 예외를 내면 __context__에 남아 로그에 같이 찍힌다.
     """
     headers = {"Content-Type": "application/json", "Api-Revision": _API_REVISION, "x-goog-api-key": api_key}
+    deadline = time.monotonic() + timeout
+    raw = b""
     try:
         request = urllib.request.Request(GEMINI_URL, data=body, headers=headers, method="POST")
         with _opener.open(request, timeout=timeout) as response:
-            raw = response.read(MAX_ANSWER_BYTES + 1)
+            # 답을 조금씩 보내면 timeout에 걸리지 않는다. 기다리는 쪽이 떠난 뒤에도 스레드가 남지 않게 여기서도 끊는다
+            while len(raw) <= MAX_ANSWER_BYTES and (chunk := response.read1(64 * 1024)):
+                raw += chunk
+                if time.monotonic() > deadline:
+                    return None, _TOO_SLOW
     except urllib.error.HTTPError as error:
         error.close()
         return None, f"LLM이 {error.code} 오류로 답했다"
-    except Exception as error:
+    except OSError as error:
         return None, f"LLM에 연결하지 못했다 ({_describe(error)})"
+    except Exception as error:
+        # 키에 줄바꿈이나 한글이 섞이면 요청을 만들다가 여기로 온다
+        return None, f"LLM을 부르다가 오류가 났다 ({type(error).__name__})"
     if len(raw) > MAX_ANSWER_BYTES:
         return None, "LLM 답이 너무 크다"
     try:
@@ -154,7 +166,7 @@ async def generate_json(
         # urllib의 timeout은 한 번 기다리는 시간이라, 전체 시간은 여기서 끊는다
         answer, problem = await asyncio.wait_for(call, timeout=timeout)
     except TimeoutError:
-        answer, problem = None, "LLM 답이 너무 오래 걸린다"
+        answer, problem = None, _TOO_SLOW
     if answer is None:
         raise LlmError(problem)
     return answer

@@ -31,6 +31,7 @@ from app.image_fetch import ImageFetchError  # noqa: E402
 from app.llm import Image, LlmError, ModelConfig, generate_json  # noqa: E402
 from app.main import app  # noqa: E402
 from app.ocr import OcrBox  # noqa: E402
+from app.receipt_prompt import ANSWER_SCHEMA, AnswerError, parse_answer  # noqa: E402
 
 API_KEY = "FAKE-LLM-KEY-9876"
 TOKEN = "SECRET-TOKEN-1234"
@@ -104,13 +105,20 @@ class _Handler(BaseHTTPRequestHandler):
                 self.send_header("Location", self.path)
             self.send_header("Content-Length", str(len(reply)))
             self.end_headers()
-            self.wfile.write(reply)
+            if self.server.trickle:
+                for byte in reply:
+                    self.wfile.write(bytes([byte]))
+                    time.sleep(0.05)
+                    self.server.trickled += 1
+            else:
+                self.wfile.write(reply)
 
 
 class LlmServerCase(unittest.TestCase):
     def setUp(self):
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
         self.server.requests = []
+        self.server.trickle, self.server.trickled = False, 0
         self.reply(interaction(answer(answer_item(), BAG)))
         threading.Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
         self.addCleanup(self.server.server_close)
@@ -193,6 +201,34 @@ class GenerateJsonTest(LlmServerCase):
         self.assertFails("LLM", timeout=0.1)
         self.assertLess(time.monotonic() - started, 0.4)
 
+    def test_answer_sent_byte_by_byte_is_cut(self):
+        # 조금씩 오면 urllib의 시간 제한에는 걸리지 않는다. 부른 쪽과 스레드가 둘 다 제때 끝나야 한다
+        self.server.trickle = True
+        body = llm._body(self.CONFIG, "보낼 글자", self.SCHEMA, None)
+        for name, call in {
+            "부른 쪽": lambda: self.assertFails("너무 오래 걸린다", timeout=0.3),
+            "스레드": lambda: self.assertEqual(llm._call(body, API_KEY, 0.3), (None, "LLM 답이 너무 오래 걸린다")),
+        }.items():
+            with self.subTest(name):
+                started = time.monotonic()
+                call()
+                self.assertLess(time.monotonic() - started, 1)
+
+    def test_caller_does_not_wait_for_busy_threads(self):
+        # 앞선 호출이 스레드를 다 쓰고 있어도 부른 쪽은 제때 돌아온다
+        with mock.patch.object(llm, "_call", lambda *args: time.sleep(0.6)):
+            started = time.monotonic()
+
+            async def call():
+                with self.assertRaisesRegex(LlmError, "너무 오래 걸린다"):
+                    await generate_json(self.CONFIG, "보낼 글자", self.SCHEMA, api_key=API_KEY, timeout=0.1)
+                return time.monotonic() - started
+
+            self.assertLess(asyncio.run(call()), 0.4)
+
+    def test_waiting_time_is_shorter_than_web(self):
+        self.assertLess(llm.LLM_TIMEOUT_SECONDS, 30)
+
     def test_cannot_connect(self):
         self.patch(llm, "GEMINI_URL", "http://127.0.0.1:1/")
         self.assertFails("연결하지 못했다")
@@ -201,6 +237,7 @@ class GenerateJsonTest(LlmServerCase):
         self.assertFails("키가 없다", api_key=None)
         # http.client는 틀린 헤더 값을 예외 문구에 그대로 적는다
         self.assertFails("ValueError", api_key=f"{API_KEY}\nx")
+        self.assertFails("UnicodeEncodeError", api_key=f"{API_KEY}키")
         self.assertEqual(self.server.requests, [])
 
 
@@ -289,7 +326,7 @@ class ReceiptApiTest(LlmServerCase):
             "needs_review": False, "confidence": None,
         })
         self.assertFalse(bag["is_food"])
-        self.assertIn("품목 2", self.logged)
+        self.assertIn("토큰 입력 100 출력 23, 품목 2", self.logged)
         self.assertClean(self.logged)
 
     def test_only_masked_text_goes_to_llm(self):
@@ -298,6 +335,7 @@ class ReceiptApiTest(LlmServerCase):
         self.assertEqual(body["model"], "gemini-3.8-flash")
         self.assertEqual(body["generation_config"], {"thinking_level": "low", "temperature": 0})
         self.assertIs(body["store"], False)
+        self.assertEqual(body["response_format"]["schema"], ANSWER_SCHEMA)
         sent = json.dumps(body, ensure_ascii=False)
         self.assertIn("서울우유 1L  2,900  2  5,800", sent)
         self.assertIn("가다랑어포, 가지, 간장", sent)  # 식재료 사전
@@ -333,6 +371,19 @@ class ReceiptApiTest(LlmServerCase):
             with self.subTest(message):
                 self.reply(interaction(text))
                 self.assertFailed(message)
+
+    def test_answer_error_does_not_hold_answer(self):
+        with self.assertRaises(AnswerError) as caught:
+            parse_answer("서울우유 1L을 찾았습니다", {})
+        self.assertIsNone(caught.exception.__context__)
+
+    def test_amount_too_big_for_db_is_left_empty(self):
+        # 바코드를 금액 칸에 적은 답. 그대로 두면 DB의 int 칸에 들어가지 않아 영수증 전체가 실패한다
+        reply = json.loads(answer(answer_item(line_amount=8801234567890), BAG))
+        self.reply(interaction(json.dumps({**reply, "total_price": 8801234567890})))
+        status, body = self.post()
+        self.assertEqual((status, body["total_price"], len(body["items"])), (200, None, 2))
+        self.assertEqual((body["items"][0]["price"], body["items"][0]["needs_review"]), (None, True))
 
     def test_unexpected_parse_error_does_not_leak_answer(self):
         with mock.patch.object(receipt, "parse_answer", side_effect=ValueError("서울우유 1L")):
@@ -383,6 +434,17 @@ class StartTest(unittest.TestCase):
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("LLM_API_KEY", result.stderr)
+
+    def test_real_mode_loads_ocr_and_dictionary_before_first_request(self):
+        code = (
+            "from app import ocr\nocr.load = lambda: print('ocr')\nimport app.main\n"
+            "from app.ingredients import default_units\nprint(default_units.cache_info().currsize)"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", code], cwd=Path(__file__).resolve().parent.parent,
+            env={**os.environ, "MOCK_MODE": "false", "LLM_API_KEY": API_KEY}, capture_output=True, text=True, timeout=60,
+        )
+        self.assertEqual(result.stdout.split(), ["ocr", "1"], result.stderr[-500:])
 
 
 if __name__ == "__main__":
