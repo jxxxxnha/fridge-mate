@@ -18,7 +18,7 @@ DATE_KINDS = ("expiry", "made", "unknown")
 _EXPIRY_WORDS = re.compile(
     r"까지|소비(?!자)|유통(?!전문|업|사|처)|기한|best|before|use\s*by|\bexp|\bbbe?\b|賞味|消費|保质", re.IGNORECASE)
 _MADE_WORDS = re.compile(
-    r"제조(?!원|사|번호|업|자|국|일자?로?\s*부터)|생산(?!자|지|국|이력)|산란|도축|가공(?:일|\s*\d)|포장(?:일|\s*\d)"
+    r"제조(?!원|사|회사|번호|업|자|국|(?:[연년]월)?일자?로?\s*부터)|생산(?!자|지|국|이력)|산란|도축|가공(?:일|\s*\d)|포장(?:일|\s*\d)"
     r"|\bmf[gd]|manufactured(?!\s+(?:by|in|for))|\bprod(?:uction|uced\s+on)?\b|\bpack(?:ed(?!\s+(?:by|in|for))|ing|\s+date)|\bpkd"
     r"|製造(?!者|所|元)|生产", re.IGNORECASE)
 _MONTHS = {name: number for number, name in enumerate(
@@ -70,13 +70,25 @@ def _readings(triple: tuple[str, str, str], year_first: bool) -> set[str]:
     return dates
 
 
+# "2026.11.02 16까지"처럼 날짜와 "까지" 사이에 남은 숫자. VLM이 날짜를 옮기다 깨뜨린 흔적이다 (#129에서 실제로 나왔다)
+_LEFTOVER = re.compile(r"\s*\d{1,2}(?!\d|\s*[:시])\D{0,3}까지")
+# 날짜 바로 뒤에 붙은 괄호
+_BRACKET = re.compile(r"^\s*\(([^)]*)\)")
+
+
 def _is_made(text: str, start: int, end: int, dates: list[tuple[int, int, set[str]]]) -> bool:
-    """제조일과 소비기한이 같이 찍혔을 때, 이 날짜가 제조일인지 바로 앞에 붙은 말로 가린다."""
-    if re.match(r"\s*일?\s*까지", text[end:]):
+    """제조일과 소비기한이 같이 찍혔을 때, 이 날짜가 제조일인지 바로 앞이나 뒤 괄호에 붙은 말로 가린다."""
+    if re.match(r"\s*일?\s*\(?\s*까지", text[end:]):
         return False
-    before = text[max((other for _, other, _ in dates if other <= start), default=0):start]
-    made = max((m.start() for m in _MADE_WORDS.finditer(before)), default=-1)
-    return made > max((m.start() for m in _EXPIRY_WORDS.finditer(before)), default=-1)
+    previous = max((other for _, other, _ in dates if other <= start), default=0)
+    label = text[previous:start]
+    if previous:
+        label = _BRACKET.sub("", label)  # 앞 날짜 뒤에 붙은 괄호는 앞 날짜의 말이다
+    after = _BRACKET.match(text[end:])
+    if after and (_MADE_WORDS.search(after[1]) or _EXPIRY_WORDS.search(after[1])):
+        label = after[1]
+    made = max((m.start() for m in _MADE_WORDS.finditer(label)), default=-1)
+    return made > max((m.start() for m in _EXPIRY_WORDS.finditer(label)), default=-1)
 
 
 def check_expiry(value: Any, printed: Any, kind: Any, today: date | None = None) -> tuple[str | None, bool, str | None]:
@@ -88,14 +100,15 @@ def check_expiry(value: Any, printed: Any, kind: Any, today: date | None = None)
     text = printed if isinstance(printed, str) else ""
     text = _MONTH_NAME.sub(lambda found: f" #{_MONTHS[found[1].lower()]} ", text)
     says_made, says_expiry = bool(_MADE_WORDS.search(text)), bool(_EXPIRY_WORDS.search(text))
+    dates = _find_dates(text)
+    many = bool(dates) and min(end for _, end, _ in dates) <= max(start for start, _, _ in dates)  # 따로 찍힌 날짜가 둘 이상
     if value in (None, ""):
         # 소비기한이 찍혀 있는데 날짜를 못 읽었거나 제조일로 봤으면 사람이 보게 한다
         return None, says_expiry or (bool(text.strip()) and kind == "expiry"), None
     if kind == "made" or (says_made and not says_expiry):
-        # VLM의 답과 글자가 서로 다르게 말하면 사람이 본다
-        return None, kind == "expiry" or says_expiry, "제조일이라 소비기한을 비움"
+        # VLM의 답과 글자가 서로 다르게 말하거나, 소비기한일 수 있는 다른 날짜가 있으면 사람이 본다
+        return None, kind == "expiry" or says_expiry or many, "제조일이라 소비기한을 비움"
 
-    dates = _find_dates(text)
     matched = [each for each in dates if value in each[2]] if isinstance(value, str) else []
     if not matched:
         return None, True, "찍힌 글자와 날짜가 달라 소비기한을 비움"
@@ -105,8 +118,8 @@ def check_expiry(value: Any, printed: Any, kind: Any, today: date | None = None)
     if kind != "expiry" and not says_expiry and value <= now:
         # 표시 없이 날짜만 찍힌 포장지가 많다. 오늘보다 뒤면 제조일일 수 없으니 살리고 사람이 보게 한다
         return None, True, "소비기한인지 알 수 없는 지난 날짜라 비움"
-    # 사람이 보는 경우: 소비기한이라는 말이 글자에 없다(VLM만 그렇게 봤다), 제조일이 같이 찍혀 있다,
+    # 사람이 보는 경우: 소비기한이라는 말이 글자에 없다(VLM만 그렇게 봤다), 제조일이나 다른 날짜가 같이 찍혀 있다,
     # 이미 지난 날짜다(지난 재료를 새로 넣는 일은 드물고 연도를 잘못 읽었을 때가 많다),
-    # 04.09.2022처럼 일과 월을 가릴 수 없다
-    review = not says_expiry or says_made or value < now or all(len(each) > 1 for _, _, each in matched)
-    return value, review, None
+    # 04.09.2022처럼 일과 월을 가릴 수 없다, 날짜 뒤에 숫자가 남았다
+    unclear = all(len(each) > 1 for _, _, each in matched) or any(_LEFTOVER.match(text, end) for _, end, _ in matched)
+    return value, not says_expiry or says_made or many or value < now or unclear, None

@@ -37,6 +37,9 @@ class PackageDateTest(unittest.TestCase):
             ("2026-12-30", "2026・12・30까지"),
             ("2026-12-30", "제조일로부터 7개월, 2026년 12월 30일까지"),
             ("2026-12-30", "소비기한(제조일자로부터 1년): 2026.12.30"),
+            ("2026-12-30", "소비기한: 제조연월일로부터 12개월 2026.12.30"),
+            ("2026-12-30", "2026.12.30 16:00까지"),
+            ("2026-12-30", "2026.12.30 16시까지"),
             ("2026-12-30", "2026.12.30까지 제조원 가나식품"),
             # 앞에 다른 숫자가 있어도 찾는다
             ("2026-12-30", "LOT 3 2026.12.30까지 14:05"),
@@ -63,6 +66,7 @@ class PackageDateTest(unittest.TestCase):
             ("26-12-30", "26.12.30까지"),
             ("2100-12-30", "2100.12.30까지"),
             ("2026-05-12", "EXP 05 DEC 2026"),
+            ("2026-05-12", "EXP DEC 05 26"),
             ("2026-12-30", "제조일로부터 12개월까지"),
             ("2026-12-30", None),
             ("2026-12-30", ["2026.12.30"]),
@@ -87,7 +91,7 @@ class PackageDateTest(unittest.TestCase):
         self.assertEqual(check("2026-12-30", "2026.12.30까지", "made")[:2], (None, True))
 
     def test_words_that_only_look_like_labels(self):
-        for printed in ("2026.12.30 제조원 가나식품", "2026.12.30 제조번호 A1", "PRODUCT OF KOREA 2026.12.30",
+        for printed in ("2026.12.30 제조원 가나식품", "2026.12.30 제조번호 A1", "2026.12.30 제조회사 가나", "PRODUCT OF KOREA 2026.12.30",
                         "2026.12.30 소비자상담실", "2026.12.30 유통전문판매원 가나", "2026.12.30 유통업소 가나", "생산자 가나 2026.12.30",
                         "제조국 한국 2026.12.30", "PACKED IN KOREA 2026.12.30"):
             with self.subTest(printed):
@@ -97,7 +101,10 @@ class PackageDateTest(unittest.TestCase):
     def test_made_and_expiry_printed_together(self):
         for printed in ("제조 2026.06.01 소비기한 2026.12.30", "소비기한 2026.12.30 제조 2026.06.01",
                         "제조 2026.06.01 2026.12.30까지",
-                        "제조 2026.06.01 제조 2026년 12월 30일까지", "소비기한: 제조일로부터 7개월, 제조일자 2026.06.01 / 2026.12.30까지"):
+                        "제조 2026.06.01 제조 2026년 12월 30일까지", "2026.06.01(제조) 2026.12.30(까지)",
+                        "제조 2026.06.01 2026.12.30 (소비기한)", "제조 2026.06.01 2026.12.30 유통기한",
+                        "2026.06.01(제조) 2026.12.30(소비기한)", "2026.12.30(소비기한) 2026.06.01(제조)",
+                        "(제조) 2026.06.01 소비기한 2026.12.30", "소비기한: 제조일로부터 7개월, 제조일자 2026.06.01 / 2026.12.30까지"):
             with self.subTest(printed):
                 self.assertEqual(check("2026-12-30", printed), ("2026-12-30", True, None))
                 self.assertEqual(check("2026-06-01", printed)[:2], (None, True))
@@ -105,6 +112,18 @@ class PackageDateTest(unittest.TestCase):
     def test_past_expiry_is_kept_but_needs_review(self):
         self.assertEqual(check("2026-06-15", "2026.06.15까지"), ("2026-06-15", False, None))
         self.assertEqual(check("2026-06-14", "2026.06.14까지"), ("2026-06-14", True, None))
+
+        # 제조일과 소비기한이 같은 날이면 남긴다
+        self.assertEqual(check("2026-12-30", "제조 2026.12.30 소비기한 2026.12.30"), ("2026-12-30", True, None))
+        # 소비기한이라는 말이 없으면 비우되, 다른 날짜가 소비기한일 수 있어 사람이 본다
+        self.assertEqual(check("2026-12-30", "제조 2026.06.01 2026.12.30", "unknown")[:2], (None, True))
+
+    def test_two_dates_need_review(self):
+        self.assertEqual(check("2026-06-15", "2026.06.15 2026.12.30까지"), ("2026-06-15", True, None))
+
+    def test_leftover_digits_need_review(self):
+        # 2026.02.16까지를 "2026.11.02 16까지"로 옮긴 적이 있다
+        self.assertEqual(check("2026-11-02", "2026.11.02 16까지"), ("2026-11-02", True, None))
 
     def test_date_without_a_label(self):
         # VLM이 소비기한이라고 해도 글자에 그런 말이 없으면 사람이 본다
@@ -120,6 +139,7 @@ class PackageDateTest(unittest.TestCase):
         self.assertEqual(check("", "", None), (None, False, None))
         self.assertEqual(check(None, "제조 2026.06.01", "made"), (None, False, None))
         self.assertEqual(check(None, "2026.12.", "unknown"), (None, False, None))
+        self.assertEqual(check(None, "2026.12.", "expiry"), (None, True, None))
         # 소비기한이라고 적혀 있는데 VLM이 다르게 보고 비웠다
         for kind in ("made", "unknown", None):
             self.assertEqual(check(None, "2026.12.30까지", kind), (None, True, None))
