@@ -35,6 +35,9 @@ _UNKNOWN_AMOUNT_UNIT = "팩"
 # 목록 밖의 단위(판, 병)로 답하면 확인 화면에서 사람이 고치기 전에는 저장되지 않는다
 _COUNT_UNITS = ("개", "단", "대", "쪽", "모", "팩", "봉", "장", "마리")
 
+# 낱개로 팔지 않는 재료. 몇 개들이인지 모르면 "1개"가 틀린 값일 때가 많아 사람이 보게 한다
+_SOLD_IN_PACKS = ("달걀", "메추리알")
+
 _ITEM_PROPERTIES: dict[str, Any] = {
     "raw_name": {"type": "string"},
     "is_food": {"type": "boolean"},
@@ -116,7 +119,9 @@ def _is_int(value: Any) -> bool:
 
 
 def _is_positive(value: Any) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value > 0
+    if isinstance(value, float):
+        return math.isfinite(value) and value > 0
+    return _is_int(value) and value > 0
 
 
 def _default_unit(name: str | None, has_package: bool, default_units: Mapping[str, str]) -> str:
@@ -143,7 +148,7 @@ def _to_item(raw: Mapping[str, Any], default_units: Mapping[str, str]) -> tuple[
         # 빼기 표시를 붙여 적는 모델도 있다
         price -= abs(discount)
         if price < 0:
-            notes.append("할인이 금액보다 커서 가격을 비움")
+            notes.append("할인을 빼면 음수라 가격을 비움")
             price, review = None, True
 
     package_amount, amount_unit = raw.get("package_amount"), raw.get("amount_unit")
@@ -156,19 +161,29 @@ def _to_item(raw: Mapping[str, Any], default_units: Mapping[str, str]) -> tuple[
     if unit is not None and unit not in _COUNT_UNITS:
         notes.append("단위 목록에 없는 단위라 비움")
         unit = None
-    unit = unit or _default_unit(name, has_package, default_units)
+        review = review or is_food
 
     quantity, pieces = raw.get("quantity"), raw.get("pieces")
+    # 산 개수를 모르면 g·ml로 두지 않는다. 확인 화면에서 "1"을 넣으면 1 g으로 저장된다
+    unit = unit or _default_unit(name, has_package and _is_positive(quantity), default_units)
     if _is_positive(quantity) and quantity != int(quantity):
         # 수량 칸에 무게(0.632)가 찍힌 품목이다. 단위를 알 수 없으니 사람이 보게 한다
         notes.append("수량이 정수가 아니라 확인 필요")
         review = True
     # 달걀 30구 한 판을 "1개"로 두면 냉장고에 달걀이 한 알만 들어간다. 낱개로 세는 재료만 곱한다.
     # 용량을 알면 냉장고에는 g·ml로 들어가니 곱하지 않는다
-    if default_units.get(name or "") == "개" and not has_package and _is_int(pieces) and pieces > 1:
+    in_pack = _is_int(pieces) and pieces > 1
+    if in_pack and has_package:
+        # "200ml 4입"의 용량이 하나치인지 전체인지 알 수 없다
+        notes.append("묶음 용량이 하나치인지 전체인지 확인 필요")
+        review = True
+    elif in_pack and default_units.get(name or "") == "개":
         if _is_positive(quantity):
             quantity *= pieces
         unit = "개"
+    elif name in _SOLD_IN_PACKS and not has_package:
+        notes.append("몇 개들이인지 몰라 확인 필요")
+        review = True
 
     raw_name = raw.get("raw_name")
     if isinstance(raw_name, str):

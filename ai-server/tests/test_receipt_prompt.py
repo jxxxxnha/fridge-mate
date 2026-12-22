@@ -89,6 +89,15 @@ class ParseAnswerTest(unittest.TestCase):
         self.assertTrue(got.needs_review)
         self.assertEqual(problems, ["품목 1: 수량이 정수가 아니라 확인 필요"])
 
+    def test_unknown_quantity_does_not_become_grams(self):
+        got, _ = parse_one(quantity=None)
+        self.assertEqual((got.quantity, got.unit, got.package_amount), (None, "팩", 200))
+
+    def test_huge_number(self):
+        for key in ("quantity", "package_amount", "line_amount"):
+            with self.subTest(key):
+                self.assertEqual(parse_one(**{key: 10**400})[0].name, "마늘")
+
     def test_unit_with_wrong_package_amount(self):
         # 틀린 용량은 양식 검사에서 비워진다. 그때 "마늘 1 g"이나 "달걀 1개"가 남으면 안 된다
         for wrong in ({"package_amount": "200"}, {"package_amount": -1}, {"amount_unit": "kg"}):
@@ -132,17 +141,24 @@ class ParseAnswerTest(unittest.TestCase):
         got, _ = parse_one(name=None, pieces=6, **unknown)
         self.assertEqual((got.quantity, got.unit), (1, "개"))
         # 용량을 알면 냉장고에 g으로 들어가니 곱하지 않는다
-        self.assertEqual(parse_one(name="달걀", pieces=30, package_amount=1800)[0].quantity, 1)
+        got, problems = parse_one(name="달걀", pieces=30, package_amount=1800)
+        self.assertEqual(got.quantity, 1)
+        # 용량이 하나치인지 전체인지 몰라 사람이 보게 한다
+        self.assertTrue(got.needs_review)
+        self.assertEqual(len(problems), 1)
         # 이상한 값이면 없는 것으로 본다
         for pieces in (0, -3, 1, True, "30", 2.5):
             with self.subTest(pieces):
-                self.assertEqual(parse_one(name="달걀", pieces=pieces, **unknown)[0].quantity, 1)
+                got, _ = parse_one(name="달걀", pieces=pieces, **unknown)
+                self.assertEqual(got.quantity, 1)
+                self.assertTrue(got.needs_review)
 
     def test_unit_outside_the_list(self):
         # 웹의 단위 목록에 없는 단위로 답하면 확인 화면에서 저장이 막힌다
         got, problems = parse_one(name="달걀", unit="판", package_amount=None, amount_unit=None)
         self.assertEqual(got.unit, "개")
-        self.assertEqual(problems, ["품목 1: 단위 목록에 없는 단위라 비움"])
+        self.assertTrue(got.needs_review)
+        self.assertEqual(problems[0], "품목 1: 단위 목록에 없는 단위라 비움")
 
     def test_units_match_web_list(self):
         path = Path(__file__).parents[2] / "web/src/lib/units.ts"
