@@ -23,7 +23,7 @@ test("사진 파일과 사전의 재료 이름이 하나씩 짝이 맞는다", (
 });
 
 test("사진이 없는 재료는 null이다", () => {
-  assert.equal(getIngredientPhoto("요거트"), null);
+  assert.equal(getIngredientPhoto("직접 입력한 재료"), null);
   assert.equal(getIngredientPhoto(""), null);
   assert.equal(getIngredientPhoto("constructor"), null);
 });
