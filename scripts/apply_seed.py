@@ -3,6 +3,7 @@
 import argparse
 import csv
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -23,6 +24,18 @@ COUNTS_SQL = (
 )
 
 
+def target_matches(stderr, label):
+    """True when the Supabase CLI says it targets exactly this project name or ref.
+
+    The CLI prints "Target: project <name>", "Target: project <ref> (not the linked project)"
+    or "Target: project <name> (<ref>) · production" depending on context.
+    """
+    for match in re.finditer(r"^Target: project (\S+)(?: \(([^)]*)\))?", stderr, re.MULTILINE):
+        if label in (match.group(1), match.group(2)):
+            return True
+    return False
+
+
 def run(command):
     result = subprocess.run(command, cwd=ROOT, text=True, capture_output=True, check=False)
     if result.returncode:
@@ -31,10 +44,10 @@ def run(command):
     return result
 
 
-def counts(expected_project, npx):
-    result = run([npx, "supabase", "db", "query", "--remote", "--read-only", COUNTS_SQL])
-    if f"Target: project {expected_project} (" not in result.stderr:
-        raise RuntimeError(f"unexpected Supabase target; expected {expected_project}: {result.stderr[:300]}")
+def counts(remote, label, npx):
+    result = run([npx, "supabase", "db", "query", remote, "--read-only", COUNTS_SQL])
+    if not target_matches(result.stderr, label):
+        raise RuntimeError(f"unexpected Supabase target; expected {label}: {result.stderr[:300]}")
     rows = json.loads(result.stdout)["rows"]
     if len(rows) != 1:
         raise RuntimeError("could not read seed table counts")
@@ -58,13 +71,20 @@ def expected_counts():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--expected-project", required=True, help="Linked project name shown by Supabase CLI")
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("--expected-project", help="Linked project name shown by Supabase CLI")
+    target.add_argument("--remote", metavar="REF",
+                        help="Project ref to target without changing the linked project (beta DB)")
     args = parser.parse_args()
+    if args.remote:
+        remote, label = f"--remote={args.remote}", args.remote
+    else:
+        remote, label = "--remote", args.expected_project
     npx = shutil.which("npx")
     if npx is None:
         raise RuntimeError("npx was not found; install Node.js and npm first")
-    before = counts(args.expected_project, npx)
-    print(f"Target confirmed: {args.expected_project}", flush=True)
+    before = counts(remote, label, npx)
+    print(f"Target confirmed: {label}", flush=True)
 
     with tempfile.TemporaryDirectory(prefix="fridge-mate-seed-") as folder:
         result = run([sys.executable, str(ROOT / "scripts/split_seed_sql.py"), folder])
@@ -73,12 +93,12 @@ def main():
         if not files:
             raise RuntimeError("no seed SQL chunks were generated")
         for index, path in enumerate(files, 1):
-            result = run([npx, "supabase", "db", "query", "--remote", "--file", str(path), "--yes"])
-            if f"Target: project {args.expected_project} (" not in result.stderr:
+            result = run([npx, "supabase", "db", "query", remote, "--file", str(path), "--yes"])
+            if not target_matches(result.stderr, label):
                 raise RuntimeError("Supabase target changed during seed application")
             print(f"Applied {index}/{len(files)}", flush=True)
 
-    after = counts(args.expected_project, npx)
+    after = counts(remote, label, npx)
     expected = expected_counts()
     actual = {key: after[key] for key in expected}
     if actual != expected:
