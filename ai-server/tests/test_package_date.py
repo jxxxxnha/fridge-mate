@@ -34,6 +34,9 @@ class PackageDateTest(unittest.TestCase):
             ("2026-12-30", "BBE 2026-12-30"),
             ("2026-12-30", "消費期限 2026年12月30日"),
             ("2026-12-30", "유통기한 2026·12·30"),
+            ("2026-12-30", "2026・12・30까지"),
+            ("2026-12-30", "제조일로부터 7개월, 2026년 12월 30일까지"),
+            ("2026-12-30", "소비기한(제조일자로부터 1년): 2026.12.30"),
             ("2026-12-30", "2026.12.30까지 제조원 가나식품"),
             # 앞에 다른 숫자가 있어도 찾는다
             ("2026-12-30", "LOT 3 2026.12.30까지 14:05"),
@@ -85,14 +88,16 @@ class PackageDateTest(unittest.TestCase):
 
     def test_words_that_only_look_like_labels(self):
         for printed in ("2026.12.30 제조원 가나식품", "2026.12.30 제조번호 A1", "PRODUCT OF KOREA 2026.12.30",
-                        "2026.12.30 소비자상담실", "2026.12.30 유통전문판매원 가나", "PACKED IN KOREA 2026.12.30"):
+                        "2026.12.30 소비자상담실", "2026.12.30 유통전문판매원 가나", "2026.12.30 유통업소 가나", "생산자 가나 2026.12.30",
+                        "제조국 한국 2026.12.30", "PACKED IN KOREA 2026.12.30"):
             with self.subTest(printed):
                 for kind in ("expiry", "unknown"):
                     self.assertEqual(check("2026-12-30", printed, kind), ("2026-12-30", True, None))
 
     def test_made_and_expiry_printed_together(self):
         for printed in ("제조 2026.06.01 소비기한 2026.12.30", "소비기한 2026.12.30 제조 2026.06.01",
-                        "제조 2026.06.01 2026.12.30까지", "소비기한: 제조일로부터 7개월, 제조일자 2026.06.01 / 2026.12.30까지"):
+                        "제조 2026.06.01 2026.12.30까지",
+                        "제조 2026.06.01 제조 2026년 12월 30일까지", "소비기한: 제조일로부터 7개월, 제조일자 2026.06.01 / 2026.12.30까지"):
             with self.subTest(printed):
                 self.assertEqual(check("2026-12-30", printed), ("2026-12-30", True, None))
                 self.assertEqual(check("2026-06-01", printed)[:2], (None, True))
@@ -115,6 +120,9 @@ class PackageDateTest(unittest.TestCase):
         self.assertEqual(check("", "", None), (None, False, None))
         self.assertEqual(check(None, "제조 2026.06.01", "made"), (None, False, None))
         self.assertEqual(check(None, "2026.12.", "unknown"), (None, False, None))
+        # 소비기한이라고 적혀 있는데 VLM이 다르게 보고 비웠다
+        for kind in ("made", "unknown", None):
+            self.assertEqual(check(None, "2026.12.30까지", kind), (None, True, None))
         # 소비기한이 찍혀 있는데 연도가 안 보여서 못 적었다
         self.assertEqual(check(None, "12.30까지"), (None, True, None))
 

@@ -14,11 +14,11 @@ _KST = timezone(timedelta(hours=9))
 # VLM이 답하는 날짜의 종류: 소비기한, 제조일, 무슨 날짜인지 적혀 있지 않음
 DATE_KINDS = ("expiry", "made", "unknown")
 
-# "소비자상담실", "유통전문판매원", "제조원", "제조번호", "PRODUCT OF"처럼 날짜 표시가 아닌 말은 뺀다
+# "소비자상담실", "유통전문판매원", "제조원", "제조번호", "제조일로부터 12개월", "PRODUCT OF"처럼 날짜 표시가 아닌 말은 뺀다
 _EXPIRY_WORDS = re.compile(
     r"까지|소비(?!자)|유통(?!전문|업|사|처)|기한|best|before|use\s*by|\bexp|\bbbe?\b|賞味|消費|保质", re.IGNORECASE)
 _MADE_WORDS = re.compile(
-    r"제조(?!원|사|번호|업|자|국)|생산(?!자|지|국|이력)|산란|도축|가공(?:일|\s*\d)|포장(?:일|\s*\d)"
+    r"제조(?!원|사|번호|업|자|국|일자?로?\s*부터)|생산(?!자|지|국|이력)|산란|도축|가공(?:일|\s*\d)|포장(?:일|\s*\d)"
     r"|\bmf[gd]|manufactured(?!\s+(?:by|in|for))|\bprod(?:uction|uced\s+on)?\b|\bpack(?:ed(?!\s+(?:by|in|for))|ing|\s+date)|\bpkd"
     r"|製造(?!者|所|元)|生产", re.IGNORECASE)
 _MONTHS = {name: number for number, name in enumerate(
@@ -28,7 +28,7 @@ _MONTH_NAME = re.compile(rf"(?<![a-z])({'|'.join(_MONTHS)})[a-z]*", re.IGNORECAS
 _YEAR_FIRST_TEXT = re.compile(r"[가-힣\u4e00-\u9fff]")
 # 겹치는 자리도 모두 본다. "LOT 3 26.12.30"에서 앞 숫자에 붙잡히지 않게 한다. #이 붙은 수는 글자로 적힌 달이다
 _SEPARATED = re.compile(
-    r"(?<![\d#])(?=((\d{4}|#?\d{1,2})[\s.,/\-·–．년월年月]+(#?\d{1,2})[\s.,/\-·–．월月]+(\d{4}|\d{1,2}))(?!\d))")
+    r"(?<![\d#])(?=((\d{4}|#?\d{1,2})[\s.,/\-·・–．년월年月]+(#?\d{1,2})[\s.,/\-·・–．월月]+(\d{4}|\d{1,2}))(?!\d))")
 _JOINED = re.compile(r"(?<!\d)(\d{8}|\d{6})(?!\d)")
 
 
@@ -72,7 +72,7 @@ def _readings(triple: tuple[str, str, str], year_first: bool) -> set[str]:
 
 def _is_made(text: str, start: int, end: int, dates: list[tuple[int, int, set[str]]]) -> bool:
     """제조일과 소비기한이 같이 찍혔을 때, 이 날짜가 제조일인지 바로 앞에 붙은 말로 가린다."""
-    if text[end:].lstrip().startswith("까지"):
+    if re.match(r"\s*일?\s*까지", text[end:]):
         return False
     before = text[max((other for _, other, _ in dates if other <= start), default=0):start]
     made = max((m.start() for m in _MADE_WORDS.finditer(before)), default=-1)
@@ -87,10 +87,10 @@ def check_expiry(value: Any, printed: Any, kind: Any, today: date | None = None)
     """
     text = printed if isinstance(printed, str) else ""
     text = _MONTH_NAME.sub(lambda found: f" #{_MONTHS[found[1].lower()]} ", text)
-    if value in (None, ""):
-        # 소비기한이 찍혀 있는데 날짜를 못 읽었으면 사람이 보게 한다
-        return None, bool(text.strip()) and kind == "expiry", None
     says_made, says_expiry = bool(_MADE_WORDS.search(text)), bool(_EXPIRY_WORDS.search(text))
+    if value in (None, ""):
+        # 소비기한이 찍혀 있는데 날짜를 못 읽었거나 제조일로 봤으면 사람이 보게 한다
+        return None, says_expiry or (bool(text.strip()) and kind == "expiry"), None
     if kind == "made" or (says_made and not says_expiry):
         # VLM의 답과 글자가 서로 다르게 말하면 사람이 본다
         return None, kind == "expiry" or says_expiry, "제조일이라 소비기한을 비움"
