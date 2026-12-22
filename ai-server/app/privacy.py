@@ -31,7 +31,8 @@ _D = r"[\d*＊∗xX×]"
 # OCR은 -를 _로 읽기도 한다
 _DASH = r"[-‐‑‒–—−_]"
 _MASK = re.compile(r"[*＊∗]")
-_CARD_MASK = re.compile(r"[*＊∗xX×]")
+# X는 "바코드x2"(수량)와 헷갈리지 않게 두 개 이상 이어질 때만 가림 글자로 본다
+_CARD_MASK = re.compile(r"[*＊∗]|[xX×]{2}")
 # 번호 안의 이음매. "1500 -500"(가격과 할인)을 번호로 보지 않게, 앞에만 빈칸이 있는 -는 넣지 않는다
 _TIGHT_DASH = rf"(?:{_DASH}\s{{0,2}}|\s{{1,2}}{_DASH}\s{{1,2}})"
 
@@ -40,6 +41,9 @@ _DATE = r"(?:20)?\d{2}[-./](?:0?[1-9]|1[0-2])[-./](?:0?[1-9]|[12]\d|3[01])"
 _TIME = r"\d{1,2}:\d{2}(?::\d{2})?"
 # 날짜와 시각은 붙여 읽힐 때도 있다 (2026-12-1014:23)
 _KEEP = rf"(?:{_DATE}(?:\s*{_TIME}|(?![-\d]))|\d{{3}}-\d{{2}}-\d{{5}}(?!\d)|\d{{1,3}}(?:,\d{{3}})+(?!\d))"
+
+# 붙여 쓴 날짜와 시각 (20261210, 20261210142355)
+_COMPACT_DATE = re.compile(r"20\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?:\d{4}|\d{6})?")
 
 
 def _spaced(word: str) -> str:
@@ -50,7 +54,7 @@ def _spaced(word: str) -> str:
 # --- 회원번호 ------------------------------------------------------------------
 # 이 말이 있는 줄의 긴 번호는 회원번호로 본다. 포인트 카드 번호도 카드 모양이라 카드번호보다 먼저 본다
 _MEMBER_NUMBER_LABEL = (
-    rf"(?:{_spaced('회원')}|{_spaced('고객')}|멤버[십쉽]|{_spaced('포인트')}|{_spaced('적립')})\s{{0,2}}(?:카드\s{{0,2}})?"
+    rf"(?:{_spaced('회원')}|조합원|{_spaced('고객')}|멤버[십쉽]|{_spaced('포인트')}|{_spaced('적립')})\s{{0,2}}(?:카드\s{{0,2}})?"
     rf"(?:{_spaced('번호')}|코드|ID|No\.?)"
 )
 _MEMBER_WORDS = (
@@ -70,6 +74,10 @@ _MEMBER_TOKEN = re.compile(
 _MEMBER_LABELED = re.compile(
     rf"({_MEMBER_NUMBER_LABEL}\s*[:：.]?\s*)(?!{_KEEP})(?=[A-Za-z]{{0,3}}[\d*＊∗]){_M}{{4,}}(?![-,.\d])",
     re.IGNORECASE,
+)
+# 사업자번호와 모양이 같아도 이름표 바로 뒤에 오면 회원번호다
+_MEMBER_LABELED_DASHED = re.compile(
+    rf"({_MEMBER_NUMBER_LABEL}\s*[:：.]?\s*)\d{{3}}-\d{{2}}-\d{{5}}(?!\d)", re.IGNORECASE
 )
 _MEMBER_NUMBER_WORD = re.compile(rf"{_spaced('번호')}|카드|코드|ID|No", re.IGNORECASE)
 _MEMBER_NAME_LABEL = re.compile(
@@ -92,19 +100,15 @@ _CARD_OCR_DASHED = re.compile(_START + _OCR_CARD_NUMBER + _END)
 _CARD_PREFIX_WITH_APPROVAL = re.compile(_START + r"\d{4}[*＊∗]{2,12}(?=\s*\(\d{6,10}\))")
 # 일부 포인트 영수증은 회원 이름과 괄호 속 회원번호를 적립포인트 바로 위에 인쇄한다.
 _MEMBER_POINT_LINE = re.compile(rf"^(\s*)([A-Za-z가-힣\d*＊∗]+)(\s*\()({_OCR_CARD_NUMBER})(\))")
-# 빈칸으로 나눈 번호. 가격 칸과 헷갈릴 수 있어서 *가 있거나 카드라는 말이 있는 줄에서만 본다
-_CARD_SPACED = re.compile(
-    _START + rf"{_D}{{4}}(?:(?:{_TIGHT_DASH}|\s{{1,2}}){_D}{{4}}){{2}}(?:{_TIGHT_DASH}|\s{{1,2}}){_D}{{1,4}}" + _END
-)
-# 반으로 나뉜 번호 (12345678  12345678). 카드라는 말이 있는 줄에서만 본다
-_CARD_HALVES = re.compile(_START + rf"{_D}{{6,8}}\s{{1,2}}{_D}{{8,10}}" + _END)
 # 붙여 쓴 13~19자리. 바코드와 길이가 같아서 *가 있거나 카드라는 말이 있는 줄에서만 본다
 _CARD_RUN = re.compile(_START + rf"{_D}{{13,19}}" + _END)
-# 묶음 크기가 제각각이어도 *가 여러 개 섞인 긴 번호는 카드번호다 (123456  ******  7890, 1234-56**  -****-7890)
-_CARD_STARRED = re.compile(
-    rf"(?P<keep>(?<!\d){_KEEP})"
-    rf"|{_START}{_D}(?:{_D}|\s{{0,2}}[-‐‑‒–—−_~=.·]\s{{0,2}}(?={_D})|\s{{1,2}}(?!{_KEEP})(?={_D}{{2}}))*{_END}"
+# 숫자 묶음이 이어진 덩어리. 이 안에서 카드번호가 되는 구간을 찾는다 (_mask_card_groups).
+# OCR은 -를 _, ~, . 같은 글자로 읽기도 한다
+_CARD_GAP = r"(?:\s{0,2}[-‐‑‒–—−_~=.·]\s{0,2}|\s{1,2})"
+_CARD_CHAIN = re.compile(
+    rf"(?P<keep>(?<!\d){_KEEP})|{_START}{_D}+(?:{_CARD_GAP}(?!{_KEEP}){_D}+)+{_END}"
 )
+_CARD_GROUP = re.compile(rf"{_D}+")
 # "카드번호" 바로 뒤에 오는 번호는 일부만 읽혔어도 가린다
 _CARD_LABELED = re.compile(rf"({_CARD_LABEL}\s*[:：.]?\s*)(?!{_KEEP}){_D}(?:{_D}|{_DASH}){{5,}}")
 
@@ -123,11 +127,11 @@ _PHONE_SEP_LOOSE = r"\s{0,2}[-‐‑‒–—−.)]?\s{0,2}"
 _MOBILE_PREFIX = r"\(?[0Oo][1Il][016789]"
 _AREA_PREFIX = r"\(?[0Oo](?:5\d{2}|\d{1,2})"
 # 휴대폰은 모양이 분명해서 어느 줄에서나 가린다 (010-1234-5678, 010 12** 5678, (010)1234-5678).
-# 구분자 없이 붙여 쓴 것은 상품 코드와 헷갈려서 지금 쓰는 010 + 8자리만 본다 (01012345678)
+# 구분자 없이 붙여 쓴 것은 상품 코드와 헷갈려서 지금 쓰는 010 + 8자리만 본다 (01012345678, 010****5678)
 _MOBILE = re.compile(
     _PHONE_START
     + rf"(?:{_MOBILE_PREFIX}(?:{_PHONE_SEP}|\s){_D}{{3,4}}{_PHONE_SEP_LOOSE}{_D}{{4}}"
-    rf"|010\s{{1,2}}{_D}{{4}}{_PHONE_SEP_LOOSE}{_D}{{4}}|010\d{{8}})"
+    rf"|010\s{{1,2}}{_D}{{4}}{_PHONE_SEP_LOOSE}{_D}{{4}}|010{_D}{{8}})"
     + _END
 )
 # 나라 번호를 붙인 번호 (+82-2-123-4567, +82 10-1234-5678)
@@ -146,8 +150,12 @@ _AREA_STRICT = re.compile(
 _AREA_LOOSE = re.compile(
     _PHONE_START + rf"{_AREA_PREFIX}{_PHONE_SEP_LOOSE}{_D}{{3,4}}{_PHONE_SEP_LOOSE}{_D}{{4}}" + _END
 )
-# 대표번호 (1588-1234 등)
-_SERVICE_STRICT = re.compile(_PHONE_START + rf"1[5-9]\d{{2}}{_TIGHT_DASH}\d{{4}}" + _END)
+# 전화라는 말이 없어도 실제 지역번호 뒤에 -가 있으면 뒷자리가 다른 칸이어도 전화번호다 (02-123  4567)
+_AREA_SPLIT = re.compile(
+    _PHONE_START + rf"0(?:2|[3-6][1-5]|[78]0){_DASH}{_D}{{3,4}}\s{{1,2}}{_D}{{4}}" + _END
+)
+# 대표번호 (1588-1234 등). "1500  -  1500"(단가, 할인 없음, 금액)과 헷갈려서 빈칸이 있으면 전화라는 말이 있을 때만 본다
+_SERVICE_STRICT = re.compile(_PHONE_START + rf"1[5-9]\d{{2}}{_DASH}\d{{4}}" + _END)
 _SERVICE_LOOSE = re.compile(_PHONE_START + rf"1[5-9]\d{{2}}{_PHONE_SEP_LOOSE}\d{{4}}" + _END)
 # 지역번호가 빠진 번호 (TEL 123-4567). 이름표 바로 뒤에 올 때만 본다
 _LOCAL_LABELED = re.compile(
@@ -175,19 +183,25 @@ _SIDO = (
 _ADDRESS_WITH_SIDO = re.compile(
     _ADDRESS_START + _SIDO + r"\s+(?:[가-힣]+(?:시|군|구)\s+)+[가-힣0-9]+(?:로|길|동|읍|면|리|가)(?![가-힣]).*"
 )
+# 동·읍·면·리 뒤의 번지. "우동 1", "젤리 50g"의 수량이나 무게는 번지로 보지 않는다
+_LOT = (
+    r"(?:동|읍|면|리|가)\s*(?:\d+\s*-\s*\d|\d+\s*번지"
+    r"|\d{2,}(?![\d.]|\s?(?:k?g|m?l|cc|cm|개|입|봉|팩|매|구|인|알|병|캔|종|%)))"
+)
+_ROAD = r"(?:로|길)\s*(?:지하\s*)?\d"
 # 세종처럼 시·군·구 없이 바로 도로명이 오는 주소
-_ADDRESS_SIDO_ROAD = re.compile(_ADDRESS_START + _SIDO + r"\s+[가-힣0-9]+(?:로|길)\s*\d.*")
-# 시·도 없이 구·군부터 쓴 주소. "대구"처럼 한 글자 + 구인 말은 지역 이름이라 두 글자 이상만 본다.
-# "혼다시 우동 1"처럼 품목 이름과 수량이 걸리지 않게, 동·읍·면·리 뒤에는 번지처럼 보이는 숫자만 본다
+_ADDRESS_SIDO_ROAD = re.compile(_ADDRESS_START + _SIDO + rf"\s+[가-힣0-9]+{_ROAD}.*")
+# 시·도 없이 구·군부터 쓴 주소. "대구"는 생선 이름이기도 해서, 한 글자 + 구는 중구·동구·서구·남구·북구만 본다
 _ADDRESS_NO_SIDO = re.compile(
     _ADDRESS_START
-    + r"[가-힣]{2,}(?:구|군|시)\s+(?:[가-힣]+(?:구|군|시|읍|면)\s+)*"
-    r"(?:[가-힣0-9]+(?:로|길)\s*\d|[가-힣0-9]+(?:동|읍|면|리|가)\s*(?:\d{2,}|\d\s*(?:-\s*\d|번지))).*"
+    + r"(?:[가-힣]{2,}(?:구|군|시)|[중동서남북]구)\s+(?:[가-힣]+(?:구|군|시|읍|면)\s+)*"
+    + rf"[가-힣0-9]+(?:{_ROAD}|{_LOT}).*",
+    re.IGNORECASE,
 )
 # OCR이 빈칸을 빼먹고 붙여 읽은 주소 (서울특별시가나구다라로12, 가나구다라로12)
 _ADDRESS_GLUED = re.compile(
     _ADDRESS_START
-    + rf"(?:{_SIDO}\s*(?:[가-힣]{{1,5}}(?:시|군|구)\s*){{1,2}}[가-힣0-9]{{1,12}}(?:로|길|동|읍|면|리|가)\s*\d.*"
+    + rf"(?:{_SIDO}\s*(?:[가-힣]{{1,5}}(?:시|군|구)\s*){{1,2}}[가-힣0-9]{{1,12}}(?:{_ROAD}|{_LOT}).*"
     r"|[가-힣]{2,}(?:구|군)[가-힣]{1,8}(?:로|길)\s?\d+(?:\s*번?길|\s*-\s*\d|\s*[,(]|\s+(?:지하\s*)?\d+층|\s*$).*)"
 )
 # 줄 끝이 쉼표 있는 금액이면 품목 줄이다
@@ -198,12 +212,20 @@ _ITEM_TAIL = re.compile(r"\s[-−]?\d{1,3}(?:[,.]\d{3})+\s*원?\s*$")
 _ADDRESS_UNFINISHED = re.compile(r"\d+\s*번\s*$")
 _ADDRESS_CONTINUATION = re.compile(r"^\s*[가-힣]\s*\d{1,4}\s*$")
 # 도로명이나 번지까지 나왔으면 주소의 뼈대는 끝난 것이다
-_ADDRESS_NUMBERED = re.compile(r"[가-힣0-9](?:로|길|동|읍|면|리|가)\s*\d")
+_ADDRESS_NUMBERED = re.compile(rf"[가-힣0-9](?:{_ROAD}|(?:동|읍|면|리|가)\s*\d)")
 # 뼈대가 끝나지 않은 주소의 다음 줄 (서울특별시 가나구 / 다라로 12)
-_ADDRESS_REST = re.compile(r"^\s*(?:[가-힣]+(?:시|군|구|읍|면)\s+)*[가-힣0-9]+(?:로|길|동|읍|면|리|가)\s*\d")
-# 주소 다음 줄의 상세 주소 (3층 101호, 101동 1203호, (다라동))
+_ADDRESS_REST = re.compile(
+    r"^\s*(?:[가-힣]+(?:시|군|구|읍|면)\s+)*[가-힣0-9]+"
+    rf"(?:{_ROAD}|(?:동|읍|면|리|가)\s*\d|(?:로|길|동|읍|면|리|가)\s.*\d\s*(?:동|층|호|번지))"
+)
+# 동 이름이나 도로 이름에서 줄이 끝난 주소의 다음 줄 (123-45, 67번지)
+_ADDRESS_NAME_END = re.compile(r"[가-힣0-9](?:로|길|동|읍|면|리|가)\s*$")
+_ADDRESS_LOT_LINE = re.compile(r"^\s*(?:\d{1,4}\s*-\s*\d{1,4}(?!\d)|\d{1,4}\s*번)")
+# 주소 다음 줄의 상세 주소 (3층 101호, 101동 1203호, (다라동), 1층 101호 (마바동, 사아빌딩))
+_ADDRESS_UNIT = r"(?:지하\s*)?[\dA-Za-z]{1,5}\s*[층호동]"
 _ADDRESS_DETAIL = re.compile(
-    r"^\s*(?:\([가-힣0-9]+(?:동|읍|면|리|가)[^)]*\)|(?:[가-힣A-Za-z0-9]+\s)?(?:지하\s*)?[\dA-Za-z]+\s*[층동]\s*(?:\d+\s*호)?|\d+\s*호)\s*$"
+    rf"^\s*(?:\([가-힣0-9]+(?:동|읍|면|리|가)(?![가-힣]).*"
+    rf"|(?:[가-힣A-Za-z0-9]+\s)?{_ADDRESS_UNIT}(?:[\s,]*{_ADDRESS_UNIT})*[\s,]*(?:\(.*)?)$"
 )
 # 시·군·구에서 줄이 끝난 주소. 다음 줄이 도로명일 때만 주소로 본다
 _ADDRESS_REGION_ONLY = re.compile(_ADDRESS_START + _SIDO + r"(?:\s+[가-힣]+(?:시|군|구))+\s*$")
@@ -242,6 +264,7 @@ def _mask_member(line: str) -> str:
             return MEMBER
         return token
 
+    line = _MEMBER_LABELED_DASHED.sub(r"\g<1>" + MEMBER, line)
     line = _MEMBER_TOKEN.sub(replace, line)
     return _MEMBER_LABELED.sub(r"\g<1>" + MEMBER, line)
 
@@ -256,6 +279,55 @@ def _mask_member_point_line(line: str, next_line: str) -> str:
     return line
 
 
+def _card_span(groups: list[str], joined: list[bool], loose: bool) -> tuple[int, int] | None:
+    """숫자 묶음 중 카드번호가 되는 구간 (첫 묶음, 끝 묶음 + 1). 없으면 None.
+
+    joined[i]는 i번째 묶음이 앞 묶음과 빈칸이 아니라 -로 이어졌는지다. 옆 칸의 승인번호나 금액을
+    같이 묶지 않게, 카드번호 길이(16, 15, 14자리)가 되는 구간을 먼저 찾는다.
+    """
+
+    def is_card(start: int, end: int) -> bool:
+        part = groups[start:end]
+        if any(_COMPACT_DATE.fullmatch(group) for group in part):
+            return False
+        text = "".join(part)
+        digits = _count(r"\d", text)
+        if len(text) - digits >= 4 and digits >= 4:
+            return True
+        # 가린 글자가 없으면 카드라는 말이 있고 4자리씩(또는 8자리씩) 나뉜 16자리만 본다
+        sizes = {len(group) for group in part}
+        return loose and len(text) == 16 and (sizes == {4} or sizes == {8})
+
+    spans = [
+        (start, end, sum(map(len, groups[start:end])))
+        for start in range(len(groups))
+        for end in range(start + 1, min(len(groups), start + 8) + 1)
+    ]
+    for size in (16, 15, 14):
+        for start, end, total in spans:
+            if total == size and is_card(start, end):
+                return start, end
+    # 별표가 덜 읽힌 번호는 -로 이어진 구간을 먼저 보고, 없으면 가장 긴 구간을 본다
+    rest = [span for span in spans if 12 <= span[2] <= 19 and is_card(span[0], span[1])]
+    rest.sort(key=lambda span: (all(joined[span[0] + 1:span[1]]), span[2]), reverse=True)
+    return rest[0][:2] if rest else None
+
+
+def _mask_card_groups(line: str, loose: bool) -> str:
+    def replace(match: re.Match[str]) -> str:
+        chain = match.group(0)
+        if match.group("keep"):
+            return chain
+        found = list(_CARD_GROUP.finditer(chain))
+        gaps = [chain[a.end():b.start()] for a, b in zip(found, found[1:])]
+        span = _card_span([g.group(0) for g in found], [False] + [bool(gap.strip()) for gap in gaps], loose)
+        if span is None:
+            return chain
+        return chain[: found[span[0]].start()] + CARD + chain[found[span[1] - 1].end():]
+
+    return _CARD_CHAIN.sub(replace, line)
+
+
 def _mask_card(line: str) -> str:
     loose = bool(_CARD_KEYWORDS.search(line))
 
@@ -266,27 +338,18 @@ def _mask_card(line: str) -> str:
             return token
         return CARD if loose or _CARD_MASK.search(token) else token
 
-    def replace_if_starred(match: re.Match[str]) -> str:
-        token = match.group(0)
-        if match.group("keep"):
-            return token
-        stars, digits = _count(_CARD_MASK.pattern, token), _count(r"\d", token)
-        return CARD if stars >= 4 and digits >= 4 and 12 <= stars + digits <= 19 else token
-
+    line = _mask_card_groups(line, loose)
     line = _CARD_OCR_DASHED.sub(replace_if_card, line)
     line = _CARD_DASHED.sub(CARD, line)
     line = _CARD_PREFIX_WITH_APPROVAL.sub(CARD, line)
-    line = _CARD_SPACED.sub(replace_if_card, line)
     line = _CARD_RUN.sub(replace_if_card, line)
-    line = _CARD_STARRED.sub(replace_if_starred, line)
-    if loose:
-        line = _CARD_HALVES.sub(CARD, line)
     return _CARD_LABELED.sub(r"\g<1>" + CARD, line)
 
 
 def _mask_phone(line: str) -> str:
     line = _INTERNATIONAL.sub(PHONE, line)
     line = _AREA_STRICT.sub(PHONE, line)
+    line = _AREA_SPLIT.sub(PHONE, line)
     line = _MOBILE.sub(PHONE, line)
     if _PHONE_KEYWORDS.search(line):
         line = _AREA_LOOSE.sub(PHONE, line)
@@ -336,6 +399,7 @@ def _mask_split_address(lines: list[str], masked: list[str]) -> None:
                 _ADDRESS_DETAIL.match(line)
                 or (_ADDRESS_UNFINISHED.search(before) and _ADDRESS_CONTINUATION.match(line))
                 or (rest and not _ADDRESS_NUMBERED.search(before))
+                or (_ADDRESS_NAME_END.search(before) and _ADDRESS_LOT_LINE.match(line))
             )
         elif _ADDRESS_LABEL_ONLY.search(before):
             continues = rest or _ADDRESS_NUMBERED.search(line)
@@ -351,17 +415,18 @@ def _mask_split_address(lines: list[str], masked: list[str]) -> None:
 def _mask_split_number(lines: list[str], masked: list[str]) -> None:
     """이름표만 있는 줄의 바로 아래(없으면 위) 줄에 있는 번호를 가린다. masked를 바로 고친다."""
 
-    def digits(line: str) -> int:
-        return _count(_D, line)
+    def is_card(value: str) -> bool:
+        return _count(_D, value) >= 12 and _mask_card("카드번호 " + value) == "카드번호 " + CARD
 
-    def is_card(line: str) -> bool:
-        return 13 <= digits(line) <= 19
+    def is_member(value: str) -> bool:
+        # "1500  2  3000"이나 "1.200  2  2.400" 같은 금액 줄과 헷갈리지 않게, 묶음이 고르게 긴 것만 본다
+        groups = re.split(rf"{_DASH}|\s+", value)
+        if "." in value or min(map(len, groups)) < 4 or sum(map(len, groups)) < 8:
+            return False
+        return len(groups) != 2 or bool(_MASK.search(value))
 
-    def is_member(line: str) -> bool:
-        return digits(line) >= 8
-
-    def is_phone(line: str) -> bool:
-        return PHONE in _mask_phone("TEL " + line.strip())
+    def is_phone(value: str) -> bool:
+        return _mask_phone("TEL " + value) == "TEL " + PHONE
 
     kinds = (
         (_MEMBER_LABEL_ONLY, MEMBER, is_member),
@@ -375,9 +440,11 @@ def _mask_split_number(lines: list[str], masked: list[str]) -> None:
             for near in (index + 1, index - 1):
                 if not 0 <= near < len(lines) or masked[near] != lines[near]:
                     continue
-                value = lines[near]
-                if _NUMBER_ONLY.fullmatch(value) and not re.search(_KEEP, value) and matches(value):
-                    masked[near] = _indent(value) + marker
+                value = lines[near].strip()
+                if not _NUMBER_ONLY.fullmatch(value) or re.search(_KEEP, value) or _COMPACT_DATE.fullmatch(value):
+                    continue
+                if matches(value):
+                    masked[near] = _indent(lines[near]) + marker
                     break
             break
 
