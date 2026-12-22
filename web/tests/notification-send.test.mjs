@@ -230,7 +230,8 @@ test("선점 중 날짜가 바뀌면 선점을 풀고 발송하지 않는다", a
     const post = route({
       due: [{ userId: "user-1", payload: { title: "", body: "", url: "/recipes" } }],
       devices: [{ id: 1 }],
-      today: () => ++dateReads < 4 ? "2026-12-20" : "2026-12-21",
+      // 1: 시작, 2: 구독 조회 뒤, 3: 선점 뒤. 세 번째 읽기에서 날짜가 바뀐다
+      today: () => ++dateReads < 3 ? "2026-12-20" : "2026-12-21",
       onRelease: () => { released++; },
       send: async () => { sent++; return "sent"; },
     });
@@ -288,6 +289,7 @@ test("전달 여부가 불분명한 실패에는 선점을 유지해 당일 중�
   let recorded = 0;
   let claimed = false;
   let attempted = 0;
+  const events = [];
   try {
     const post = route({
       due: [{ userId: "user-1", payload: { title: "", body: "", url: "/recipes" } }],
@@ -300,6 +302,7 @@ test("전달 여부가 불분명한 실패에는 선점을 유지해 당일 중�
       send: async () => { attempted++; return "uncertain"; },
       onRelease: () => { released++; },
       onRecord: () => { recorded++; },
+      events,
     });
     const request = () => new Request("http://localhost/api/notifications/send", {
       method: "POST", headers: { "X-Cron-Secret": "test-secret" },
@@ -309,6 +312,7 @@ test("전달 여부가 불분명한 실패에는 선점을 유지해 당일 중�
     assert.equal(released, 0);
     assert.equal(recorded, 0);
     assert.equal(attempted, 1);
+    assert.deepEqual(events, []);
   } finally {
     if (before === undefined) delete process.env.CRON_SECRET;
     else process.env.CRON_SECRET = before;
