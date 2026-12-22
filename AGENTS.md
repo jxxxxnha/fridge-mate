@@ -31,7 +31,7 @@ fridge-mate/
 | DB 타입 | web 폴더에서 `npm run db:types` | 개발용 DB에서 `web/src/lib/supabase/database.types.ts`를 다시 만든다. 마이그레이션을 dev DB에 올린 뒤 실행하고 같은 PR에 넣는다. 처음 한 번 `npx supabase login`이 필요하다 |
 | DB 마이그레이션 | 저장소 맨 위 폴더에서 `npx supabase db push --remote` | `npx supabase link --project-ref`로 개발용 DB에 연결해 둔 상태에서 한다. 먼저 `--dry-run`으로 올라갈 파일을 확인한다. 베타용 DB에는 관리자만 올린다 |
 | ai-server | ai-server 폴더에서 `docker compose up --build` | `.env.example`을 복사해 `ai-server/.env`를 먼저 만든다. `localhost:8000/health`가 응답하고 `/docs`에 API 문서가 뜬다. 순서는 `docs/시작_가이드.md` 7장. FE/BE는 Railway에 올라간 가짜 응답 서버를 쓰고, 로컬 실행은 AI팀만 한다 |
-| ai-server 시험 | ai-server 폴더에서 `python -m unittest discover -s tests` | 파이썬 기본 `unittest`를 쓴다. requirements.txt를 설치한 가상환경에서 돌린다 (처음 한 번 `python -m venv .venv` 후 `.venv`의 pip로 `pip install -r requirements.txt`) |
+| ai-server 시험 | ai-server 폴더에서 `python -m unittest discover -s tests` | 파이썬 기본 `unittest`를 쓴다. requirements.txt를 설치한 가상환경에서 돌린다 (처음 한 번 `python -m venv .venv` 후 `.venv`의 pip로 `pip install -r requirements.txt`). PaddleOCR 없이 돌리면 OpenCV가 필요한 시험만 건너뛴다. 전부 돌리려면 Docker 안에서 `docker run --rm -v "${PWD}/tests:/app/tests:ro" ai-server-ai-server python -m unittest discover -s tests` |
 
 ## 꼭 지킬 규칙
 
@@ -104,10 +104,10 @@ ai-server (설치된 버전, `ai-server/requirements.txt`에 고정):
 | FastAPI | 0.165.2 | 앱 코드는 `ai-server/app/`. `/docs`에 API 문서가 자동으로 생긴다 |
 | Pydantic | 2.14.4 | 인식 요청과 결과 양식(설계 문서 6-4)을 `ai-server/app/schemas.py`에 정의한다 |
 | uvicorn | 0.56.0 | FastAPI 실행. 포트는 환경 변수 `PORT`를 따른다 (Railway가 정해 준다) |
+| paddlepaddle | 3.3.1 | PaddleOCR이 쓰는 CPU 빌드. oneDNN을 켜면 PP-OCRv5에서 오류가 나서 끈다 (#79) |
+| PaddleOCR | 3.8.0 | 영수증 글자 읽기는 `ai-server/app/ocr.py`에서만 한다. 모델(`PP-OCRv5_mobile_det`, `korean_PP-OCRv5_mobile_rec`)은 Docker 이미지를 만들 때 받아 둔다. 가짜 응답 모드에서는 불러오지 않는다 |
 
 설정은 환경 변수에서 `ai-server/app/config.py`로만 읽는다. 이름은 `ai-server/.env.example`을 따른다.
-
-정해졌지만 아직 설치하지 않은 것: PaddleOCR (ai-server, Layer 2). 설치하면 위 표에 버전을 적는다.
 
 이 목록에 없는 라이브러리는 마음대로 추가하지 않는다. 꼭 필요하면 PR 설명에 이유를 적고 팀의 동의를 받는다.
 

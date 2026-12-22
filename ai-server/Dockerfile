@@ -5,7 +5,14 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    # PaddleOCR이 켜질 때 모델 받는 곳에 접속해 보는 확인을 건너뛴다. 모델은 이미지 안에 있다
+    PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK=True
+
+# OpenCV(libGL, glib)와 Paddle(OpenMP)이 쓰는 시스템 라이브러리
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
@@ -16,9 +23,14 @@ RUN useradd --create-home --uid 1000 app
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
-COPY app ./app
-
 USER app
+
+# PaddleOCR 모델을 이미지 안에 받아 둔다 (/home/app/.paddlex). 켤 때마다 받으면 첫 요청이 느려지고,
+# 받는 곳이 막히면 서버가 못 뜬다. 모델 이름이 ocr.py에 있어서 그 파일만 먼저 넣는다
+COPY --chown=app app/ocr.py /tmp/ocr-models/ocr.py
+RUN cd /tmp/ocr-models && python -c "import ocr; ocr.load()" && rm -rf /tmp/ocr-models
+
+COPY app ./app
 
 # Railway는 PORT를 정해서 넘겨준다. 내 컴퓨터에서는 8000을 쓴다
 ENV PORT=8000
