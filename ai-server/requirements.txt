@@ -2,3 +2,7 @@
 fastapi==0.165.2
 pydantic==2.14.4
 uvicorn==0.56.0
+# 영수증 글자 읽기 (AI-7). paddlepaddle은 PyPI의 CPU 빌드다.
+# 3.3.1은 oneDNN을 켜면 PP-OCRv5에서 오류가 나서 app/ocr.py에서 끈다 (#79)
+paddlepaddle==3.3.1
+paddleocr==3.8.0

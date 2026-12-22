@@ -3,7 +3,7 @@ from typing import Literal
 from fastapi import FastAPI
 from pydantic import BaseModel
 
-from app import mock, recognize, security
+from app import mock, ocr, recognize, security
 from app.config import get_settings
 from app.image_fetch import ImageFetchError, image_fetch_error_handler
 
@@ -14,6 +14,10 @@ if settings.mock_mode:
     for source_type in ("receipt", "photo"):
         mock.load_example(source_type)
         mock.no_food_result(source_type)
+else:
+    # PaddleOCR은 서버가 뜰 때 불러 둔다 (3~5초). 첫 영수증 요청이 느려지지 않고, 못 불러오면 바로 알 수 있다.
+    # 가짜 응답 모드에서는 불러오지 않아서 메모리를 쓰지 않는다
+    ocr.load()
 
 app = FastAPI(
     title="냉장고를 부탁해 AI 서버",
