@@ -122,7 +122,7 @@ ai-server (설치된 버전, `ai-server/requirements.txt`에 고정):
 
 ### PR 제목과 커밋 메시지
 
-PR은 "Squash and merge"로만 합친다 (저장소 설정으로 강제돼 있다). PR 안의 커밋들이 develop에는 커밋 하나로 들어가고, 그 커밋 메시지가 PR 제목이 된다. 그래서 규칙은 PR 제목에만 건다. 작업 중 커밋 메시지는 자유롭게 써도 된다.
+PR은 "Squash and merge"로만 합친다 (저장소 설정으로 강제돼 있다). develop을 main에 합칠 때만 예외로 merge commit을 쓴다 (`docs/시작_가이드.md` 10-4). PR 안의 커밋들이 develop에는 커밋 하나로 들어가고, 그 커밋 메시지가 PR 제목이 된다. 그래서 규칙은 PR 제목에만 건다. 작업 중 커밋 메시지는 자유롭게 써도 된다.
 
 PR 제목 형식:
 
