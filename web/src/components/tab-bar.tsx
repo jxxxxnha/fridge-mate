@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CookingPot, House, Plus, Refrigerator, User } from "lucide-react";
+import { BookOpen, House, Plus, Refrigerator, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const TABS = [
   { href: "/home", label: "홈", icon: House },
   { href: "/fridge", label: "내 냉장고", icon: Refrigerator },
-  { href: "/recipes", label: "레시피", icon: CookingPot },
+  { href: "/recipes", label: "레시피", icon: BookOpen },
   { href: "/my", label: "마이페이지", icon: User },
 ] as const;
 
@@ -43,15 +43,15 @@ export function TabBar() {
           <Link
             href="/add"
             aria-label="식재료 등록"
-            className="absolute right-4 bottom-full mb-4 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg"
+            className="absolute right-4 bottom-full mb-4 flex size-14 items-center justify-center rounded-full bg-main text-main-foreground shadow-lg active:bg-main/90"
           >
-            <Plus className="size-6" />
+            <Plus className="size-7" />
           </Link>
         )}
 
         <nav
           aria-label="하단 탭"
-          className="border-t border-border bg-background pb-[env(safe-area-inset-bottom)]"
+          className="border-t border-line-strong bg-background pb-[env(safe-area-inset-bottom)]"
         >
           <ul className="flex h-16">
             {TABS.map(({ href, label, icon: Icon }) => {
@@ -63,10 +63,10 @@ export function TabBar() {
                     href={href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex h-full flex-col items-center justify-center gap-1 text-xs",
+                      "flex h-full flex-col items-center justify-center gap-1 text-xs active:bg-muted",
                       active
-                        ? "font-semibold text-foreground"
-                        : "text-muted-foreground",
+                        ? "font-bold text-ink"
+                        : "font-medium text-ink-muted",
                     )}
                   >
                     <Icon className="size-6" />

@@ -10,14 +10,18 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "cn";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { CHOICE, FIELD, LABEL } from "@/components/form-styles";
 import { canGoBackInApp } from "@/components/history-tracker";
-import { Button } from "@/components/ui/button";
+import { DaysLeft } from "@/components/ingredient/days-left";
+import { getIngredientPhoto } from "@/components/ingredient/ingredient-photos";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { ShelfLife, StorageType } from "@/lib/expiry";
+import { isNoExpiry, type ShelfLife, type StorageType } from "@/lib/expiry";
 import {
   buildInventoryUpdate,
   convertQuantityText,
@@ -41,12 +45,7 @@ const INITIAL_STATE: UpdateState = { status: "idle" };
 /** 다 먹음·버림에 실패한 이유와, 같이 보여 줄 다음 행동 */
 type FinishError = { message: string; needsLogin: boolean; notFound: boolean };
 
-const outlineLink =
-  "flex h-11 shrink-0 items-center rounded-lg border border-border px-4 text-base active:bg-muted";
-
-// 보관 위치·단위 버튼. 고른 것은 채운 색이다
-const choiceClass =
-  "flex h-11 items-center justify-center rounded-lg border border-input text-base active:bg-muted has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50";
+const outlineLink = cn(buttonVariants({ variant: "sub", size: "cta" }), "h-11");
 
 /** 수량 칸에 친 글자에서 숫자와 첫 소수점만 남긴다. "-3" → "3", "1.2.3" → "1.23" */
 function toQuantityText(value: string): string {
@@ -56,11 +55,13 @@ function toQuantityText(value: string): string {
 }
 
 /**
- * 재료 상세 화면의 폼. 수량, 단위, 보관 위치, 소비기한을 바로 고치고 [저장]을 누른다.
+ * 재료 상세 화면의 폼. 맨 위에 사진, 이름, 남은 날이 있고, 수량, 단위, 보관 위치, 소비기한을 바로 고치고 [저장]을 누른다.
  * 저장하면 냉장고 목록으로 돌아간다 (보던 탭 그대로).
  */
 export function DetailForm({
   inventoryId,
+  name,
+  today,
   action,
   current,
   shelfLife,
@@ -69,6 +70,10 @@ export function DetailForm({
   rawName,
 }: {
   inventoryId: number;
+  /** 사전의 표준 이름 */
+  name: string;
+  /** 한국 기준 오늘 (YYYY-MM-DD) */
+  today: string;
   action: (prev: UpdateState, formData: FormData) => Promise<UpdateState>;
   current: InventoryEditCurrent & { quantity: number; unit: string };
   shelfLife: ShelfLife;
@@ -117,6 +122,7 @@ export function DetailForm({
   // 저장 서버와 같은 규칙으로 보여 준다. 보관 위치를 바꾸면 추정 날짜가 따라 바뀐다
   const expiry = resolveExpiry(current, storageType, expiresText, shelfLife);
   const expiresValue = expiresText ?? expiry.expires_at ?? "";
+  const photo = getIngredientPhoto(name);
 
   // 저장에 성공하면 목록으로 돌아간다. 서버가 목록 화면을 새로 그리게 해 두어서 고친 값이 바로 보인다.
   // 주소를 직접 쳐서 들어와 돌아갈 화면이 없으면 냉장고로 간다 (뒤로 가기 버튼과 같다)
@@ -213,8 +219,27 @@ export function DetailForm({
       aria-busy={pending}
       className="flex flex-1 flex-col"
     >
+      <div className="flex min-h-14 items-center gap-3 px-4 pb-2">
+        {/* 사진이 없는 재료는 이름이 왼쪽 끝에서 시작한다. 이름이 옆에 있어 읽기 프로그램에는 알리지 않는다 */}
+        {photo && (
+          <Image
+            src={photo}
+            alt=""
+            width={44}
+            height={44}
+            unoptimized
+            className="size-11 shrink-0 object-contain drop-shadow-photo"
+          />
+        )}
+        <h1 className="min-w-0 flex-1 truncate text-lg font-extrabold">{name}</h1>
+        {/* 아래 칸에서 소비기한이나 보관 위치를 바꾸면 저장될 날짜에 맞춰 같이 바뀐다 */}
+        {!isNoExpiry(expiry.expires_at, shelfLife) && (
+          <DaysLeft expiresAt={expiry.expires_at} expiresSource={expiry.expires_source} today={today} badge />
+        )}
+      </div>
+
       {/* 저장을 기다리는 동안 칸을 잠근다. 그 사이 고친 값은 저장되지 않기 때문이다 */}
-      <fieldset disabled={pending} className="flex min-w-0 flex-1 flex-col gap-6 px-4 pt-2 pb-8">
+      <fieldset disabled={pending} className="flex min-w-0 flex-1 flex-col gap-4 px-4 pb-8">
         <div className="flex flex-col gap-2">
           <Field label="수량" htmlFor={`${id}-quantity`}>
             <Input
@@ -227,12 +252,12 @@ export function DetailForm({
               onChange={(e) => setQuantity(toQuantityText(e.target.value))}
               aria-invalid={errors.quantity ? true : undefined}
               aria-describedby={errors.quantity ? errorId("quantity") : undefined}
-              className="h-11 tabular-nums"
+              className={cn(FIELD, "tabular-nums")}
             />
           </Field>
           <FieldError id={errorId("quantity")} message={errors.quantity} />
           {errors.quantity === QUANTITY_NOT_POSITIVE && (
-            <p className="text-sm text-muted-foreground">다 먹었으면 다 먹음 처리</p>
+            <p className="text-sm text-ink-sub">다 먹었으면 다 먹음 처리</p>
           )}
         </div>
 
@@ -240,15 +265,23 @@ export function DetailForm({
           aria-describedby={errors.unit ? errorId("unit") : undefined}
           className="flex flex-col gap-2"
         >
-          <legend className="mb-2 text-sm font-medium">단위</legend>
+          <legend className={cn("mb-2", LABEL)}>단위</legend>
           {/*
             이 재료에 흔한 단위를 먼저 보여 준다 (suggested-units.ts). 보관 위치와 같은 버튼 줄이다.
             마트마다 파는 단위가 달라서(바나나 kg, 배 봉) [기타]로 단위 목록 전체를 열고 [접기]로 닫는다
           */}
-          {/* 접었을 때도 펼쳤을 때와 같은 4칸이다. 흔한 단위가 많으면 다음 줄로 가서 375px에서도 좁아지지 않는다 */}
-          <div className="grid grid-cols-4 gap-2">
+          {/*
+            접었을 때 [기타]까지 셋 이하면 아래 보관 위치와 같은 3칸이다.
+            그보다 많으면 4칸이고 다음 줄로 가서 375px에서도 좁아지지 않는다
+          */}
+          <div
+            className={cn(
+              "grid gap-2",
+              !showAllUnits && shortUnits.length < 3 ? "grid-cols-3" : "grid-cols-4",
+            )}
+          >
             {(showAllUnits ? UNITS : shortUnits).map((value) => (
-              <label key={value} className={choiceClass}>
+              <label key={value} className={CHOICE}>
                 <input
                   type="radio"
                   name="unit"
@@ -269,8 +302,8 @@ export function DetailForm({
               aria-expanded={showAllUnits}
               onClick={() => setShowAllUnits((open) => !open)}
               className={cn(
-                choiceClass,
-                "gap-1 text-muted-foreground",
+                CHOICE,
+                "gap-1",
                 showAllUnits && "col-span-4",
               )}
             >
@@ -286,13 +319,10 @@ export function DetailForm({
         </fieldset>
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-sm font-medium">보관 위치</legend>
+          <legend className={cn("mb-2", LABEL)}>보관 위치</legend>
           <div className="grid grid-cols-3 gap-2">
             {STORAGE_OPTIONS.map(([value, label]) => (
-              <label
-                key={value}
-                className={choiceClass}
-              >
+              <label key={value} className={CHOICE}>
                 <input
                   type="radio"
                   name="storage_type"
@@ -318,9 +348,9 @@ export function DetailForm({
             onChange={(e) => setExpiresText(e.target.value)}
             aria-invalid={errors.expiresAt ? true : undefined}
             aria-describedby={cn(`${id}-expiry-note`, errors.expiresAt && errorId("expiresAt"))}
-            className={cn("h-11 tabular-nums", expiresText === "" && "text-muted-foreground")}
+            className={cn(FIELD, "tabular-nums", expiresText === "" && "text-ink-muted")}
           />
-          <p id={`${id}-expiry-note`} role="status" className="text-sm text-muted-foreground tabular-nums">
+          <p id={`${id}-expiry-note`} role="status" className="text-sm text-ink-sub tabular-nums">
             {expiresText === "" && expiry.expires_at ? `${expiry.expires_at} ` : null}
             {expiryNote}
             {/* 포장지·직접 입력 날짜는 보관 위치를 바꿔도 그대로 둔다 (설계 문서 6-3) */}
@@ -329,25 +359,18 @@ export function DetailForm({
           <FieldError id={errorId("expiresAt")} message={errors.expiresAt} />
         </Field>
 
-        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-base">
-          <dt className="text-muted-foreground">산 날</dt>
-          <dd className="tabular-nums">{current.purchased_at ?? "모름"}</dd>
-          <dt className="text-muted-foreground">등록 경로</dt>
-          <dd>{INVENTORY_SOURCE_LABELS[source] ?? source}</dd>
-          {rawName !== null && (
-            <>
-              <dt className="text-muted-foreground">원문</dt>
-              <dd className="min-w-0 break-words">{rawName}</dd>
-            </>
-          )}
+        <dl className="text-sm">
+          <InfoRow label="산 날">{current.purchased_at ?? "모름"}</InfoRow>
+          <InfoRow label="등록 경로">{INVENTORY_SOURCE_LABELS[source] ?? source}</InfoRow>
+          {rawName !== null && <InfoRow label="원문">{rawName}</InfoRow>}
         </dl>
       </fieldset>
 
       {/* 아래 고정 바. 주 버튼은 [저장] 하나다. 다 먹음·버림은 테두리 버튼으로 둔다 */}
-      <div className="sticky bottom-0 flex flex-col gap-2 border-t border-border bg-background px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)]">
+      <div className="sticky bottom-0 flex flex-col gap-2 border-t border-line-strong bg-background px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)]">
         {message && (
           <div className="flex items-center justify-between gap-3">
-            <p role="alert" className="text-destructive">
+            <p role="alert" className="text-warn">
               {message}
             </p>
             {needsLogin && (
@@ -366,24 +389,26 @@ export function DetailForm({
         <div className="grid grid-cols-2 gap-2">
           <Button
             type="button"
-            variant="outline"
+            variant="sub"
+            size="cta"
             disabled={pending}
             onClick={() => finish("consumed")}
-            className="h-11 text-base"
+            className="h-11"
           >
             {finishing && finishingStatus === "consumed" ? "처리 중" : "다 먹음"}
           </Button>
           <Button
             type="button"
-            variant="outline"
+            variant="sub"
+            size="cta"
             disabled={pending}
             onClick={() => finish("discarded")}
-            className="h-11 text-base"
+            className="h-11"
           >
             {finishing && finishingStatus === "discarded" ? "처리 중" : "버림"}
           </Button>
         </div>
-        <Button type="submit" disabled={pending} className="h-12 text-base">
+        <Button type="submit" variant="main" size="cta" disabled={pending}>
           {saving ? "저장 중" : "저장"}
         </Button>
       </div>
@@ -394,7 +419,7 @@ export function DetailForm({
 function Field({ label, htmlFor, children }: { label: string; htmlFor: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={htmlFor} className="text-sm font-medium">
+      <label htmlFor={htmlFor} className={LABEL}>
         {label}
       </label>
       {children}
@@ -402,10 +427,20 @@ function Field({ label, htmlFor, children }: { label: string; htmlFor: string; c
   );
 }
 
+// 고칠 수 없는 정보 한 줄. 이름은 왼쪽, 값은 오른쪽이다
+function InfoRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-h-10 items-center justify-between gap-6 border-b border-line py-2">
+      <dt className="shrink-0 text-ink-sub">{label}</dt>
+      <dd className="min-w-0 text-right font-semibold break-words tabular-nums">{children}</dd>
+    </div>
+  );
+}
+
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} className="text-sm text-destructive">
+    <p id={id} className="text-sm text-warn">
       {message}
     </p>
   );
