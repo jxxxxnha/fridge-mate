@@ -89,7 +89,7 @@ class RecognitionItem(BaseModel):
     )
     unit: OptionalText = Field(
         default=None,
-        description="수량의 단위 (개, 팩, 단 등). 값 목록은 CALC-2와 맞춰 정한다",
+        description="수량의 단위 (개, 팩, 단 등). CALC-2의 단위 목록 안의 값만 쓴다 (설계 문서 6-4)",
         examples=["팩"],
     )
     package_amount: float | None = Field(

@@ -6,6 +6,7 @@ LLM에게는 읽고 판단하는 일만 시키고, 정해진 규칙으로 되는
 - 할인은 LLM이 금액만 따로 적고, 빼는 계산은 여기서 한다
 - 사전에 없는 이름을 지어내면 여기서 비운다
 - 영수증에 단위가 없으면 채운다. 사전 기본 단위가 g·ml인데 포장 용량을 모르면 팩으로 둔다
+- 낱개로 세는 재료는 포장 안에 든 개수를 곱해 "개"로 적는다 (달걀 30구 2판 → 60개)
 - 품목 하나가 양식에 어긋나도 나머지는 살린다
 
 아직 인식 주소(app/recognize.py)에는 연결하지 않았다.
@@ -29,12 +30,17 @@ _FALLBACK_UNIT = "개"
 # 무게나 부피로 세는 재료인데 포장 용량을 모를 때. g로 두면 냉장고에 "새우 1 g"으로 들어간다
 _UNKNOWN_AMOUNT_UNIT = "팩"
 
+# LLM이 고를 수 있는 단위. 웹의 단위 목록(web/src/lib/units.ts의 UNITS)에서 양을 재는 단위(g, ml, 큰술 등)를 뺀 것이다.
+# 목록 밖의 단위(판, 병)로 답하면 확인 화면에서 사람이 고치기 전에는 저장되지 않는다
+_COUNT_UNITS = ("개", "단", "대", "쪽", "모", "팩", "봉", "장", "마리")
+
 _ITEM_PROPERTIES: dict[str, Any] = {
     "raw_name": {"type": "string"},
     "is_food": {"type": "boolean"},
     "name": {"type": ["string", "null"]},
     "quantity": {"type": ["number", "null"]},
-    "unit": {"type": ["string", "null"]},
+    "pieces": {"type": ["integer", "null"]},
+    "unit": {"type": ["string", "null"], "enum": [*_COUNT_UNITS, None]},
     "package_amount": {"type": ["number", "null"]},
     "amount_unit": {"type": ["string", "null"], "enum": ["g", "ml", None]},
     "line_amount": {"type": ["integer", "null"]},
@@ -79,8 +85,10 @@ def build_prompt(masked_text: str, ingredient_names: list[str]) -> str:
     """프롬프트를 만든다. masked_text는 app.privacy.mask_personal_info를 거친 글자여야 한다."""
     template = _TEMPLATE_PATH.read_text(encoding="utf-8")
     # 영수증 글자를 마지막에 넣는다. 글자 안에 {{INGREDIENTS}}가 있어도 바뀌지 않는다
-    return template.replace("{{INGREDIENTS}}", ", ".join(ingredient_names)).replace(
-        "{{RECEIPT_TEXT}}", masked_text.strip().replace("</receipt>", "")
+    return (
+        template.replace("{{UNITS}}", ", ".join(_COUNT_UNITS))
+        .replace("{{INGREDIENTS}}", ", ".join(ingredient_names))
+        .replace("{{RECEIPT_TEXT}}", masked_text.strip().replace("</receipt>", ""))
     )
 
 
@@ -131,6 +139,20 @@ def _to_item(raw: Mapping[str, Any], default_units: Mapping[str, str]) -> tuple[
     # 둘 중 하나만 있거나 0이면 양식 검사에서 비워지니 없는 것으로 본다
     has_package = bool(package_amount) and bool(amount_unit)
 
+    unit = raw.get("unit") or None
+    if unit is not None and unit not in _COUNT_UNITS:
+        notes.append("단위 목록에 없는 단위라 비움")
+        unit = None
+    unit = unit or _default_unit(name, has_package, default_units)
+
+    quantity, pieces = raw.get("quantity"), raw.get("pieces")
+    # 달걀 30구 한 판을 "1개"로 두면 냉장고에 달걀이 한 알만 들어간다. 낱개로 세는 재료만 곱한다.
+    # 용량을 알면 냉장고에는 g·ml로 들어가니 곱하지 않는다
+    if default_units.get(name or "") == "개" and not has_package and _is_int(pieces) and pieces > 1:
+        if isinstance(quantity, (int, float)) and not isinstance(quantity, bool):
+            quantity *= pieces
+        unit = "개"
+
     raw_name = raw.get("raw_name")
     if isinstance(raw_name, str):
         # 아랫줄의 바코드와 가격까지 붙여 적는 일이 있다. 품목 이름은 첫 줄에 있다
@@ -141,8 +163,8 @@ def _to_item(raw: Mapping[str, Any], default_units: Mapping[str, str]) -> tuple[
         "name": name,
         "unmatched": is_food and name is None,
         "is_food": is_food,
-        "quantity": raw.get("quantity"),
-        "unit": raw.get("unit") or _default_unit(name, has_package, default_units),
+        "quantity": quantity,
+        "unit": unit,
         "package_amount": package_amount,
         "amount_unit": amount_unit,
         "price": price,

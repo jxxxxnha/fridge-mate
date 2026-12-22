@@ -4,7 +4,9 @@
 """
 
 import json
+import re
 import unittest
+from pathlib import Path
 
 from app.receipt_prompt import ANSWER_SCHEMA, AnswerError, build_prompt, parse_answer
 
@@ -13,7 +15,7 @@ UNITS = {"마늘": "g", "달걀": "개", "우유": "ml"}
 
 def item(**changes):
     base = {
-        "raw_name": "깐마늘 200G", "is_food": True, "name": "마늘", "quantity": 1, "unit": None,
+        "raw_name": "깐마늘 200G", "is_food": True, "name": "마늘", "quantity": 1, "pieces": None, "unit": None,
         "package_amount": 200, "amount_unit": "g", "line_amount": 3500, "discount": 0, "needs_review": False,
     }
     return {**base, **changes}
@@ -84,6 +86,45 @@ class ParseAnswerTest(unittest.TestCase):
         self.assertEqual(parse_one(unit="봉", **unknown)[0].unit, "봉")
         # 용량 칸이 하나만 있으면 모르는 것과 같다
         self.assertEqual(parse_one(amount_unit=None)[0].unit, "팩")
+
+    def test_pieces_in_a_pack(self):
+        eggs = {"raw_name": "왕란 30구", "name": "달걀", "package_amount": None, "amount_unit": None}
+        got, _ = parse_one(**eggs, quantity=2, pieces=30)
+        self.assertEqual((got.quantity, got.unit), (60, "개"))
+        # 단위가 적혀 있어도 낱개로 센다
+        got, _ = parse_one(**eggs, pieces=30, unit="팩")
+        self.assertEqual((got.quantity, got.unit), (30, "개"))
+        # 산 개수를 모르면 지어내지 않는다
+        self.assertIsNone(parse_one(**eggs, quantity=None, pieces=30)[0].quantity)
+
+    def test_pieces_are_ignored_when_not_counted_one_by_one(self):
+        unknown = {"package_amount": None, "amount_unit": None}
+        # 무게나 부피로 세는 재료, 사전에 없는 품목은 산 개수 그대로 둔다
+        got, _ = parse_one(name="우유", pieces=6, **unknown)
+        self.assertEqual((got.quantity, got.unit), (1, "팩"))
+        got, _ = parse_one(name=None, pieces=6, **unknown)
+        self.assertEqual((got.quantity, got.unit), (1, "개"))
+        # 용량을 알면 냉장고에 g으로 들어가니 곱하지 않는다
+        self.assertEqual(parse_one(name="달걀", pieces=30, package_amount=1800)[0].quantity, 1)
+        # 이상한 값이면 없는 것으로 본다
+        for pieces in (0, -3, 1, True, "30", 2.5):
+            with self.subTest(pieces):
+                self.assertEqual(parse_one(name="달걀", pieces=pieces, **unknown)[0].quantity, 1)
+
+    def test_unit_outside_the_list(self):
+        # 웹의 단위 목록에 없는 단위로 답하면 확인 화면에서 저장이 막힌다
+        got, problems = parse_one(name="달걀", unit="판", package_amount=None, amount_unit=None)
+        self.assertEqual(got.unit, "개")
+        self.assertEqual(problems, ["품목 1: 단위 목록에 없는 단위라 비움"])
+
+    def test_units_match_web_list(self):
+        path = Path(__file__).parents[2] / "web/src/lib/units.ts"
+        if not path.is_file():
+            self.skipTest("저장소 전체가 없는 곳(Docker 이미지)에서 돌림")
+        source = path.read_text(encoding="utf-8")
+        web_units = re.findall(r'"([^"]+)"', source.split("export const UNITS = [", 1)[1].split("]", 1)[0])
+        units = [u for u in ANSWER_SCHEMA["properties"]["items"]["items"]["properties"]["unit"]["enum"] if u]
+        self.assertEqual(units, [u for u in web_units if u not in ("g", "ml", "kg", "L", "큰술", "작은술", "컵")])
 
     def test_name_outside_dictionary(self):
         got, problems = parse_one(name="다진마늘")

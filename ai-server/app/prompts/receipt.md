@@ -23,8 +23,9 @@
   - 사전에 구체적인 이름과 넓은 이름이 다 있으면 구체적인 쪽을 고른다. 예: 방울토마토는 "토마토"가 아니라 "방울토마토"
   - 상품 이름에 재료가 안 적혀 있어도 어떤 상품인지 확실히 알면 그 재료로 맞춘다.
   - 종류가 다른 재료로 넓혀 맞추지 않는다. 사전에 없는 생선이나 채소는 비슷한 것으로 바꾸지 말고 null로 둔다.
-- quantity: 산 개수. 수량 칸의 숫자다. 수량 칸을 못 읽었으면 단가와 금액을 비교해서 구한다(금액이 단가와 같으면 1). 그래도 모르면 null. "6입", "30구"는 포장 안에 든 개수이니 quantity에 넣지 않는다.
-- unit: 품목 글자에 적힌 단위(봉, 팩, 단, 판, 병, 캔 등). 적혀 있지 않으면 null. g, kg, ml, L은 포장 용량이니 여기 적지 않는다.
+- quantity: 산 개수. 수량 칸의 숫자다. 수량 칸을 못 읽었으면 단가와 금액을 비교해서 구한다(금액이 단가와 같으면 1). 그래도 모르면 null. "6입", "30구"는 포장 안에 든 개수이니 quantity에 넣지 않고 pieces에 적는다.
+- pieces: 포장 하나에 든 낱개 수. "6입" → 6, "30구" → 30. 적혀 있지 않으면 null이고, 몇 개인지 짐작해서 적지 않는다. 여러 개가 든 포장이 분명한데 개수가 안 적혀 있으면(예: "왕란") needs_review를 true로 한다.
+- unit: 품목 글자에 적힌 단위. {{UNITS}} 중에서만 고른다. 적혀 있지 않거나 이 중에 없으면(판, 병, 캔, 송이 등) null. g, kg, ml, L은 포장 용량이니 여기 적지 않는다.
 - package_amount, amount_unit: 포장 하나의 용량. kg은 g으로, L은 ml로 바꾼다. 예: "1.5kg" → 1500, "g". 적혀 있지 않으면 둘 다 null.
 - line_amount: 그 품목 줄의 금액(단가 × 수량), 할인을 빼기 전 값. 할인을 직접 빼지 않는다.
 - discount: 그 품목 바로 아래에 붙은 할인 줄(에누리, 쿠폰, 행사)의 금액을 더한 값. 빼기 표시 없이 양수로 적는다. 없으면 0.
@@ -47,9 +48,9 @@
 items:
 ```json
 [
-  {"raw_name": "국산깐마늘 200G", "is_food": true, "name": "마늘", "quantity": 2, "unit": null, "package_amount": 200, "amount_unit": "g", "line_amount": 7000, "discount": 1000, "needs_review": false},
-  {"raw_name": "바나나맛쿠키", "is_food": true, "name": null, "quantity": 1, "unit": null, "package_amount": null, "amount_unit": null, "line_amount": 1500, "discount": 0, "needs_review": false},
-  {"raw_name": "고무장갑(중)", "is_food": false, "name": null, "quantity": 1, "unit": null, "package_amount": null, "amount_unit": null, "line_amount": 2000, "discount": 0, "needs_review": false}
+  {"raw_name": "국산깐마늘 200G", "is_food": true, "name": "마늘", "quantity": 2, "pieces": null, "unit": null, "package_amount": 200, "amount_unit": "g", "line_amount": 7000, "discount": 1000, "needs_review": false},
+  {"raw_name": "바나나맛쿠키", "is_food": true, "name": null, "quantity": 1, "pieces": null, "unit": null, "package_amount": null, "amount_unit": null, "line_amount": 1500, "discount": 0, "needs_review": false},
+  {"raw_name": "고무장갑(중)", "is_food": false, "name": null, "quantity": 1, "pieces": null, "unit": null, "package_amount": null, "amount_unit": null, "line_amount": 2000, "discount": 0, "needs_review": false}
 ]
 ```
 
