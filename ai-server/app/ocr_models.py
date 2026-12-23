@@ -27,8 +27,9 @@ def build(cpu_threads: int | None = None) -> Any:
         "use_doc_orientation_classify": False,
         "use_doc_unwarping": False,
         "use_textline_orientation": False,
-        # paddlepaddle 3.3.1 + oneDNN은 "ConvertPirAttribute2RuntimeAttribute not support" 오류가 난다
-        "enable_mkldnn": False,
+        # CPU 가속(oneDNN). 끄면 3배쯤 느려서 Railway에서 긴 영수증이 시간 제한을 넘긴다 (#128).
+        # paddlepaddle 3.3.1에서 켜면 "ConvertPirAttribute2RuntimeAttribute not support" 오류가 나서 3.2.2를 쓴다
+        "enable_mkldnn": True,
     }
     if cpu_threads:
         kwargs["cpu_threads"] = cpu_threads

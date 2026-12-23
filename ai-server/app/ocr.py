@@ -5,7 +5,7 @@
 
 설정은 #79에서 잰 값으로 골랐다 (ai-server/experiments/paddleocr/README.md, 설계 문서 10장).
 
-- 모델 이름과 PaddleOCR 설정은 app/ocr_models.py에 있다 (mobile 글자 찾기, 한국어 글자 읽기, oneDNN 끔).
+- 모델 이름과 PaddleOCR 설정은 app/ocr_models.py에 있다 (mobile 글자 찾기, 한국어 글자 읽기, oneDNN 켬).
 - 긴 변이 MAX_LONG_SIDE보다 큰 사진은 줄여서 읽는다. 휴대폰 원본을 그대로 읽으면 한 장에 4.7 GB까지 오른다.
 - 한 번에 한 장씩만 읽는다. 두 장을 같이 읽으면 최고 메모리가 더해진다.
 - 서버와 다른 프로세스에서 읽는다 (AI-12, #130). Paddle이 도는 동안 파이썬 전체가 묶여서(GIL), 같은 프로세스에서
