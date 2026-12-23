@@ -6,9 +6,9 @@ import "server-only";
 
 import { sendNotification } from "web-push";
 
-import type { PushPayload, PushTarget } from "./types";
+import { isPushEndpoint, type PushPayload, type PushTarget } from "./types";
 
-/** gone: 기기 주소가 더는 없다 (앱을 지웠거나 알림을 껐다). push_subscriptions에서 그 행을 지우면 된다 */
+/** gone: 기기 주소가 더는 없다 (앱을 지웠거나 알림을 껐다). 알림 서버의 주소가 아닐 때도 gone이다. push_subscriptions에서 그 행을 지우면 된다 */
 export type SendPushResult = "sent" | "gone" | "failed" | "uncertain";
 
 // 기기가 꺼져 있으면 알림 서버가 이만큼 들고 있다가 버린다. 하루 한 번 보내므로 지난 알림이 쌓여 오지 않게 하루로 둔다.
@@ -22,6 +22,13 @@ export async function sendPush(target: PushTarget, payload: PushPayload): Promis
   if (!publicKey || !privateKey || !subject) {
     console.error("알림 보내기: VAPID 환경 변수가 없음");
     return "failed";
+  }
+
+  // 저장할 때도 확인하지만 표의 값을 그대로 믿지 않고 보내기 직전에 다시 본다 (BETA-5).
+  // 알림 서버가 아닌 주소로는 요청을 보내지 않고, 부른 쪽이 그 행을 지우게 한다
+  if (!isPushEndpoint(target.endpoint)) {
+    console.error("알림 보내기: 알림 서버의 주소가 아님");
+    return "gone";
   }
 
   try {
