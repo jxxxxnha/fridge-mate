@@ -11,8 +11,8 @@ import { PaperFrame } from "./paper-frame";
 
 const PAPER_CLASS = "relative flex flex-col";
 
-// 높이는 시안 196에서 시작한다. 재료 이름이 줄을 넘기면 그만큼 아래로 길어진다.
-// 아래 여백 8은 재료 3개와 "임박 재료 N개"가 196 안에 들어가고 남는 만큼이라, 이름이 짧으면 시안과 같은 크기다
+// 높이는 시안 196에서 시작한다. 재료 이름이 줄을 넘기거나 "지난 재료 N개"가 붙으면 그만큼 아래로 길어진다.
+// 아래 여백 8은 재료 3개와 "임박 재료 N개"가 196 안에 들어가고 남는 만큼이라, 이름이 짧고 지난 재료가 없으면 시안과 같은 크기다
 const PAPER_STYLE: CSSProperties = {
   minHeight: u(196),
   padding: `${u(26)} ${u(16)} ${u(8)}`,
@@ -30,17 +30,20 @@ function MemoFrame({ children }: { children: ReactNode }) {
 export type MemoItem = { id: number; name: string; daysLeft: number };
 
 // 문 왼쪽의 "오늘 먹을 것" 메모 (DESIGN-4 시안 01).
-// 임박·지남 재료를 냉장고 목록과 같은 기준, 같은 순서로 3개까지 쓰고 아래에 전체 개수를 쓴다 (lib/home-dashboard.ts).
+// 임박 재료(0~3일 남음)를 냉장고 목록과 같은 순서로 3개까지 쓰고 아래에 임박 재료 수를 쓴다 (lib/home-dashboard.ts).
+// 지난 재료는 먹으라는 뜻으로 읽히지 않게 줄로 쓰지 않는다. 있으면 맨 아래에 수만 쓴다.
 // 메모 전체가 버튼 하나다. 재료가 있으면 냉장고 목록, 하나도 없으면 재료 등록으로 간다
 export function TodayMemo({
   total,
   items,
   expiringCount,
+  expiredCount,
   magnet,
 }: {
   total: number;
   items: MemoItem[];
   expiringCount: number;
+  expiredCount: number;
   magnet: PlacedMagnet;
 }) {
   return (
@@ -52,7 +55,10 @@ export function TodayMemo({
         {total === 0 ? (
           <MemoNote>등록된 재료 없음</MemoNote>
         ) : items.length === 0 ? (
-          <MemoNote>급한 재료 없음</MemoNote>
+          <>
+            <MemoNote>급한 재료 없음</MemoNote>
+            {expiredCount > 0 && <MemoCount>지난 재료 {expiredCount}개</MemoCount>}
+          </>
         ) : (
           <>
             {items.map((item) => {
@@ -73,7 +79,7 @@ export function TodayMemo({
                   >
                     {item.name}
                   </span>
-                  {/* 지남·오늘까지는 주황, 1~3일 남음은 노랑. 글자로도 상태를 쓴다 */}
+                  {/* 오늘까지는 주황, 1~3일 남음은 노랑. 글자로도 상태를 쓴다 */}
                   <span
                     className={cn("ml-auto shrink-0 tabular-nums", item.daysLeft <= 0 ? "text-door-warn" : "text-door-soon")}
                     style={{ fontSize: u(13) }}
@@ -83,9 +89,15 @@ export function TodayMemo({
                 </span>
               );
             })}
-            <span className="text-door-ink-sub tabular-nums" style={{ marginTop: u(8), fontSize: u(12) }}>
+            <MemoCount>
               임박 재료 {expiringCount}개
-            </span>
+              {expiredCount > 0 && (
+                <>
+                  <br />
+                  지난 재료 {expiredCount}개
+                </>
+              )}
+            </MemoCount>
           </>
         )}
       </Link>
@@ -114,6 +126,15 @@ function MemoTitle() {
   return (
     <span className="font-memo font-normal" style={{ fontSize: u(23), marginBottom: u(4) }}>
       오늘 먹을 것
+    </span>
+  );
+}
+
+// 메모 맨 아래의 수. 두 줄이면 줄 사이를 띄우지 않는다
+function MemoCount({ children }: { children: ReactNode }) {
+  return (
+    <span className="text-door-ink-sub tabular-nums" style={{ marginTop: u(8), fontSize: u(12) }}>
+      {children}
     </span>
   );
 }

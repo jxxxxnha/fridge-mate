@@ -98,6 +98,7 @@ async function DoorItems() {
           daysLeft,
         }))}
         expiringCount={summary.expiringCount}
+        expiredCount={summary.expiredCount}
         magnet={magnets.memo}
       />
       {/* 재료가 하나도 없으면 추천이 의미가 없어서 폴라로이드를 붙이지 않는다 (예전 홈도 첫 재료 등록 안내만 보여 줬다).
