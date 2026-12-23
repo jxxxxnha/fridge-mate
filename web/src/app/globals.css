@@ -4,12 +4,33 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+  손글씨 글꼴 2종 (DESIGN-4). 홈 냉장고 문의 소품(날짜, 메모, 폴라로이드)에만 쓴다.
+  파일의 복제·배포가 금지라 저장소에 넣지 않고 눈누의 웹폰트 주소로 불러온다 (docs/design/README.md "손글씨 글꼴").
+  홈을 처음 열 때 두 파일(약 1.7MB)을 받는다. 받기 전과 인터넷이 끊겼을 때는 SUITE로 보인다
+*/
+@font-face {
+  font-family: "Griun Fromsol";
+  src: url("https://cdn.jsdelivr.net/gh/Project-Noonnu/2607161334@griun-fromsol-rg/griun-fromsol-rg/Griun_Fromsol-Rg.woff2")
+    format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Ownglyph PDH";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2411-3@1.0/Ownglyph_ParkDaHyun.woff2") format("woff2");
+  font-display: swap;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-suite);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-suite);
+  /* 그리운 프롬솔: 메모 제목 "오늘 먹을 것" */
+  --font-memo: "Griun Fromsol", var(--font-suite), cursive;
+  /* 온글잎 박다현체: 날짜, 폴라로이드 글자 */
+  --font-hand: "Ownglyph PDH", var(--font-suite), cursive;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -49,6 +70,17 @@
   --color-main: var(--main);
   --color-main-foreground: var(--main-foreground);
   --color-main-tint: var(--main-tint);
+  --color-door-ink: var(--door-ink);
+  --color-door-ink-sub: var(--door-ink-sub);
+  --color-door-hand: var(--door-hand);
+  --color-door-warn: var(--door-warn);
+  --color-door-soon: var(--door-soon);
+  --color-door-line: var(--door-line);
+  --color-door-photo: var(--door-photo);
+  --color-door-bg: var(--door-bg);
+  --color-scene-count: var(--scene-count);
+  --color-scene-initial: var(--scene-initial);
+  --color-scene-bg: var(--scene-bg);
   --background-image-screen: var(--screen);
   --color-kakao: var(--kakao);
   --color-kakao-foreground: var(--kakao-foreground);
@@ -59,6 +91,18 @@
   --drop-shadow-photo: 0 3px 3px rgb(0 0 0 / 16%);
   /* 등록 방식 그림(64px) 아래 그림자 (DESIGN-2 시안) */
   --drop-shadow-method: 0 4px 5px rgb(0 0 0 / 12%);
+  /* 홈 냉장고 문의 메모와 폴라로이드, 자석 (DESIGN-4 시안) */
+  --drop-shadow-paper: 0 8px 10px rgb(0 0 0 / 13%), 0 1px 1px rgb(0 0 0 / 10%);
+  --drop-shadow-magnet: 0 4px 4px rgb(0 0 0 / 24%);
+  /* 홈의 [냉장고 열기] (DESIGN-4 시안) */
+  --shadow-door: 0 8px 18px rgb(0 0 0 / 18%);
+  /* 냉장고 안 장면의 재료 그림, 그림 없는 재료의 원, [요리하러 가기] (DESIGN-4 시안 02) */
+  --drop-shadow-item: 0 6px 6px rgb(0 0 0 / 18%);
+  --shadow-item: 0 6px 8px rgb(0 0 0 / 12%);
+  --shadow-cook: 0 10px 20px rgb(181 80 26 / 28%);
+  --shadow-main-raised: inset 0 1px 0 rgb(255 255 255 / 18%); /* [냉장고 털기] 위끝의 밝은 줄 */
+  --shadow-dialog: 0 22px 44px rgb(0 0 0 / 30%); /* 털기 완료 창 */
+  --color-scene-dim: rgb(12 18 17 / 58%); /* 털기 완료 창 뒤를 어둡게 */
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -116,6 +160,26 @@
   --main-foreground: #ffffff; /* 메인 그린 바탕 위 글자 */
   --main-tint: #eef6dc; /* 고른 칸의 옅은 바탕 */
   --screen: linear-gradient(180deg, #fdfefe 0%, #f3f6f6 45%, #e9efef 100%); /* 화면 배경 */
+  /*
+    홈 냉장고 문의 소품 색 (DESIGN-4). 밝은 그림(문, 메모지, 폴라로이드) 위에 얹는 글자라 다크 모드에서도 바꾸지 않는다.
+    메모지(연두) 위 대비는 모두 4.5:1 이상이다
+  */
+  --door-ink: #1a1f1e; /* 메모·폴라로이드 글자, [냉장고 열기] 바탕 */
+  --door-ink-sub: #5d6666; /* 임박 재료 N개, 급한 재료 없음 */
+  --door-hand: #2b2b2b; /* 날짜 손글씨 */
+  --door-warn: #a84817; /* 지남, 오늘까지. --warn과 같다 (시안 #b5501a는 메모지 위에서 4.26:1) */
+  --door-soon: #836511; /* 1~3일 남음 (시안 #8a6a12는 메모지 위에서 4.24:1) */
+  --door-line: rgb(0 0 0 / 18%); /* 메모 줄 사이 점선 */
+  --door-photo: #e4ebea; /* 폴라로이드 사진 자리 */
+  --door-bg: #f3f5f6; /* 문 그림을 받기 전에 보이는 바탕 */
+  /*
+    냉장고 안 장면 (DESIGN-4 시안 02). 밝은 냉장고 안 그림 위 글자라 다크 모드에서도 바꾸지 않는다.
+    글자는 --door-ink, 임박 꼬리표는 --door-warn을 같이 쓴다. 시안의 칸 이름(#4e5f66), 냉장 수(#467c1a),
+    [목록으로 보기](#5d6666)는 그림의 회색 위에서 대비가 3:1 안팎이라 진하게 바꿨다
+  */
+  --scene-count: #2f5511; /* 개수 줄의 냉장 수 (그림 위에서 4.8:1) */
+  --scene-initial: #3b6512; /* 그림 없는 재료의 첫 글자 (연두 원 --main-tint 위) */
+  --scene-bg: #e7e3e0; /* 그림 아래끝 색. 짧은 화면에서 그림이 바닥까지 닿지 않을 때 보인다 */
   /*
     로그인 버튼 색. 우리 앱 색이 아니라 각 회사가 정한 버튼 색이라 바꾸지 않는다.
     카카오: 카카오 로그인 디자인 가이드, 구글: Sign in with Google 브랜드 가이드라인

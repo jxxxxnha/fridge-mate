@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import { cn } from "cn";
 import { Button } from "@/components/ui/button";
+import { TOAST_ABOVE_SHAKE } from "@/components/undo-toast";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { APP_NAME } from "@/lib/app-info";
 import { formatDaysLeft } from "@/lib/expiry";
@@ -15,7 +17,16 @@ const NOTICE_MS = 5000;
 // 휴대폰의 허용 창은 거절하면 다시 띄울 수 없어서, 어떤 알림이 오는지 먼저 보여 주고 [알림 켜기]를 눌렀을 때만 띄운다.
 // 로그아웃하면 이 기기의 알림이 꺼지므로 다시 로그인한 뒤에도 뜬다. 이때는 이미 허용한 기기라 허용 창 없이 바로 켜진다.
 // 뜨지 않는 기기는 shouldAskPush에 적었다.
-export function PushPrompt({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function PushPrompt({
+  open,
+  onClose,
+  aboveShake,
+}: {
+  open: boolean;
+  onClose: () => void;
+  /** 냉장고 안이면 [냉장고 털기]를 가리지 않게 되돌리기 알림처럼 그 위에 띄운다 */
+  aboveShake: boolean;
+}) {
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
   /** 알림을 받지 않기로 했을 때 보여 주는, 다시 켤 수 있는 곳 */
@@ -95,10 +106,18 @@ export function PushPrompt({ open, onClose }: { open: boolean; onClose: () => vo
 
       {/* 자리와 모양은 되돌리기 알림(UndoToast)과 같다. 오른쪽 + 버튼을 가리지 않게 비운다 */}
       {changeAt && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 mx-auto w-full max-w-[480px]">
+        <div
+          className={cn(
+            "pointer-events-none fixed inset-x-0 z-20 mx-auto w-full max-w-[480px]",
+            aboveShake ? TOAST_ABOVE_SHAKE : "bottom-[calc(5rem+env(safe-area-inset-bottom))]",
+          )}
+        >
           <div
             role="status"
-            className="mr-20 ml-4 flex h-14 flex-col justify-center rounded-lg bg-foreground px-4 text-background shadow-lg"
+            className={cn(
+              "flex h-14 flex-col justify-center rounded-lg bg-foreground px-4 text-background shadow-lg",
+              aboveShake ? "mr-2 ml-5" : "mr-20 ml-4",
+            )}
           >
             <p className="font-semibold">알림 꺼짐</p>
             <p className="text-sm">{changeAt}</p>

@@ -92,19 +92,21 @@ frontend-design 스킬의 방식이다.
 | 항목 | 값 |
 |---|---|
 | 시안 | [docs/design/](docs/design/README.md). 시안과 다르게 정한 것도 거기에 적는다 |
-| 색 | `web/src/app/globals.css`의 토큰. 시안 색(`--ink`, `--ink-sub`, `--ink-muted`, `--line`, `--line-strong`, `--warn`, `--warn-tint`, `--main`, `--main-tint`)은 재료 카드, 재료 검색 입력, 등록 방식 선택(`/add`), 직접 입력(`/add/manual`), 내 냉장고(`/fridge`), 재료 상세(`/fridge/[id]`), 하단 탭 바에 입혔다. 나머지 화면은 시안을 입히기 전까지 shadcn 무채색 토큰(`--primary`, `--muted` 등)을 쓴다 |
+| 색 | `web/src/app/globals.css`의 토큰. 시안 색(`--ink`, `--ink-sub`, `--ink-muted`, `--line`, `--line-strong`, `--warn`, `--warn-tint`, `--main`, `--main-tint`)은 재료 카드, 재료 검색 입력, 등록 방식 선택(`/add`), 직접 입력(`/add/manual`), 내 냉장고 목록(`/fridge/list`), 재료 상세(`/fridge/[id]`), 하단 탭 바에 입혔다. 나머지 화면은 시안을 입히기 전까지 shadcn 무채색 토큰(`--primary`, `--muted` 등)을 쓴다. 홈(`/home`) 냉장고 문의 소품은 `--door-*`, 냉장고 안 장면(`/fridge`)은 `--door-*`와 `--scene-*`를 쓴다. 밝은 그림 위에 얹는 글자라 다크 모드에서도 바꾸지 않는다 |
 | 둥글기 | 시안을 입힌 화면과 부품은 6px(`rounded-sm`). 나머지는 `--radius: 0.625rem`과 거기서 나온 `rounded-*` |
 | 부품 | `web/src/components/ui/` (shadcn, Base UI 기반) |
 | 버튼 | 시안을 입힌 화면의 주 버튼은 초록 `variant="main"`, 보조 버튼은 흰 바탕 `variant="sub"`. 둘 다 `size="cta"`(높이 48px)와 같이 쓴다 |
 | 테두리 | 목록 구분선은 `--line`, 입력 칸과 흰 버튼은 더 진한 `--line-strong` |
-| 화면 배경 | 시안을 입힌 화면은 위가 흰색이고 아래로 갈수록 옅은 회색이 되는 `bg-screen`. 다크 모드에서는 쓰지 않는다. 탭 바가 없는 화면은 `web/src/components/flow-screen.tsx`가, 내 냉장고는 `web/src/app/(tabs)/fridge/fridge-screen.tsx`가 배경과 위쪽 줄을 같이 그린다 |
+| 화면 배경 | 시안을 입힌 화면은 위가 흰색이고 아래로 갈수록 옅은 회색이 되는 `bg-screen`. 다크 모드에서는 쓰지 않는다. 탭 바가 없는 화면은 `web/src/components/flow-screen.tsx`가, 내 냉장고 목록은 `web/src/app/(tabs)/fridge/fridge-screen.tsx`가 배경과 위쪽 줄을 같이 그린다 |
 | 입력 화면 모양 | 칸 이름, 입력 칸, 하나를 고르는 버튼(보관 위치, 단위)은 `web/src/components/form-styles.ts`의 값을 쓴다. 고른 것은 옅은 초록 바탕에 초록 테두리다. 진한 초록은 주 버튼에만 쓴다 |
 | 하단 탭 바 | 흰 바탕에 `--line-strong` 윗줄. 지금 탭은 `--ink`, 나머지는 `--ink-muted`. 등록 버튼(+)은 `--main` |
 | 아이콘 | lucide-react |
-| 글꼴 | SUITE. 앱 전체에 쓴다. 파일은 `web/src/app/fonts/`에 있고 굵기 300~900이 한 파일에 들어 있다 |
+| 글꼴 | SUITE. 앱 전체에 쓴다. 파일은 `web/src/app/fonts/`에 있고 굵기 300~900이 한 파일에 들어 있다. 손글씨 2종은 홈 냉장고 문의 소품에만 쓴다: 메모 제목은 그리운 프롬솔(`font-memo`), 날짜와 폴라로이드는 온글잎 박다현체(`font-hand`). 파일을 넣지 않고 웹폰트 주소로 불러온다 (`docs/design/README.md` "손글씨 글꼴") |
 | 재료 카드 글자 | 이름 15px, 남은 날 13px, 수량 12px, 추정 11px. 5장의 16px 규칙에서 예외다 |
 | 등록 흐름 글자 | 화면 제목 17px, 칸 이름 13px, 보조 버튼 15px, 자주 넣는 재료 버튼 14px. 5장의 16px 규칙에서 예외다. 입력 칸 글자는 16px을 지킨다 |
 | 냉장고 화면 글자 | 내 냉장고 제목 22px, 보관 위치 탭 15px, 재료 상세의 이름 18px, 정보 줄(산 날, 등록 경로, 원문) 14px. 칸 이름과 보조 버튼은 등록 흐름과 같다. 5장의 16px 규칙에서 예외다 |
+| 홈 냉장고 문 | 문 그림은 화면을 꽉 채우고 넘치는 쪽은 가운데 기준으로 자른다. 소품(날짜 자석, 메모, 폴라로이드)은 시안 좌표(390 × 844) 그대로 두고 문 그림과 같은 비율로 늘이거나 줄인다 (`web/src/app/(tabs)/home/door-units.ts`의 `u()`). 화면이 아주 짧거나 좁으면 소품만 버튼과 겹치지 않을 만큼 더 줄인다. 글자도 같이 바뀌어서 5장의 16px 규칙에서 예외다 (시안 좌표 기준 날짜의 "월" "일" 33px, 요일 24px, 메모 제목 23px, 재료 16px, 남은 날 13px, 개수 12px, 폴라로이드 18px. 375px 폭에서는 0.96배). 메모의 재료 이름은 말줄임하지 않는다. 남은 날 옆에 안 들어가면 그 줄만 14px까지 줄이고, 그래도 안 되면 남은 날을 다음 줄로 내린다 (`memo-name-size.ts`). 폴라로이드의 레시피 이름은 줄이지 않고 줄을 넘긴다. 메모와 폴라로이드는 그만큼 아래로 길어진다. 자석은 사진을 가려도 맨 위다. [냉장고 열기]는 아래 가운데에 두고 + 버튼, 탭 바와 함께 줄이지 않는다. 앱을 열고 처음 보는 홈에는 탭 바와 + 버튼이 없다 (`web/src/lib/first-home.ts`). 그림은 `web/public/design/` |
+| 냉장고 안 장면 | 냉장고 안 그림은 홈 문처럼 화면 폭을 꽉 채운다. 재료와 칸 이름은 시안 좌표(390 × 844)를 그림과 같은 비율로 늘이거나 줄인다 (`web/src/app/(tabs)/fridge/scene-units.ts`). 화면이 짧아 맨 아래 선반의 재료가 아래 버튼 줄에 닿으면 먼저 그림 위쪽(천장)을 화면 밖으로 밀고, 그래도 모자라면 세로만 줄인다 (375 × 667에서 0.9배). 재료 그림은 찌그러지지 않고 같이 작아진다. 재료 자리는 `web/src/lib/fridge-layout.ts`가 정한다 (시안의 `layoutFridge`). 개수 줄, [냉장고 털기], + 버튼, 탭 바, 꼬리표 글자(11px)는 줄이지 않는다. 칸 이름은 12px보다 작아지지 않는다. 그림 위 글자는 `--door-ink`, 개수 줄의 냉장 수는 `--scene-count`, 꼬리표는 `--door-warn` 바탕에 흰 글자다. 그림은 `web/public/design/fridge/` |
 | 재료 사진 | 배경이 투명한 그림, 화면에서 44px. 파일은 `web/public/ingredients/`, 재료 이름과 잇는 곳은 `web/src/components/ingredient/ingredient-photos.ts`. 사진이 없는 재료는 자리를 비워 둔다. 그림자는 `drop-shadow-photo`만 쓴다 |
 | 등록 방식 그림 | 배경이 투명한 256px 그림, 화면에서 64px. 파일은 `web/public/register/`. 그림자는 `drop-shadow-method`만 쓴다 |
 | 자주 넣는 재료 | 직접 입력 화면에 여섯 개를 모두에게 똑같이 보여 준다. 바꿀 때는 `web/src/app/(no-tabs)/add/manual/frequent-ingredients.ts`의 목록만 고친다 |
