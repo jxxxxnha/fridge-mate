@@ -18,7 +18,8 @@ let shownSinceOpen = false;
 
 // 냉장고에 들어오면 저절로 올라오는 안내 창. 창이 연달아 뜨지 않게 앱을 한 번 여는 동안 하나만 띄운다.
 // 둘 다 해당되면 홈 화면 추가(NOTI-6)가 먼저고, 알림(NOTI-3)은 다음에 앱을 열 때 묻는다.
-export function FridgePrompt({ hasItems }: { hasItems: boolean }) {
+// aboveShake: 냉장고 안에서 띄우면 안내가 [냉장고 털기]를 가리지 않게 그 위에 둔다 (목록에서는 false)
+export function FridgePrompt({ hasItems, aboveShake = false }: { hasItems: boolean; aboveShake?: boolean }) {
   const [sheet, setSheet] = useState<"install" | "push" | null>(null);
 
   useEffect(() => {
@@ -50,7 +51,7 @@ export function FridgePrompt({ hasItems }: { hasItems: boolean }) {
   return (
     <>
       <InstallPrompt open={sheet === "install"} onClose={close} />
-      <PushPrompt open={sheet === "push"} onClose={close} />
+      <PushPrompt open={sheet === "push"} onClose={close} aboveShake={aboveShake} />
     </>
   );
 }
