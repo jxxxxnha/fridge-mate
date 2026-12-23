@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { OnboardingGate } from "@/components/onboarding-gate";
+import { FridgeScreen } from "./fridge-screen";
 
 // 냉장고 탭의 틀 (AUTH-3). 온보딩을 마치지 않았으면 온보딩으로 보낸다 (onboarding-gate.tsx).
 // 첫 화면은 홈이지만 등록을 마치면 냉장고로 오고 주소로 바로 열 수도 있어서, 홈과 같이 여기서도 확인한다.
@@ -18,11 +19,8 @@ export default function FridgeLayout({ children }: LayoutProps<"/fridge">) {
 // 확인이 끝나고 냉장고로 바뀔 때 화면이 덜컹이지 않게 한다
 function FridgeShell() {
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="flex h-14 items-center px-4">
-        <h1 className="text-lg font-semibold">내 냉장고</h1>
-      </header>
-      <p className="px-4 text-muted-foreground">불러오는 중</p>
-    </div>
+    <FridgeScreen>
+      <p className="px-5 text-ink-sub">불러오는 중</p>
+    </FridgeScreen>
   );
 }

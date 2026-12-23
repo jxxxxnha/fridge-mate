@@ -12,6 +12,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { cn } from "cn";
+import { CHOICE, FIELD, FOCUS, LABEL } from "@/components/form-styles";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -43,15 +44,6 @@ const STORAGE_OPTIONS: { value: StorageType; label: string }[] = [
 ];
 
 const INITIAL_STATE: SaveState = { status: "idle" };
-
-// 시안의 공통 값 (DESIGN-2). 포커스 테두리는 재료 검색 입력과 같다
-const LABEL = "text-[13px] font-semibold text-ink-sub";
-const FOCUS = "focus-visible:border-main focus-visible:ring-[0.5px] focus-visible:ring-main";
-const FIELD = cn(
-  "h-11 rounded-sm border-line-strong bg-background text-ink dark:bg-background",
-  FOCUS,
-  "aria-invalid:border-warn aria-invalid:ring-[0.5px] aria-invalid:ring-warn",
-);
 
 export function ManualEntryForm({
   ingredients,
@@ -291,7 +283,7 @@ function EntryFields({
               {STORAGE_OPTIONS.map((option) => (
                 <label
                   key={option.value}
-                  className="flex h-11 items-center justify-center rounded-sm border border-line-strong bg-background text-base text-ink active:bg-muted has-checked:border-main has-checked:bg-main-tint has-checked:font-bold has-focus-visible:ring-2 has-focus-visible:ring-main"
+                  className={CHOICE}
                 >
                   <input
                     type="radio"
@@ -346,7 +338,7 @@ function EntryFields({
           <div className="flex flex-col gap-2">
             {message && (
               <div className="flex items-center justify-between gap-3">
-                <p role="alert" className="text-warn-strong">
+                <p role="alert" className="text-warn">
                   {message}
                 </p>
                 {/* 오류는 원인 + 다음 행동 (DESIGN.md 2장). 로그인한 뒤 이 화면으로 돌아온다 */}
@@ -458,7 +450,7 @@ function Field({
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} className="text-sm text-warn-strong">
+    <p id={id} className="text-sm text-warn">
       {message}
     </p>
   );
