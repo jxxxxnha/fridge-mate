@@ -14,8 +14,12 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import thread_worker
+
 from app import ocr
 from app.ocr import OcrBox, OcrError, group_lines
+
+setUpModule = thread_worker.use_thread_worker
 
 try:
     import cv2

@@ -28,7 +28,7 @@ from app.security import check_image_url
 
 # 사진 보관함(recognition-images)이 받는 파일 하나의 최대 크기 (DB-3 마이그레이션의 file_size_limit)
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
-# 사진을 다 받기까지 기다리는 시간 (초). Next.js 서버는 인식 전체를 30초까지 기다리므로
+# 사진을 다 받기까지 기다리는 시간 (초). 인식 전체 시간(app/timeouts.py의 RECOGNITION_TIMEOUT_SECONDS) 안에서
 # 받는 데 너무 오래 쓰지 않는다
 FETCH_TIMEOUT_SECONDS = 10.0
 # 사진 보관함이 받는 형식 (DB-3 마이그레이션의 allowed_mime_types)

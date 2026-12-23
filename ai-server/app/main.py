@@ -15,7 +15,7 @@ if settings.mock_mode:
         mock.load_example(source_type)
         mock.no_food_result(source_type)
 else:
-    # PaddleOCR은 서버가 뜰 때 불러 둔다 (3~5초). 첫 영수증 요청이 느려지지 않고, 못 불러오면 바로 알 수 있다.
+    # PaddleOCR은 서버가 뜰 때 따로 띄운 프로세스에 불러 둔다 (3~5초). 첫 영수증 요청이 느려지지 않고, 못 불러오면 바로 알 수 있다.
     # 가짜 응답 모드에서는 불러오지 않아서 메모리를 쓰지 않는다
     ocr.load()
     ingredients.default_units()

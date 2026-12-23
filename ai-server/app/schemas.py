@@ -209,6 +209,6 @@ class RecognizeRequest(BaseModel):
         description=(
             "가짜 응답 모드에서만 받는다. normal(기본)은 예시 결과, empty는 품목이 없는 결과, "
             "no_food는 음식이 아닌 품목만 있는 결과, error는 500 오류, "
-            "timeout은 35초 뒤에 예시 결과를 돌려준다. 가짜 응답 모드가 아닐 때 넣으면 400으로 거절한다"
+            "timeout은 55초 뒤에 예시 결과를 돌려준다. 가짜 응답 모드가 아닐 때 넣으면 400으로 거절한다"
         ),
     )
