@@ -15,7 +15,7 @@ const TABS = [
 ] as const;
 
 // 등록 버튼(+)은 IA대로 홈과 내 냉장고에만 보인다.
-const ADD_BUTTON_PATHS = [HOME_PATH, "/fridge"];
+const ADD_BUTTON_PATHS = [HOME_PATH, "/fridge", "/fridge/list"];
 
 // 하단 탭 바와 오른쪽 아래 등록 버튼.
 // 지금 주소를 읽어야 해서 브라우저에서 도는 컴포넌트("use client")로 만든다.

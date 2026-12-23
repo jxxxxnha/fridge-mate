@@ -72,7 +72,7 @@ export async function POST(request: Request) {
     return Response.json({ ok: false, reason: "error" }, { status: 500 });
   }
 
-  revalidatePath("/fridge");
+  revalidatePath("/fridge", "layout");
   revalidatePath("/recipes");
   revalidatePath(`/recipes/${input.recipe_id}`);
   revalidatePath("/home");

@@ -97,7 +97,7 @@ export async function saveManualEntry(
 
   // 냉장고 목록과 홈이 방금 저장한 재료를 보여 주도록 미리 받아 둔 화면을 버린다.
   // redirect는 뒤의 코드를 실행하지 않으므로 그 전에 부른다 (Next.js 문서 mutating-data).
-  revalidatePath("/fridge");
+  revalidatePath("/fridge", "layout");
   revalidatePath("/home");
 
   // 응답을 보낸 뒤에 기록한다 (LOG-3). redirect로 끝나도 실행된다

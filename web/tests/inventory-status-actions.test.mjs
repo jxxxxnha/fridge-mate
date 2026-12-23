@@ -57,7 +57,7 @@ function load(rows) {
   const revalidated = [];
   const events = [];
   const actions = loadModule("lib/inventory-status-actions", {
-    "next/cache": { revalidatePath: (p) => revalidated.push(p) },
+    "next/cache": { revalidatePath: (...args) => revalidated.push(args.join(" ")) },
     "next/server": { after: (callback) => callback() },
     "@/lib/event-log": { recordEvent: async (event) => { events.push(event); return "recorded"; } },
     "@/lib/supabase/server": { createClient: async () => clientFor(rows) },
@@ -77,7 +77,8 @@ test("다른 탭에서 이미 되돌렸으면 성공으로 본다", async () => 
   const rows = [{ id: 1, user_id: USER, status: "active", finished_at: null }];
   const { restoreInventoryItem, revalidated } = load(rows);
   assert.deepEqual(await restoreInventoryItem(1, "discarded"), { ok: true });
-  assert.ok(revalidated.includes("/fridge"));
+  // 냉장고 안 장면(/fridge)과 목록(/fridge/list)을 같이 새로 그린다
+  assert.ok(revalidated.includes("/fridge layout"));
   // 홈 메모의 임박 재료도 다시 그린다 (HOME-1, DESIGN-4)
   assert.ok(revalidated.includes("/home"));
 });

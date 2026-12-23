@@ -78,6 +78,9 @@
   --color-door-line: var(--door-line);
   --color-door-photo: var(--door-photo);
   --color-door-bg: var(--door-bg);
+  --color-scene-count: var(--scene-count);
+  --color-scene-initial: var(--scene-initial);
+  --color-scene-bg: var(--scene-bg);
   --background-image-screen: var(--screen);
   --color-kakao: var(--kakao);
   --color-kakao-foreground: var(--kakao-foreground);
@@ -93,6 +96,13 @@
   --drop-shadow-magnet: 0 4px 4px rgb(0 0 0 / 24%);
   /* 홈의 [냉장고 열기] (DESIGN-4 시안) */
   --shadow-door: 0 8px 18px rgb(0 0 0 / 18%);
+  /* 냉장고 안 장면의 재료 그림, 그림 없는 재료의 원, [요리하러 가기] (DESIGN-4 시안 02) */
+  --drop-shadow-item: 0 6px 6px rgb(0 0 0 / 18%);
+  --shadow-item: 0 6px 8px rgb(0 0 0 / 12%);
+  --shadow-cook: 0 10px 20px rgb(181 80 26 / 28%);
+  --shadow-main-raised: inset 0 1px 0 rgb(255 255 255 / 18%); /* [냉장고 털기] 위끝의 밝은 줄 */
+  --shadow-dialog: 0 22px 44px rgb(0 0 0 / 30%); /* 털기 완료 창 */
+  --color-scene-dim: rgb(12 18 17 / 58%); /* 털기 완료 창 뒤를 어둡게 */
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -162,6 +172,14 @@
   --door-line: rgb(0 0 0 / 18%); /* 메모 줄 사이 점선 */
   --door-photo: #e4ebea; /* 폴라로이드 사진 자리 */
   --door-bg: #f3f5f6; /* 문 그림을 받기 전에 보이는 바탕 */
+  /*
+    냉장고 안 장면 (DESIGN-4 시안 02). 밝은 냉장고 안 그림 위 글자라 다크 모드에서도 바꾸지 않는다.
+    글자는 --door-ink, 임박 꼬리표는 --door-warn을 같이 쓴다. 시안의 칸 이름(#4e5f66), 냉장 수(#467c1a),
+    [목록으로 보기](#5d6666)는 그림의 회색 위에서 대비가 3:1 안팎이라 진하게 바꿨다
+  */
+  --scene-count: #2f5511; /* 개수 줄의 냉장 수 (그림 위에서 4.8:1) */
+  --scene-initial: #3b6512; /* 그림 없는 재료의 첫 글자 (연두 원 --main-tint 위) */
+  --scene-bg: #e7e3e0; /* 그림 아래끝 색. 짧은 화면에서 그림이 바닥까지 닿지 않을 때 보인다 */
   /*
     로그인 버튼 색. 우리 앱 색이 아니라 각 회사가 정한 버튼 색이라 바꾸지 않는다.
     카카오: 카카오 로그인 디자인 가이드, 구글: Sign in with Google 브랜드 가이드라인
