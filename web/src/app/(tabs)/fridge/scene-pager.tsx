@@ -6,7 +6,7 @@ import { markSceneReady, takeDoorEntry } from "@/lib/door-opening";
 
 type ScenePagerProps = {
   pageCount: number;
-  /** 방금 등록한 재료가 있는 맨 앞 장. 처음 그릴 때 이 장을 펴서 튀어나오는 것이 보이게 한다 (page.tsx) */
+  /** 방금 등록한 재료가 있는 맨 앞 장. 등록을 마치고 들어올 때 이 장을 펴서 튀어나오는 것이 보이게 한다 (page.tsx) */
   startPage: number | null;
   /** 주소의 ?added=1을 지운다. 새로 고치거나 다른 화면에 다녀와도 다시 튀어나오지 않게 한다 */
   clearAdded: boolean;
@@ -35,6 +35,12 @@ export function ScenePager({ pageCount, startPage, clearAdded, children }: Scene
     if (takeDoorEntry()) lastPage.current = 0;
     // 주소로 바로 열 때 화면 코드가 늦게 돌면, 그 전에 이미 밀어서 넘긴 장이 있을 수 있다. 첫 장으로 끌고 가지 않고 그대로 둔다
     else if (!mounted.current && element.scrollLeft > 0) lastPage.current = shown;
+    // 등록을 마치고 들어오면(주소에 ?added=1) 새 재료가 있는 장을 편다. 냉장고 안을 이미 봤으면
+    // Next.js가 숨겨 둔 화면을 다시 쓰므로(Activity) 위 useState·useRef의 처음 값으로는 옮겨지지 않는다.
+    // 주소의 ?added=1은 그리자마자 지우니(아래 clearAdded), 상세에 다녀오거나 탭으로 오면 보던 장 그대로다
+    else if (startPage !== null && new URLSearchParams(window.location.search).get("added") === "1") {
+      lastPage.current = startPage;
+    }
     mounted.current = true;
     const target = Math.min(lastPage.current, pageCount - 1);
     if (shown !== target) element.scrollLeft = target * element.clientWidth;
@@ -42,7 +48,7 @@ export function ScenePager({ pageCount, startPage, clearAdded, children }: Scene
     // 보이는 장의 재료 그림이 다 뜨면 문을 연다 (문으로 들어오지 않았으면 아무 일도 없다)
     const images = element.querySelectorAll<HTMLImageElement>(`[data-scene-page="${target}"] img`);
     void Promise.all(Array.from(images, (image) => image.decode().catch(() => undefined))).then(markSceneReady);
-  }, [pageCount]);
+  }, [pageCount, startPage]);
 
   // 넘길 장이 없는 쪽으로 미는 몸짓(첫 장에서 오른쪽, 끝 장에서 왼쪽, 털기 중)은 막는다.
   // 그대로 두면 크롬이 그 몸짓을 뒤로·앞으로 가기로 받아, 상세에 다녀온 뒤 끝 장을 더 밀면 그 상세로 다시 가 버린다.
