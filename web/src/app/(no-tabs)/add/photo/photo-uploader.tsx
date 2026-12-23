@@ -4,19 +4,23 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Camera, Images, LoaderCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { compressImage, ImageDecodeError } from "@/lib/image-compress";
 import { isMockScenario, type MockScenario } from "@/lib/mock-scenario";
-import { NotLoggedInError, uploadRecognitionPhoto } from "@/lib/photo-upload";
+import { consentPath } from "@/lib/image-consent";
+import { ConsentRequiredError, NotLoggedInError, uploadRecognitionPhoto } from "@/lib/photo-upload";
 import { requestAnalyze } from "@/lib/recognition-analyze";
+import { analyzeFlowId, ensureFlow, linkRecognition } from "@/lib/registration-flow";
 import type { AnalyzeFailureReason } from "@/lib/recognition-transform";
 import { isSourceType, type SourceType } from "@/lib/source-type";
+import { StartRegistrationLink } from "../start-registration-link";
 
 // 사진 올리기 단계의 실패 (ADD-3)
 type UploadFailReason = "decode" | "upload" | "login";
 
-// 분석 단계의 실패 (ADD-7). 로그인 만료는 올리기 단계와 같이 "login"으로 보낸다
-type AnalyzeFailReason = Exclude<AnalyzeFailureReason, "not_logged_in">;
+// 분석 단계의 실패 (ADD-7). 로그인 만료는 올리기 단계와 같이 "login"으로 보내고,
+// 사진 보관 동의가 없으면(PRIV-2) 실패 화면 대신 동의 화면으로 보낸다
+type AnalyzeFailReason = Exclude<AnalyzeFailureReason, "not_logged_in" | "consent_required">;
 
 // 줄인 사진과 미리보기용 blob 주소
 type Shot = { blob: Blob; url: string };
@@ -43,6 +47,7 @@ const ANALYZE_FAIL_MESSAGES: Record<AnalyzeFailReason, string> = {
   bad_request: "인식 실패",
   forbidden: "인식 실패",
   no_food: "재료를 찾지 못함",
+  daily_limit: "오늘 인식 횟수 초과",
 };
 
 const RETRYABLE: ReadonlySet<AnalyzeFailReason> = new Set(["unreachable", "error"]);
@@ -103,6 +108,13 @@ function Uploader({
 
   const busy =
     state.step === "compressing" || state.step === "uploading" || state.step === "analyzing";
+
+  // 사진 보관에 동의하지 않았다고 서버(보관함 규칙, 분석 API)가 거절했을 때 (PRIV-2).
+  // 사진 화면에 들어올 때도 확인하지만(page.tsx), 다른 기기나 탭에서 상태가 바뀌었을 수 있다.
+  // 동의하면 같은 종류의 사진 화면으로 돌아온다. replace라서 동의 화면에서 뒤로 가면 등록 방식 선택으로 간다
+  function goToConsent() {
+    router.replace(consentPath(`/add/photo?source_type=${sourceType}`));
+  }
   const preview = "shot" in state ? state.shot?.url : undefined;
 
   // 미리보기 주소가 바뀌거나 화면을 떠나면 주소를 풀어 메모리를 돌려준다
@@ -128,11 +140,14 @@ function Uploader({
     const visit = visitRef.current;
     setState({ step: "analyzing", shot, path });
 
-    const result = await requestAnalyze(path, sourceType, mockScenario);
+    const requestedAt = performance.now();
+    const result = await requestAnalyze(path, sourceType, mockScenario, analyzeFlowId(sourceType));
     if (visit !== visitRef.current) return;
+    const waitMs = performance.now() - requestedAt;
 
     // 분석 중 상태를 그대로 둔 채 넘어간다. replace라서 확인 화면에서 뒤로 가면 등록 방식 선택으로 간다
     if (result.ok) {
+      linkRecognition(sourceType, result.recognition_id, waitMs);
       router.replace(`/add/review/${result.recognition_id}`);
       return;
     }
@@ -141,12 +156,17 @@ function Uploader({
     // 확인 화면은 인식 기록을 다시 읽고, 거기서도 사전을 못 읽으면 자기 [다시 시도]를 준다.
     // no_food도 기록 번호가 오지만 확인할 품목이 없으니 아래 실패 화면으로 보낸다
     if (result.reason === "error" && result.recognition_id !== undefined) {
+      linkRecognition(sourceType, result.recognition_id, waitMs);
       router.replace(`/add/review/${result.recognition_id}`);
       return;
     }
     analyzingRef.current = false;
     if (result.reason === "not_logged_in") {
       setState({ step: "failed", reason: "login", shot });
+      return;
+    }
+    if (result.reason === "consent_required") {
+      goToConsent();
       return;
     }
     setState({ step: "analyzeFailed", reason: result.reason, shot, path });
@@ -164,6 +184,10 @@ function Uploader({
         setState({ step: "failed", reason: "login", shot });
         return;
       }
+      if (error instanceof ConsentRequiredError) {
+        goToConsent();
+        return;
+      }
       console.error("사진 올리기 실패", error);
       setState({ step: "failed", reason: "upload", shot });
       return;
@@ -178,6 +202,7 @@ function Uploader({
     event.target.value = "";
     if (!file) return;
 
+    ensureFlow(sourceType);
     const visit = visitRef.current;
     setState({ step: "compressing" });
     let compressed: Blob;
@@ -244,6 +269,10 @@ function Uploader({
               {state.reason === "no_food" && sourceType === "receipt" && (
                 <p className="text-muted-foreground">밝은 곳에서 영수증을 펴서 촬영</p>
               )}
+              {/* 언제 다시 되는지가 없으면 [다시 찍기]를 찾게 된다. 횟수는 한국 날짜 자정에 다시 센다 (AI-13) */}
+              {state.reason === "daily_limit" && (
+                <p className="text-muted-foreground">내일 다시 가능</p>
+              )}
             </div>
             {/* 잠깐의 장애면 같은 사진으로 다시 분석한다. 사진은 이미 올라가 있어서 다시 올리지 않는다 */}
             {RETRYABLE.has(state.reason) && (
@@ -280,13 +309,23 @@ function Uploader({
         aria-hidden
       />
 
-      {state.step === "analyzeFailed" ? (
+      {state.step === "analyzeFailed" && state.reason === "daily_limit" ? (
+        // 오늘 횟수를 다 썼으면 다시 찍어도 같은 거절이 온다. 직접 입력 하나만 주 버튼으로 준다
+        <StartRegistrationLink
+          source="manual"
+          href="/add/manual"
+          className={buttonVariants({ className: "h-12 w-full text-base" })}
+        >
+          직접 입력
+        </StartRegistrationLink>
+      ) : state.step === "analyzeFailed" ? (
         // 인식이 실패해도 막히지 않고 등록을 끝낼 수 있게 두 길을 준다.
         // 다시 찍기는 같은 종류(주소의 source_type)로 사진 고르기 처음 상태로 돌아간다
         <div className="grid grid-cols-2 gap-2">
-          <Link href="/add/manual" className={`${linkButton} h-12`}>
+          {/* 인식을 그만두고 직접 입력을 새로 고른 것으로 센다 (LOG-3) */}
+          <StartRegistrationLink source="manual" href="/add/manual" className={`${linkButton} h-12`}>
             직접 입력
-          </Link>
+          </StartRegistrationLink>
           <Button
             type="button"
             onClick={() => setState({ step: "idle" })}

@@ -14,13 +14,16 @@ const ICONS = {
 // 주소를 직접 쳐서 들어와 돌아갈 기록이 없으면 fallback(기본 /)으로 보낸다.
 // 이때 push가 아니라 replace를 써서, fallback 화면에서 다시 뒤로 가기를 눌러도 이 화면으로 맴돌지 않게 한다.
 // /는 첫 화면으로 보내므로, 첫 화면이 바뀌어도 여기는 고치지 않아도 된다.
+// beforeBack은 나가기 전에 부른다. false를 돌려주면 나가지 않는다 (저장하지 않은 변경을 물을 때. MY-3).
 // icon="close"는 모양만 X로 바뀌고 동작은 같다 (등록 흐름의 입구처럼 "닫기"가 자연스러운 화면).
 export function BackButton({
   fallback = "/",
   icon = "back",
+  beforeBack,
 }: {
   fallback?: string;
   icon?: keyof typeof ICONS;
+  beforeBack?: () => boolean;
 }) {
   const router = useRouter();
   const { Icon, label } = ICONS[icon];
@@ -30,6 +33,7 @@ export function BackButton({
       type="button"
       aria-label={label}
       onClick={() => {
+        if (beforeBack && !beforeBack()) return;
         if (canGoBackInApp()) router.back();
         else router.replace(fallback);
       }}

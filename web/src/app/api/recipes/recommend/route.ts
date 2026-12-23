@@ -1,10 +1,12 @@
 import { connection } from "next/server";
 import { getRecipeRecommendations, RecommendationUnauthorizedError } from "@/lib/recipe-recommendation-data";
+import { parseRecipeIngredientIds } from "@/lib/recipe-ingredient-filter";
 
-export async function GET() {
+export async function GET(request: Request) {
   await connection();
   try {
-    return Response.json(await getRecipeRecommendations(), {
+    const ingredientIds = parseRecipeIngredientIds(new URL(request.url).searchParams.getAll("ingredients"));
+    return Response.json(await getRecipeRecommendations({ ingredientIds }), {
       headers: { "Cache-Control": "private, no-store" },
     });
   } catch (error) {

@@ -64,7 +64,7 @@ export type AnalyzeSuccess = {
 
 /**
  * 분석 실패 종류. 실패 화면(ADD-7)이 종류별로 다른 안내를 보여 준다.
- * - unreachable: AI 서버가 응답하지 않거나 30초 안에 답이 없음
+ * - unreachable: AI 서버가 응답하지 않거나 50초 안에 답이 없음
  * - error: AI 서버 오류, 양식 위반, 저장 실패 등
  * - no_food: 음식 품목이 하나도 없음 (인식 기록은 저장돼 있다)
  * 아래 셋은 화면 코드가 잘못 불렀을 때다: not_logged_in, bad_request, forbidden
@@ -76,6 +76,10 @@ export type AnalyzeFailureReason =
   | "not_logged_in"
   | "bad_request"
   | "forbidden"
+  // 사진 보관에 동의하지 않음 (PRIV-2). 화면은 동의 화면으로 보낸다
+  | "consent_required"
+  // 오늘(한국 날짜) 분석 횟수를 다 씀 (AI-13). 화면은 직접 입력으로 안내한다
+  | "daily_limit"
 
 export type AnalyzeFailure = {
   ok: false

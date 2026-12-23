@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect, RedirectType } from "next/navigation";
+import { toIdList } from "@/lib/ingredient-id-list";
 import { safeNextPath } from "@/lib/safe-next-path";
 import { createClient } from "@/lib/supabase/server";
 
@@ -14,9 +15,6 @@ export type OnboardingResult = {
   /** 로그인하지 않아 거절했는지. 화면이 [로그인] 버튼을 보여 준다 */
   needsLogin?: boolean;
 };
-
-/** 사전은 Layer 1 기준 100개 남짓이다. 이보다 많이 오면 화면이 보낸 값이 아니다 */
-const MAX_IDS = 1000;
 
 export async function completeOnboarding(
   stapleIds: unknown,
@@ -51,14 +49,7 @@ export async function completeOnboarding(
     return { status: "error", message: "저장 실패" };
   }
 
-  // "saved"와 "already_onboarded"(두 번 누름, 다른 탭에서 이미 마침) 모두 next 주소로 간다. 없으면 냉장고다.
+  // "saved"와 "already_onboarded"(두 번 누름, 다른 탭에서 이미 마침) 모두 next 주소로 간다. 없으면 홈이다.
   // 온보딩 화면 기록을 그 주소로 바꿔서, 뒤로 가기로 온보딩에 다시 오지 않게 한다
   redirect(safeNextPath(typeof next === "string" ? next : null), RedirectType.replace);
-}
-
-// 화면이 보낸 값은 믿지 않는다. 양의 정수 배열만 받고, 겹치는 번호는 하나로 줄인다
-function toIdList(value: unknown): number[] | null {
-  if (!Array.isArray(value) || value.length > MAX_IDS) return null;
-  if (!value.every((id) => Number.isSafeInteger(id) && id > 0)) return null;
-  return [...new Set(value as number[])];
 }

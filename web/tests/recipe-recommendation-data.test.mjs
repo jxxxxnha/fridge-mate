@@ -55,9 +55,9 @@ function clientFor(userId, inventories, overrides = {}) {
     inventory: inventories,
     user_ingredient_prefs: [],
     ingredients: [
-      { id: 1, name: "달걀", is_basic_seasoning: false },
-      { id: 2, name: "대파", is_basic_seasoning: false },
-      { id: 3, name: "물", is_basic_seasoning: true },
+      { id: 1, name: "달걀", is_basic_seasoning: false, is_always_available: false },
+      { id: 2, name: "대파", is_basic_seasoning: false, is_always_available: false },
+      { id: 3, name: "물", is_basic_seasoning: true, is_always_available: true },
     ],
     recipes: [{ id: 10, title: "달걀 요리", image_url: null }],
     recipe_ingredients: [
@@ -137,6 +137,81 @@ test("재고는 있지만 추천이 없으면 빈 냉장고와 구분한다", as
   assert.deepEqual(await getRecipeRecommendations(), { has_inventory: true, recipes: [] });
 });
 
+test("선택한 재료 중 하나가 든 추천만 남기고 기존 추천 순서를 지킨다", async () => {
+  const client = clientFor("a", [inventory("a")], {
+    recipes: [
+      { id: 10, title: "달걀과 대파", image_url: null },
+      { id: 11, title: "달걀만", image_url: null },
+    ],
+    recipe_ingredients: [
+      { id: 1, recipe_id: 10, ingredient_id: 1, is_optional: false },
+      { id: 2, recipe_id: 10, ingredient_id: 2, is_optional: false },
+      { id: 3, recipe_id: 11, ingredient_id: 1, is_optional: false },
+    ],
+  });
+  const { getRecipeRecommendations } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => client },
+  });
+  const all = await getRecipeRecommendations();
+  assert.deepEqual(all.recipes.map((recipe) => recipe.recipe_id), [11, 10]);
+  const filtered = await getRecipeRecommendations({ ingredientIds: [999, 2, 2, 3] });
+  assert.deepEqual(filtered.recipes.map((recipe) => recipe.recipe_id), [10]);
+  assert.deepEqual(filtered.filtered_ingredients, [
+    { ingredient_id: 2, name: "대파" }, { ingredient_id: 3, name: "물" },
+  ]);
+  assert.deepEqual(await getRecipeRecommendations({ ingredientIds: [999] }), all);
+});
+
+test("선택 재료만 일치하면 필터 결과에서 제외한다", async () => {
+  const client = clientFor("a", [inventory("a")], {
+    recipe_ingredients: [
+      { id: 1, recipe_id: 10, ingredient_id: 1, is_optional: false },
+      { id: 2, recipe_id: 10, ingredient_id: 2, is_optional: true },
+    ],
+  });
+  const { getRecipeRecommendations } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => client },
+  });
+  assert.equal((await getRecipeRecommendations()).recipes.length, 1);
+  const filtered = await getRecipeRecommendations({ ingredientIds: [2] });
+  assert.deepEqual(filtered.recipes, []);
+  assert.deepEqual(filtered.filtered_ingredients, [{ ingredient_id: 2, name: "대파" }]);
+});
+
+test("사전에 없는 번호를 버린 뒤 유효한 번호 앞 10개만 쓴다", async () => {
+  const ingredients = Array.from({ length: 12 }, (_, index) => ({
+    id: index + 1, name: `재료${index + 1}`, is_basic_seasoning: false, is_always_available: index === 11,
+  }));
+  const { getRecipeRecommendations } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": {
+      createClient: async () => clientFor("a", [inventory("a")], { ingredients }),
+    },
+  });
+  const result = await getRecipeRecommendations({ ingredientIds: [999, ...ingredients.map(({ id }) => id)] });
+  assert.deepEqual(result.filtered_ingredients.map(({ ingredient_id }) => ingredient_id),
+    Array.from({ length: 10 }, (_, index) => index + 1));
+});
+
+test("항상 있는 재료 칸으로 물 번호를 정해 부족 목록에서 뺀다", async () => {
+  const client = clientFor("a", [inventory("a")], {
+    ingredients: [
+      { id: 1, name: "달걀", is_basic_seasoning: false, is_always_available: false },
+      { id: 2, name: "물", is_basic_seasoning: true, is_always_available: false },
+      { id: 3, name: "상시 재료", is_basic_seasoning: true, is_always_available: true },
+    ],
+    recipe_ingredients: [
+      { id: 1, recipe_id: 10, ingredient_id: 1, is_optional: false },
+      { id: 2, recipe_id: 10, ingredient_id: 2, is_optional: false },
+      { id: 3, recipe_id: 10, ingredient_id: 3, is_optional: false },
+    ],
+  });
+  const { getRecipeRecommendations } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => client },
+  });
+  const result = await getRecipeRecommendations();
+  assert.deepEqual(result.recipes[0].missing_ingredients, [{ ingredient_id: 2, name: "물" }]);
+});
+
 test("레시피 재료가 1000행을 넘어도 잘리지 않고 끝까지 읽는다", async () => {
   // 레시피 1200개 × 재료 2개 = 2400행. 1000행에서 잘리면 뒤쪽 레시피가 추천에서 빠진다.
   const recipes = Array.from({ length: 1200 }, (_, index) => ({ id: index + 1, title: `레시피${index + 1}`, image_url: null }));
@@ -168,6 +243,20 @@ test("API가 비로그인에 401을 반환한다", async () => {
       RecommendationUnauthorizedError: Error,
     },
   });
-  const response = await GET();
+  const response = await GET(new Request("http://localhost/api/recipes/recommend"));
   assert.equal(response.status, 401);
+});
+
+test("API가 주소의 재료 번호를 정리해 추천 함수에 넘긴다", async () => {
+  let received;
+  const { GET } = loadModule("app/api/recipes/recommend/route", {
+    "next/server": { connection: async () => {} },
+    "@/lib/recipe-recommendation-data": {
+      getRecipeRecommendations: async (options) => { received = options; return { has_inventory: true, recipes: [] }; },
+      RecommendationUnauthorizedError: class extends Error {},
+    },
+  });
+  const response = await GET(new Request("http://localhost/api/recipes/recommend?ingredients=2,abc,2,999"));
+  assert.equal(response.status, 200);
+  assert.deepEqual(received, { ingredientIds: [2, 999] });
 });

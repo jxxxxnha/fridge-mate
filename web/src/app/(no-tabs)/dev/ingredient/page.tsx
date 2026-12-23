@@ -47,7 +47,7 @@ const SAMPLE_CARDS = [
     name: "두부", quantity: 300, unit: "g", expiresSource: "estimated",
     expiresAt: calcExpiryDate("2026-12-14", "fridge", { shelf_life_fridge_days: 1, shelf_life_freezer_days: 150, shelf_life_room_days: null }),
   },
-  // 냉장 7일 → 12-10에 사면 D-2
+  // 냉장 7일 → 12-10에 사면 2일 남음
   {
     name: "대파", quantity: 2, unit: "개", expiresSource: "estimated",
     expiresAt: calcExpiryDate("2026-12-10", "fridge", { shelf_life_fridge_days: 7, shelf_life_freezer_days: 300, shelf_life_room_days: 30 }),
@@ -76,7 +76,7 @@ export default function IngredientPreviewPage() {
       <div className="flex flex-col gap-8 px-4 pb-8">
         <section className="flex flex-col gap-3">
           <h2 className="font-semibold">재료 카드 (오늘 {TODAY} 기준)</h2>
-          <ul className="flex flex-col gap-2">
+          <ul>
             {SAMPLE_CARDS.map((card) => (
               <li key={card.name}>
                 <IngredientCard {...card} today={TODAY} />

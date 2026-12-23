@@ -9,8 +9,11 @@
 import type { SourceType } from "@/lib/source-type"
 
 // 종류별 긴 변 최대 길이와 JPEG 품질.
-// 임시 값이다 (결정 로그 L1-8). AI팀 실험으로 확정하면 여기만 바꾼다 (GitHub Issue #100).
-// 영수증은 가늘고 길어서 1600px로 줄이면 가로가 500px 안팎만 남아 작은 글자를 OCR이 놓칠 수 있다.
+// 베타에서 쓸 값이고 팀 확인 전이다 (결정 로그 L1-8). 바꾸게 되면 여기와 결정 로그를 같이 고치고,
+// AI 서버가 줄이는 크기(영수증은 ai-server/app/ocr.py의 MAX_LONG_SIDE)도 같이 본다. 여기만 키우면 AI 서버가 다시 줄여서 인식은 그대로다 (GitHub Issue #100).
+// - 영수증: 10장을 비교해 보니 1600px, 2400px, 원본 가운데 뚜렷하게 나은 크기가 없었다 (#132). 올린 뒤에는 되돌릴 수 없어서
+//   나중에 다시 비교할 수 있게 큰 쪽으로 둔다
+// - 식재료 사진: 더 크게 보내도 VLM이 보는 양이 늘지 않아 1600px로 둔다 (#132)
 export const COMPRESS_SETTINGS: Record<SourceType, { maxSide: number; quality: number }> = {
   receipt: { maxSide: 2400, quality: 0.85 },
   photo: { maxSide: 1600, quality: 0.8 },

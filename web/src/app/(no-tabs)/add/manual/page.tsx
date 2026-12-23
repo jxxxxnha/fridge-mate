@@ -1,23 +1,19 @@
 import { Suspense } from "react";
-import { BackButton } from "@/components/back-button";
 import { getTodayKST } from "@/lib/expiry";
 import { createClient } from "@/lib/supabase/server";
+import { FlowScreen } from "@/components/flow-screen";
 import { ManualEntryForm } from "./manual-entry-form";
 import { RetryButton } from "@/components/retry-button";
 
 // 직접 입력 화면 (ADD-2). 사전에서 재료를 찾아 하나씩 등록한다.
 export default function AddManualPage() {
   return (
-    <div className="flex flex-col">
-      <header className="flex h-14 items-center gap-1 px-2">
-        <BackButton fallback="/add" />
-        <h1 className="text-lg font-semibold">직접 입력</h1>
-      </header>
+    <FlowScreen title="직접 입력" fallback="/add">
       {/* 사전은 요청 때 DB에서 읽으므로 Suspense로 감싼다 (Cache Components). 머리글은 먼저 보인다 */}
-      <Suspense fallback={<p className="px-4 text-muted-foreground">불러오는 중</p>}>
+      <Suspense fallback={<p className="px-4 pt-3 text-ink-sub">불러오는 중</p>}>
         <ManualEntry />
       </Suspense>
-    </div>
+    </FlowScreen>
   );
 }
 
@@ -38,7 +34,7 @@ async function ManualEntry() {
     console.error("직접 입력: 사전 읽기 실패", ingredients.error ?? aliases.error);
     // 오류는 원인 + 다음 행동 (DESIGN.md 2장)
     return (
-      <div className="flex items-center justify-between gap-3 px-4">
+      <div className="flex items-center justify-between gap-3 px-4 pt-3">
         <p role="alert">사전을 불러오지 못함</p>
         <RetryButton />
       </div>

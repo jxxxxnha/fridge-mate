@@ -45,7 +45,7 @@ function clientFor(rows) {
         then(resolve, reject) {
           const hit = matched();
           if (patch) for (const row of hit) Object.assign(row, patch);
-          return Promise.resolve({ data: hit.map((row) => ({ id: row.id })), error: null }).then(resolve, reject);
+          return Promise.resolve({ data: hit.map((row) => ({ id: row.id, ingredients: { name: "대파" } })), error: null }).then(resolve, reject);
         },
       };
       return query;
@@ -55,11 +55,14 @@ function clientFor(rows) {
 
 function load(rows) {
   const revalidated = [];
+  const events = [];
   const actions = loadModule("lib/inventory-status-actions", {
-    "next/cache": { revalidatePath: (p) => revalidated.push(p) },
+    "next/cache": { revalidatePath: (...args) => revalidated.push(args.join(" ")) },
+    "next/server": { after: (callback) => callback() },
+    "@/lib/event-log": { recordEvent: async (event) => { events.push(event); return "recorded"; } },
     "@/lib/supabase/server": { createClient: async () => clientFor(rows) },
   });
-  return { ...actions, revalidated };
+  return { ...actions, revalidated, events };
 }
 
 test("버린 재료를 되돌리면 있음으로 돌아온다", async () => {
@@ -74,7 +77,10 @@ test("다른 탭에서 이미 되돌렸으면 성공으로 본다", async () => 
   const rows = [{ id: 1, user_id: USER, status: "active", finished_at: null }];
   const { restoreInventoryItem, revalidated } = load(rows);
   assert.deepEqual(await restoreInventoryItem(1, "discarded"), { ok: true });
-  assert.ok(revalidated.includes("/fridge"));
+  // 냉장고 안 장면(/fridge)과 목록(/fridge/list)을 같이 새로 그린다
+  assert.ok(revalidated.includes("/fridge layout"));
+  // 홈 메모의 임박 재료도 다시 그린다 (HOME-1, DESIGN-4)
+  assert.ok(revalidated.includes("/home"));
 });
 
 test("다른 상태로 바뀌었으면 다시 시도하지 않게 찾을 수 없음으로 알린다", async () => {
@@ -95,4 +101,26 @@ test("남의 재료는 이미 되돌린 것으로 보지 않는다", async () =>
   const result = await restoreInventoryItem(1, "discarded");
   assert.equal(result.ok, false);
   assert.equal(result.notFound, true);
+});
+
+test("다 먹음·버림과 되돌리기는 성공했을 때 한 번씩 기록한다 (LOG-3)", async () => {
+  const rows = [
+    { id: 1, user_id: USER, status: "active", finished_at: null },
+    { id: 2, user_id: USER, status: "active", finished_at: null },
+  ];
+  const { finishInventoryItem, restoreInventoryItem, events } = load(rows);
+  assert.equal((await finishInventoryItem(1, "consumed")).ok, true);
+  assert.equal((await finishInventoryItem(2, "discarded")).ok, true);
+  // 이미 처리한 재료와 없는 재료
+  assert.equal((await finishInventoryItem(1, "consumed")).ok, false);
+  assert.equal((await finishInventoryItem(999, "discarded")).ok, false);
+  assert.equal((await restoreInventoryItem(2, "discarded")).ok, true);
+  // 다른 탭에서 이미 되돌렸으면 성공이지만 다시 기록하지 않는다. 상태가 다르면 되돌리지 않는다
+  assert.equal((await restoreInventoryItem(2, "discarded")).ok, true);
+  assert.equal((await restoreInventoryItem(1, "discarded")).ok, false);
+  assert.deepEqual(events, [
+    { event_name: "inventory_consumed", properties: { inventory_id: 1 } },
+    { event_name: "inventory_discarded", properties: { inventory_id: 2 } },
+    { event_name: "inventory_restored", properties: { inventory_id: 2, previous_status: "discarded" } },
+  ]);
 });

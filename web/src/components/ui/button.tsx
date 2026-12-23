@@ -17,6 +17,9 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
+        // 시안의 메인·보조 버튼 (DESIGN-2). size="cta"와 같이 쓴다
+        main: "bg-main text-base font-bold text-main-foreground hover:bg-main/90 active:bg-main/90",
+        sub: "border-line-strong bg-background text-[15px] font-semibold text-ink hover:bg-muted active:bg-muted",
       },
       size: {
         default:
@@ -30,6 +33,7 @@ const buttonVariants = cva(
         "icon-sm":
           "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
         "icon-lg": "size-9",
+        cta: "h-12 gap-1.5 rounded-sm px-4",
       },
     },
     defaultVariants: {

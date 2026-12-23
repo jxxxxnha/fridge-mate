@@ -1,5 +1,5 @@
 // 소비기한 계산. DB를 부르지 않는 순수 함수만 둔다.
-// 등록(빈 소비기한 채우기), 냉장고 목록(임박 표시), 레시피 추천이 모두 이 기준을 쓴다.
+// 등록(빈 소비기한 채우기), 냉장고 목록(임박 표시), 레시피 추천, 알림 문구가 모두 이 기준을 쓴다.
 // 날짜는 모두 "YYYY-MM-DD" 문자열로 주고받는다 (설계 문서 6-3). 다른 모양이 들어오면 오류를 낸다.
 
 /**
@@ -76,6 +76,19 @@ export function calcExpiryDate(
 }
 
 /**
+ * 기한 없음(물, 소금)인지. 소비기한이 비어 있고, 사전에 어느 보관 위치의 기본 소비기한도 없는 재료다 (ingredients-README.md).
+ * 남은 날 자리를 비운다. 소비기한을 직접 넣었으면 그 날짜를 보여 준다.
+ */
+export function isNoExpiry(expiresAt: string | null, shelfLife: ShelfLife): boolean {
+  return (
+    expiresAt === null &&
+    shelfLife.shelf_life_fridge_days === null &&
+    shelfLife.shelf_life_freezer_days === null &&
+    shelfLife.shelf_life_room_days === null
+  );
+}
+
+/**
  * 남은 날 = 소비기한 - 오늘. 당일은 0, 지나면 음수.
  * 소비기한이 비어 있으면(null) null을 돌려준다. 화면에서는 "소비기한 모름"으로 보여 준다.
  */
@@ -87,6 +100,18 @@ export function getDaysLeft(
 ): number | null {
   if (expiresAt == null) return null;
   return Math.round((toUtcMs(expiresAt) - toUtcMs(today)) / DAY_MS);
+}
+
+/**
+ * 남은 날 표기 (FIX-3). 재료 카드와 알림 문구가 같이 쓴다. 표기를 바꿀 때는 DESIGN.md 2장도 같이 고친다.
+ *   3 → "3일 남음", 0 → "오늘까지", -2 → "2일 지남", null → "소비기한 모름"
+ * 알림에는 지난 재료와 소비기한을 모르는 재료가 들어가지 않으니, 알림에서는 앞의 둘만 나온다.
+ */
+export function formatDaysLeft(daysLeft: number | null): string {
+  if (daysLeft === null) return "소비기한 모름";
+  if (daysLeft === 0) return "오늘까지";
+  if (daysLeft < 0) return `${-daysLeft}일 지남`;
+  return `${daysLeft}일 남음`;
 }
 
 /**

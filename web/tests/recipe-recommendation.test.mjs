@@ -55,6 +55,15 @@ test("임박 재료가 점수를 올리고 양념은 부족 목록에만 들어�
   assert.equal(result.recipes[0].coverage, 0.5);
 });
 
+test("임박 재료가 여럿이어도 가점은 한 번만 준다", () => {
+  const result = recommendRecipes(input({
+    inventory: [item(1, "2026-12-14"), item(2, "2026-12-13")],
+    recipes: [recipe(1, [1, 2]), recipe(2, [1])],
+  }), TODAY);
+  assert.deepEqual(result.recipes.map((r) => r.score), [0.9, 0.9]);
+  assert.deepEqual(result.recipes[0].uses_expiring_ids, [1, 2]);
+});
+
 test("체크하지 않았어도 냉장고에 있는 기본 양념은 부족 목록에 넣지 않는다", () => {
   const result = recommendRecipes(input({
     inventory: [item(1), item(40)],

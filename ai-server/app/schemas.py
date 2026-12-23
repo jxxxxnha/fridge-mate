@@ -20,7 +20,9 @@ from pydantic import (
 
 def _check_real_date(value: str) -> str:
     # 형식은 맞지만 없는 날짜(2026-02-30 등)를 막는다
-    date.fromisoformat(value)
+    if date.fromisoformat(value).year < 100:
+        # "26-12-10"을 0026-12-10으로 적은 값. web의 날짜 검사가 거절해서 영수증 전체가 실패한다
+        raise ValueError("연도가 두 자리다")
     return value
 
 
@@ -42,6 +44,9 @@ IsoDate = Annotated[
 # 모를 수 있는 글자 칸. 빈 문자열과 공백만 있는 값은 null로 바꾼다
 OptionalText = Annotated[str | None, BeforeValidator(_blank_to_none)]
 OptionalDate = Annotated[IsoDate | None, BeforeValidator(_blank_to_none)]
+
+# DB의 금액 칸(int)에 들어가는 가장 큰 값. 넘으면 저장할 때 영수증 전체가 실패한다
+MAX_WON = 2_147_483_647
 
 _MODEL_CONFIG = ConfigDict(
     # 6-4에 없는 칸이 들어오면 거절한다. 칸 이름 오타를 일찍 잡기 위해서다
@@ -84,12 +89,12 @@ class RecognitionItem(BaseModel):
         default=None,
         gt=0,
         strict=True,
-        description="수량. 영수증은 산 개수, 사진은 보이는 개수",
+        description="수량. 영수증은 산 개수, 사진은 보이는 개수. 달걀 30구처럼 낱개로 세는 묶음은 낱개 수 (30)",
         examples=[2],
     )
     unit: OptionalText = Field(
         default=None,
-        description="수량의 단위 (개, 팩, 단 등). 값 목록은 CALC-2와 맞춰 정한다",
+        description="수량의 단위 (개, 팩, 단 등). CALC-2의 단위 목록 안의 값만 쓴다 (설계 문서 6-4)",
         examples=["팩"],
     )
     package_amount: float | None = Field(
@@ -107,6 +112,7 @@ class RecognitionItem(BaseModel):
     price: int | None = Field(
         default=None,
         ge=0,
+        le=MAX_WON,
         strict=True,
         description="가격(원). 영수증만 해당한다",
         examples=[5800],
@@ -164,6 +170,7 @@ class RecognitionResult(BaseModel):
     total_price: int | None = Field(
         default=None,
         ge=0,
+        le=MAX_WON,
         strict=True,
         description="영수증에서 읽은 총액(원). 사진이면 null",
         examples=[23500],
@@ -202,6 +209,6 @@ class RecognizeRequest(BaseModel):
         description=(
             "가짜 응답 모드에서만 받는다. normal(기본)은 예시 결과, empty는 품목이 없는 결과, "
             "no_food는 음식이 아닌 품목만 있는 결과, error는 500 오류, "
-            "timeout은 35초 뒤에 예시 결과를 돌려준다. 가짜 응답 모드가 아닐 때 넣으면 400으로 거절한다"
+            "timeout은 55초 뒤에 예시 결과를 돌려준다. 가짜 응답 모드가 아닐 때 넣으면 400으로 거절한다"
         ),
     )

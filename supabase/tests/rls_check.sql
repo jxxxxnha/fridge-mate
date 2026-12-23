@@ -8,7 +8,9 @@
 --
 -- 두 계정으로 번갈아 데이터를 넣고 읽어 본다. 끝나면 이 파일이 넣은 데이터를 모두 지운다.
 -- 사전에 넣는 테스트 재료 이름은 '__rls_test__'로 시작한다.
--- 개발용 DB에서만 돌린다. 베타용 DB에서는 돌리지 않는다.
+-- 개발용 DB에서는 SQL Editor에 붙여 넣어 돌려도 된다. 베타용 DB에서는 이 파일을 직접 돌리지 않고
+-- `python3 scripts/run_db_checks.py --remote <베타용 ref>`로 돌린다. 시험 사용자 만들기부터 끝까지를
+-- 한 트랜잭션으로 묶고 되돌려서 시험 데이터가 남지 않는다 (supabase/README.md "베타용 DB").
 
 
 -- 역할과 사용자를 바꿔서 SQL 한 줄을 실행하고 결과를 글자로 돌려준다.
@@ -70,6 +72,52 @@ exception
 end;
 $$;
 
+-- 초대 코드 넣기(redeem_invite_code)를 그 사용자로 부르고 돌려준 status를 글자로 준다 (BETA-6).
+-- 한 일을 되돌리지 않는다. 부르는 쪽이 블록 끝에 오류를 내서 되돌린다
+create or replace function pg_temp.invite_as(who text, code text)
+returns text
+language plpgsql
+as $$
+declare
+  prev_role text := current_setting('role');
+  result text;
+begin
+  perform set_config('request.jwt.claim.sub', who, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', who, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  select public.redeem_invite_code(code) ->> 'status' into result;
+  perform set_config('role', prev_role, true);
+  return result;
+exception
+  when others then
+    perform set_config('role', prev_role, true);
+    return 'error: ' || sqlerrm;
+end;
+$$;
+
+-- 오늘 분석 횟수 쓰기(use_recognition_quota)를 그 사용자로 부르고 결과를 글자로 준다 (AI-13).
+-- 한 일을 되돌리지 않는다. 부르는 쪽이 블록 끝에 오류를 내서 되돌린다
+create or replace function pg_temp.quota_as(who text, lim int)
+returns text
+language plpgsql
+as $$
+declare
+  prev_role text := current_setting('role');
+  result text;
+begin
+  perform set_config('request.jwt.claim.sub', who, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', who, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  select public.use_recognition_quota(lim)::text into result;
+  perform set_config('role', prev_role, true);
+  return result;
+exception
+  when others then
+    perform set_config('role', prev_role, true);
+    return 'error ' || sqlstate;
+end;
+$$;
+
 create temp table rls_result (
   no serial,
   test text,
@@ -87,6 +135,42 @@ declare
   item bigint;
   made_a boolean := false;
   made_b boolean := false;
+  consent_a timestamptz;
+  anon_rec bigint;
+  b_rec bigint;
+  w_paths int;
+  w_other_paths int;
+  w_users_before int;
+  w_users_added int;
+  w_users_match int;
+  w_signed_up timestamptz;
+  w_anon uuid;
+  w_logs int;
+  w_items int;
+  w_error text;
+  i_code bigint;
+  i_joined text;
+  i_again text;
+  i_used_up text;
+  i_invalid text;
+  i_inactive text;
+  i_used int;
+  i_b_ok boolean;
+  i_meta text;
+  i_a_still boolean;
+  i_error text;
+  i_short text;
+  q_1 text;
+  q_2 text;
+  q_3 text;
+  q_b text;
+  q_bad text;
+  q_used int;
+  q_read_a text;
+  q_read_b text;
+  q_update text;
+  q_delete text;
+  q_error text;
 begin
   select id::text into a from auth.users where email = 'test-a@example.com';
   select id::text into b from auth.users where email = 'test-b@example.com';
@@ -127,21 +211,67 @@ begin
 
   -- A는 자기 것을 본다
   insert into rls_result (test, expected, actual) values
-    ('A가 자기 냉장고를 봄', 'ok 1', pg_temp.rls_try(a, 'select * from public.inventory')),
-    ('A가 자기 인식 품목을 봄', 'ok 1', pg_temp.rls_try(a, 'select * from public.recognition_items')),
+    ('A가 자기 냉장고를 봄', 'ok 1', pg_temp.rls_try(a, format(
+      $q$select * from public.inventory where ingredient_id = %s$q$, ing))),
+    ('A가 자기 인식 품목을 봄', 'ok 1', pg_temp.rls_try(a, format(
+      $q$select * from public.recognition_items where id = %s$q$, item))),
     ('A가 profiles에서 자기 것만 봄', 'ok 1', pg_temp.rls_try(a, 'select * from public.profiles')),
     ('A가 자기 온보딩 완료 표시', 'ok 1', pg_temp.rls_try(a, format(
-      $q$update public.profiles set onboarded_at = now() where id = %L$q$, a)));
+      $q$update public.profiles set onboarded_at = now() where id = %L$q$, a))),
+    ('A가 자기 알림 설정 고치기', 'ok 1', pg_temp.rls_try(a, format(
+      $q$update public.profiles set notify_days_before = 5, notify_enabled = false where id = %L$q$, a))),
+    ('알림 시작 0일은 거절', 'denied', pg_temp.rls_try(a, format(
+      $q$update public.profiles set notify_days_before = 0 where id = %L$q$, a))),
+    ('알림 시작 11일은 거절', 'denied', pg_temp.rls_try(a, format(
+      $q$update public.profiles set notify_days_before = 11 where id = %L$q$, a))),
+    ('A가 자기 닉네임·알림 시각 고치기', 'ok 1', pg_temp.rls_try(a, format(
+      $q$update public.profiles set nickname = '__rls_test__', notify_hour = 9 where id = %L$q$, a)));
+
+  -- 사진 보관 동의 시각(PRIV-2)은 본인도 직접 고치지 못하고 give_image_consent()로만 채운다.
+  -- test-a의 원래 동의 시각을 적어 두고 비운 뒤 시험하고, 끝나면 되돌린다
+  select p.image_consent_at into consent_a from public.profiles p where p.id = a::uuid;
+  update public.profiles set image_consent_at = null where id = a::uuid;
+  insert into rls_result (test, expected, actual) values
+    ('A가 자기 동의 시각 직접 채우기', 'denied', pg_temp.rls_try(a, format(
+      $q$update public.profiles set image_consent_at = now() where id = %L$q$, a))),
+    ('A가 다른 칸과 같이 동의 시각 채우기', 'denied', pg_temp.rls_try(a, format(
+      $q$update public.profiles set nickname = 'x', image_consent_at = '2000-01-01' where id = %L$q$, a))),
+    ('로그인 안 하면 동의 함수 못 부름', 'denied', pg_temp.rls_try('anon',
+      'select public.give_image_consent()')),
+    ('A가 동의 함수로 동의 (saved)', 'ok 1', pg_temp.rls_try(a,
+      $q$select 1 from (select public.give_image_consent() as r) t where t.r ->> 'status' = 'saved'$q$));
+
+  -- 동의한 뒤에도 지우거나 바꾸지 못하고, 함수를 다시 불러도 처음 시각이 그대로다
+  update public.profiles set image_consent_at = '2026-01-01 00:00:00+00' where id = a::uuid;
+  insert into rls_result (test, expected, actual) values
+    ('A가 자기 동의 시각 지우기', 'denied', pg_temp.rls_try(a, format(
+      $q$update public.profiles set image_consent_at = null where id = %L$q$, a))),
+    ('A가 자기 동의 시각 바꾸기', 'denied', pg_temp.rls_try(a, format(
+      $q$update public.profiles set image_consent_at = now() where id = %L$q$, a))),
+    ('이미 동의했으면 함수가 already_consented', 'ok 1', pg_temp.rls_keep(a,
+      $q$select 1 from (select public.give_image_consent() as r) t where t.r ->> 'status' = 'already_consented'$q$));
+  insert into rls_result (test, expected, actual)
+  select '다시 불러도 처음 동의 시각 유지', 'ok 1', 'ok ' || count(*)
+  from public.profiles p where p.id = a::uuid and p.image_consent_at = '2026-01-01 00:00:00+00';
+  update public.profiles set image_consent_at = consent_a where id = a::uuid;
 
   -- B는 A 것을 못 본다
   insert into rls_result (test, expected, actual) values
-    ('B에게 A 냉장고 안 보임', 'ok 0', pg_temp.rls_try(b, 'select * from public.inventory')),
+    ('B에게 A 냉장고 안 보임', 'ok 0', pg_temp.rls_try(b, format(
+      $q$select * from public.inventory where ingredient_id = %s$q$, ing))),
     ('B에게 A 인식 기록 안 보임', 'ok 0', pg_temp.rls_try(b, 'select * from public.recognitions')),
     ('B에게 A 인식 품목 안 보임', 'ok 0', pg_temp.rls_try(b, 'select * from public.recognition_items')),
     ('B에게 A 재료 설정 안 보임', 'ok 0', pg_temp.rls_try(b, 'select * from public.user_ingredient_prefs')),
     ('B에게 A 알림 기기 안 보임', 'ok 0', pg_temp.rls_try(b, 'select * from public.push_subscriptions')),
     ('B에게 A profiles 안 보임', 'ok 0', pg_temp.rls_try(b, format(
       $q$select * from public.profiles where id = %L$q$, a)));
+
+  -- 알림 발송 선점 기록 (NOTI-7). 발송 작업(service_role)만 쓰고, 사용자는 읽지도 만들지도 못한다
+  insert into rls_result (test, expected, actual) values
+    ('A가 알림 발송 선점 기록 읽기', 'denied', pg_temp.rls_try(a, 'select * from public.notification_delivery_claims')),
+    ('A가 자기 알림 발송 선점 만들기', 'denied', pg_temp.rls_try(a, format(
+      $q$insert into public.notification_delivery_claims (user_id, notification_date) values (%L, current_date)$q$, a))),
+    ('로그인 안 하면 알림 발송 선점 기록 못 읽음', 'denied', pg_temp.rls_try('anon', 'select * from public.notification_delivery_claims'));
 
   -- B가 A 이름으로 만들거나 A 것을 고치려 하면 막힌다
   insert into rls_result (test, expected, actual) values
@@ -153,15 +283,233 @@ begin
     ('B가 자기 냉장고에 A 인식 품목 연결', 'denied', pg_temp.rls_try(b, format(
       $q$insert into public.inventory (user_id, ingredient_id, recognition_item_id, source, quantity, unit, storage_type)
          values (%L, %s, %s, 'receipt', 1, '개', 'fridge')$q$, b, ing, item))),
-    ('B가 A 냉장고 고치기 (0행)', 'ok 0', pg_temp.rls_try(b, 'update public.inventory set quantity = 0')),
-    ('B가 A 냉장고 지우기 (0행)', 'ok 0', pg_temp.rls_try(b, 'delete from public.inventory')),
+    ('B가 A 냉장고 고치기 (0행)', 'ok 0', pg_temp.rls_try(b, format(
+      $q$update public.inventory set quantity = 0 where ingredient_id = %s$q$, ing))),
+    ('B가 A 냉장고 지우기 (0행)', 'ok 0', pg_temp.rls_try(b, format(
+      $q$delete from public.inventory where ingredient_id = %s$q$, ing))),
     ('B가 A profiles 고치기 (0행)', 'ok 0', pg_temp.rls_try(b, format(
       $q$update public.profiles set nickname = '해킹' where id = %L$q$, a))),
+    ('B가 A 알림 설정 고치기 (0행)', 'ok 0', pg_temp.rls_try(b, format(
+      $q$update public.profiles set notify_days_before = 1, notify_enabled = false where id = %L$q$, a))),
     ('B가 A user_id로 행동 기록', 'denied', pg_temp.rls_try(b, format(
       $q$insert into public.event_logs (user_id, event_name) values (%L, 'x')$q$, a))),
     ('A가 자기 냉장고 주인을 B로 바꾸기', 'denied', pg_temp.rls_try(a, format(
       $q$update public.inventory set user_id = %L$q$, b))),
     ('A도 행동 기록은 못 읽음', 'denied', pg_temp.rls_try(a, 'select * from public.event_logs'));
+
+  -- 탈퇴한 사람의 남은 기록 (MY-4, 결정 로그 L2-2): user_id가 비어 있는 행은 아무도 읽거나 고치지 못한다
+  -- 관리자 권한으로 탈퇴 뒤 모습(user_id, image_path가 빈 인식 기록)을 만든다
+  insert into public.recognitions (user_id, source_type, ai_result) values (null, 'receipt', '{}') returning id into anon_rec;
+  insert into public.recognition_items (recognition_id, raw_name) values (anon_rec, '__rls_test__탈퇴');
+  insert into rls_result (test, expected, actual) values
+    ('A에게 탈퇴한 사람 인식 기록 안 보임', 'ok 0', pg_temp.rls_try(a, format(
+      $q$select * from public.recognitions where id = %s$q$, anon_rec))),
+    ('A에게 탈퇴한 사람 인식 품목 안 보임', 'ok 0', pg_temp.rls_try(a, format(
+      $q$select * from public.recognition_items where recognition_id = %s$q$, anon_rec))),
+    ('A가 탈퇴한 사람 인식 기록을 자기 것으로 (0행)', 'ok 0', pg_temp.rls_try(a, format(
+      $q$update public.recognitions set user_id = %L where id = %s$q$, a, anon_rec))),
+    ('A가 탈퇴한 사람 인식 기록 지우기 (0행)', 'ok 0', pg_temp.rls_try(a, format(
+      $q$delete from public.recognitions where id = %s$q$, anon_rec))),
+    ('A가 탈퇴한 사람 인식 품목 고치기 (0행)', 'ok 0', pg_temp.rls_try(a, format(
+      $q$update public.recognition_items set raw_name = 'x' where recognition_id = %s$q$, anon_rec))),
+    ('A가 빈 user_id로 인식 기록 추가', 'denied', pg_temp.rls_try(a,
+      $q$insert into public.recognitions (user_id, source_type, ai_result) values (null, 'receipt', '{}')$q$)),
+    ('A가 빈 user_id로 행동 기록', 'denied', pg_temp.rls_try(a,
+      $q$insert into public.event_logs (user_id, event_name) values (null, '__rls_test__')$q$));
+
+  -- 사진 경로 목록 함수(user_image_paths)는 서버의 비밀 열쇠로만 부른다. 남의 사진 경로가 보이기 때문이다
+  insert into rls_result (test, expected, actual) values
+    ('로그인 사용자가 사진 경로 목록 함수 부름', 'denied', pg_temp.rls_try(a, format(
+      $q$select public.user_image_paths(%L)$q$, b))),
+    ('로그인 안 하면 사진 경로 목록 함수 못 부름', 'denied', pg_temp.rls_try('anon', format(
+      $q$select public.user_image_paths(%L)$q$, b)));
+
+  -- 임의 번호(anon_id)는 탈퇴할 때 트리거만 붙인다. 로그인한 사용자가 직접 넣거나 바꾸면 다른 사람 기록과 섞일 수 있다
+  insert into rls_result (test, expected, actual) values
+    ('A가 임의 번호를 달아 행동 기록', 'denied', pg_temp.rls_try(a, format(
+      $q$insert into public.event_logs (user_id, event_name, anon_id) values (%L, '__rls_test__', gen_random_uuid())$q$, a))),
+    ('A가 자기 인식 기록에 임의 번호 달기', 'denied', pg_temp.rls_try(a, format(
+      $q$update public.recognitions set anon_id = gen_random_uuid() where id = %s$q$, rec))),
+    ('A가 자기 인식 기록 사진 경로는 고칠 수 있음', 'ok 1', pg_temp.rls_try(a, format(
+      $q$update public.recognitions set image_path = null where id = %s$q$, rec))),
+    ('A에게 탈퇴한 사람 목록 안 보임', 'denied', pg_temp.rls_try(a, 'select * from public.withdrawn_users')),
+    ('로그인 안 하면 탈퇴한 사람 목록 못 읽음', 'denied', pg_temp.rls_try('anon', 'select * from public.withdrawn_users'));
+  insert into rls_result (test, expected, actual) values
+    ('서버(service_role)는 탈퇴한 사람 목록을 읽음', 'true',
+      has_table_privilege('service_role', 'public.withdrawn_users', 'select')::text);
+
+  -- 실제로 탈퇴하면 (profiles 행이 지워지면) 일어나는 일. 계정을 지우면 profiles가 연쇄로 지워지므로 같은 일이 일어난다.
+  -- B로 해 보고, 끝에 일부러 오류를 내서 이 안에서 한 일(B의 profiles 삭제 포함)을 모두 되돌린다
+  begin
+    insert into public.recognitions (user_id, source_type, image_path, ai_result)
+      values (b::uuid, 'photo', b || '/2026-01-01/__rls_test__.jpg', '{}') returning id into b_rec;
+    insert into public.recognition_items (recognition_id, raw_name) values (b_rec, '__rls_test__탈퇴');
+    insert into public.event_logs (user_id, event_name) values (b::uuid, '__rls_test__');
+    insert into storage.objects (bucket_id, name, owner_id)
+      values ('recognition-images', b || '/2026-01-01/__rls_test__.jpg', b);
+    -- 첫 폴더가 B가 아닌 곳에 B가 올린 파일도 찾는지
+    insert into storage.objects (bucket_id, name, owner_id)
+      values ('recognition-images', '__rls_test__/2026-01-01/__rls_test__.jpg', b);
+    -- 다른 사용자(A)의 파일은 B의 목록에 나오면 안 된다 (탈퇴할 때 남의 사진을 지우지 않게, PRIV-4)
+    insert into storage.objects (bucket_id, name, owner_id)
+      values ('recognition-images', a || '/2026-01-01/__rls_test__.jpg', a);
+
+    select count(*) into w_paths from public.user_image_paths(b::uuid) p
+    where p in (b || '/2026-01-01/__rls_test__.jpg', '__rls_test__/2026-01-01/__rls_test__.jpg');
+    select count(*) into w_other_paths from public.user_image_paths(b::uuid) p
+    where p like a || '/%';
+    select count(*) into w_users_before from public.withdrawn_users;
+    select p.created_at into w_signed_up from public.profiles p where p.id = b::uuid;
+
+    delete from public.profiles where id = b::uuid;
+
+    select r.anon_id into w_anon from public.recognitions r
+    where r.id = b_rec and r.user_id is null and r.image_path is null;
+    select count(*) into w_logs from public.event_logs e
+    where e.event_name = '__rls_test__' and e.user_id is null and e.anon_id = w_anon;
+    select count(*) into w_items from public.recognition_items where recognition_id = b_rec;
+    select count(*) - w_users_before into w_users_added from public.withdrawn_users;
+    select count(*) into w_users_match from public.withdrawn_users u
+    where u.anon_id = w_anon and u.signed_up_at = w_signed_up;
+
+    raise exception using errcode = 'P0001', message = '__withdraw_try_done__';
+  exception
+    when others then
+      if sqlerrm <> '__withdraw_try_done__' then
+        w_error := sqlerrm;
+      end if;
+  end;
+  insert into rls_result (test, expected, actual) values
+    ('탈퇴 시험이 오류 없이 돎', 'null', coalesce(w_error, 'null')),
+    ('사진 경로 목록: 본인 폴더와 본인이 올린 파일', '2', w_paths::text),
+    ('사진 경로 목록: 다른 사용자 파일은 안 나옴', '0', w_other_paths::text),
+    ('탈퇴하면 인식 기록은 남고 user_id·사진 경로 비고 임의 번호 붙음', 'true', (w_anon is not null)::text),
+    ('탈퇴하면 행동 기록에 같은 임의 번호', '1', w_logs::text),
+    ('탈퇴하면 인식 품목은 남음', '1', w_items::text),
+    ('탈퇴하면 탈퇴한 사람 목록에 한 행', '1', w_users_added::text),
+    ('탈퇴한 사람 목록에 임의 번호와 가입일', '1', w_users_match::text);
+
+  -- 계정을 지우면: 남길 표는 user_id를 비우고(set null), 나머지 사용자 표는 같이 지운다(cascade).
+  -- 표 이름을 모아 비교해서, 표가 빠지거나 늘어도 걸리게 한다
+  insert into rls_result (test, expected, actual)
+  select '탈퇴하면 user_id를 비울 표', 'event_logs,recognitions',
+    coalesce(string_agg(conrelid::regclass::text, ',' order by conrelid::regclass::text), '')
+  from pg_constraint
+  where contype = 'f' and confrelid = 'public.profiles'::regclass and confdeltype = 'n';
+  insert into rls_result (test, expected, actual)
+  select '탈퇴하면 같이 지울 표', 'inventory,notification_delivery_claims,push_subscriptions,recognition_usage,user_ingredient_prefs',
+    coalesce(string_agg(conrelid::regclass::text, ',' order by conrelid::regclass::text), '')
+  from pg_constraint
+  where contype = 'f' and confrelid = 'public.profiles'::regclass and confdeltype = 'c';
+
+  -- 베타 초대 코드 (BETA-6). 코드 표는 관리자만, 초대 시각은 함수로만 바뀐다
+  insert into rls_result (test, expected, actual) values
+    ('A가 초대 코드 표 읽기', 'denied', pg_temp.rls_try(a, 'select * from public.invite_codes')),
+    ('로그인 안 하면 초대 코드 표 못 읽음', 'denied', pg_temp.rls_try('anon', 'select * from public.invite_codes')),
+    ('A가 자기 초대 시각 고치기', 'denied', pg_temp.rls_try(a, format(
+      $q$update public.profiles set invited_at = now() where id = %L$q$, a))),
+    ('A가 초대 표시 함수를 직접 부름', 'denied', pg_temp.rls_try(a, format(
+      $q$select public.mark_beta_invited(%L)$q$, a))),
+    ('로그인 안 하면 초대 코드 못 넣음', 'denied', pg_temp.rls_try('anon',
+      $q$select public.redeem_invite_code('__RLS_TEST__1')$q$));
+
+  -- 실제로 코드를 넣어 본다. 한 번만 쓸 수 있는 코드를 B가 넣고, A는 다 쓴 코드·없는 코드·막은 코드를 넣는다.
+  -- 끝에 일부러 오류를 내서 이 안에서 한 일(초대 시각, 토큰용 표시 포함)을 모두 되돌린다
+  begin
+    insert into public.invite_codes (code, max_uses) values ('__RLS_TEST__1', 1) returning id into i_code;
+    insert into public.invite_codes (code, max_uses, active) values ('__RLS_TEST__OFF', 5, false);
+    update public.profiles set invited_at = null, invite_code_id = null where id in (a::uuid, b::uuid);
+    update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) - 'beta_invited'
+    where id = b::uuid;
+
+    -- 소문자와 앞뒤 빈칸이 있어도 같은 코드로 본다
+    i_joined := pg_temp.invite_as(b, ' __rls_test__1 ');
+    i_again := pg_temp.invite_as(b, '__RLS_TEST__1');
+    i_used_up := pg_temp.invite_as(a, '__RLS_TEST__1');
+    i_invalid := pg_temp.invite_as(a, '__RLS_TEST__NONE');
+    i_inactive := pg_temp.invite_as(a, '__RLS_TEST__OFF');
+
+    select c.used_count into i_used from public.invite_codes c where c.id = i_code;
+    select (p.invited_at is not null and p.invite_code_id = i_code) into i_b_ok
+    from public.profiles p where p.id = b::uuid;
+    select u.raw_app_meta_data ->> 'beta_invited' into i_meta from auth.users u where u.id = b::uuid;
+    select (p.invited_at is null) into i_a_still from public.profiles p where p.id = a::uuid;
+
+    raise exception using errcode = 'P0001', message = '__invite_try_done__';
+  exception
+    when others then
+      if sqlerrm <> '__invite_try_done__' then
+        i_error := sqlerrm;
+      end if;
+  end;
+  insert into rls_result (test, expected, actual) values
+    ('초대 코드 시험이 오류 없이 돎', 'null', coalesce(i_error, 'null')),
+    ('B가 코드 넣음 (소문자·빈칸)', 'joined', coalesce(i_joined, 'null')),
+    ('B가 같은 코드 다시 넣음', 'already_invited', coalesce(i_again, 'null')),
+    ('두 번 넣어도 쓴 횟수는 1', '1', coalesce(i_used::text, 'null')),
+    ('B의 초대 시각과 코드가 남음', 'true', coalesce(i_b_ok::text, 'null')),
+    ('B의 로그인 토큰용 표시가 남음', 'true', coalesce(i_meta, 'null')),
+    ('A가 다 쓴 코드 넣음', 'used_up', coalesce(i_used_up, 'null')),
+    ('A가 없는 코드 넣음', 'invalid', coalesce(i_invalid, 'null')),
+    ('A가 막은 코드 넣음', 'invalid', coalesce(i_inactive, 'null')),
+    ('거절된 A는 초대되지 않음', 'true', coalesce(i_a_still::text, 'null'));
+
+  -- 짧은 코드는 넣을 수 없다 (10자 이상, 20261219130000). 계속 넣어 보면 맞힐 수 있기 때문이다
+  begin
+    insert into public.invite_codes (code, max_uses) values ('__RLS_TS_', 1);
+    i_short := 'inserted';
+    raise exception using errcode = 'P0001', message = '__short_try_done__';
+  exception
+    when check_violation then
+      i_short := 'rejected';
+    when others then
+      if sqlerrm <> '__short_try_done__' then
+        i_short := sqlerrm;
+      end if;
+  end;
+  insert into rls_result (test, expected, actual) values
+    ('9자 초대 코드는 못 넣음', 'rejected', coalesce(i_short, 'null'));
+
+  -- 하루 분석 횟수 (AI-13). 사용량 표는 함수로만 바뀐다
+  insert into rls_result (test, expected, actual) values
+    ('A가 사용량 직접 넣기', 'denied', pg_temp.rls_try(a, format(
+      $q$insert into public.recognition_usage (user_id, usage_date, used) values (%L, current_date, 1)$q$, a))),
+    ('로그인 안 하면 횟수 함수 못 부름', 'denied', pg_temp.rls_try('anon',
+      'select public.use_recognition_quota(2)'));
+
+  -- 하루 2회로 불러 본다. A는 세 번, B는 한 번. 끝에 일부러 오류를 내서 이 안에서 한 일을 되돌린다
+  begin
+    delete from public.recognition_usage where user_id in (a::uuid, b::uuid);
+    q_1 := pg_temp.quota_as(a, 2);
+    q_2 := pg_temp.quota_as(a, 2);
+    q_3 := pg_temp.quota_as(a, 2);
+    q_b := pg_temp.quota_as(b, 2);
+    q_bad := pg_temp.quota_as(a, 0);
+    select u.used into q_used from public.recognition_usage u
+    where u.user_id = a::uuid and u.usage_date = (now() at time zone 'Asia/Seoul')::date;
+    q_read_a := pg_temp.rls_try(a, 'select * from public.recognition_usage');
+    q_read_b := pg_temp.rls_try(b, format($q$select * from public.recognition_usage where user_id = %L$q$, a));
+    q_update := pg_temp.rls_try(a, 'update public.recognition_usage set used = 1');
+    q_delete := pg_temp.rls_try(a, 'delete from public.recognition_usage');
+    raise exception using errcode = 'P0001', message = '__quota_try_done__';
+  exception
+    when others then
+      if sqlerrm <> '__quota_try_done__' then
+        q_error := sqlerrm;
+      end if;
+  end;
+  insert into rls_result (test, expected, actual) values
+    ('횟수 시험이 오류 없이 돎', 'null', coalesce(q_error, 'null')),
+    ('A 첫째 분석', 'true', coalesce(q_1, 'null')),
+    ('A 둘째 분석', 'true', coalesce(q_2, 'null')),
+    ('A 셋째 분석은 거절', 'false', coalesce(q_3, 'null')),
+    ('거절된 요청은 횟수를 안 씀', '2', coalesce(q_used::text, 'null')),
+    ('B의 횟수는 A와 따로', 'true', coalesce(q_b, 'null')),
+    ('하루 횟수 0은 오류', 'error 22023', coalesce(q_bad, 'null')),
+    ('A가 자기 사용량 읽기', 'ok 1', coalesce(q_read_a, 'null')),
+    ('B에게 A 사용량 안 보임', 'ok 0', coalesce(q_read_b, 'null')),
+    ('A가 자기 사용량 고치기', 'denied', coalesce(q_update, 'null')),
+    ('A가 자기 사용량 지우기', 'denied', coalesce(q_delete, 'null'));
 
   -- 로그인하지 않은 사람
   insert into rls_result (test, expected, actual) values
@@ -188,7 +536,7 @@ begin
 
   -- 정리: 이 파일이 넣은 것만 지운다
   delete from public.inventory where user_id in (a::uuid, b::uuid) and ingredient_id = ing;
-  delete from public.recognitions where id = rec;
+  delete from public.recognitions where id in (rec, anon_rec);
   delete from public.user_ingredient_prefs where ingredient_id = ing;
   delete from public.push_subscriptions where endpoint = 'https://__rls_test__';
   delete from public.event_logs where event_name = '__rls_test__' and user_id = a::uuid;

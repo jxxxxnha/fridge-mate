@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
+import { Search } from "lucide-react";
 import {
   Combobox,
   ComboboxEmpty,
@@ -8,6 +9,8 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "@/components/ui/combobox";
+import { InputGroupAddon } from "@/components/ui/input-group";
+import { cn } from "@/lib/utils";
 import {
   searchIngredients,
   type DictionaryAlias,
@@ -26,6 +29,8 @@ export type IngredientSearchProps = {
   onSelect: (ingredient: SelectedIngredient) => void;
   /** 입력 칸 위에 보이는 이름 */
   label?: string;
+  /** 이름의 글자 모양. 시안을 입힌 화면(직접 입력)에서만 넘긴다 */
+  labelClassName?: string;
   /**
    * 고른 뒤 칸을 비울지. 여러 재료를 이어서 고르는 화면(온보딩의 못 먹는 재료)에서 쓴다.
    * 끄면(기본) 고른 재료 이름이 칸에 남는다.
@@ -42,6 +47,7 @@ export function IngredientSearch({
   aliases,
   onSelect,
   label = "재료 이름",
+  labelClassName = "text-sm font-medium",
   clearOnSelect = false,
 }: IngredientSearchProps) {
   const inputId = useId();
@@ -54,7 +60,7 @@ export function IngredientSearch({
 
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={inputId} className="text-sm font-medium">
+      <label htmlFor={inputId} className={labelClassName}>
         {label}
       </label>
       <Combobox<SearchResult>
@@ -82,13 +88,25 @@ export function IngredientSearch({
           showTrigger={false}
           autoComplete="off"
           enterKeyHint="search"
-          className="h-11 w-full"
+          placeholder="예: 두부, 애호박"
+          // 글자는 시안(15px)과 달리 16px이다. 더 작으면 아이폰이 칸을 누를 때 화면을 확대한다 (DESIGN.md 5장)
+          className={cn(
+            "h-11 w-full rounded-sm border-line-strong bg-background",
+            "[&_input]:text-base [&_input]:font-medium [&_input]:text-ink [&_input]:placeholder:text-ink-muted",
+            "has-[>[data-align=inline-start]]:[&>input]:pl-3.5",
+            // 포커스하면 테두리만 메인 그린 1.5px (테두리 1px + 바깥 0.5px이라 칸 크기는 그대로다)
+            "focus-within:border-main! focus-within:ring-[0.5px]! focus-within:ring-main!",
+          )}
           // 키보드가 올라와도 결과가 보이게, 칸을 화면 위쪽으로 올린다
           onFocus={(e) =>
             e.currentTarget.scrollIntoView({ block: "start", behavior: "smooth" })
           }
           style={{ scrollMarginTop: "1rem" }}
-        />
+        >
+          <InputGroupAddon className="pl-3 text-ink-sub">
+            <Search aria-hidden className="size-5" strokeWidth={1.8} />
+          </InputGroupAddon>
+        </ComboboxInput>
         {hasQuery && (
           <ComboboxList className="max-h-none p-0">
             {(item: SearchResult) => (

@@ -4,12 +4,33 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+  손글씨 글꼴 2종 (DESIGN-4). 홈 냉장고 문의 소품(날짜, 메모, 폴라로이드)에만 쓴다.
+  파일의 복제·배포가 금지라 저장소에 넣지 않고 눈누의 웹폰트 주소로 불러온다 (docs/design/README.md "손글씨 글꼴").
+  홈을 처음 열 때 두 파일(약 1.7MB)을 받는다. 받기 전과 인터넷이 끊겼을 때는 SUITE로 보인다
+*/
+@font-face {
+  font-family: "Griun Fromsol";
+  src: url("https://cdn.jsdelivr.net/gh/Project-Noonnu/2607161334@griun-fromsol-rg/griun-fromsol-rg/Griun_Fromsol-Rg.woff2")
+    format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Ownglyph PDH";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2411-3@1.0/Ownglyph_ParkDaHyun.woff2") format("woff2");
+  font-display: swap;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--font-suite);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-suite);
+  /* 그리운 프롬솔: 메모 제목 "오늘 먹을 것" */
+  --font-memo: "Griun Fromsol", var(--font-suite), cursive;
+  /* 온글잎 박다현체: 날짜, 폴라로이드 글자 */
+  --font-hand: "Ownglyph PDH", var(--font-suite), cursive;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -39,11 +60,54 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-ink-sub: var(--ink-sub);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-warn: var(--warn);
+  --color-warn-tint: var(--warn-tint);
+  --color-main: var(--main);
+  --color-main-foreground: var(--main-foreground);
+  --color-main-tint: var(--main-tint);
+  --color-door-ink: var(--door-ink);
+  --color-door-ink-sub: var(--door-ink-sub);
+  --color-door-hand: var(--door-hand);
+  --color-door-warn: var(--door-warn);
+  --color-door-soon: var(--door-soon);
+  --color-door-line: var(--door-line);
+  --color-door-photo: var(--door-photo);
+  --color-door-bg: var(--door-bg);
+  --color-scene-count: var(--scene-count);
+  --color-scene-initial: var(--scene-initial);
+  --color-scene-bg: var(--scene-bg);
+  --background-image-screen: var(--screen);
   --color-kakao: var(--kakao);
   --color-kakao-foreground: var(--kakao-foreground);
   --color-google: var(--google);
   --color-google-foreground: var(--google-foreground);
   --color-google-border: var(--google-border);
+  /* 재료 사진 아래 그림자 (DESIGN-1 시안) */
+  --drop-shadow-photo: 0 3px 3px rgb(0 0 0 / 16%);
+  /* 등록 방식 그림(64px) 아래 그림자 (DESIGN-2 시안) */
+  --drop-shadow-method: 0 4px 5px rgb(0 0 0 / 12%);
+  /* 홈 냉장고 문의 메모와 폴라로이드, 자석 (DESIGN-4 시안) */
+  --drop-shadow-paper: 0 8px 10px rgb(0 0 0 / 13%), 0 1px 1px rgb(0 0 0 / 10%);
+  --drop-shadow-magnet: 0 4px 4px rgb(0 0 0 / 24%);
+  /* 홈의 [냉장고 열기] (DESIGN-4 시안) */
+  --shadow-door: 0 8px 18px rgb(0 0 0 / 18%);
+  /* 냉장고 안 장면의 재료 그림, 그림 없는 재료의 원, [요리하러 가기] (DESIGN-4 시안 02) */
+  --drop-shadow-item: 0 6px 6px rgb(0 0 0 / 18%);
+  --shadow-item: 0 6px 8px rgb(0 0 0 / 12%);
+  /* 털기 뒤 임박 재료 뒤의 주황 빛 (DESIGN-5 시안). 사진은 drop-shadow, 그림 없는 원은 box-shadow */
+  --drop-shadow-glow: 0 0 10px rgb(181 80 26 / 70%);
+  --shadow-glow: 0 0 10px rgb(181 80 26 / 70%);
+  /* 홈 [냉장고 열기]로 문이 열릴 때 문 가장자리와 경첩 반대쪽 그늘 (DESIGN-5 시안 .fm-door) */
+  --shadow-door-edge: inset 0 0 0 1px rgb(0 0 0 / 5%), inset -10px 0 18px rgb(0 0 0 / 4%);
+  --shadow-cook: 0 10px 20px rgb(181 80 26 / 28%);
+  --shadow-main-raised: inset 0 1px 0 rgb(255 255 255 / 18%); /* [냉장고 털기] 위끝의 밝은 줄 */
+  --shadow-dialog: 0 22px 44px rgb(0 0 0 / 30%); /* 털기 완료 창 */
+  --color-scene-dim: rgb(12 18 17 / 58%); /* 털기 완료 창 뒤를 어둡게 */
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -87,6 +151,41 @@
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
   /*
+    디자인 시안 색 (DESIGN-1 ~ DESIGN-3). 시안을 입힌 화면과 부품만 쓴다 (목록은 DESIGN.md 4장).
+    나머지 화면은 시안을 입힐 때 옮긴다.
+  */
+  --ink: #1a1f1e; /* 본문 글자, 재료 이름 */
+  --ink-sub: #5d6666; /* 보조 글자, 추정 표시, 4일 이상 남음, 소비기한 모름 */
+  --ink-muted: #6b7473; /* 칸 안 안내 글자, 고르지 않은 탭. 화면 배경(--screen) 아래쪽 회색에서는 대비 4.5:1에 못 미치니 목록 글자에는 --ink-sub를 쓴다 */
+  --line: #dce4e3; /* 구분선 */
+  --line-strong: #b9c5c3; /* 입력 칸과 흰 버튼 테두리. 밝은 배경에서 흰 칸이 구분되게 시안의 --line보다 진하게 했다 */
+  --warn: #a84817; /* 지남, 오늘까지, 오류. 화면 배경(--screen) 아래쪽 회색에서도 읽히게 시안(#b5501a)보다 조금 진하다 */
+  --warn-tint: #fbede4; /* 지남, 오늘까지의 옅은 바탕 (재료 상세) */
+  --main: #467c1a; /* 메인 그린 */
+  --main-foreground: #ffffff; /* 메인 그린 바탕 위 글자 */
+  --main-tint: #eef6dc; /* 고른 칸의 옅은 바탕 */
+  --screen: linear-gradient(180deg, #fdfefe 0%, #f3f6f6 45%, #e9efef 100%); /* 화면 배경 */
+  /*
+    홈 냉장고 문의 소품 색 (DESIGN-4). 밝은 그림(문, 메모지, 폴라로이드) 위에 얹는 글자라 다크 모드에서도 바꾸지 않는다.
+    메모지(연두) 위 대비는 모두 4.5:1 이상이다
+  */
+  --door-ink: #1a1f1e; /* 메모·폴라로이드 글자, [냉장고 열기] 바탕 */
+  --door-ink-sub: #5d6666; /* 임박 재료 N개, 급한 재료 없음 */
+  --door-hand: #2b2b2b; /* 날짜 손글씨 */
+  --door-warn: #a84817; /* 지남, 오늘까지. --warn과 같다 (시안 #b5501a는 메모지 위에서 4.26:1) */
+  --door-soon: #836511; /* 1~3일 남음 (시안 #8a6a12는 메모지 위에서 4.24:1) */
+  --door-line: rgb(0 0 0 / 18%); /* 메모 줄 사이 점선 */
+  --door-photo: #e4ebea; /* 폴라로이드 사진 자리 */
+  --door-bg: #f3f5f6; /* 문 그림을 받기 전에 보이는 바탕 */
+  /*
+    냉장고 안 장면 (DESIGN-4 시안 02). 밝은 냉장고 안 그림 위 글자라 다크 모드에서도 바꾸지 않는다.
+    글자는 --door-ink, 임박 꼬리표는 --door-warn을 같이 쓴다. 시안의 칸 이름(#4e5f66), 냉장 수(#467c1a),
+    [목록으로 보기](#5d6666)는 그림의 회색 위에서 대비가 3:1 안팎이라 진하게 바꿨다
+  */
+  --scene-count: #2f5511; /* 개수 줄의 냉장 수 (그림 위에서 4.8:1) */
+  --scene-initial: #3b6512; /* 그림 없는 재료의 첫 글자 (연두 원 --main-tint 위) */
+  --scene-bg: #e7e3e0; /* 그림 아래끝 색. 짧은 화면에서 그림이 바닥까지 닿지 않을 때 보인다 */
+  /*
     로그인 버튼 색. 우리 앱 색이 아니라 각 회사가 정한 버튼 색이라 바꾸지 않는다.
     카카오: 카카오 로그인 디자인 가이드, 구글: Sign in with Google 브랜드 가이드라인
   */
@@ -98,6 +197,18 @@
 }
 
 .dark {
+  /* 시안에는 다크 모드 색이 없다. 글자가 읽히게 대비(4.5:1 이상)만 맞춘 값이다 */
+  --ink: #f1f4f3;
+  --ink-sub: #a9b2b1;
+  --ink-muted: #98a2a0;
+  --line: rgb(255 255 255 / 12%);
+  --line-strong: rgb(255 255 255 / 12%);
+  --warn: #f0925a;
+  --warn-tint: #3d2618;
+  --main: #9ccc65;
+  --main-foreground: #1a1f1e;
+  --main-tint: #2f3a24;
+  --screen: none;
   /* 카카오 버튼은 다크 모드에서도 같은 색이다. 구글은 다크 테마 버튼 색이 따로 있다 */
   --google: #131314;
   --google-foreground: #e3e3e3;
@@ -144,5 +255,275 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+/*
+  냉장고 안 장면 움직임 (DESIGN-5). 시간과 곡선은 시안 docs/design/fridge-recipe/motion-demo/fridge-motion.css 그대로다.
+  장면 바깥 상자([data-fridge-scene])의 data-scene-phase로 단계를 바꾼다 (shake-button.tsx).
+  - 없음: 선반. 임박 재료가 흔들린다
+  - returning: 둘째 장 이후에서 털기를 눌러 첫 장으로 돌아가는 중
+  - pour: 냉장고가 흔들리고 재료가 아래 칸부터 떨어진다
+  - done: 어두워지고 완료 창이 뜬다. 임박 재료만 어둠 위로 나와 주황빛으로 흔들린다
+  - settle: 완료 창을 닫아 재료가 차례로 통통 튀며 제자리로 돌아온다
+  재료 하나는 3겹이다 (.fm-item 가로 이동 / .fm-y 세로 이동 / .fm-r 회전·크기). 하나로 합치면 포물선이 안 나온다.
+  재료마다 털기 값(--tx --ty --hop --sp --sc --du --dl), 돌아올 때 지연(--pd), 새 재료 지연(--nd)은 page.tsx가 넣는다.
+  털기는 첫 장만 움직인다. 누르면 늘 첫 장으로 돌아간 뒤 턴다
+*/
+@keyframes fm-pop {
+  0% { transform: scale(0.2) translateY(-24px); opacity: 0; }
+  60% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1); }
+}
+/* 임박 재료 흔들림 (선반에 있을 때) */
+@keyframes fm-wig {
+  0%, 100% { transform: translateX(-2.5px) rotate(-3deg); }
+  50% { transform: translateX(2.5px) rotate(3deg); }
+}
+/* 털기 뒤 "먼저 쓰기" 재료. 사진의 기울기(--r)를 중심으로 흔들린다 */
+@keyframes fm-wig-big {
+  0%, 100% { transform: rotate(calc(var(--r, 0deg) - 6deg)); }
+  50% { transform: rotate(calc(var(--r, 0deg) + 6deg)); }
+}
+/* 털기 순간 냉장고가 흔들림 */
+@keyframes fm-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px) rotate(-0.6deg); }
+  40% { transform: translateX(6px) rotate(0.6deg); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(3px); }
+}
+@keyframes fm-pour-x {
+  0% { transform: translateX(0); }
+  12% { transform: translateX(0); }
+  82% { transform: translateX(var(--tx)); }
+  100% { transform: translateX(var(--tx)); }
+}
+@keyframes fm-pour-y {
+  0% { transform: translateY(0); animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1); }
+  12% { transform: translateY(-6px); animation-timing-function: cubic-bezier(0.25, 0.6, 0.45, 1); }
+  34% { transform: translateY(var(--hop)); animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.4); }
+  82% { transform: translateY(var(--ty)); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  90% { transform: translateY(calc(var(--ty) - 10px)); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5); }
+  100% { transform: translateY(var(--ty)); }
+}
+@keyframes fm-pour-r {
+  0% { transform: rotate(0) scale(1); }
+  12% { transform: rotate(calc(var(--sp) * -0.06)) scale(1.05); }
+  82% { transform: rotate(var(--sp)) scale(var(--sc)); }
+  87% { transform: rotate(var(--sp)) scale(calc(var(--sc) * 1.1), calc(var(--sc) * 0.86)); }
+  94% { transform: rotate(var(--sp)) scale(calc(var(--sc) * 0.97), calc(var(--sc) * 1.04)); }
+  100% { transform: rotate(var(--sp)) scale(var(--sc)); }
+}
+/* 완료 창: 0.35초 동안 나타나며 0.45초 동안 아래에서 40px 올라온다 */
+@keyframes fm-fade-in {
+  from { opacity: 0; }
+}
+@keyframes fm-rise {
+  from { transform: translateY(40px); }
+}
+
+.fm-y,
+.fm-r,
+.fm-pic {
+  position: absolute;
+  inset: 0;
+}
+/* 사진의 기울기. 털기 뒤 흔들림(fm-wig-big)이 이 기울기를 중심으로 돈다 */
+.fm-pic {
+  transform: rotate(var(--r, 0deg));
+  transition: opacity 0.5s ease;
+}
+/* 털기 뒤 임박 재료 뒤에서 켜지는 주황 빛. 빛의 세기를 바꾸지 않고 켜고 끄기만 해서 투명도만 움직인다 */
+.fm-glow {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.fm-urgent .fm-r {
+  animation: fm-wig 1.3s ease-in-out infinite;
+}
+.fm-tag-first {
+  display: none;
+}
+
+/* 새 재료 튀어나옴. 장면은 그리기 전에 새 재료가 있는 장을 편다 (scene-pager.tsx의 startPage) */
+.fm-new .fm-y {
+  animation: fm-pop 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) var(--nd, 0ms) backwards;
+}
+
+/* 털기. 떨어진 뒤에도 마지막 자리에 머물도록 both. done이 되어도 같은 움직임이라 다시 시작하지 않는다 */
+:is([data-scene-phase="pour"], [data-scene-phase="done"]) [data-scene-page="0"] .fm-item {
+  animation: fm-pour-x var(--du) linear var(--dl) both;
+}
+:is([data-scene-phase="pour"], [data-scene-phase="done"]) [data-scene-page="0"] .fm-item .fm-y {
+  animation: fm-pour-y var(--du) linear var(--dl) both;
+}
+:is([data-scene-phase="pour"], [data-scene-phase="done"]) [data-scene-page="0"] .fm-item .fm-r {
+  animation: fm-pour-r var(--du) ease-in-out var(--dl) both;
+  transform-origin: 50% 90%;
+}
+:is([data-scene-phase="pour"], [data-scene-phase="done"]) .fm-tag {
+  display: none;
+}
+[data-scene-phase="pour"] [data-scene-scroller] {
+  animation: fm-shake 0.5s ease-in-out;
+}
+
+/* 털기 끝: 임박 재료만 어둠 위로 올라와 빛나고 흔들린다. 나머지는 흐리게 */
+[data-scene-phase="done"] .fm-urgent {
+  z-index: 35 !important;
+}
+[data-scene-phase="done"] .fm-urgent .fm-pic {
+  animation: fm-wig-big 1.3s ease-in-out infinite;
+}
+[data-scene-phase="done"] .fm-urgent .fm-glow {
+  opacity: 1;
+}
+[data-scene-phase="done"] .fm-item:not(.fm-urgent) .fm-pic {
+  opacity: 0.5;
+}
+[data-scene-phase="done"] .fm-urgent .fm-tag-first {
+  display: block;
+}
+
+/*
+  장면을 어둡게. 완료 창 뒤(::backdrop)는 투명하게 두고 이 층으로 어둡게 해야 임박 재료가 그 위로 올라올 수 있다.
+  화면에 고정해 넓은 화면의 장면 바깥까지 덮는다. 쌓이는 순서는 장면 상자 안에서 정해져서 임박 재료(z 35)가 위에 온다
+*/
+.fm-dim {
+  @apply bg-scene-dim;
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
+[data-scene-phase="done"] .fm-dim {
+  opacity: 1;
+}
+/* 탭 바는 장면 상자 밖에 있어서 같은 색으로 따로 덮는다 (tab-bar.tsx) */
+[data-tab-bar]::after {
+  @apply bg-scene-dim;
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
+:root:has([data-fridge-scene][data-scene-phase="done"]) [data-tab-bar]::after {
+  opacity: 1;
+}
+.fm-dialog[open] {
+  animation:
+    fm-fade-in 0.35s ease,
+    fm-rise 0.45s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+/* 닫을 때는 시안처럼 흐려지며 40px 내려간다. 다 내려간 뒤에 창을 닫는다 (shake-button.tsx) */
+.fm-dialog.is-closing {
+  opacity: 0;
+  transform: translateY(40px);
+  animation: none;
+  transition:
+    opacity 0.35s ease,
+    transform 0.45s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+/* 털기를 누른 뒤부터 재료가 제자리로 돌아올 때까지 재료를 눌러도 상세로 가지 않는다 */
+[data-scene-phase] .fm-item {
+  pointer-events: none;
+}
+
+/* 털기를 누른 뒤에는 아래 버튼 줄, 장 표시 점, + 버튼을 숨기고 옆으로 넘기지 못하게 한다 */
+:is([data-scene-phase="returning"], [data-scene-phase="pour"], [data-scene-phase="done"]) .fm-hide-on-pour {
+  display: none;
+}
+:root:has(:is([data-scene-phase="returning"], [data-scene-phase="pour"], [data-scene-phase="done"])) [data-add-button] {
+  display: none;
+}
+[data-scene-phase] [data-scene-scroller] {
+  overflow-x: hidden;
+}
+/* 첫 장으로 돌아가는 동안은 한 장씩 멈추는 스냅을 끈다. 끄지 않으면 움직이는 중간에 장 경계로 끌려간다 */
+[data-scene-phase="returning"] [data-scene-scroller] {
+  scroll-snap-type: none;
+}
+
+/* 완료 창을 닫으면 재료가 차례로 통통 튀며 제자리로 돌아온다 (재료마다 --pd = 순서 × 70ms) */
+[data-scene-phase="settle"] [data-scene-page="0"] .fm-y {
+  animation: fm-pop 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) var(--pd, 0ms) backwards;
+}
+
+/*
+  홈 [냉장고 열기]로 들어올 때 문이 열리는 움직임 (lib/door-opening.ts). 시안 .fm-door와 같은 시간이다.
+  홈 문을 그대로 복사해 위 문(냉동)과 아래 문(냉장) 둘로 잘라 왼쪽 경첩으로 연다.
+  장면(z 없음)보다 위, 탭 바와 + 버튼(z-10)보다 아래에 둔다
+*/
+/* 닫혀 있는 동안은 누름을 문이 받는다. 안 보이는 냉장고 안의 재료나 [냉장고 털기]가 눌리지 않게 한다 */
+.fm-doors {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  perspective: 1200px;
+}
+/* 열리기 시작하면 뒤의 냉장고 안을 바로 누를 수 있다 */
+.fm-doors.is-open {
+  pointer-events: none;
+}
+.fm-door {
+  position: absolute;
+  overflow: hidden;
+  transform-origin: left center;
+  transition:
+    transform 0.85s cubic-bezier(0.3, 0.7, 0.2, 1),
+    opacity 0.3s ease 0.55s;
+}
+/* 문 가장자리 그늘. 복사한 문 그림 위에 얹어야 보여서 ::after에 둔다 */
+.fm-door::after {
+  @apply shadow-door-edge;
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.fm-door-bottom {
+  transition-delay: 0.08s, 0.63s;
+}
+.fm-doors.is-open .fm-door {
+  transform: rotateY(-100deg);
+  opacity: 0;
+}
+/* 복사한 [냉장고 열기]. 문이 열리기 시작하면 바로 사라진다 */
+.fm-door-button {
+  position: absolute;
+  margin: 0;
+  transition: opacity 0.15s ease;
+}
+.fm-doors.is-open .fm-door-button {
+  opacity: 0;
+}
+
+/* 움직임 줄이기: 움직이지 않고 바로 마지막 모습을 보여 준다 */
+@media (prefers-reduced-motion: reduce) {
+  .fm-pic,
+  .fm-glow,
+  .fm-dim,
+  [data-tab-bar]::after,
+  .fm-dialog.is-closing {
+    transition: none;
+  }
+  .fm-urgent .fm-r,
+  .fm-new .fm-y,
+  [data-scene-phase="pour"] [data-scene-scroller],
+  [data-scene-phase="done"] .fm-urgent .fm-pic,
+  [data-scene-phase="settle"] [data-scene-page="0"] .fm-y,
+  .fm-dialog[open] {
+    animation: none;
+  }
+  :is([data-scene-phase="pour"], [data-scene-phase="done"]) [data-scene-page="0"] .fm-item,
+  :is([data-scene-phase="pour"], [data-scene-phase="done"]) [data-scene-page="0"] .fm-item .fm-y,
+  :is([data-scene-phase="pour"], [data-scene-phase="done"]) [data-scene-page="0"] .fm-item .fm-r {
+    animation-duration: 1ms;
+    animation-delay: 0ms;
   }
 }

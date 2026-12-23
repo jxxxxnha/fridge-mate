@@ -1,4 +1,7 @@
--- 사진 보관함 규칙 확인 (DB-3)
+-- 사진 보관함 규칙 확인 (DB-3, PRIV-2)
+--
+-- PRIV-2부터 올리기는 사진 보관에 동의한 사람(profiles.image_consent_at이 있음)만 된다.
+-- 시험 안에서 A는 동의한 사람, B는 동의하지 않은 사람으로 잠깐 바꿨다가 끝에 되돌린다.
 --
 -- 쓰는 법
 -- 1. Supabase 대시보드 Authentication > Users에 test-a@example.com, test-b@example.com이 있어야 한다.
@@ -8,7 +11,9 @@
 -- 사진 파일을 실제로 올리지는 않는다. Storage가 사진을 올릴 때 하는 것처럼 storage.objects 표에
 -- 그 사용자 권한으로 행을 넣고 읽어 보면서 규칙만 확인한다. 끝나면 모두 되돌려서 아무것도 남지 않는다.
 -- 파일 크기·형식 제한과 임시 주소는 Storage 화면에서 따로 확인한다.
--- 개발용 DB에서만 돌린다.
+-- 개발용 DB에서는 SQL Editor에 붙여 넣어 돌려도 된다. 베타용 DB에서는 이 파일을 직접 돌리지 않고
+-- `python3 scripts/run_db_checks.py --remote <베타용 ref>`로 돌린다. 시험 사용자 만들기부터 끝까지를
+-- 한 트랜잭션으로 묶고 되돌려서 시험 데이터가 남지 않는다 (supabase/README.md "베타용 DB").
 
 
 -- 역할과 사용자를 바꿔서 SQL 한 줄을 실행하고, 한 일은 되돌린 뒤 결과를 글자로 돌려준다.
@@ -80,12 +85,25 @@ begin
   begin
     -- 준비: A의 사진 한 장이 이미 있는 상태 (관리자 권한으로)
     insert into storage.objects (bucket_id, name) values ('recognition-images', a || '/2026-12-08/__storage_test__a.jpg');
+    -- 준비: A는 사진 보관에 동의함, B는 동의하지 않음 (PRIV-2). 끝에 되돌린다
+    -- profiles 행이 없으면 "동의 안 한 B" 시험이 동의 조건과 상관없이 막혀서 뜻이 없어진다. 그래서 행이 없으면 멈춘다
+    update public.profiles set image_consent_at = now() where id = a::uuid;
+    if not found then
+      raise exception 'test-a@example.com의 profiles 행이 없다';
+    end if;
+    update public.profiles set image_consent_at = null where id = b::uuid;
+    if not found then
+      raise exception 'test-b@example.com의 profiles 행이 없다';
+    end if;
 
     t := t || 'A가 본인 폴더에 올리기'::text; e := e || 'ok 1'::text;
     r := r || pg_temp.rls_try(a, format($q$insert into storage.objects (bucket_id, name) values ('recognition-images', %L)$q$, a || '/2026-12-08/__storage_test__new.jpg'));
 
     t := t || 'A가 본인 사진 읽기'::text; e := e || 'ok 1'::text;
     r := r || pg_temp.rls_try(a, $q$select * from storage.objects where bucket_id = 'recognition-images' and name like '%__storage_test__a.jpg'$q$);
+
+    t := t || '동의 안 한 B가 본인 폴더에 올리기 (PRIV-2)'::text; e := e || 'denied'::text;
+    r := r || pg_temp.rls_try(b, format($q$insert into storage.objects (bucket_id, name) values ('recognition-images', %L)$q$, b || '/2026-12-08/__storage_test__b.jpg'));
 
     t := t || 'A가 B 폴더에 올리기'::text; e := e || 'denied'::text;
     r := r || pg_temp.rls_try(a, format($q$insert into storage.objects (bucket_id, name) values ('recognition-images', %L)$q$, b || '/2026-12-08/__storage_test__x.jpg'));

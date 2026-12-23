@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
+import { after } from "next/server";
+import { flowIdOrNew, recordEvent } from "@/lib/event-log";
 import { getTodayKST } from "@/lib/expiry";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -93,12 +95,23 @@ export async function saveManualEntry(
     return { status: "error", errors: {}, message: "저장 실패" };
   }
 
-  // 냉장고 목록이 방금 저장한 재료를 보여 주도록 미리 받아 둔 화면을 버린다.
+  // 냉장고 목록과 홈이 방금 저장한 재료를 보여 주도록 미리 받아 둔 화면을 버린다.
   // redirect는 뒤의 코드를 실행하지 않으므로 그 전에 부른다 (Next.js 문서 mutating-data).
-  revalidatePath("/fridge");
+  revalidatePath("/fridge", "layout");
+  revalidatePath("/home");
+
+  // 응답을 보낸 뒤에 기록한다 (LOG-3). redirect로 끝나도 실행된다
+  const flowId = flowIdOrNew(text("flow_id"));
+  after(() =>
+    recordEvent({
+      event_name: "registration_completed",
+      properties: { flow_id: flowId, source: "manual", recognition_wait_ms: null, item_count: 1, edits: null },
+    }),
+  );
 
   // "저장하고 끝내기"는 냉장고로 간다. 폼 화면 기록을 냉장고로 바꿔서, 뒤로 가기로 폼에 다시 오지 않게 한다.
-  if (text("intent") === "done") redirect("/fridge", RedirectType.replace);
+  // ?added=1: 냉장고 안이 방금 넣은 재료가 있는 장을 펴서 튀어나오게 한다 (fridge/page.tsx)
+  if (text("intent") === "done") redirect("/fridge?added=1", RedirectType.replace);
 
   return { status: "saved", name: ingredient.name, savedAt: Date.now() };
 }

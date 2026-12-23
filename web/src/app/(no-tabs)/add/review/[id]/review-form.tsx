@@ -7,6 +7,7 @@ import { Plus } from "lucide-react";
 import type { DictionaryAlias } from "@/components/ingredient/ingredient-search";
 import { Button } from "@/components/ui/button";
 import { getTodayKST } from "@/lib/expiry";
+import { recognitionFlow } from "@/lib/registration-flow";
 import { MAX_SAVE_ITEMS, type SaveResponse } from "@/lib/recognition-save";
 import type { RecognizedItem } from "@/lib/recognition-transform";
 import {
@@ -122,13 +123,18 @@ export function ReviewForm({
       const response = await fetch("/api/recognitions/save", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ recognition_id: recognitionId, items: toSaveItems(live, today) }),
+        body: JSON.stringify({
+          recognition_id: recognitionId,
+          items: toSaveItems(live, today),
+          ...recognitionFlow(recognitionId),
+        }),
       });
       const result = (await response.json()) as SaveResponse;
       if (result.ok) {
         // 이미 저장돼 있던 경우(두 번 누름, 다시 보냄)도 저장된 것이라 똑같이 냉장고로 간다.
-        // 기록을 바꿔서 뒤로 가기로 확인 화면에 다시 오지 않게 한다
-        router.replace("/fridge");
+        // 기록을 바꿔서 뒤로 가기로 확인 화면에 다시 오지 않게 한다.
+        // ?added=1: 냉장고 안이 방금 넣은 재료가 있는 장을 펴서 튀어나오게 한다 (fridge/page.tsx)
+        router.replace("/fridge?added=1");
         return;
       }
       setSaveError({ message: SAVE_ERROR_MESSAGES[result.reason], needsLogin: result.reason === "not_logged_in" });

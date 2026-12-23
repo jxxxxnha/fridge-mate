@@ -74,7 +74,8 @@ export async function updateInventoryItem(
   }
   // 다른 탭이나 기기에서 이미 처리했다. 이 탭이 기억해 둔 목록에는 아직 남아 있으니 새로 그리게 한다
   if (!row) {
-    revalidatePath("/fridge");
+    revalidatePath("/fridge", "layout");
+    revalidatePath("/home");
     return { status: "error", errors: {}, message: "찾을 수 없음", notFound: true };
   }
   if (!isStorageType(row.storage_type)) {
@@ -115,12 +116,14 @@ export async function updateInventoryItem(
   }
   // 다른 탭이나 기기에서 이미 처리했다. 이 탭이 기억해 둔 목록에는 아직 남아 있으니 새로 그리게 한다
   if (updated.length === 0) {
-    revalidatePath("/fridge");
+    revalidatePath("/fridge", "layout");
+    revalidatePath("/home");
     return { status: "error", errors: {}, message: "찾을 수 없음", notFound: true };
   }
 
-  // 냉장고 목록과 이 상세가 고친 값을 보여 주도록 미리 받아 둔 화면을 버린다
-  revalidatePath("/fridge");
+  // 냉장고 목록, 홈, 이 상세가 고친 값을 보여 주도록 미리 받아 둔 화면을 버린다
+  revalidatePath("/fridge", "layout");
+  revalidatePath("/home");
   revalidatePath(`/fridge/${inventoryId}`);
 
   return { status: "saved", savedAt: Date.now() };

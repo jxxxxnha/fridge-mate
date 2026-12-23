@@ -16,26 +16,29 @@ export type Database = {
     Tables: {
       event_logs: {
         Row: {
+          anon_id: string | null
           created_at: string
           event_name: string
           id: number
           properties: NonNullable<Json>
-          user_id: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
+          anon_id?: string | null
           created_at?: string
           event_name: string
           id?: never
           properties?: NonNullable<Json>
-          user_id: string
+          user_id?: string | null
         }
         Update: {
+          anon_id?: string | null
           created_at?: string
           event_name?: string
           id?: never
           properties?: NonNullable<Json>
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -112,6 +115,7 @@ export type Database = {
           category: string
           default_unit: string
           id: number
+          is_always_available: boolean
           is_basic_seasoning: boolean
           name: string
           shelf_life_freezer_days: number | null
@@ -125,6 +129,7 @@ export type Database = {
           category: string
           default_unit: string
           id?: never
+          is_always_available?: boolean
           is_basic_seasoning?: boolean
           name: string
           shelf_life_freezer_days?: number | null
@@ -137,6 +142,7 @@ export type Database = {
           category?: string
           default_unit?: string
           id?: never
+          is_always_available?: boolean
           is_basic_seasoning?: boolean
           name?: string
           shelf_life_freezer_days?: number | null
@@ -224,12 +230,75 @@ export type Database = {
           },
         ]
       }
+      invite_codes: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          id: number
+          max_uses: number
+          note: string | null
+          used_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          code: string
+          created_at?: string
+          id?: never
+          max_uses: number
+          note?: string | null
+          used_count?: number
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          id?: never
+          max_uses?: number
+          note?: string | null
+          used_count?: number
+        }
+        Relationships: []
+      }
+      notification_delivery_claims: {
+        Row: {
+          claimed_at: string
+          notification_date: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_at?: string
+          notification_date: string
+          user_id: string
+        }
+        Update: {
+          claimed_at?: string
+          notification_date?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_delivery_claims_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
           id: string
           image_consent_at: string | null
+          invite_code_id: number | null
+          invited_at: string | null
+          last_notified_on: string | null
           nickname: string | null
+          notify_days_before: number
+          notify_enabled: boolean
           notify_hour: number
           onboarded_at: string | null
         }
@@ -238,7 +307,12 @@ export type Database = {
           created_at?: string
           id: string
           image_consent_at?: string | null
+          invite_code_id?: number | null
+          invited_at?: string | null
+          last_notified_on?: string | null
           nickname?: string | null
+          notify_days_before?: number
+          notify_enabled?: boolean
           notify_hour?: number
           onboarded_at?: string | null
         }
@@ -246,11 +320,24 @@ export type Database = {
           created_at?: string
           id?: string
           image_consent_at?: string | null
+          invite_code_id?: number | null
+          invited_at?: string | null
+          last_notified_on?: string | null
           nickname?: string | null
+          notify_days_before?: number
+          notify_enabled?: boolean
           notify_hour?: number
           onboarded_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_invite_code_id_fkey"
+            columns: ["invite_code_id"]
+            isOneToOne: false
+            referencedRelation: "invite_codes"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       push_subscriptions: {
         Row: {
@@ -438,9 +525,40 @@ export type Database = {
           },
         ]
       }
+      recognition_usage: {
+        Row: {
+          updated_at: string
+          usage_date: string
+          used: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          updated_at?: string
+          usage_date: string
+          used: number
+          user_id: string
+        }
+        Update: {
+          updated_at?: string
+          usage_date?: string
+          used?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recognition_usage_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       recognitions: {
         Row: {
           ai_result: NonNullable<Json>
+          anon_id: string | null
           created_at: string
           id: number
           image_path: string | null
@@ -448,11 +566,12 @@ export type Database = {
           source_type: string
           store_name: string | null
           total_price: number | null
-          user_id: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
           ai_result: NonNullable<Json>
+          anon_id?: string | null
           created_at?: string
           id?: never
           image_path?: string | null
@@ -460,10 +579,11 @@ export type Database = {
           source_type: string
           store_name?: string | null
           total_price?: number | null
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           ai_result?: NonNullable<Json>
+          anon_id?: string | null
           created_at?: string
           id?: never
           image_path?: string | null
@@ -471,7 +591,7 @@ export type Database = {
           source_type?: string
           store_name?: string | null
           total_price?: number | null
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -520,6 +640,25 @@ export type Database = {
           },
         ]
       }
+      withdrawn_users: {
+        Row: {
+          anon_id: string
+          signed_up_at: string
+          withdrawn_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          anon_id: string
+          signed_up_at: string
+          withdrawn_at?: string
+        }
+        Update: {
+          anon_id?: string
+          signed_up_at?: string
+          withdrawn_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -540,10 +679,19 @@ export type Database = {
           factor: number
         }[]
       }
+      give_image_consent: { Args: Record<PropertyKey, never>; Returns: Json }
+      mark_beta_invited: { Args: { p_user_id: string }; Returns: undefined }
+      redeem_invite_code: { Args: { p_code: string }; Returns: Json }
       save_recognition: {
         Args: { p_inventory: Json; p_items: Json; p_recognition_id: number }
         Returns: Json
       }
+      update_ingredient_prefs: {
+        Args: { p_excluded_ids: number[]; p_staple_ids: number[] }
+        Returns: Json
+      }
+      use_recognition_quota: { Args: { p_limit: number }; Returns: boolean }
+      user_image_paths: { Args: { p_user_id: string }; Returns: string[] }
     }
     Enums: {
       [_ in never]: never

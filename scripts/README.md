@@ -1,4 +1,23 @@
-# 식약처 원본 데이터 받기
+# 일회성 데이터 스크립트
+
+## DATA-10 레시피 재료명 임베딩 후보
+
+무료 로컬 모델 [`dragonkue/multilingual-e5-small-ko`](https://huggingface.co/dragonkue/multilingual-e5-small-ko)를 사용한다. 한국어 검색용 모델이며 API 키와 유료 호출이 없다. 재실행 결과를 고정하려고 모델 리비전 `bba4cb8e3299d445c04f62bf62e2b26461d03715`를 사용한다. 모델 파일은 처음 실행할 때 내려받아 로컬 캐시에 둔다. 새 라이브러리 `sentence-transformers`는 이름 임베딩과 유사도 계산에 필요하며 이 일회성 스크립트에만 설치한다.
+
+```sh
+python3 -m venv scripts/.venv
+scripts/.venv/bin/python -m pip install -r scripts/requirements-embedding.txt
+scripts/.venv/bin/python scripts/match_recipe_ingredients.py
+python3 scripts/match_recipe_ingredients.py --check
+```
+
+`all-recipe-ingredients.json`의 필수 재료만 센다. `ingredients.csv`의 표준 이름, `recipe-ingredient-map.csv`의 명시적 연결, `aliases.csv`의 별명과 일치하지 않는 이름마다 사전 후보 5개를 `recipe-ingredient-embedding-candidates.csv`에 적는다. 많이 나오는 이름부터 보여 준다. 점수는 후보 순서를 위한 값이며 자동 확정 기준이 아니다. 후보 파일은 다시 실행하면 재생성된다.
+
+`recipe-ingredient-embedding-decisions.csv`에는 안전한 자동 연결 후보를 먼저 적는다. 공백·따옴표·구두점만 제거했을 때 후보 이름과 정확히 같으면 `connect`(`auto_exact_name`), 그 밖은 `pending`으로 둔다. 유사도 점수만으로는 자동 연결하거나 미연결을 확정하지 않는다. 사람은 필요한 행을 검토해 `decision`을 `connect`, `new`, `unmatched` 중 하나로 고치고 `decision_source`를 `human`으로 바꾼다. `connect`는 사전에 있는 표준 이름을 `ingredient_name`에 적는다. `new`는 새로 만들 표준 이름을 적고 사전 행을 검토·추가한다. 사전에 추가한 뒤에는 `new` 행을 지우지 않는다. 레시피 이름이 새 표준 이름과 같으면 미연결 목록에서 빠져도 결정을 보존하고, 다르면 미연결 목록에 남아도 이미 추가된 표준 이름을 유효한 `new` 대상으로 본다. 연결표를 따로 추가했다면 새 표준 이름을 가리켜야 한다. `unmatched`는 대상을 비워 둔다. 스크립트는 기존 사람 결정을 보존하며 잘못된 대상이나 중복을 거절한다. PR에는 확정된 연결 기준 필수 재료 행의 연결률 전후를 적는다. DATA-12는 사람 확정 결과와 미검토 항목을 구분해 초기 데이터에 반영한다.
+
+DATA-9 별명 PR이 머지되면 스크립트를 다시 실행한다. 이미 결정한 이름이 새 별명으로 연결되어 더 이상 미연결이 아니면 충돌을 알리며 멈춘다. 해당 행을 검토하고 결정 파일에서 제거한 뒤 재실행한다.
+
+## 식약처 원본 데이터 받기
 
 Python 3.10 이상과 식품안전나라 Open API 인증키가 필요하다. 추가 패키지는 설치하지 않는다.
 
@@ -14,3 +33,26 @@ Python 3.10 이상과 식품안전나라 Open API 인증키가 필요하다. 추
 
 - [레시피 API 문서](https://www.foodsafetykorea.go.kr/api/newDatasetDetail.do?svc_no=COOKRCP01)
 - [식품원재료 API 문서](https://www.foodsafetykorea.go.kr/api/openApiInfo.do?menu_grp=MENU_GRP31&menu_no=661&show_cnt=10&start_idx=1&svc_no=I1020)
+
+## 전체 레시피 재료 나누기
+
+`python3 scripts/parse_all_recipe_ingredients.py prepare`는 저장된 원본 전체를 확인하고 아직 결과가 없는 레시피만 `scripts/output/recipe-ingredients/pending.json`에 적는다. 다시 실행하면 완료된 번호를 제외한다. 입력에는 식약처 번호, 이름, 재료 원문이 들어간다.
+
+이 결과는 로컬 원본을 규칙 기반으로 분리하고, 모호한 항목은 별도 검토하여 만든다. 외부 LLM API와 키는 사용하지 않는다. 모르는 수량과 단위는 지어내지 않고 `null`로 둔다.
+
+각 분리 결과는 다음 양식의 JSON 파일로 만들어 `python3 scripts/parse_all_recipe_ingredients.py import-result 경로.json`으로 검증·저장한다. `source_text`는 `pending.json`의 원문을 그대로 사용한다. 이름은 원문 표기로 두고 사전 연결·표준화는 연결표에서 한다. `raw_text`는 원본에 실제로 나온 부분이어야 한다. 재료가 붙어 있으면 각각의 `raw_text`로 나누고, 선택 표시가 붙은 재료부터 `is_optional`을 `true`로 둔다. 원문을 보존하고 수량은 숫자 또는 `null`, 모르는 단위는 `null`로 둔다. g·ml와 개·장 같은 수량이 함께 있으면 g·ml를 우선한다. kg과 L는 각각 g과 ml로 바꾸고, 큰술·작은술·컵은 그대로 둔다. “약간”, “적당량”만 있는 재료는 수량과 단위를 `null`로 둔다. `마늘 15(3개)`처럼 단위 없는 숫자와 단위 있는 수량이 함께 있으면 단위 있는 수량을 쓴다. 범위와 g이 함께 적힌 `6~7개=50g`은 50g을 쓴다.
+
+```json
+{
+  "source_id": "원본의 RCP_SEQ",
+  "source_text": "양파 1개, 소금 약간",
+  "ingredients": [
+    {"raw_text": "양파 1개", "ingredient_name": "양파", "quantity": 1, "unit": "개", "is_optional": false},
+    {"raw_text": "소금 약간", "ingredient_name": "소금", "quantity": null, "unit": null, "is_optional": false}
+  ]
+}
+```
+
+개별 결과는 Git에서 제외된 `scripts/output/recipe-ingredients/results/`에 저장된다. 전체가 완료되면 `python3 scripts/parse_all_recipe_ingredients.py export`로 `supabase/seed-data/all-recipe-ingredients.json`을 만든다. 다른 컴퓨터에서는 이 전체 결과 파일을 완료 기록으로 읽어 다시 처리하지 않는다. 개별 결과를 고쳤다면 `export --refresh`로 전체 파일을 갱신한다. 기존 50개 `recipes.json`은 그대로 둔다. `python3 scripts/parse_all_recipe_ingredients.py review --seed 2026`으로 무작위 20개 원문 대조표를 만든다. 검토표는 기존 파일을 덮어쓰지 않는다. 검토표에 실제 확인 결과를 표시하고 PR에 요약한다. 자동 검증은 사람의 검토를 대신하지 않는다.
+
+현재 결과는 원본 1,156건과 재료 13,143줄이다. 원본 재료 칸이 빈 691·692·831번과 목록 기호만 있는 799번은 빈 배열로 두었다. 3069번의 단독 `10g`은 재료 이름을 알 수 없어 `확인 필요`로 표시했다. 원문에 수량만 있고 단위가 없는 항목은 수량과 단위를 `null`로 남겼다. 기존 무작위 20건 검토 기록은 `supabase/seed-data/recipe-ingredient-review-20-seed-2026.md`에 있다. 이후 리뷰에서 발견된 붙은 재료, 선택 표시, 이름, 단위 오류를 수정했으며 전체 결과의 자동 검증을 다시 실행했다. 수정된 레시피 543건은 사용자가 원문과 최종 결과를 모두 대조해 543건 모두 맞다고 확인했다. 기록은 `supabase/seed-data/recipe-ingredient-data-7-final-review.md`에 있다.

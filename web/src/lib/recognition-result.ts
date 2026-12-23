@@ -196,11 +196,14 @@ function optionalPositive(value: unknown, where: string): number | null {
   return n
 }
 
-// 원 단위 금액: 0 이상인 정수
+// DB의 금액 칸(int)에 들어가는 가장 큰 값 (schemas.py의 MAX_WON)
+const MAX_WON = 2_147_483_647
+
+// 원 단위 금액: 0 이상 MAX_WON 이하인 정수
 function optionalWon(value: unknown, where: string): number | null {
   const n = optionalNumber(value, where)
-  if (n !== null && (!Number.isInteger(n) || n < 0)) {
-    throw new ShapeError(`${where}가 0 이상 정수가 아님`)
+  if (n !== null && (!Number.isInteger(n) || n < 0 || n > MAX_WON)) {
+    throw new ShapeError(`${where}가 0 이상 ${MAX_WON} 이하 정수가 아님`)
   }
   return n
 }

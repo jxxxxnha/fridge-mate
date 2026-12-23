@@ -13,7 +13,7 @@ fridge-mate/
 ├── AGENTS.md        이 파일
 ├── CLAUDE.md        Claude Code가 이 파일을 읽게 연결해 둔 파일
 ├── DESIGN.md        화면 디자인 규칙
-├── docs/            설계 문서, 시작 가이드, 협업 가이드
+├── docs/            설계 문서, 시작 가이드, 협업 가이드, 디자인 시안(design/)
 ├── web/             Next.js. 화면과 일반 서버(로그인 확인, 저장, 레시피 추천 계산)
 ├── ai-server/       FastAPI. 영수증 인식(PaddleOCR + LLM), 식재료 사진 인식(VLM)
 ├── supabase/        DB 마이그레이션, 초기 데이터, 알림 예약 작업
@@ -27,10 +27,11 @@ fridge-mate/
 | 폴더 | 명령 | 메모 |
 |---|---|---|
 | web | `npm install` 후 `npm run dev` | 키는 `web/.env.local`에 넣는다. 받는 방법은 `docs/시작_가이드.md` 6-2. Node 20 이상 |
-| web 검사 | `npm run lint`, `npm run typecheck`, `npm run build` | PR을 올리기 전에 세 개가 모두 통과해야 한다 |
+| web 검사 | `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` | PR을 올리기 전에 네 개가 모두 통과해야 한다. `npm test`는 `web/tests`의 자동 테스트다 |
 | DB 타입 | web 폴더에서 `npm run db:types` | 개발용 DB에서 `web/src/lib/supabase/database.types.ts`를 다시 만든다. 마이그레이션을 dev DB에 올린 뒤 실행하고 같은 PR에 넣는다. 처음 한 번 `npx supabase login`이 필요하다 |
-| DB 마이그레이션 | 저장소 맨 위 폴더에서 `npx supabase db push --remote` | `npx supabase link --project-ref`로 개발용 DB에 연결해 둔 상태에서 한다. 먼저 `--dry-run`으로 올라갈 파일을 확인한다. 베타용 DB에는 관리자만 올린다 |
+| DB 마이그레이션 | 저장소 맨 위 폴더에서 `npx supabase db push --remote` | `npx supabase link --project-ref`로 개발용 DB에 연결해 둔 상태에서 한다. 먼저 `--dry-run`으로 올라갈 파일을 확인한다. 베타용 DB에는 관리자만 올리고, 연결을 바꾸지 않고 `--remote=<베타용 ref>`로 지정한다 (`supabase/README.md` "베타용 DB") |
 | ai-server | ai-server 폴더에서 `docker compose up --build` | `.env.example`을 복사해 `ai-server/.env`를 먼저 만든다. `localhost:8000/health`가 응답하고 `/docs`에 API 문서가 뜬다. 순서는 `docs/시작_가이드.md` 7장. FE/BE는 Railway에 올라간 가짜 응답 서버를 쓰고, 로컬 실행은 AI팀만 한다 |
+| ai-server 시험 | ai-server 폴더에서 `python -m unittest discover -s tests` | 파이썬 기본 `unittest`를 쓴다. requirements.txt를 설치한 가상환경에서 돌린다 (처음 한 번 `python -m venv .venv` 후 `.venv`의 pip로 `pip install -r requirements.txt`). PaddleOCR 없이 돌리면 OpenCV가 필요한 시험만 건너뛴다. 전부 돌리려면 Docker 안에서 `docker run --rm -v "${PWD}/tests:/app/tests:ro" ai-server-ai-server python -m unittest discover -s tests` |
 
 ## 꼭 지킬 규칙
 
@@ -43,7 +44,7 @@ fridge-mate/
 
 ### 비밀 키
 
-- API 키와 비밀 값은 서버 코드에서만 쓴다. 화면 코드(브라우저에서 도는 코드)에서 `SUPABASE_SECRET_KEY`, `AI_SERVER_SECRET`, LLM·VLM 키를 쓰지 않는다.
+- API 키와 비밀 값은 서버 코드에서만 쓴다. 화면 코드(브라우저에서 도는 코드)에서 `SUPABASE_SECRET_KEY`, `AI_SERVER_SECRET`, `VAPID_PRIVATE_KEY`, LLM·VLM 키를 쓰지 않는다.
 - `NEXT_PUBLIC_`으로 시작하는 환경 변수는 브라우저에 그대로 노출된다. 여기에 비밀 값을 넣지 않는다.
 - 실제 키가 든 `.env`, `.env.local`은 커밋하지 않는다. 새 키가 필요하면 `.env.example`에 이름만 추가한다.
 - 영수증·식재료 사진, 설문 원본처럼 개인정보가 들 수 있는 파일은 커밋하지 않는다.
@@ -89,6 +90,7 @@ web (설치된 버전):
 | @supabase/supabase-js | 2.120 | DB, 로그인, 사진 보관함 |
 | @supabase/ssr | 0.12 | Next.js에서 로그인 쿠키를 다루는 Supabase 연결 |
 | server-only | 0.0.1 | 서버 전용 파일을 화면 코드에서 불러오면 빌드가 실패하게 한다 |
+| web-push | 4.0 | 알림(Web Push) 보내기. 서버에서만 쓰고 `web/src/lib/push/send.ts`에서만 부른다 |
 
 Supabase 연결은 `web/src/lib/supabase/`에서만 만든다. 화면 코드는 `client.ts`, 서버 코드는 기본으로 `server.ts`를 쓴다. 비밀 열쇠를 쓰는 `admin.ts`는 RLS를 건너뛰니 꼭 필요할 때만 쓰고, 사용자 데이터를 다룰 때는 `user_id` 조건을 코드에서 직접 건다.
 
@@ -98,14 +100,14 @@ ai-server (설치된 버전, `ai-server/requirements.txt`에 고정):
 
 | 라이브러리 | 버전 | 메모 |
 |---|---|---|
-| Python | 3.12 | Docker 이미지 `python:3.12-slim`. PaddleOCR(paddlepaddle 3.3)이 지원하는 3.9~3.13 안에서 고른다 |
+| Python | 3.12 | Docker 이미지 `python:3.12-slim`. PaddleOCR(paddlepaddle 3.2)이 지원하는 3.9~3.13 안에서 고른다 |
 | FastAPI | 0.165.2 | 앱 코드는 `ai-server/app/`. `/docs`에 API 문서가 자동으로 생긴다 |
 | Pydantic | 2.14.4 | 인식 요청과 결과 양식(설계 문서 6-4)을 `ai-server/app/schemas.py`에 정의한다 |
 | uvicorn | 0.56.0 | FastAPI 실행. 포트는 환경 변수 `PORT`를 따른다 (Railway가 정해 준다) |
+| paddlepaddle | 3.2.2 | PaddleOCR이 쓰는 CPU 빌드. oneDNN(CPU 가속)을 켜서 쓴다. 3.3.1은 oneDNN을 켜면 PP-OCRv5에서 오류가 나서 올리지 않는다 (#79, #128) |
+| PaddleOCR | 3.8.0 | 영수증 글자 읽기는 `ai-server/app/ocr.py`에서만 한다. 모델(`PP-OCRv5_mobile_det`, `korean_PP-OCRv5_mobile_rec`)과 설정은 `ai-server/app/ocr_models.py`에 있고, Docker 이미지를 만들 때 받아 둔다. 가짜 응답 모드에서는 불러오지 않는다 |
 
 설정은 환경 변수에서 `ai-server/app/config.py`로만 읽는다. 이름은 `ai-server/.env.example`을 따른다.
-
-정해졌지만 아직 설치하지 않은 것: PaddleOCR (ai-server, Layer 2). 설치하면 위 표에 버전을 적는다.
 
 이 목록에 없는 라이브러리는 마음대로 추가하지 않는다. 꼭 필요하면 PR 설명에 이유를 적고 팀의 동의를 받는다.
 
@@ -120,7 +122,7 @@ ai-server (설치된 버전, `ai-server/requirements.txt`에 고정):
 
 ### PR 제목과 커밋 메시지
 
-PR은 "Squash and merge"로만 합친다 (저장소 설정으로 강제돼 있다). PR 안의 커밋들이 develop에는 커밋 하나로 들어가고, 그 커밋 메시지가 PR 제목이 된다. 그래서 규칙은 PR 제목에만 건다. 작업 중 커밋 메시지는 자유롭게 써도 된다.
+PR은 "Squash and merge"로만 합친다 (저장소 설정으로 강제돼 있다). develop을 main에 합칠 때와, 그 전에 main 기록을 develop에 한 번 잇는 PR만 예외로 merge commit을 쓴다 (`docs/시작_가이드.md` 10-4). PR 안의 커밋들이 develop에는 커밋 하나로 들어가고, 그 커밋 메시지가 PR 제목이 된다. 그래서 규칙은 PR 제목에만 건다. 작업 중 커밋 메시지는 자유롭게 써도 된다.
 
 PR 제목 형식:
 
