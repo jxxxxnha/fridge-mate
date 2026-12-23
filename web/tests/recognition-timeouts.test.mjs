@@ -27,6 +27,11 @@ test("시간 제한은 안쪽부터 짧다", () => {
   assert.ok(minLlm < llm && llm < aiServer && aiServer < web && web < route && route <= VERCEL_LIMIT)
 })
 
+test("긴 영수증을 읽은 뒤에도 LLM을 끝까지 기다릴 수 있다", () => {
+  // Railway에서 61줄 영수증의 사진 받기와 글자 읽기가 11~13초 걸렸다 (#128)
+  assert.ok(aiServer - llm >= 14)
+})
+
 test("바깥쪽에는 답을 주고받고 저장할 여유가 있다", () => {
   assert.ok(web - aiServer >= 5, "AI 서버가 그만둔 뒤 답이 돌아올 시간")
   assert.ok(route - web >= 10, "임시 주소 만들기와 저장에 쓸 시간")
