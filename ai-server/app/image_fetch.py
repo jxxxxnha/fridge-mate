@@ -14,6 +14,7 @@ Next.js 서버가 넘긴 사진 임시 주소(signed URL)에서 사진을 받는
 
 import asyncio
 import http.client
+import logging
 import time
 import urllib.error
 import urllib.request
@@ -40,6 +41,9 @@ _CHUNK_BYTES = 64 * 1024
 # 연결이 끊기거나 응답 모양이 깨졌을 때 나는 예외. http.client의 예외(IncompleteRead, BadStatusLine 등)는
 # OSError가 아니어서 따로 넣는다
 _TRANSPORT_ERRORS = (urllib.error.URLError, http.client.HTTPException, OSError)
+
+# 따로 로그 설정을 하지 않아도 uvicorn 로그에 같이 나온다
+_log = logging.getLogger("uvicorn.error")
 
 _executor = ThreadPoolExecutor(max_workers=MAX_CONCURRENT_FETCHES, thread_name_prefix="image-fetch")
 
@@ -158,6 +162,8 @@ async def fetch_image(
 
 async def image_fetch_error_handler(request: Request, exc: ImageFetchError) -> JSONResponse:
     """ImageFetchError를 500으로 바꾼다 (설계 문서 6-4 "500: 인식 중 오류"). 주소는 넣지 않는다."""
+    # Next.js 서버는 5xx 본문을 기록하지 않아서, 이유는 여기 로그에만 남는다
+    _log.warning("사진 받기 실패: %s", exc)
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content={"detail": f"사진을 받지 못했다: {exc}"},

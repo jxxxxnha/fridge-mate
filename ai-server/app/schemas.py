@@ -20,7 +20,9 @@ from pydantic import (
 
 def _check_real_date(value: str) -> str:
     # 형식은 맞지만 없는 날짜(2026-02-30 등)를 막는다
-    date.fromisoformat(value)
+    if date.fromisoformat(value).year < 100:
+        # "26-12-10"을 0026-12-10으로 적은 값. web의 날짜 검사가 거절해서 영수증 전체가 실패한다
+        raise ValueError("연도가 두 자리다")
     return value
 
 
@@ -42,6 +44,9 @@ IsoDate = Annotated[
 # 모를 수 있는 글자 칸. 빈 문자열과 공백만 있는 값은 null로 바꾼다
 OptionalText = Annotated[str | None, BeforeValidator(_blank_to_none)]
 OptionalDate = Annotated[IsoDate | None, BeforeValidator(_blank_to_none)]
+
+# DB의 금액 칸(int)에 들어가는 가장 큰 값. 넘으면 저장할 때 영수증 전체가 실패한다
+MAX_WON = 2_147_483_647
 
 _MODEL_CONFIG = ConfigDict(
     # 6-4에 없는 칸이 들어오면 거절한다. 칸 이름 오타를 일찍 잡기 위해서다
@@ -107,6 +112,7 @@ class RecognitionItem(BaseModel):
     price: int | None = Field(
         default=None,
         ge=0,
+        le=MAX_WON,
         strict=True,
         description="가격(원). 영수증만 해당한다",
         examples=[5800],
@@ -164,6 +170,7 @@ class RecognitionResult(BaseModel):
     total_price: int | None = Field(
         default=None,
         ge=0,
+        le=MAX_WON,
         strict=True,
         description="영수증에서 읽은 총액(원). 사진이면 null",
         examples=[23500],

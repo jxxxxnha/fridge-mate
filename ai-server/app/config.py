@@ -85,8 +85,9 @@ class Settings:
     ai_server_secret: str
     # 사진 임시 주소(image_url)를 이 Supabase 프로젝트의 것만 받는다
     supabase_url: HttpUrl
-    # true면 인식 없이 예시 결과를 돌려준다 (설계 문서 8-4). Layer 1은 이 모드만 있다
+    # true면 인식 없이 예시 결과를 돌려준다 (설계 문서 8-4)
     mock_mode: bool
+    # 영수증 LLM 키. 가짜 응답 모드가 아니면 꼭 있어야 한다
     llm_api_key: str | None
     vlm_api_key: str | None
 
@@ -97,10 +98,15 @@ class Settings:
 
 @lru_cache
 def get_settings() -> Settings:
+    mock_mode = _read_bool("MOCK_MODE", default=True)
+    llm_api_key = _read_optional("LLM_API_KEY")
+    if not mock_mode and llm_api_key is None:
+        # 키 없이 뜨면 영수증을 올릴 때마다 실패한다. 서버가 뜰 때 알게 한다
+        raise ValueError("LLM_API_KEY가 비어 있다. 가짜 응답 모드(MOCK_MODE=true)가 아니면 꼭 있어야 한다")
     return Settings(
         ai_server_secret=_read_secret("AI_SERVER_SECRET"),
         supabase_url=_read_supabase_url("SUPABASE_URL"),
-        mock_mode=_read_bool("MOCK_MODE", default=True),
-        llm_api_key=_read_optional("LLM_API_KEY"),
+        mock_mode=mock_mode,
+        llm_api_key=llm_api_key,
         vlm_api_key=_read_optional("VLM_API_KEY"),
     )

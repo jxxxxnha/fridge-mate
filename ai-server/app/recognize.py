@@ -1,4 +1,4 @@
-"""인식 주소. 지금은 가짜 응답 모드만 있다. 진짜 인식은 Layer 2에서 붙인다."""
+"""인식 주소. 영수증은 진짜로 인식하고(AI-10), 식재료 사진은 아직 가짜 응답 모드만 있다 (AI-11에서 붙인다)."""
 
 import asyncio
 import random
@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from app import mock
 from app.config import get_settings
+from app.receipt import recognize_receipt_image
 from app.schemas import RecognitionResult, RecognizeRequest
 from app.security import check_image_url, verify_secret
 
@@ -31,7 +32,7 @@ _RESPONSES = {
         "description": "인식 중 오류. 가짜 응답 모드에서는 mock_scenario=error일 때 돌려준다",
     },
     status.HTTP_501_NOT_IMPLEMENTED: {
-        "description": "가짜 응답 모드가 아닌데 진짜 인식 기능이 아직 없다 (Layer 2에서 붙인다)",
+        "description": "가짜 응답 모드가 아닌데 식재료 사진을 넣었다. 사진 인식은 아직 없다 (AI-11에서 붙인다)",
     },
 }
 
@@ -45,9 +46,11 @@ async def _recognize(source_type: mock.SourceType, request: RecognizeRequest) ->
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="mock_scenario는 가짜 응답 모드에서만 받는다",
             )
+        if source_type == "receipt":
+            return await recognize_receipt_image(request.image_url)
         raise HTTPException(
             status_code=status.HTTP_501_NOT_IMPLEMENTED,
-            detail="아직 인식 기능이 없다",
+            detail="아직 식재료 사진 인식 기능이 없다",
         )
 
     scenario = request.mock_scenario or "normal"

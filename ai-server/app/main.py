@@ -3,9 +3,10 @@ from typing import Literal
 from fastapi import FastAPI
 from pydantic import BaseModel
 
-from app import mock, ocr, recognize, security
+from app import ingredients, mock, ocr, recognize, security
 from app.config import get_settings
 from app.image_fetch import ImageFetchError, image_fetch_error_handler
+from app.receipt import RECEIPT_ERRORS, receipt_error_handler
 
 settings = get_settings()
 
@@ -18,6 +19,7 @@ else:
     # PaddleOCR은 서버가 뜰 때 불러 둔다 (3~5초). 첫 영수증 요청이 느려지지 않고, 못 불러오면 바로 알 수 있다.
     # 가짜 응답 모드에서는 불러오지 않아서 메모리를 쓰지 않는다
     ocr.load()
+    ingredients.default_units()
 
 app = FastAPI(
     title="냉장고를 부탁해 AI 서버",
@@ -29,6 +31,9 @@ app = FastAPI(
 security.install(app)
 # 사진을 받지 못하면 주소를 빼고 500으로 답한다 (AI-8)
 app.add_exception_handler(ImageFetchError, image_fetch_error_handler)
+# 글자 읽기, LLM, 답 정리에서 실패하면 영수증 글자를 빼고 500으로 답한다 (AI-10)
+for error_type in RECEIPT_ERRORS:
+    app.add_exception_handler(error_type, receipt_error_handler)
 
 app.include_router(recognize.router)
 
