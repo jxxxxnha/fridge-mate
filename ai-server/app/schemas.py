@@ -84,12 +84,12 @@ class RecognitionItem(BaseModel):
         default=None,
         gt=0,
         strict=True,
-        description="수량. 영수증은 산 개수, 사진은 보이는 개수",
+        description="수량. 영수증은 산 개수, 사진은 보이는 개수. 달걀 30구처럼 낱개로 세는 묶음은 낱개 수 (30)",
         examples=[2],
     )
     unit: OptionalText = Field(
         default=None,
-        description="수량의 단위 (개, 팩, 단 등). 값 목록은 CALC-2와 맞춰 정한다",
+        description="수량의 단위 (개, 팩, 단 등). CALC-2의 단위 목록 안의 값만 쓴다 (설계 문서 6-4)",
         examples=["팩"],
     )
     package_amount: float | None = Field(
