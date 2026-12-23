@@ -5,7 +5,7 @@
 
 설정은 #79에서 잰 값으로 골랐다 (ai-server/experiments/paddleocr/README.md, 설계 문서 10장).
 
-- 모델 이름과 PaddleOCR 설정은 app/ocr_models.py에 있다 (mobile 글자 찾기, 한국어 글자 읽기, oneDNN 끔).
+- 모델 이름과 PaddleOCR 설정은 app/ocr_models.py에 있다 (mobile 글자 찾기, 한국어 글자 읽기, oneDNN 켬).
 - 긴 변이 MAX_LONG_SIDE보다 큰 사진은 줄여서 읽는다. 휴대폰 원본을 그대로 읽으면 한 장에 4.7 GB까지 오른다.
 - 한 번에 한 장씩만 읽는다. 두 장을 같이 읽으면 최고 메모리가 더해진다.
 - 서버와 다른 프로세스에서 읽는다 (AI-12, #130). Paddle이 도는 동안 파이썬 전체가 묶여서(GIL), 같은 프로세스에서
@@ -36,7 +36,7 @@ from typing import Any
 from app import ocr_models
 
 # 이보다 긴 변은 줄여서 읽는다 (px). #100의 영수증 임시 값(긴 변 2400px)과 같게 둔다.
-# 화면에서 이미 줄여 올리지만, 서버에서 한 번 더 막아야 최고 메모리(약 1.6 GB)가 정해진다
+# 화면에서 이미 줄여 올리지만, 서버에서 한 번 더 막아야 최고 메모리(약 1.5 GB)가 정해진다
 MAX_LONG_SIDE = 2400
 
 # 이보다 픽셀이 많은 사진은 풀기 전에 거절한다. 5MB 안에 든 PNG도 풀면 수 GB가 될 수 있다.
@@ -80,7 +80,7 @@ def _cpu_count() -> int:
     """이 컨테이너가 쓸 수 있는 CPU 수.
 
     os.cpu_count()는 컨테이너 한도가 아니라 컴퓨터 전체 CPU 수를 돌려준다. Paddle 스레드가 한도보다 많으면
-    서로 CPU를 기다리느라 크게 느려진다 (CPU 2개 한도에 기본 8스레드: 한 장 46초, 2스레드: 10초).
+    서로 CPU를 기다리느라 크게 느려진다 (#128 전, CPU 2개 한도에 기본 8스레드: 한 장 46초, 2스레드: 10초).
     그래서 cgroup의 CPU 한도를 먼저 본다. 새 방식(v2)은 cpu.max, 옛 방식(v1)은 cpu.cfs_quota_us·cpu.cfs_period_us다.
     """
     # sched_getaffinity는 Linux에만 있다 (Windows에서 시험을 돌릴 때는 없다)
