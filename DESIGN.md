@@ -92,16 +92,19 @@ frontend-design 스킬의 방식이다.
 | 항목 | 값 |
 |---|---|
 | 시안 | [docs/design/](docs/design/README.md). 시안과 다르게 정한 것도 거기에 적는다 |
-| 색 | `web/src/app/globals.css`의 토큰. 시안 색(`--ink`, `--ink-sub`, `--ink-muted`, `--line`, `--line-strong`, `--warn`, `--warn-strong`, `--main`, `--main-tint`)은 재료 카드, 재료 검색 입력, 등록 방식 선택(`/add`), 직접 입력(`/add/manual`)에 입혔다. 나머지 화면은 시안을 입히기 전까지 shadcn 무채색 토큰(`--primary`, `--muted` 등)을 쓴다 |
+| 색 | `web/src/app/globals.css`의 토큰. 시안 색(`--ink`, `--ink-sub`, `--ink-muted`, `--line`, `--line-strong`, `--warn`, `--warn-tint`, `--main`, `--main-tint`)은 재료 카드, 재료 검색 입력, 등록 방식 선택(`/add`), 직접 입력(`/add/manual`), 내 냉장고(`/fridge`), 재료 상세(`/fridge/[id]`), 하단 탭 바에 입혔다. 나머지 화면은 시안을 입히기 전까지 shadcn 무채색 토큰(`--primary`, `--muted` 등)을 쓴다 |
 | 둥글기 | 시안을 입힌 화면과 부품은 6px(`rounded-sm`). 나머지는 `--radius: 0.625rem`과 거기서 나온 `rounded-*` |
 | 부품 | `web/src/components/ui/` (shadcn, Base UI 기반) |
 | 버튼 | 시안을 입힌 화면의 주 버튼은 초록 `variant="main"`, 보조 버튼은 흰 바탕 `variant="sub"`. 둘 다 `size="cta"`(높이 48px)와 같이 쓴다 |
 | 테두리 | 목록 구분선은 `--line`, 입력 칸과 흰 버튼은 더 진한 `--line-strong` |
-| 화면 배경 | 시안을 입힌 화면은 위가 흰색이고 아래로 갈수록 옅은 회색이 되는 `bg-screen`. 다크 모드에서는 쓰지 않는다. 등록 흐름은 `web/src/app/(no-tabs)/add/flow-screen.tsx`가 배경과 위쪽 줄을 같이 그린다 |
+| 화면 배경 | 시안을 입힌 화면은 위가 흰색이고 아래로 갈수록 옅은 회색이 되는 `bg-screen`. 다크 모드에서는 쓰지 않는다. 탭 바가 없는 화면은 `web/src/components/flow-screen.tsx`가, 내 냉장고는 `web/src/app/(tabs)/fridge/fridge-screen.tsx`가 배경과 위쪽 줄을 같이 그린다 |
+| 입력 화면 모양 | 칸 이름, 입력 칸, 하나를 고르는 버튼(보관 위치, 단위)은 `web/src/components/form-styles.ts`의 값을 쓴다. 고른 것은 옅은 초록 바탕에 초록 테두리다. 진한 초록은 주 버튼에만 쓴다 |
+| 하단 탭 바 | 흰 바탕에 `--line-strong` 윗줄. 지금 탭은 `--ink`, 나머지는 `--ink-muted`. 등록 버튼(+)은 `--main` |
 | 아이콘 | lucide-react |
 | 글꼴 | SUITE. 앱 전체에 쓴다. 파일은 `web/src/app/fonts/`에 있고 굵기 300~900이 한 파일에 들어 있다 |
 | 재료 카드 글자 | 이름 15px, 남은 날 13px, 수량 12px, 추정 11px. 5장의 16px 규칙에서 예외다 |
 | 등록 흐름 글자 | 화면 제목 17px, 칸 이름 13px, 보조 버튼 15px, 자주 넣는 재료 버튼 14px. 5장의 16px 규칙에서 예외다. 입력 칸 글자는 16px을 지킨다 |
+| 냉장고 화면 글자 | 내 냉장고 제목 22px, 보관 위치 탭 15px, 재료 상세의 이름 18px, 정보 줄(산 날, 등록 경로, 원문) 14px. 칸 이름과 보조 버튼은 등록 흐름과 같다. 5장의 16px 규칙에서 예외다 |
 | 재료 사진 | 배경이 투명한 그림, 화면에서 44px. 파일은 `web/public/ingredients/`, 재료 이름과 잇는 곳은 `web/src/components/ingredient/ingredient-photos.ts`. 사진이 없는 재료는 자리를 비워 둔다. 그림자는 `drop-shadow-photo`만 쓴다 |
 | 등록 방식 그림 | 배경이 투명한 256px 그림, 화면에서 64px. 파일은 `web/public/register/`. 그림자는 `drop-shadow-method`만 쓴다 |
 | 자주 넣는 재료 | 직접 입력 화면에 여섯 개를 모두에게 똑같이 보여 준다. 바꿀 때는 `web/src/app/(no-tabs)/add/manual/frequent-ingredients.ts`의 목록만 고친다 |

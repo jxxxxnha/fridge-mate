@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { ChevronRight } from "lucide-react";
 import { SOURCE_TYPE_LABELS, type SourceType } from "@/lib/source-type";
-import { FlowScreen } from "./flow-screen";
+import { FlowScreen } from "@/components/flow-screen";
 import { StartRegistrationLink } from "./start-registration-link";
 
 // 값을 SourceType으로 받아서, 주소에 틀린 종류가 들어가면 typecheck에서 걸리게 한다.

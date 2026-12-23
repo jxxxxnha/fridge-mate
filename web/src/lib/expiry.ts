@@ -76,6 +76,19 @@ export function calcExpiryDate(
 }
 
 /**
+ * 기한 없음(물, 소금)인지. 소비기한이 비어 있고, 사전에 어느 보관 위치의 기본 소비기한도 없는 재료다 (ingredients-README.md).
+ * 남은 날 자리를 비운다. 소비기한을 직접 넣었으면 그 날짜를 보여 준다.
+ */
+export function isNoExpiry(expiresAt: string | null, shelfLife: ShelfLife): boolean {
+  return (
+    expiresAt === null &&
+    shelfLife.shelf_life_fridge_days === null &&
+    shelfLife.shelf_life_freezer_days === null &&
+    shelfLife.shelf_life_room_days === null
+  );
+}
+
+/**
  * 남은 날 = 소비기한 - 오늘. 당일은 0, 지나면 음수.
  * 소비기한이 비어 있으면(null) null을 돌려준다. 화면에서는 "소비기한 모름"으로 보여 준다.
  */

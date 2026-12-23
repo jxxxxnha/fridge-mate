@@ -87,7 +87,7 @@ export function UndoToast() {
     <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 mx-auto w-full max-w-[480px]">
       <div
         role="status"
-        className="pointer-events-auto mr-20 ml-4 flex h-14 items-center justify-between gap-3 rounded-lg bg-foreground pr-2 pl-4 text-background shadow-lg"
+        className="pointer-events-auto mr-20 ml-4 flex h-14 items-center justify-between gap-3 rounded-sm bg-ink pr-2 pl-4 text-background shadow-lg"
       >
         <p className="min-w-0 truncate">
           {failed ? failed.message : `${pending.name} ${STATUS_LABELS[pending.status]}`}
@@ -97,7 +97,7 @@ export function UndoToast() {
             type="button"
             onClick={failed?.needsLogin ? goToLogin : restore}
             disabled={restoring}
-            className="flex h-11 shrink-0 items-center rounded-md px-3 font-semibold active:bg-background/20 disabled:opacity-60"
+            className="flex h-11 shrink-0 items-center rounded-sm px-3 font-semibold text-main-tint active:bg-background/20 disabled:opacity-60"
           >
             {failed?.needsLogin ? "로그인" : failed ? "다시 시도" : "되돌리기"}
           </button>
