@@ -16,12 +16,14 @@ export type HomeInventoryRow = {
 export type HomeSummary<T> = {
   /** 있음인 재료 수. 0이면 메모에 "등록된 재료 없음"을 쓰고 폴라로이드를 숨긴다 */
   total: number
-  /** 임박과 지남 중 앞에서 HOME_EXPIRING_LIMIT개와 남은 날. 받은 순서 그대로 */
+  /** 임박 재료(0~3일 남음) 중 앞에서 HOME_EXPIRING_LIMIT개와 남은 날. 받은 순서 그대로. 지난 재료는 넣지 않는다 */
   expiring: { item: T; daysLeft: number }[]
-  /** 임박과 지남 전체 수 (expiring보다 많을 수 있다) */
+  /** 임박 재료 전체 수 (expiring보다 많을 수 있다). 지난 재료는 세지 않는다 */
   expiringCount: number
+  /** 지난 재료 수. 메모에는 줄로 쓰지 않고 맨 아래에 수만 쓴다 */
+  expiredCount: number
   /**
-   * 추천을 거를 재료 번호. 지난 재료는 빼고 임박 재료만, 소비기한 가까운 순으로 HOME_FILTER_LIMIT개까지.
+   * 추천을 거를 재료 번호. 임박 재료만, 소비기한 가까운 순으로 HOME_FILTER_LIMIT개까지.
    * 메모에 보이는 3개 밖의 임박 재료도 넣는다. 같은 재료는 한 번만 넣는다. 비면 전체 추천이다
    */
   expiringIngredientIds: number[]
@@ -29,27 +31,32 @@ export type HomeSummary<T> = {
 
 /**
  * rows는 냉장고 목록(fridge/page.tsx)과 같은 순서(소비기한 가까운 순)로 받는다.
- * 순서를 바꾸지 않고 거르기만 해서, 지난 재료가 맨 위에 오고 냉장고 목록과 같은 순서가 된다.
- * 임박 기준은 냉장고 목록의 재료 카드와 같은 getExpiryStatus다 (3일, 실온 재료 포함). 소비기한을 모르는 재료는 들어가지 않는다.
- * 추천 계산은 지난 재료를 가진 재료로 세지 않는다 (설계 문서 6-5). 지난 재료로 거르면 그 재료가 "부족"으로 뜨는
- * 레시피가 추천되므로, 거를 재료에서는 뺀다 (소비기한 알림의 추천 주소와 같은 기준)
+ * 순서를 바꾸지 않고 거르기만 해서 냉장고 목록과 같은 순서가 된다.
+ * 임박 기준은 냉장고 목록의 재료 카드와 같은 getExpiryStatus다 (0~3일 남음, 실온 재료 포함). 소비기한을 모르는 재료는 들어가지 않는다.
+ * 지난 재료는 메모의 줄과 임박 수에 넣지 않고 수만 따로 센다. "오늘 먹을 것"에 지난 재료가 오면 먹으라는 뜻으로 읽힌다.
+ * 냉장고 안 화면의 임박 수와 털기 완료 창도 이 계산을 쓴다.
+ * 추천 계산도 지난 재료를 가진 재료로 세지 않는다 (설계 문서 6-5). 지난 재료로 거르면 그 재료가 "부족"으로 뜨는
+ * 레시피가 추천되므로, 거를 재료에서도 뺀다 (소비기한 알림의 추천 주소와 같은 기준)
  */
 export function summarizeHome<T extends HomeInventoryRow>(rows: readonly T[], today: string): HomeSummary<T> {
   const expiring: { item: T; daysLeft: number }[] = []
   let expiringCount = 0
+  let expiredCount = 0
   const filterIds = new Set<number>()
   for (const row of rows) {
     if (row.expires_at === null) continue
     const status = getExpiryStatus(row.expires_at, today)
-    if (status === "fresh") continue
+    if (status === "expired") expiredCount += 1
+    if (status !== "expiring") continue
     expiringCount += 1
     if (expiring.length < HOME_EXPIRING_LIMIT) expiring.push({ item: row, daysLeft: getDaysLeft(row.expires_at, today) })
-    if (status === "expiring" && filterIds.size < HOME_FILTER_LIMIT) filterIds.add(row.ingredient_id)
+    if (filterIds.size < HOME_FILTER_LIMIT) filterIds.add(row.ingredient_id)
   }
   return {
     total: rows.length,
     expiring,
     expiringCount,
+    expiredCount,
     expiringIngredientIds: [...filterIds],
   }
 }
