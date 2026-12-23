@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { cn } from "@/lib/utils";
-import { formatDaysLeft, getDaysLeft, getExpiryStatus } from "@/lib/expiry";
+import { DaysLeft } from "./days-left";
 import { formatQuantity } from "./format";
 import { getIngredientPhoto } from "./ingredient-photos";
 
@@ -38,8 +38,6 @@ export function IngredientCard({
   today,
   className,
 }: IngredientCardProps) {
-  const daysLeft = getDaysLeft(expiresAt, today);
-  const status = getExpiryStatus(expiresAt, today);
   const photo = getIngredientPhoto(name);
 
   return (
@@ -72,27 +70,7 @@ export function IngredientCard({
       </div>
 
       {/* 기한 없음(소금, 물)은 남은 날 자리를 비운다 */}
-      {!noExpiry && (
-        <div className="flex shrink-0 items-baseline gap-1 text-[13px]">
-          {expiresSource === "estimated" && daysLeft !== null && (
-            <span className="text-[11px] font-semibold text-ink-muted">추정</span>
-          )}
-          <span
-            className={cn(
-              "tabular-nums",
-              status === null && "font-semibold text-ink-muted",
-              status === "fresh" && "font-semibold text-ink-sub",
-              // 오늘까지는 임박이지만 지난 것과 같은 경고색으로 보여 준다
-              status === "expiring" && (daysLeft === 0 ? "font-bold text-warn" : "font-bold text-ink"),
-              status === "expired" && "font-bold text-warn",
-            )}
-          >
-            {/* 임박은 굵기와 색으로만 보이니, 화면 읽기 프로그램에는 글로 알려 준다 */}
-            {status === "expiring" && <span className="sr-only">임박, </span>}
-            {formatDaysLeft(daysLeft)}
-          </span>
-        </div>
-      )}
+      {!noExpiry && <DaysLeft expiresAt={expiresAt} expiresSource={expiresSource} today={today} />}
     </div>
   );
 }

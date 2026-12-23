@@ -1,12 +1,14 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
-import { BackButton } from "@/components/back-button";
+import { FlowScreen } from "@/components/flow-screen";
 import { RetryButton } from "@/components/retry-button";
+import { buttonVariants } from "@/components/ui/button";
 import { suggestedUnits } from "@/lib/suggested-units";
-import { isStorageType } from "@/lib/expiry";
+import { getTodayKST, isStorageType } from "@/lib/expiry";
 import { isExpiresSource } from "@/lib/inventory-edit";
 import { createClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
 import { updateInventoryItem } from "./actions";
 import { DetailForm } from "./detail-form";
 
@@ -15,44 +17,25 @@ import { DetailForm } from "./detail-form";
 // 남의 재료와 다 먹음·버림 처리한 재료는 "찾을 수 없음"이다.
 export default function FridgeDetailPage({ params }: PageProps<"/fridge/[id]">) {
   return (
-    <div className="flex flex-1 flex-col">
+    // 재료 이름은 사진 옆에 크게 나오므로 위쪽 줄에는 뒤로 가기만 둔다. 홈 바 자리는 아래 고정 바가 비운다
+    <FlowScreen fallback="/fridge" className="pb-0">
       {/* 재료는 요청 때 DB에서 읽으므로 Suspense로 감싼다 (Cache Components) */}
-      <Suspense
-        fallback={
-          <>
-            <Header title="" />
-            <p className="px-4 text-muted-foreground">불러오는 중</p>
-          </>
-        }
-      >
+      <Suspense fallback={<p className="px-4 text-ink-sub">불러오는 중</p>}>
         <Detail params={params} />
       </Suspense>
-    </div>
+    </FlowScreen>
   );
 }
 
-function Header({ title }: { title: string }) {
-  return (
-    <header className="flex h-14 items-center gap-1 px-2">
-      <BackButton fallback="/fridge" />
-      <h1 className="min-w-0 truncate text-lg font-semibold">{title}</h1>
-    </header>
-  );
-}
-
-const linkButton =
-  "flex h-11 shrink-0 items-center rounded-lg border border-border px-4 text-base active:bg-muted";
+const linkButton = cn(buttonVariants({ variant: "sub", size: "cta" }), "h-11");
 
 // 원인 + 다음 행동 (DESIGN.md 2장)
 function Notice({ message, action }: { message: string; action: React.ReactNode }) {
   return (
-    <>
-      <Header title="" />
-      <div className="flex items-center justify-between gap-3 px-4">
-        <p role="status">{message}</p>
-        {action}
-      </div>
-    </>
+    <div className="flex items-center justify-between gap-3 px-4">
+      <p role="status">{message}</p>
+      {action}
+    </div>
   );
 }
 
@@ -132,27 +115,27 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   );
 
   return (
-    <>
-      <Header title={name} />
-      <DetailForm
-        inventoryId={row.id}
-        // 저장한 뒤 다시 들어오면 새 값으로 칸을 채운다
-        key={`${row.quantity}-${row.unit}-${row.storage_type}-${row.expires_at}-${row.expires_source}`}
-        action={updateInventoryItem.bind(null, row.id)}
-        current={{
-          quantity: row.quantity,
-          unit: row.unit,
-          storage_type: row.storage_type,
-          purchased_at: row.purchased_at,
-          created_at: row.created_at,
-          expires_at: row.expires_at,
-          expires_source: isExpiresSource(row.expires_source) ? row.expires_source : null,
-        }}
-        shelfLife={shelfLife}
-        units={units}
-        source={row.source}
-        rawName={row.recognition_items?.raw_name ?? null}
-      />
-    </>
+    <DetailForm
+      inventoryId={row.id}
+      name={name}
+      // 오늘은 서버에서 한 번 정해 넘긴다. 화면에서 다시 구하면 자정 무렵 서버와 하루 차이가 날 수 있다
+      today={getTodayKST()}
+      // 저장한 뒤 다시 들어오면 새 값으로 칸을 채운다
+      key={`${row.quantity}-${row.unit}-${row.storage_type}-${row.expires_at}-${row.expires_source}`}
+      action={updateInventoryItem.bind(null, row.id)}
+      current={{
+        quantity: row.quantity,
+        unit: row.unit,
+        storage_type: row.storage_type,
+        purchased_at: row.purchased_at,
+        created_at: row.created_at,
+        expires_at: row.expires_at,
+        expires_source: isExpiresSource(row.expires_source) ? row.expires_source : null,
+      }}
+      shelfLife={shelfLife}
+      units={units}
+      source={row.source}
+      rawName={row.recognition_items?.raw_name ?? null}
+    />
   );
 }

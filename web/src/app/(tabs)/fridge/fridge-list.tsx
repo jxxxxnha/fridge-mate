@@ -4,7 +4,9 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Search, X } from "lucide-react";
+import { FIELD } from "@/components/form-styles";
 import { IngredientCard } from "@/components/ingredient/ingredient-card";
+import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { isStorageType, type StorageType } from "@/lib/expiry";
 import { STORAGE_TYPE_LABELS } from "@/lib/review-draft";
@@ -48,14 +50,11 @@ export function FridgeList({ items, today }: { items: FridgeItem[]; today: strin
   if (items.length === 0) {
     return (
       <div className="flex flex-col items-center gap-4 px-4 py-16">
-        <p role="status" className="text-muted-foreground">
+        <p role="status" className="text-ink-sub">
           등록된 재료 없음
         </p>
         {/* 오른쪽 아래 + 버튼이 주 버튼이라 이 버튼은 테두리만 둔다 */}
-        <Link
-          href="/add"
-          className="flex h-11 items-center rounded-lg border border-border px-4 text-base active:bg-muted"
-        >
+        <Link href="/add" className={cn(buttonVariants({ variant: "sub", size: "cta" }), "h-11")}>
           재료 등록
         </Link>
       </div>
@@ -87,11 +86,12 @@ export function FridgeList({ items, today }: { items: FridgeItem[]; today: strin
   return (
     <>
       {/* 화면 제목 바로 아래라 칸 위 이름표 대신 돋보기와 칸 안 글자로 알린다. 읽기 프로그램은 aria-label을 읽는다 */}
-      <div role="search" className="px-4 pb-3">
+      <div role="search" className="px-4 pb-1.5">
         <div className="relative">
           <Search
             aria-hidden
-            className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-ink-sub"
+            strokeWidth={1.8}
           />
           <Input
             ref={inputRef}
@@ -106,14 +106,14 @@ export function FridgeList({ items, today }: { items: FridgeItem[]; today: strin
             onKeyDown={(e) => {
               if (e.key === "Escape") setQuery("");
             }}
-            className="h-11 pr-11 pl-10"
+            className={cn(FIELD, "pr-11 pl-11 font-medium placeholder:text-ink-muted")}
           />
           {query !== "" && (
             <button
               type="button"
               aria-label="검색어 지우기"
               onClick={clearQuery}
-              className="absolute top-0 right-0 flex size-11 items-center justify-center rounded-lg text-muted-foreground active:bg-muted"
+              className="absolute top-0 right-0 flex size-11 items-center justify-center rounded-sm text-ink-sub active:bg-muted"
             >
               <X aria-hidden className="size-5" />
             </button>
@@ -121,7 +121,7 @@ export function FridgeList({ items, today }: { items: FridgeItem[]; today: strin
         </div>
       </div>
 
-      <div role="group" aria-label="보관 위치" className="flex border-b border-border px-2">
+      <div role="group" aria-label="보관 위치" className="mx-4 flex gap-5 border-b border-line px-1">
         {TABS.map(({ value, label }) => (
           <button
             key={value}
@@ -129,20 +129,22 @@ export function FridgeList({ items, today }: { items: FridgeItem[]; today: strin
             aria-pressed={tab === value}
             onClick={() => selectTab(value)}
             className={cn(
-              "-mb-px flex h-11 flex-1 items-center justify-center gap-1 border-b-2 text-base active:bg-muted",
+              "-mb-px flex h-11 min-w-11 items-center justify-center gap-1 border-b-2 text-[15px] active:bg-ink/5",
               tab === value
-                ? "border-foreground font-semibold text-foreground"
-                : "border-transparent text-muted-foreground",
+                ? "border-ink font-bold text-ink"
+                : "border-transparent font-medium text-ink-muted",
             )}
           >
             {label}
-            <span className="font-normal text-muted-foreground tabular-nums">{counts[value]}</span>
+            <span className={cn("font-semibold tabular-nums", tab === value && "text-main")}>
+              {counts[value]}
+            </span>
           </button>
         ))}
       </div>
 
       {visible.length === 0 ? (
-        <p role="status" className="px-4 py-16 text-center text-muted-foreground">
+        <p role="status" className="px-4 py-16 text-center text-ink-sub">
           {searching ? "검색 결과 없음" : "등록된 재료 없음"}
         </p>
       ) : (
@@ -150,7 +152,7 @@ export function FridgeList({ items, today }: { items: FridgeItem[]; today: strin
           {visible.map((item) => (
             <li key={item.id}>
               {/* 재료 상세(FRIDGE-2)로 간다. 고르던 탭은 주소(?tab=)에 남아 뒤로 오면 그대로다 */}
-              <Link href={`/fridge/${item.id}`} className="block active:bg-muted">
+              <Link href={`/fridge/${item.id}`} className="block active:bg-ink/5">
                 <IngredientCard
                   name={item.name}
                   quantity={item.quantity}

@@ -4,11 +4,12 @@ import { io } from "next/cache";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { RetryButton } from "@/components/retry-button";
 import { UndoToast } from "@/components/undo-toast";
-import { getTodayKST, isStorageType } from "@/lib/expiry";
+import { getTodayKST, isNoExpiry, isStorageType } from "@/lib/expiry";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import { createClient } from "@/lib/supabase/server";
 import { FridgeList, type FridgeItem } from "./fridge-list";
 import { FridgePrompt } from "./fridge-prompt";
+import { FridgeScreen } from "./fridge-screen";
 
 // 내 냉장고 목록 (FRIDGE-1). Layer 1에서는 첫 화면이다 (/ → /fridge).
 // 상태가 있음(active)인 내 재료만 소비기한 가까운 순으로 보여 준다.
@@ -16,24 +17,21 @@ import { FridgePrompt } from "./fridge-prompt";
 // 등록 쪽(직접 입력, 인식 결과 저장)도 저장 후 revalidatePath("/fridge")를 부른다.
 export default function FridgePage({ searchParams }: PageProps<"/fridge">) {
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="flex h-14 items-center px-4">
-        <h1 className="text-lg font-semibold">내 냉장고</h1>
-      </header>
+    <FridgeScreen>
       {/* 로그인 쿠키로 DB를 읽어서 Suspense로 감싼다 (Cache Components). 제목은 먼저 뜬다 */}
-      <Suspense fallback={<p className="px-4 text-muted-foreground">불러오는 중</p>}>
+      <Suspense fallback={<p className="px-5 text-ink-sub">불러오는 중</p>}>
         <Inventory searchParams={searchParams} />
       </Suspense>
       {/* 상세에서 다 먹음·버림을 누르고 돌아오면 5초 동안 되돌리기를 보여 준다 (FRIDGE-3) */}
       <UndoToast />
-    </div>
+    </FridgeScreen>
   );
 }
 
 // 원인 + 다음 행동 (DESIGN.md 2장)
 function Notice({ message, action }: { message: string; action: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-3 px-4">
+    <div className="flex items-center justify-between gap-3 px-5">
       <p role="status">{message}</p>
       {action}
     </div>
@@ -97,13 +95,7 @@ async function Inventory({ searchParams }: Pick<PageProps<"/fridge">, "searchPar
       storageType: row.storage_type,
       // 검색할 때 이름과 같이 본다 ("계란" → 달걀). 별명은 재료 사전에 딸린 공용 데이터다 (DATA-4)
       aliases: ingredient.ingredient_aliases.map(({ alias }) => alias),
-      // 물·소금처럼 사전에 어느 위치의 기본 소비기한도 없는 재료는 "기한 없음"이다 (ingredients-README.md).
-      // 소비기한을 직접 넣었으면 그 날짜를 보여 준다
-      noExpiry:
-        row.expires_at === null &&
-        ingredient.shelf_life_fridge_days === null &&
-        ingredient.shelf_life_freezer_days === null &&
-        ingredient.shelf_life_room_days === null,
+      noExpiry: isNoExpiry(row.expires_at, ingredient),
     };
   });
 

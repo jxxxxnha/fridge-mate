@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { getTodayKST } from "@/lib/expiry";
 import { createClient } from "@/lib/supabase/server";
-import { FlowScreen } from "../flow-screen";
+import { FlowScreen } from "@/components/flow-screen";
 import { ManualEntryForm } from "./manual-entry-form";
 import { RetryButton } from "@/components/retry-button";
 
