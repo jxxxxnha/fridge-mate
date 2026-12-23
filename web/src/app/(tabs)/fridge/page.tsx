@@ -92,7 +92,7 @@ async function SceneItems({ searchParams }: { searchParams: FridgeSearchParams }
     })),
     today,
   );
-  // 임박 수와 털기 뒤 레시피를 거를 재료는 홈 메모와 같은 계산이다 (실온 재료 포함, 3일)
+  // 임박 수와 털기 뒤 레시피를 거를 재료는 홈 메모와 같은 계산이다 (실온 재료 포함, 0~3일 남음. 지난 재료는 세지 않는다)
   const summary = summarizeHome(result.data, today);
   const filteredHref = recipesPath({ ingredientIds: summary.expiringIngredientIds });
   const empty = layout.fridge + layout.freezer === 0;
@@ -193,6 +193,9 @@ function SceneItem({ item, order, pourDelay, newOrder }: SceneItemProps) {
   const photo = getIngredientPhoto(item.name);
   // 임박과 지남만 꼬리표를 단다. 글자는 냉장고 목록의 남은 날과 같다
   const tag = item.urgent ? formatDaysLeft(item.daysLeft) : null;
+  // 흔들림, 털기 뒤의 빛과 "먼저 쓰기"는 0~3일 남은 재료만이다.
+  // 지난 재료는 먹으라는 뜻으로 읽히지 않게 꼬리표만 달고, 털기 때는 다른 재료처럼 흐려진다 (홈 메모와 같다)
+  const useFirst = item.urgent && !item.expired;
   const { slot } = item;
 
   return (
@@ -202,7 +205,7 @@ function SceneItem({ item, order, pourDelay, newOrder }: SceneItemProps) {
       // 달걀처럼 작은 재료도 짧은 화면에서 누르는 곳이 44px보다 작아지지 않게 둘레를 4px 넓힌다
       className={cn(
         "fm-item absolute after:absolute after:-inset-1 active:opacity-70",
-        item.urgent && "fm-urgent",
+        useFirst && "fm-urgent",
         newOrder !== null && "fm-new",
       )}
       style={
@@ -233,12 +236,12 @@ function SceneItem({ item, order, pourDelay, newOrder }: SceneItemProps) {
             {photo ? (
               <>
                 {/* 털기 뒤 "먼저 쓰기" 재료 뒤에서 켜지는 주황 빛 */}
-                {item.urgent && <PhotoImage src={photo} className="fm-glow drop-shadow-glow" />}
+                {useFirst && <PhotoImage src={photo} className="fm-glow drop-shadow-glow" />}
                 <PhotoImage src={photo} className="drop-shadow-item" />
               </>
             ) : (
               <>
-                {item.urgent && <span className="fm-glow absolute inset-0 rounded-full shadow-glow" />}
+                {useFirst && <span className="fm-glow absolute inset-0 rounded-full shadow-glow" />}
                 {/* 사진이 없는 재료는 연두 원에 이름 첫 글자 (시안의 우유) */}
                 <span
                   className="absolute inset-0 flex items-center justify-center rounded-full bg-main-tint font-extrabold text-scene-initial shadow-item"
@@ -254,9 +257,11 @@ function SceneItem({ item, order, pourDelay, newOrder }: SceneItemProps) {
         {tag && (
           <>
             <span className={cn("fm-tag", TAG_CLASS)}>{tag}</span>
-            <span aria-hidden className={cn("fm-tag fm-tag-first", TAG_CLASS)}>
-              먼저 쓰기
-            </span>
+            {useFirst && (
+              <span aria-hidden className={cn("fm-tag fm-tag-first", TAG_CLASS)}>
+                먼저 쓰기
+              </span>
+            )}
           </>
         )}
       </span>

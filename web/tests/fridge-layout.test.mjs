@@ -64,13 +64,14 @@ test("털 재료가 없으면 기다리지 않는다", () => {
   assert.deepEqual(pourTiming([]), { delays: [], endAt: 0 });
 });
 
-test("임박은 냉장고 목록과 같은 3일 기준이고, 임박 재료가 눈높이 가운데 칸부터 앉는다", () => {
-  const layout = layoutFridge([row(1, "fridge", 10), row(2, "fridge", 3), row(3, "fridge", -2), row(4, "fridge", null)], TODAY);
-  assert.deepEqual(layout.pages[0].map((item) => [item.id, item.slot.id, item.urgent, item.daysLeft]), [
-    [3, "A2", true, -2],
-    [2, "A3", true, 3],
-    [1, "A1", false, 10],
-    [4, "A4", false, null],
+test("꼬리표는 냉장고 목록과 같은 3일 기준(지남 포함)이고, 그 재료가 눈높이 가운데 칸부터 앉는다. 지난 재료는 따로 표시한다", () => {
+  const layout = layoutFridge([row(1, "fridge", 10), row(2, "fridge", 3), row(3, "fridge", -2), row(4, "fridge", null), row(5, "fridge", 0)], TODAY);
+  assert.deepEqual(layout.pages[0].map((item) => [item.id, item.slot.id, item.urgent, item.expired, item.daysLeft]), [
+    [3, "A2", true, true, -2],
+    [5, "A3", true, false, 0],
+    [2, "A1", true, false, 3],
+    [1, "A4", false, false, 10],
+    [4, "B1", false, false, null],
   ]);
 });
 

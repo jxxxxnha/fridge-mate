@@ -1,8 +1,9 @@
 import { getDaysLeft, getExpiryStatus } from "@/lib/expiry";
 
 // 냉장고 안 장면(DESIGN-4 시안 02)에 재료를 놓는 규칙. 시안의 motion-demo/fridge-layout.js를 옮겼다.
-// 칸 자리와 채우는 순서는 시안 그대로이고, 임박 기준만 냉장고 목록과 같게 바꿨다 (3일, 지남 포함. getExpiryStatus).
-// - 한 장은 냉동 3칸, 냉장 11칸. 냉장은 임박 재료부터 눈높이 선반(A) 가운데 칸에 앉힌다
+// 칸 자리와 채우는 순서는 시안 그대로이고, 꼬리표를 다는 기준만 냉장고 목록과 같게 바꿨다 (0~3일 남음과 지남. getExpiryStatus).
+// - 한 장은 냉동 3칸, 냉장 11칸. 냉장은 꼬리표를 다는 재료부터 눈높이 선반(A) 가운데 칸에 앉힌다
+// - 지난 재료(expired)는 꼬리표만 단다. 흔들림, 털기 뒤의 빛과 "먼저 쓰기"는 0~3일 남은 재료만이다 (page.tsx, 홈 메모와 같다)
 // - 한 장보다 많은 재료는 다음 장에 같은 순서로 이어서 놓는다. 장면을 옆으로 넘겨 본다 (시안은 개수에만 센다)
 // - 실온 재료는 장면에 없다
 // 좌표는 시안(390 × 844) 기준이다. 화면에 맞추는 계산은 fridge-scene.tsx가 한다.
@@ -49,7 +50,7 @@ export const FREEZER_SLOTS: readonly Slot[] = [
 
 // 채우는 순서 = 배열 순서 (눈높이 가운데 칸부터)
 export const FRIDGE_SLOTS: readonly Slot[] = [
-  // 선반 A (눈높이, 임박 재료가 먼저 앉는 줄)
+  // 선반 A (눈높이, 임박·지난 재료가 먼저 앉는 줄)
   { id: "A2", cx: 160, floor: 373, tx: 28, ty: 255, hop: -20, spin: 35, sc: 0.893, z: 7, k: 8, du: 828 },
   { id: "A3", cx: 242, floor: 373, tx: 24, ty: 253, hop: -20, spin: 100, sc: 0.893, z: 7, k: 9, du: 826 },
   { id: "A1", cx: 78, floor: 371, tx: 34, ty: 253, hop: -20, spin: 12, sc: 0.909, z: 7, k: 7, du: 826 },
@@ -107,6 +108,8 @@ export type PlacedItem = SceneRow & {
   daysLeft: number | null;
   /** 임박(0~3일 남음)이거나 지남. 꼬리표를 단다 */
   urgent: boolean;
+  /** 지남. 꼬리표만 달고 흔들리거나 털기 뒤에 빛나지 않는다 */
+  expired: boolean;
 };
 
 export type FridgeLayout = {
@@ -119,11 +122,15 @@ export type FridgeLayout = {
 
 /** today는 "YYYY-MM-DD" (한국 시간 오늘, getTodayKST) */
 export function layoutFridge(rows: readonly SceneRow[], today: string): FridgeLayout {
-  const all = rows.map((row) => ({
-    ...row,
-    daysLeft: row.expiresAt === null ? null : getDaysLeft(row.expiresAt, today),
-    urgent: row.expiresAt !== null && getExpiryStatus(row.expiresAt, today) !== "fresh",
-  }));
+  const all = rows.map((row) => {
+    const status = row.expiresAt === null ? null : getExpiryStatus(row.expiresAt, today);
+    return {
+      ...row,
+      daysLeft: row.expiresAt === null ? null : getDaysLeft(row.expiresAt, today),
+      urgent: status !== null && status !== "fresh",
+      expired: status === "expired",
+    };
+  });
   // 소비기한을 모르는 재료는 맨 뒤 (시안과 같은 9999). 정렬은 같은 값끼리 받은 순서를 지킨다
   const days = (item: (typeof all)[number]) => item.daysLeft ?? 9999;
   const freezer = all.filter((item) => item.storageType === "freezer").sort((a, b) => days(a) - days(b));
