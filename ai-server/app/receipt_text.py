@@ -1,0 +1,41 @@
+"""영수증 사진에서 개인정보를 가린 글자만 꺼내기 (AI-9, #127).
+
+사진 바이트 → 글자 읽기(app/ocr.py) → 개인정보 가리기(app/privacy.py) 순서로 처리한다.
+가리지 않은 글자는 이 파일 밖으로 내보내지 않는다. 돌려주는 값, 로그, 예외 어디에도 넣지 않는다.
+LLM에 보낼 영수증 글자는 read_receipt_lines를 직접 부르지 말고 read_masked_receipt로 받는다 (AI-10, #128).
+"""
+
+from __future__ import annotations
+
+from app.ocr import OcrError, read_receipt_lines
+from app.privacy import mask_personal_info
+
+
+async def read_masked_receipt(image: bytes) -> str:
+    """영수증 사진을 읽어 개인정보를 가린 글자를 돌려준다. 못 읽거나 못 가리면 OcrError를 낸다.
+
+    영수증 한 줄이 글자 한 줄이고, 줄은 \\n으로 나눈다. 같은 줄의 칸은 빈칸 두 개로 나뉘어 있다.
+    사진에 글자가 없으면 빈 글자("")다.
+    """
+    masked, problem = await _read_and_mask(image)
+    # 예외는 except 블록 밖에서 낸다. 안에서 내면 원래 예외가 __context__에 남아 로그에 같이 찍힌다
+    if masked is None:
+        raise OcrError(problem)
+    return masked
+
+
+async def _read_and_mask(image: bytes) -> tuple[str | None, str]:
+    """(가린 글자, 문제)를 돌려준다. 실패하면 가린 글자가 None이다.
+
+    가리지 않은 글자는 이 함수의 지역 변수에만 둔다. 예외를 여기서 내면 예외 기록(traceback)이
+    지역 변수를 붙잡아서, 변수 값까지 남기는 오류 수집 도구가 가리지 않은 글자를 볼 수 있다.
+    """
+    try:
+        lines = await read_receipt_lines(image)
+        return mask_personal_info("\n".join(lines)), ""
+    except OcrError as error:
+        # OcrError 문구에는 사진 내용이 없다 (app/ocr.py)
+        return None, str(error)
+    except Exception as error:
+        # 다른 예외의 문구에는 읽은 글자가 들어갈 수 있어서 종류만 남긴다
+        return None, f"영수증 글자를 정리하다가 오류가 났다 ({type(error).__name__})"
