@@ -1,6 +1,7 @@
 """영수증 글자의 개인정보 가리기 (#78, #127).
 
-PaddleOCR이 읽은 영수증 글자를 LLM에 보내기 전에 카드번호, 전화번호, 회원번호, 회원 이름, 주소를 가린다
+PaddleOCR이 읽은 영수증 글자를 LLM에 보내기 전에 카드번호, 전화번호, 회원번호, 회원 이름, 주소와
+가게 대표자·계산원 이름, 계좌번호를 가린다
 (설계 문서 4장 개인정보와 사진 보관). 가린 자리에는 무엇을 가렸는지 남겨서,
 LLM이 그 줄을 품목으로 착각하지 않게 한다.
 
@@ -21,6 +22,9 @@ PHONE = "[전화번호]"
 MEMBER = "[회원번호]"
 MEMBER_NAME = "[회원이름]"
 ADDRESS = "[주소]"
+# 가게 쪽 사람(대표자, 계산원)의 이름과 가게 계좌번호
+STAFF_NAME = "[이름]"
+ACCOUNT = "[계좌번호]"
 
 # 숫자 앞뒤에 다른 영문·숫자가 붙어 있으면 더 긴 번호(바코드 등)의 일부로 본다.
 # 한글은 OCR이 빈칸을 빼먹고 붙여 읽을 때가 많아서("카드번호1234-…") 막지 않는다
@@ -335,6 +339,59 @@ _ADDRESS_REGION_ONLY = re.compile(
     _ADDRESS_START + rf"(?:{_SIDO}(?:\s+[가-힣]+(?:시|군|구))+|[가-힣]{{2,}}시\s+[가-힣]+구)\s*$"
 )
 
+# --- 가게 사람 이름과 계좌번호 ---------------------------------------------------
+# 이름은 한글이 하나는 있어야 한다. OCR이 *를 0으로 읽기도 한다 (김*민, 김00). 뒤에 붙은 이름표 앞에서 멈춘다
+_STAFF = r"(?=[*＊∗0]*[가-힣])[가-힣*＊∗0]{1,12}?(?=전화|사업|대표|외\s?\d|[^가-힣*＊∗0]|$)"
+_LATIN_STAFF = r"[A-Z][A-Za-z.]{0,20}(?:\s[A-Z][A-Za-z.]{0,20}){0,3}(?![A-Za-z\d])"
+# "계산원:관리자"는 이름이 아니다
+_NOT_STAFF = r"(?!관리자|매장|안내|본사|고객|번호|전화|주식회사)"
+_CASHIER = re.compile(
+    r"((?:계\s?[산신]\s?원|캐[셔서]|CASHIER|판매\s?원|책임자)(?:\s*[:：;.∴]\s*|\s{1,3})"
+    r"|담\s?[당담]\s?자?\s*[:：;]\s*)"
+    rf"((?:\([A-Z]\)\s*)?(?:\d+\s?)?){_NOT_STAFF}(?:{_STAFF}|{_LATIN_STAFF})",
+    re.IGNORECASE,
+)
+# "대표자: 가나생활협동조합 김가나"처럼 단체 이름이 앞에 오면 단체 이름은 남긴다
+_OWNER = re.compile(
+    r"((?:대\s{0,3}표\s{0,3}[자지]?|예금주)\s*[:：;]\s*[가-힣]{2,20}(?:\s[가-힣]{2,20}){0,2}(?<=조합|법인|회사)\s+"
+    r"|(?:대\s{0,3}표\s{0,3}[자지]?|예금주)\s*[:：;]\s*(?![가-힣\s]*(?:조합|법인|회사)))"
+    rf"{_NOT_STAFF}(?:{_STAFF}|{_LATIN_STAFF})"
+)
+# 쌍점이 없는 "대표 김가나". "대표 김치" 같은 품목과 헷갈려서 가게 전화번호가 있는 줄의 끝에서만 본다
+_OWNER_NO_COLON = re.compile(rf"({re.escape(PHONE)}.*\s대표자?\s{{1,2}})[가-힣]{{2,4}}(?=\s*$)")
+# "대표자"가 깨져 읽힌 줄 (B  자:김가나, 내:김가나 전화번호:)
+_OWNER_BROKEN = re.compile(
+    r"^(\s*(?:대\s{0,3})?[^\s가-힣\d]\s{0,3}[자지]\s*[:：]\s*)[가-힣]{2,4}(?=\s*$)"
+    r"|^(\s*[가-힣]{1,2}\s*[:：]\s*)[가-힣]{2,4}(?=\s*전화\s?번호)"
+)
+_STORE_WORD = r"마트|점|상회|슈퍼|식품|유통|푸드|정육|청과|수산|축산|농산|농협|수협|축협|상사|시장|약국|카페|백화|센터|본사|매장|살림|하나로|상점|주차"
+# 사업자번호 바로 뒤의 대표자 이름 (123-45-67890 김가나). 가게 이름이면 둔다
+_OWNER_AFTER_BUSINESS_NUMBER = re.compile(
+    rf"(\d{{2,4}}\s?{_DASH}{{1,2}}\s?\d{{2}}\s?{_DASH}\s?\d{{5}}\s*)(?![가-힣]*(?:{_STORE_WORD}))"
+    r"(?!대표|사업|전화|과세|면세|영수|일반|간이)\d{0,2}[가-힣]{1,3}\d?[가-힣€]{0,3}(?:,\s?[가-힣]{2,4})*(?=\s*(?:\[|$))"
+)
+_SURNAME = "[김이박최정강조윤장임한오서신권황안송류전홍고문양손배백허유남심노하곽성차주우구민진엄채원천방공현함변염여추도소석선설마길연]"
+# 이름표 없이 전화번호 앞에 찍힌 이름 (김가나 TEL:)
+_NAME_BEFORE_TEL = re.compile(
+    rf"^(\s*)(?![가-힣]*(?:{_STORE_WORD})|고객|문의|주문|이디야|성심당|신세계){_SURNAME}[가-힣]{{2}}(?=\s{{0,2}}TEL)", re.IGNORECASE
+)
+# 구매일 줄에 찍힌 계산원 이름 (2026-12-10  김*나  NO:12345, 2026-12-10:001:0001  김가나)
+# "2026-12-10  고등어"와 헷갈려서, 별표가 없는 이름은 시각이나 거래번호가 같이 있을 때만 본다
+_NAME_AFTER_DATE = re.compile(
+    rf"^(\s*{_DATE}(?:\s?[월화수목금토일](?![가-힣]))?(?P<serial>\s*:?\d+:\d[\d:]*)?[\s\d:()]*)"
+    rf"(?:[가-힣][*＊∗][가-힣]{{1,2}}|(?!구매|주문|정상|전표|신용|현금|안내|신규|조회|배송|고객|전자|한정|임시|조정|유효|유통|성인)"
+    rf"{_SURNAME}[가-힣]{{2}}(?=(?P<number>\s+N[O0o]\s?[:：.])?)(?(serial)|(?(number)|(?!))))(?=\s*$|\s+N[O0o]\s?[:：.])"
+)
+_BANK = (
+    r"(?:신한|농협|국민|신협|우리|하나|기업|수협|새마을(?:금고)?|우체국|카카오|토스|케이|씨티|산업|대구|부산|광주|전북|경남|제주|KB|NH|IBK|SC)"
+    r"\s?(?:은행|뱅크)?"
+)
+# 은행 이름 뒤의 번호. 사업자번호(3-2-5)와 모양이 같으면 두고, "계좌"라는 말이 있으면 모두 가린다
+_ACCOUNT = re.compile(
+    rf"({_BANK}\s*[:：]?\s*)(?!\d{{3}}{_DASH}\d{{2}}{_DASH}\d{{5}}(?!\d))\d{{2,6}}{_DASH}\d{{2,6}}{_DASH}\d{{3,8}}(?:{_DASH}\d{{1,3}})?(?![\d:])"
+    rf"|(계\s?좌\s?(?:번\s?호)?\s*[:：]?\s*(?:{_BANK}\s*[:：]?\s*)?)\d(?:[\d*＊∗]|{_DASH}){{7,}}"
+)
+
 # --- 이름표만 있는 줄 ------------------------------------------------------------
 # 사진이 기울면 이름표와 값이 다른 줄로 나뉜다. 값은 이름표 바로 아래나 위에 온다
 _LABEL_END = r"\s*[:：.]?\s*$"
@@ -556,6 +613,18 @@ def _mask_line(line: str, next_line: str) -> str:
     return _mask_phone(line)
 
 
+def _mask_store(line: str) -> str:
+    """가게 대표자와 계산원의 이름, 가게 계좌번호를 가린다."""
+    line = _CASHIER.sub(rf"\g<1>\g<2>{STAFF_NAME}", line)
+    line = _OWNER.sub(r"\g<1>" + STAFF_NAME, line)
+    line = _OWNER_NO_COLON.sub(r"\g<1>" + STAFF_NAME, line)
+    line = _OWNER_BROKEN.sub(lambda m: (m.group(1) or m.group(2)) + STAFF_NAME, line)
+    line = _OWNER_AFTER_BUSINESS_NUMBER.sub(r"\g<1>" + STAFF_NAME, line)
+    line = _NAME_BEFORE_TEL.sub(r"\g<1>" + STAFF_NAME, line)
+    line = _NAME_AFTER_DATE.sub(r"\g<1>" + STAFF_NAME, line)
+    return _ACCOUNT.sub(lambda m: (m.group(1) or m.group(2)) + ACCOUNT, line)
+
+
 def _mask_rest(line: str) -> str:
     """다른 규칙이 모두 끝난 뒤에 남은 번호 조각을 가린다.
 
@@ -566,7 +635,7 @@ def _mask_rest(line: str) -> str:
         line = _CARD_TAIL.sub(r"\g<1>", line)
     line = _NUMBER_AFTER_MASKED_NAME.sub(lambda m: (m.group(1) or m.group(2)) + MEMBER, line)
     line = _NUMBER_TAIL_AFTER_NAME.sub(r"\g<1>", line)
-    return _mask_leftover(line)
+    return _mask_leftover(_mask_store(line))
 
 
 def _indent(line: str) -> str:
@@ -647,7 +716,8 @@ def _mask_split_number(lines: list[str], masked: list[str]) -> None:
 
 
 def mask_personal_info(text: str) -> str:
-    """영수증 글자에서 카드번호, 전화번호, 회원번호, 회원 이름, 주소를 표시로 바꾼다.
+    """영수증 글자에서 카드번호, 전화번호, 회원번호, 회원 이름, 주소와
+    가게 대표자·계산원 이름, 계좌번호를 표시로 바꾼다.
 
     줄바꿈과 나머지 글자는 그대로 둔다.
     """
