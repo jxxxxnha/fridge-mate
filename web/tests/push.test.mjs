@@ -68,7 +68,9 @@ test("키가 없거나 길이가 틀리면 받지 않는다", () => {
   ]) assert.equal(parsePushSubscription(body), null);
 });
 
-async function send(outcome, env = { NEXT_PUBLIC_VAPID_PUBLIC_KEY: "p", VAPID_PRIVATE_KEY: "s", VAPID_SUBJECT: "https://example.com" }) {
+const VAPID_ENV = { NEXT_PUBLIC_VAPID_PUBLIC_KEY: "p", VAPID_PRIVATE_KEY: "s", VAPID_SUBJECT: "https://example.com" };
+
+async function send(outcome, env = VAPID_ENV, endpoint = ENDPOINT) {
   const names = ["NEXT_PUBLIC_VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT"];
   const before = names.map((name) => process.env[name]);
   for (const name of names) {
@@ -81,13 +83,14 @@ async function send(outcome, env = { NEXT_PUBLIC_VAPID_PUBLIC_KEY: "p", VAPID_PR
   console.error = (...args) => logs.push(args.join(" "));
   try {
     const { sendPush } = loadModule("lib/push/send", {
+      "./types": { isPushEndpoint },
       // 실제 라이브러리에서 보내는 함수만 바꾼다. 이름이 달라지면 여기서 걸린다
       "web-push": {
         ...webPush,
         sendNotification: async (...args) => { calls.push(args); if (outcome instanceof Error) throw outcome; },
       },
     });
-    const result = await sendPush({ endpoint: ENDPOINT, ...KEYS }, { title: "제목", body: "내용", url: "/recipes" });
+    const result = await sendPush({ endpoint, ...KEYS }, { title: "제목", body: "내용", url: "/recipes" });
     return { result, calls, logs };
   } finally {
     console.error = originalError;
@@ -103,6 +106,16 @@ test("보내기에 성공하면 sent이고, 내용이 그대로 간다", async (
   assert.equal(result, "sent");
   assert.deepEqual(calls[0][0], { endpoint: ENDPOINT, keys: KEYS });
   assert.deepEqual(JSON.parse(calls[0][1]), { title: "제목", body: "내용", url: "/recipes" });
+});
+
+test("표에 알림 서버가 아닌 주소가 들어 있으면 보내지 않고 gone이다. 주소는 기록하지 않는다", async () => {
+  for (const endpoint of ["https://example.com/hook", "https://localhost/", "http://fcm.googleapis.com/fcm/send/test", ""]) {
+    const { result, calls, logs } = await send(undefined, VAPID_ENV, endpoint);
+    assert.equal(result, "gone", endpoint);
+    assert.equal(calls.length, 0, endpoint);
+    assert.equal(logs.length, 1);
+    if (endpoint) assert.ok(!logs[0].includes(endpoint));
+  }
 });
 
 test("기기 주소가 없어졌으면(404, 410) gone이다", async () => {
