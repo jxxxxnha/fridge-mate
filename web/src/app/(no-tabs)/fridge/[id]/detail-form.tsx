@@ -33,6 +33,7 @@ import {
   type InventoryEditErrors,
 } from "@/lib/inventory-edit";
 import { finishInventoryItem, type FinishStatus } from "@/lib/inventory-status-actions";
+import { isStorableDate } from "@/lib/recognition-save";
 import { formatReviewQuantity, STORAGE_TYPE_LABELS } from "@/lib/review-draft";
 import { setPendingUndo } from "@/lib/undo-store";
 import { UNITS } from "@/lib/units";
@@ -122,6 +123,12 @@ export function DetailForm({
   // 저장 서버와 같은 규칙으로 보여 준다. 보관 위치를 바꾸면 추정 날짜가 따라 바뀐다
   const expiry = resolveExpiry(current, storageType, expiresText, shelfLife);
   const expiresValue = expiresText ?? expiry.expires_at ?? "";
+  // 연도를 키보드로 치는 동안에는 0002-12-30, 0202-12-30처럼 덜 친 날짜가 들어온다.
+  // 0002년은 남은 날 계산이 오류를 내고 0202년은 "666203일 지남"이 되니,
+  // 저장할 수 없는 날짜(2000~2099년 밖)면 다 칠 때까지 남은 날을 그리지 않는다
+  const showDaysLeft =
+    !isNoExpiry(expiry.expires_at, shelfLife) &&
+    (expiry.expires_at === null || isStorableDate(expiry.expires_at));
   const photo = getIngredientPhoto(name);
 
   // 저장에 성공하면 목록으로 돌아간다. 서버가 목록 화면을 새로 그리게 해 두어서 고친 값이 바로 보인다.
@@ -233,7 +240,7 @@ export function DetailForm({
         )}
         <h1 className="min-w-0 flex-1 truncate text-lg font-extrabold">{name}</h1>
         {/* 아래 칸에서 소비기한이나 보관 위치를 바꾸면 저장될 날짜에 맞춰 같이 바뀐다 */}
-        {!isNoExpiry(expiry.expires_at, shelfLife) && (
+        {showDaysLeft && (
           <DaysLeft expiresAt={expiry.expires_at} expiresSource={expiry.expires_source} today={today} badge />
         )}
       </div>
