@@ -81,46 +81,76 @@ _MEMBER_LABELED_DASHED = re.compile(
 )
 _MEMBER_NUMBER_WORD = re.compile(rf"{_spaced('번호')}|카드|코드|ID|No", re.IGNORECASE)
 _MEMBER_NAME_LABEL = re.compile(
-    rf"((?:{_spaced('회원')}|{_spaced('고객')})\s*(?:이름|성명|명)(?:\s*[:：]\s*|\s+))[A-Za-z가-힣*＊∗]+"
+    rf"((?:{_spaced('회원')}|{_spaced('고객')})\s*(?:이름|성명|명)(?:\s*[:：]\s*|\s+))[A-Za-z가-힣*＊∗]+(?:0(?!\d))?"
 )
 
 # "고 객 : 가나다(12345678)". OCR이 "고"를 다른 글자로 읽을 때가 많아서 "객"만 보고 찾는다
 _CUSTOMER_NAME = re.compile(
-    r"((?:객|회\s{0,2}원|성\s{0,2}명)\s{0,2}님?\s{0,3}[:：;]\s*)(?=[*＊∗]*[A-Za-z가-힣])(?:[가-힣]{2,}0(?!\d)|[A-Za-z가-힣*＊∗]{2,}(?![\d*＊∗]))"
+    r"((?:객|회\s{0,2}원|성\s{0,2}명)\s{0,2}님?\s{0,3}[:：;]\s*)(?=[*＊∗]*[A-Za-z가-힣])"
+    # 한글 이름은 번호가 바로 붙어 있어도 이름만 가린다. 영문은 A1234567 같은 번호일 수 있어 숫자가 붙으면 두고 본다
+    r"(?:[가-힣]{2,}0(?!\d)|[*＊∗]*[가-힣][A-Za-z가-힣*＊∗]+|[A-Za-z가-힣*＊∗]{2,}(?![A-Za-z가-힣\d*＊∗]))"
 )
 # 쌍점이 안 읽혔으면 뒤에 괄호 속 번호가 있을 때만 이름으로 본다
 _CUSTOMER_NAME_NO_COLON = re.compile(r"(객\s{1,3})[가-힣*＊∗]{2,5}(?=\s*\(\s*\d{6,})")
-_NUMBER_AFTER_NAME = re.compile(rf"({re.escape(MEMBER_NAME)}\s*\(\s*)[A-Za-z\d*＊∗](?:{_M}|{_DASH}|\s(?!\s*\d+,)){{3,}}")
+_NUMBER_AFTER_NAME = re.compile(rf"({re.escape(MEMBER_NAME)}\s*\(\s*)[A-Za-z\d*＊∗×](?:{_M}|[×~]|{_DASH}|\s(?!\s*\d+,)){{3,}}")
 # 이름과 일부 가린 회원번호만 있는 줄 (Ga**Na (1234-56**-**7890)). OCR이 번호 가운데를 빼먹기도 한다
 _MEMBER_NAME_NUMBER_LINE = re.compile(
     r"^(\s*)(?!.*카드)[A-Za-z가-힣\d*＊∗]{2,}(\s*\()(?=[^)]*[*＊∗])[\d*＊∗xX×~‐‑‒–—−_\s-]{8,}(\)\s*)$"
 )
-# 이름과 별표 없이 짧아진 회원번호만 있는 줄 (가나0(1234-56-789)). 4-2로 시작해 사업자번호(3-2-5)와 모양이 다르다
+# 별표가 든 이름이나 끝 별표가 0으로 읽힌 이름과 회원번호만 있는 줄 (가나*(12345678), 가나0(1234-56-789))
+_NAME_SHAPE = r"(?:[가-힣]{1,3}[*＊∗]{1,3}[가-힣]{0,2}|[A-Za-z가-힣]{2,4}0)"
 _MEMBER_NAME_SHORT_NUMBER_LINE = re.compile(
-    rf"^(\s*)(?!.*카드)[A-Za-z가-힣\d*＊∗]{{2,}}(\s*\()\d{{4}}{_DASH}\d{{2}}{_DASH}{{1,3}}\d{{2,}}(\)\s*)$"
+    rf"^(\s*)(?!.*카드){_NAME_SHAPE}(\s*\()(?!{_KEEP})(?=(?:\D*\d){{6}})\d(?:\d|{_DASH}|\s{{1,2}}(?=\d{{3,}}\s*\)))+(?=\s*\)|\s*$)"
 )
-# 이름 뒤에 바로 번호가 오는 줄 (가나다님:12345). "고객님:1588-1234"의 고객은 이름이 아니다
-_NAME_NIM_NUMBER = re.compile(
-    r"(?<![A-Za-z가-힣*＊∗])(?!(?:고객|회원|손|사장|선생|점주)님)[A-Za-z가-힣*＊∗]{2,}(\s?님\s{0,2}[:：;]\s*)"
-    rf"[\d*＊∗](?:[\d*＊∗]|{_DASH}){{2,}}(?![,.\d])"
+# 이름 뒤에 번호가 오는 줄 (가나다님:12345). "고객님:1588-1234"의 고객은 이름이 아니다.
+# 여기서는 이름만 가린다. 번호까지 같이 가리면 번호가 두 칸으로 나뉘었을 때 뒷자리가 남는다
+_NAME_NIM = re.compile(
+    r"(?<![A-Za-z가-힣*＊∗])(?!(?:고객|회원|손|사장|선생|점주|점장|대표)\s?님)[A-Za-z가-힣*＊∗]{2,}0?"
+    r"(?=\s?님(?:\s{0,2}[:：;(]{1,2}\s*[\d*＊∗]|\s{1,2}\d{4,}[1-9]\s*$))"
 )
-# "[고객정보] 가나*12345678", "고객: 가나다12345678"
-_CUSTOMER_NAME_NUMBER = re.compile(
-    rf"((?:{_spaced('고객')}\s{{0,2}}정보\s{{0,2}}[\])]?\s*[:：;]?|객\s{{0,2}}님?\s{{0,3}}[:：;])\s*)"
-    rf"[가-힣][A-Za-z가-힣]*(?:[*＊∗]+[가-힣]*)?(\s*\(?)\d(?:[\d*＊∗]|{_DASH}){{3,}}(?![,.\d])"
+# "[고객정보] 가나*12345678", "성명: 가나*12345678", "회원: 가나다12345678"
+_NAME_BEFORE_NUMBER = re.compile(
+    rf"((?:(?:{_spaced('고객')}|{_spaced('회원')})\s{{0,2}}정보\s{{0,2}}[\])]?\s{{0,2}}[:：;]?"
+    rf"|(?:객|{_spaced('회원')}|{_spaced('성명')})\s{{0,2}}님?\s{{0,3}}[:：;])\s{{0,4}})"
+    r"(?:[가-힣][A-Za-z가-힣]*(?:[*＊∗]+[가-힣]*)?|[A-Za-z]{3,})"
+    rf"(?=(?:{_DASH}|\s*\(?)[\d*＊∗]{{3}})"
 )
-# 줄이 밀려 포인트 이름표 뒤에 찍힌 이름 (받은포인트: 가나*)
-_POINT_NAME = re.compile(rf"({_spaced('포인트')}\s*[:：]\s*)[A-Za-z가-힣]+[*＊∗]+[가-힣]*(?![\d*＊∗])")
-# 가운데를 가린 이름만 있는 줄 (가*나)
-_MASKED_NAME_LINE = re.compile(r"^(\s*)[가-힣][*＊∗]{1,2}[가-힣](\s?님)?(\s*)$")
+# 번호 없이 별표가 든 이름만 있는 고객정보 줄 ([고객정보] 가나*)
+_CUSTOMER_INFO_NAME = re.compile(
+    rf"((?:{_spaced('고객')}|{_spaced('회원')})\s{{0,2}}정보\s{{0,2}}[\])]?\s{{0,2}}[:：;]?\s{{0,4}})[가-힣]{{1,3}}[*＊∗]+[가-힣]*"
+)
+# 줄이 밀려 포인트 이름표 뒤에 찍힌 이름 (받은포인트: 가나*). "포인트 두부*2"의 두부는 이름이 아니다
+_POINT_NAME = re.compile(
+    rf"({_spaced('포인트')}(?:\s*[:：]\s*|\s{{1,2}}))[가-힣]{{1,4}}[*＊∗]{{1,3}}[가-힣]?(?![가-힣*＊∗]|\d{{1,3}}(?!\d))"
+)
+# 가운데를 가린 이름만 있는 줄 (가*나). "두부*"는 면세 품목일 수 있어서 "님"이 있을 때만 본다
+_MASKED_NAME_LINE = re.compile(r"^(\s*)(?:[가-힣][*＊∗]{1,3}[가-힣]|[가-힣]{1,3}[*＊∗]{1,2}(?=\s?님))(\s?님)?(?=\s*$|\s{1,2}\d{6,}\s*$)")
+# 위에서 이름을 가렸는데 다른 규칙이 번호를 가리지 않은 줄. 날짜와 금액은 그대로 둔다
+_NAME_NUMBER = r"[\d*＊∗](?:[\d*＊∗xX×~]|{dash}|\s{{1,2}}(?=[\d*＊∗]{{3,}}(?![,.\d]))(?!\d+0(?!\d)))"
+_NAME_NUMBER = _NAME_NUMBER.format(dash=_DASH)
+_NUMBER_AFTER_MASKED_NAME = re.compile(
+    rf"({re.escape(MEMBER_NAME)}(?:\s?님)?(?:\s{{0,2}}[:：;(]{{1,2}}\s*|{_DASH})?)(?!{_KEEP}){_NAME_NUMBER}{{2,}}(?![,.\d])"
+    rf"|({re.escape(MEMBER_NAME)}(?:\s?님)?\s{{1,2}})(?!{_KEEP})(?:\d{{5,}}(?<!0)|(?=\S*[*＊∗×]){_NAME_NUMBER}{{3,}})(?![,.\d])"
+)
+# 이름 뒤 번호를 가렸는데 옆 칸으로 떨어져 남은 뒷자리. 00으로 끝나면 금액일 수 있다
+_NUMBER_TAIL_AFTER_NAME = re.compile(
+    rf"({re.escape(MEMBER_NAME)}(?:\s?님)?[\s:：;(]{{0,5}}\[(?:회원|전화|카드)번호\])(?:\s{{1,2}}{_DASH}?|{_DASH})[\d*＊∗xX×]{{3,5}}(?<!00)(?![,.\d])"
+)
 
-# 손님 정보가 찍히는 줄. 위 규칙을 다 지나고도 남은 번호를 한 번 더 본다 (_mask_leftover)
+# 손님 정보가 찍히는 줄. 다른 규칙을 다 지나고도 남은 번호를 한 번 더 본다 (_mask_leftover)
 _CUSTOMER_LINE = re.compile(
-    rf"{_spaced('고객')}|{_spaced('회원')}|{_spaced('포인트')}|{_spaced('적립')}|멤버[십쉽]|현금\s?영수증|식별\s?정보"
+    r"고\s?객|회\s?원(?!산)|포\s?인\s?트|적\s?립|성\s?명|멤버[십쉽]|현금\s?영수증|식별\s?정보"
 )
 _NOT_CUSTOMER_NUMBER = re.compile(r"승인|사업자|상품|거래|영수증\s?번호|전표|바코드")
-_LEFTOVER = re.compile(rf"(?P<keep>(?<!\d){_KEEP})|(?<![A-Za-z\d*＊∗.,])[\d*＊∗](?:[\d*＊∗]|{_DASH}(?=[\d*＊∗]))+(?![,.\d])")
+# OCR은 *를 ×, «, ※, ± 같은 글자로 읽기도 한다
+_OCR_MASK = r"[*＊∗×«»※±]"
+_LEFTOVER = re.compile(
+    rf"(?P<keep>(?<!\d)(?:20\d{{2}}[-./]\d{{1,2}}[-./]\d{{1,2}}[-\d]*|{_KEEP}))"
+    rf"|(?<![A-Za-z\d*＊∗.,])(?:\d|{_OCR_MASK})(?:\d|{_OCR_MASK}|[xX]{{2,}}|{_DASH}(?=[\d*＊∗]))+(?![,.\d])"
+)
 _BARCODE = re.compile(r"[*＊∗]?(?:88\d{11}|2\d{12})")
+# 쉼표 없는 품목 줄의 끝: 수량과 금액 (1  1500)
+_ITEM_TAIL_NO_COMMA = re.compile(r"\s\d{1,2}\s+\d{2,6}\s*$")
 
 # --- 카드번호 ------------------------------------------------------------------
 _CARD_LABEL = _spaced("카드번호")
@@ -147,25 +177,26 @@ _CARD_CHAIN = re.compile(
     rf"(?P<keep>(?<!\d){_KEEP})|{_START}{_D}+(?:{_CARD_GAP}(?!{_KEEP}){_D}+)+{_END}"
 )
 # 앞자리와 뒷자리 몇 개만 남은 카드번호. 카드번호는 3~9로 시작해서 2026-12-10 같은 날짜와 겹치지 않는다
-# OCR은 *를 ×, «, ※, ± 같은 글자로 읽기도 한다
-_OCR_MASK = r"[*＊∗×«»※±]"
 _CARD_PIECE = re.compile(
     rf"(?<![A-Za-z\d*＊∗\-])(?:"
-    # 5678-12--345, 5678-12-*-3456, 5678-1234-  567*8
-    rf"[3-9]\d{{3}}{_DASH}\d{{2,4}}(?=[^\s,(]*(?:{_OCR_MASK}|{_DASH}{_DASH})|{_DASH}\s{{1,2}}\d+[*＊∗])"
-    rf"(?:\d|{_OCR_MASK}|{_DASH}(?:\s{{1,2}}(?=\d+[*＊∗]))?)+"
+    # 5678-12--345, 5678-12-*-3456, 5678-1234-  567*8. 4500-1000*2는 금액과 할인이다
+    rf"(?!\d{{3}}0{_DASH}\d{{1,2}}00)[3-9]\d{{3}}{_DASH}\d{{2,4}}"
+    rf"(?=[^\s,(]*(?:{_OCR_MASK}|{_DASH}{_DASH})|{_DASH}\s{{1,2}}\d+[*＊∗])"
+    rf"(?:\d|{_OCR_MASK}|{_DASH}(?:\s{{1,2}}(?=\d+[*＊∗]|\d{{3,4}}(?![\d,.])))?)+"
     # 5678-1234  567*8
-    rf"|[3-9]\d{{3}}{_DASH}\d{{4}}\s{{1,2}}\d{{2,4}}[*＊∗]\d{{1,4}}"
+    rf"|(?!\d{{3}}0{_DASH}\d{{1,2}}00)[3-9]\d{{3}}{_DASH}\d{{4}}\s{{1,2}}\d{{2,4}}[*＊∗]\d{{1,4}}"
     # 5678-12(승인번호)
     rf"|[3-9]\d{{3}}{_DASH}\d{{2}}(?=\s?\(\d{{6,10}}\))"
-    # 567812***
-    rf"|[3-9]\d{{4,8}}{_OCR_MASK}{{2,}}(?:\d|{_OCR_MASK})*"
-    # 앞자리가 영문으로 읽힌 것. 뒤에 승인번호가 있을 때만 본다: C678×***(승인번호)
-    rf"|(?=[A-Z\d]*\d[A-Z\d]*\d)[A-Z\d]{{4,6}}{_OCR_MASK}+[A-Z\d]{{0,4}}(?=\s?\(\d{{6,10}}\))"
+    # 567812***, 567812***-3456. 다섯 자리 금액에 별표가 붙은 35000**은 아니다
+    rf"|(?!\d{{3}}00{_OCR_MASK})[3-9]\d{{4,8}}{_DASH}?{_OCR_MASK}{{2,}}(?:\d|{_OCR_MASK}|[xX]{{2,}}|[-_~](?=[\d*＊∗xX×]))*"
+    # 앞자리가 영문으로 읽힌 것. 뒤에 승인번호가 있을 때만 본다: C678×***(승인번호). 190ML×24는 용량과 개수다
+    rf"|(?!\d+(?:ML|KG|G|L|EA|P){_OCR_MASK})(?=[A-Z\d]*\d[A-Z\d]*\d)[A-Z\d]{{4,6}}{_OCR_MASK}+[A-Z\d]{{0,4}}(?=\s?\(\d{{6,10}}\))"
     # 567812345×678s/승인번호
     rf"|[3-9]\d{{3}}(?=[^\s,/()]*(?:{_OCR_MASK}|[}}{{]))[^\s,/()가-힣]{{2,14}}(?=/\d{{8}}(?!\d))"
     r")"
 )
+# 카드라는 말이 있는 줄에서 옆 칸으로 떨어진 뒷자리 (신한카드 567812***  3456). 00으로 끝나면 금액일 수 있다
+_CARD_TAIL = re.compile(rf"({re.escape(CARD)})\s{{1,2}}\d{{4}}(?<!00)(?![\d,.])")
 _CARD_GROUP = re.compile(rf"{_D}+")
 # "카드번호" 바로 뒤에 오는 번호는 일부만 읽혔어도 가린다
 _CARD_LABELED = re.compile(rf"({_CARD_LABEL}\s*[:：.]?\s*)(?!{_KEEP}){_D}(?:{_D}|{_DASH}){{5,}}")
@@ -191,8 +222,8 @@ _MOBILE = re.compile(
     + rf"(?:{_MOBILE_PREFIX}(?:{_PHONE_SEP}|\s){_D}{{3,4}}{_PHONE_SEP_LOOSE}{_D}{{4}}"
     # 88:01012345678은 88이 떨어져 읽힌 바코드다
     rf"|010\s{{1,2}}{_D}{{4}}{_PHONE_SEP_LOOSE}{_D}{{4}}|(?<!88[:.;])010{_D}{{8}}"
-    # 010-*-1234. OCR이 가운데 별표를 하나로 읽기도 한다
-    rf"|010{_DASH}[*＊∗xX×]{{1,2}}{_DASH}?\d{{4}}|010\d{{0,2}}[*＊∗xX×]{{2,7}}\d{{0,2}}\d{{4}})"
+    # 010-*-1234, 010*-1234. OCR이 가운데 별표를 하나로 읽기도 한다
+    rf"|{_MOBILE_PREFIX}(?:{_DASH}\s{{0,2}})?(?:{_OCR_MASK}|[xX]){{1,3}}\s{{0,2}}{_DASH}?\s{{0,2}}\d{{4}}|010\d{{0,2}}[*＊∗xX×]{{2,7}}\d{{0,2}}\d{{4}})"
     + _END
 )
 # 나라 번호를 붙인 번호 (+82-2-123-4567, +82 10-1234-5678)
@@ -207,7 +238,7 @@ _INTERNATIONAL = re.compile(
 _AREA_STRICT = re.compile(
     _PHONE_START
     + rf"{_AREA_PREFIX}{_PHONE_SEP}{_D}{{3,4}}{_PHONE_SEP_NEXT}{_D}{{4,5}}(?:~\d{{1,4}}|[*＊∗]\d)?(?![\d*＊∗])"
-    rf"|(?<!\d)\(0\d{{1,2}}\)\s?\d{{7,8}}(?!\d)"
+    rf"|(?<!\d)\(0(?:2|[3-6][1-5]|[78]0|10)\)\s?\d{{7,8}}(?!\d)"
 )
 _AREA_LOOSE = re.compile(
     _PHONE_START + rf"{_AREA_PREFIX}{_PHONE_SEP_LOOSE}{_D}{{3,4}}{_PHONE_SEP_LOOSE}{_D}{{4}}" + _END
@@ -350,19 +381,30 @@ def _mask_member(line: str) -> str:
     return _MEMBER_LABELED.sub(r"\g<1>" + MEMBER, line)
 
 
+def _is_barcode(token: str) -> bool:
+    """13자리 바코드인지. 수입품처럼 88이나 2로 시작하지 않으면 끝자리(검사 숫자)가 맞는지 본다."""
+    if _BARCODE.fullmatch(token):
+        return True
+    if not re.fullmatch(r"\d{13}", token):
+        return False
+    return sum(int(digit) * (3 if index % 2 else 1) for index, digit in enumerate(token)) % 10 == 0
+
+
 def _mask_leftover(line: str) -> str:
     """손님 정보가 찍히는 줄에 남은 긴 번호와 별표 섞인 번호를 가린다. 모양을 몰라도 가리는 마지막 확인이다."""
     if not _CUSTOMER_LINE.search(line):
         return line
-    # 품목 줄이나 승인번호 줄에서는 별표로 가린 번호만 본다
-    masked_only = bool(_NOT_CUSTOMER_NUMBER.search(line) or _ITEM_TAIL.search(line))
+    # 금액으로 끝나는 품목 줄이나 승인번호 줄에서는 별표로 가린 번호만 본다
+    masked_only = bool(
+        _NOT_CUSTOMER_NUMBER.search(line) or _ITEM_TAIL.search(line) or _ITEM_TAIL_NO_COMMA.search(line)
+    )
 
     def replace(match: re.Match[str]) -> str:
         token = match.group(0)
-        if match.group("keep") or _BARCODE.fullmatch(token) or _COMPACT_DATE.fullmatch(token):
+        if match.group("keep") or _is_barcode(token) or _COMPACT_DATE.fullmatch(token):
             return token
         digits = _count(r"\d", token)
-        if digits >= 4 and _count(_MASK.pattern, token) >= 2:
+        if digits >= 4 and _count(rf"{_OCR_MASK}|[xX]", token) >= 2:
             return MEMBER
         return MEMBER if digits >= 8 and not masked_only and not _are_amounts([token]) else token
 
@@ -451,7 +493,6 @@ def _mask_card(line: str) -> str:
     line = _CARD_DASHED.sub(CARD, line)
     line = _CARD_PREFIX_WITH_APPROVAL.sub(CARD, line)
     line = _CARD_RUN.sub(replace_if_card, line)
-    line = _CARD_PIECE.sub(CARD, line)
     return _CARD_LABELED.sub(r"\g<1>" + CARD, line)
 
 
@@ -498,20 +539,34 @@ def _mask_address(line: str) -> str:
 def _mask_line(line: str, next_line: str) -> str:
     line = _mask_address(line)
     line = _MEMBER_NAME_LABEL.sub(r"\g<1>" + MEMBER_NAME, line)
-    line = _NAME_NIM_NUMBER.sub(rf"{MEMBER_NAME}\g<1>{MEMBER}", line)
-    line = _CUSTOMER_NAME_NUMBER.sub(rf"\g<1>{MEMBER_NAME}\g<2>{MEMBER}", line)
+    line = _NAME_NIM.sub(MEMBER_NAME, line)
+    line = _NAME_BEFORE_NUMBER.sub(r"\g<1>" + MEMBER_NAME, line)
+    line = _CUSTOMER_INFO_NAME.sub(r"\g<1>" + MEMBER_NAME, line)
     line = _POINT_NAME.sub(r"\g<1>" + MEMBER_NAME, line)
-    line = _MASKED_NAME_LINE.sub(rf"\g<1>{MEMBER_NAME}\g<2>\g<3>", line)
+    line = _MASKED_NAME_LINE.sub(rf"\g<1>{MEMBER_NAME}\g<2>", line)
     line = _CUSTOMER_NAME.sub(r"\g<1>" + MEMBER_NAME, line)
     line = _CUSTOMER_NAME_NO_COLON.sub(r"\g<1>" + MEMBER_NAME, line)
     line = _NUMBER_AFTER_NAME.sub(r"\g<1>" + MEMBER, line)
     line = _mask_member_point_line(line, next_line)
     line = _MEMBER_NAME_NUMBER_LINE.sub(rf"\g<1>{MEMBER_NAME}\g<2>{MEMBER}\g<3>", line)
-    line = _MEMBER_NAME_SHORT_NUMBER_LINE.sub(rf"\g<1>{MEMBER_NAME}\g<2>{MEMBER}\g<3>", line)
+    line = _MEMBER_NAME_SHORT_NUMBER_LINE.sub(rf"\g<1>{MEMBER_NAME}\g<2>{MEMBER}", line)
     if _MEMBER_KEYWORDS.search(line):
         line = _mask_member(line)
     line = _mask_card(line)
-    return _mask_leftover(_mask_phone(line))
+    return _mask_phone(line)
+
+
+def _mask_rest(line: str) -> str:
+    """다른 규칙이 모두 끝난 뒤에 남은 번호 조각을 가린다.
+
+    먼저 돌리면 번호 앞부분만 가려져, 번호 전체를 가리던 규칙이 맞지 않게 된다.
+    """
+    line = _CARD_PIECE.sub(CARD, line)
+    if _CARD_KEYWORDS.search(line.replace(CARD, "")):
+        line = _CARD_TAIL.sub(r"\g<1>", line)
+    line = _NUMBER_AFTER_MASKED_NAME.sub(lambda m: (m.group(1) or m.group(2)) + MEMBER, line)
+    line = _NUMBER_TAIL_AFTER_NAME.sub(r"\g<1>", line)
+    return _mask_leftover(line)
 
 
 def _indent(line: str) -> str:
@@ -601,6 +656,7 @@ def mask_personal_info(text: str) -> str:
     masked = [_mask_line(line, next_line) for line, next_line in zip(lines, lines[1:] + [""])]
     _mask_split_address(lines, masked)
     _mask_split_number(lines, masked)
+    masked = [_mask_rest(line) for line in masked]
     return "".join(
         new_line + raw_line[len(line):] for new_line, line, raw_line in zip(masked, lines, raw_lines)
     )
