@@ -1,4 +1,4 @@
-# Python 버전은 PaddleOCR(paddlepaddle 3.3)이 지원하는 3.9~3.13 안에서 3.12로 고정한다.
+# Python 버전은 PaddleOCR(paddlepaddle 3.2)이 지원하는 3.9~3.13 안에서 3.12로 고정한다.
 # 바꾸면 docs/시작_가이드.md 3장과 AGENTS.md도 같이 고친다.
 FROM python:3.12-slim
 
