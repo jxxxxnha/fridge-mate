@@ -1,19 +1,30 @@
-"""인식 주소. 영수증은 진짜로 인식하고(AI-10), 식재료 사진은 아직 가짜 응답 모드만 있다 (AI-11에서 붙인다)."""
+"""인식 주소. 영수증은 app/receipt.py(AI-10), 식재료 사진은 app/photo.py(AI-11)가 인식한다."""
 
 import asyncio
+import logging
 import random
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.responses import JSONResponse
 
 from app import mock
 from app.config import get_settings
+from app.llm import LlmError
+from app.ocr import OcrError
+from app.photo import recognize_photo_image
 from app.receipt import recognize_receipt_image
+from app.receipt_prompt import AnswerError
 from app.schemas import RecognitionResult, RecognizeRequest
 from app.security import check_image_url, verify_secret
 
 # 비밀 값은 미들웨어(security.install)가 요청 본문을 읽기 전에 확인한다.
 # 여기 붙인 verify_secret은 /docs에 Authorize 버튼을 보이게 하고, 같은 확인을 한 번 더 한다
 router =APIRouter(prefix="/recognize", tags=["인식"], dependencies=[Depends(verify_secret)])
+
+# 사진을 받은 뒤에 나는 오류. main.py가 recognition_error_handler를 붙인다
+RECOGNITION_ERRORS = (OcrError, LlmError, AnswerError)
+
+_log = logging.getLogger("uvicorn.error")
 
 # 화면의 로딩 표시를 확인할 수 있게 실제처럼 늦게 답한다 (초)
 MOCK_DELAY_SECONDS = (1.0, 2.0)
@@ -31,9 +42,6 @@ _RESPONSES = {
     status.HTTP_500_INTERNAL_SERVER_ERROR: {
         "description": "인식 중 오류. 가짜 응답 모드에서는 mock_scenario=error일 때 돌려준다",
     },
-    status.HTTP_501_NOT_IMPLEMENTED: {
-        "description": "가짜 응답 모드가 아닌데 식재료 사진을 넣었다. 사진 인식은 아직 없다 (AI-11에서 붙인다)",
-    },
 }
 
 
@@ -48,10 +56,7 @@ async def _recognize(source_type: mock.SourceType, request: RecognizeRequest) ->
             )
         if source_type == "receipt":
             return await recognize_receipt_image(request.image_url)
-        raise HTTPException(
-            status_code=status.HTTP_501_NOT_IMPLEMENTED,
-            detail="아직 식재료 사진 인식 기능이 없다",
-        )
+        return await recognize_photo_image(request.image_url)
 
     scenario = request.mock_scenario or "normal"
     if scenario == "timeout":
@@ -69,6 +74,16 @@ async def _recognize(source_type: mock.SourceType, request: RecognizeRequest) ->
     if scenario == "no_food":
         return mock.no_food_result(source_type)
     return mock.example_result(source_type)
+
+
+async def recognition_error_handler(request: Request, exc: Exception) -> JSONResponse:
+    """RECOGNITION_ERRORS를 500으로 바꾼다 (설계 문서 6-4). 세 예외의 문구에는 읽은 글자, 사진, 키가 없다."""
+    target = "식재료 사진" if request.url.path.endswith("/photo") else "영수증"
+    _log.warning("%s 인식 실패: %s", target, exc)
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"detail": f"{target} 인식 실패: {exc}"},
+    )
 
 
 @router.post("/receipt", response_model=RecognitionResult, responses=_RESPONSES)

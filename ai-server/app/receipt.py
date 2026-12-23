@@ -7,15 +7,12 @@
 import logging
 import time
 
-from fastapi import Request, status
-from fastapi.responses import JSONResponse
 from pydantic import HttpUrl
 
 from app.config import get_settings
 from app.image_fetch import fetch_image
 from app.ingredients import default_units
-from app.llm import RECEIPT_MODEL, LlmError, generate_json
-from app.ocr import OcrError
+from app.llm import RECEIPT_MODEL, generate_json
 from app.receipt_prompt import ANSWER_SCHEMA, AnswerError, ParsedReceipt, build_prompt, parse_answer
 from app.receipt_text import read_masked_receipt
 from app.schemas import RecognitionResult
@@ -23,14 +20,11 @@ from app.schemas import RecognitionResult
 # 따로 로그 설정을 하지 않아도 uvicorn 로그에 같이 나온다
 _log = logging.getLogger("uvicorn.error")
 
-# 사진을 받은 뒤에 나는 오류. main.py가 receipt_error_handler를 붙인다
-RECEIPT_ERRORS = (OcrError, LlmError, AnswerError)
-
 
 async def recognize_receipt_image(image_url: HttpUrl) -> RecognitionResult:
     """영수증 사진을 읽어 6-4 결과를 돌려준다. 글자가 없으면 LLM을 부르지 않고 빈 목록을 돌려준다.
 
-    실패하면 ImageFetchError나 RECEIPT_ERRORS 중 하나를 낸다. 모두 500이 된다.
+    실패하면 ImageFetchError나 recognize.py의 RECOGNITION_ERRORS 중 하나를 낸다. 모두 500이 된다.
     """
     started = time.perf_counter()
     image = await fetch_image(image_url)
@@ -73,12 +67,3 @@ def _parse(answer: str) -> tuple[ParsedReceipt | None, str]:
         return None, str(error)
     except Exception as error:
         return None, f"LLM 답을 정리하다가 오류가 났다 ({type(error).__name__})"
-
-
-async def receipt_error_handler(request: Request, exc: Exception) -> JSONResponse:
-    """RECEIPT_ERRORS를 500으로 바꾼다 (설계 문서 6-4). 세 예외의 문구에는 영수증 글자와 키가 없다."""
-    _log.warning("영수증 인식 실패: %s", exc)
-    return JSONResponse(
-        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content={"detail": f"영수증을 인식하지 못했다: {exc}"},
-    )
