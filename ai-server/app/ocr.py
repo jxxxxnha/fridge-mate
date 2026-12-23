@@ -36,7 +36,7 @@ from typing import Any
 from app import ocr_models
 
 # 이보다 긴 변은 줄여서 읽는다 (px). #100의 영수증 임시 값(긴 변 2400px)과 같게 둔다.
-# 화면에서 이미 줄여 올리지만, 서버에서 한 번 더 막아야 최고 메모리(약 1.6 GB)가 정해진다
+# 화면에서 이미 줄여 올리지만, 서버에서 한 번 더 막아야 최고 메모리(약 1.5 GB)가 정해진다
 MAX_LONG_SIDE = 2400
 
 # 이보다 픽셀이 많은 사진은 풀기 전에 거절한다. 5MB 안에 든 PNG도 풀면 수 GB가 될 수 있다.
@@ -80,7 +80,7 @@ def _cpu_count() -> int:
     """이 컨테이너가 쓸 수 있는 CPU 수.
 
     os.cpu_count()는 컨테이너 한도가 아니라 컴퓨터 전체 CPU 수를 돌려준다. Paddle 스레드가 한도보다 많으면
-    서로 CPU를 기다리느라 크게 느려진다 (CPU 2개 한도에 기본 8스레드: 한 장 46초, 2스레드: 10초).
+    서로 CPU를 기다리느라 크게 느려진다 (#128 전, CPU 2개 한도에 기본 8스레드: 한 장 46초, 2스레드: 10초).
     그래서 cgroup의 CPU 한도를 먼저 본다. 새 방식(v2)은 cpu.max, 옛 방식(v1)은 cpu.cfs_quota_us·cpu.cfs_period_us다.
     """
     # sched_getaffinity는 Linux에만 있다 (Windows에서 시험을 돌릴 때는 없다)
