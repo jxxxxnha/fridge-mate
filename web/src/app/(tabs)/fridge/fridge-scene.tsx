@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import Image from "next/image";
 
-// 냉장고 안 장면 (DESIGN-4 시안 02). 냉장고 안 그림을 화면에 깔고 그 위에 재료, 칸 이름, 아래 버튼 줄(children)을 놓는다.
+// 냉장고 안 장면 (DESIGN-4 시안 02). 냉장고 안 그림을 화면에 깔고 그 위에 장(ScenePage)마다 재료와 칸 이름을, 그 위에 아래 버튼 줄(children)을 놓는다.
 // 온보딩을 확인하는 동안(layout.tsx)과 장면(page.tsx)이 같이 써서, 화면이 바뀔 때 덜컹이지 않는다.
 //
 // 화면 크기 맞추기 (시안 390 × 844)
@@ -9,13 +9,14 @@ import Image from "next/image";
 // - 보통은 --sv = --su라 시안 비율 그대로다. 화면이 짧아 맨 아래 선반(C, 바닥 624)의 재료가 아래 버튼 줄에 닿으면
 //   먼저 그림 위쪽(천장)을 화면 위로 밀어 내고(--st), 그래도 모자라면 세로만 줄인다(--sv < --su). 재료 그림은 --sv로 줄여 찌그러지지 않는다.
 // - 위끝은 냉동 칸 이름(84)이 화면 위 안전 영역 아래 8px에 오는 데까지만 민다. 칸 이름부터 C 선반까지가 540이다.
-// - 아래 버튼 줄(개수 줄 위끝 175)과 재료 꼬리표(바닥 아래 10) 사이에 8을 둔다: 175 + 10 + 8 = 193.
+// - 장 표시 점(바닥 위 179~187, scene-pager.tsx)과 재료 꼬리표(바닥 아래 10) 사이에 8을 둔다: 187 + 10 + 8 = 205.
+//   점은 장이 둘 이상일 때만 보이지만 자리는 늘 비워 둔다. 재료 수가 바뀌어도 그림 크기가 그대로다
 // - 탭 바, + 버튼, 아래 버튼 줄, 꼬리표 글자는 줄이지 않는다
 const SCENE_STYLE = {
   "--su": "max(calc(min(100vw, 480px) / 390), calc(100dvh / 844))",
   "--sv":
-    "min(var(--su), calc((100dvh - 201px - env(safe-area-inset-bottom, 0px) - env(safe-area-inset-top, 0px)) / 540))",
-  "--st": "min(0px, calc(100dvh - 193px - env(safe-area-inset-bottom, 0px) - var(--sv) * 624))",
+    "min(var(--su), calc((100dvh - 213px - env(safe-area-inset-bottom, 0px) - env(safe-area-inset-top, 0px)) / 540))",
+  "--st": "min(0px, calc(100dvh - 205px - env(safe-area-inset-bottom, 0px) - var(--sv) * 624))",
 } as CSSProperties;
 
 export function FridgeScene({ children }: { children?: ReactNode }) {
@@ -27,20 +28,37 @@ export function FridgeScene({ children }: { children?: ReactNode }) {
         className="fixed inset-x-0 top-0 mx-auto h-dvh w-full max-w-[480px] overflow-hidden bg-scene-bg leading-[normal] text-door-ink"
         style={SCENE_STYLE}
       >
-        <Image
-          src="/design/fridge/interior.webp"
-          alt=""
-          width={780}
-          height={1688}
-          preload
-          // 이미 줄여 둔 파일이라 서버에서 다시 줄이지 않는다
-          unoptimized
-          className="absolute left-1/2 max-w-none -translate-x-1/2"
-          style={{ top: "var(--st)", width: "calc(var(--su) * 390)", height: "calc(var(--sv) * 844)" }}
-        />
+        {/* 재료를 읽기 전에 먼저 보이는 그림. 읽은 뒤에는 장마다 같은 그림이 이 위를 덮는다 */}
+        <ScenePicture preload />
         {children}
       </div>
     </>
+  );
+}
+
+function ScenePicture({ preload = false }: { preload?: boolean }) {
+  return (
+    <Image
+      src="/design/fridge/interior.webp"
+      alt=""
+      width={780}
+      height={1688}
+      preload={preload}
+      // 이미 줄여 둔 파일이라 서버에서 다시 줄이지 않는다
+      unoptimized
+      className="absolute left-1/2 max-w-none -translate-x-1/2"
+      style={{ top: "var(--st)", width: "calc(var(--su) * 390)", height: "calc(var(--sv) * 844)" }}
+    />
+  );
+}
+
+/** 냉장고 안 한 장. 그림을 장마다 깔아서 옆으로 넘기면 냉장고가 한 칸씩 넘어간다. 재료 자리(scene-units.ts의 sx)는 이 장의 가운데에서 잰다 */
+export function ScenePage({ index, children }: { index: number; children?: ReactNode }) {
+  return (
+    <div data-scene-page={index} className="relative h-full w-full flex-none snap-start snap-always overflow-hidden">
+      <ScenePicture />
+      {children}
+    </div>
   );
 }
 

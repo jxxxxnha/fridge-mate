@@ -50,9 +50,11 @@ export function TabBar() {
         )}
       />
 
-      <div className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-[480px]">
+      {/* data-tab-bar, data-add-button: 냉장고 털기 중에는 탭 바를 장면과 같이 어둡게 하고 + 버튼을 숨긴다 (globals.css의 fm-*) */}
+      <div data-tab-bar className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-[480px]">
         {showAddButton && (
           <Link
+            data-add-button
             href="/add"
             aria-label="식재료 등록"
             className="absolute right-4 bottom-full mb-4 flex size-14 items-center justify-center rounded-full bg-main text-main-foreground shadow-lg active:bg-main/90"

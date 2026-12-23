@@ -2,13 +2,20 @@ import { getDaysLeft, getExpiryStatus } from "@/lib/expiry";
 
 // 냉장고 안 장면(DESIGN-4 시안 02)에 재료를 놓는 규칙. 시안의 motion-demo/fridge-layout.js를 옮겼다.
 // 칸 자리와 채우는 순서는 시안 그대로이고, 임박 기준만 냉장고 목록과 같게 바꿨다 (3일, 지남 포함. getExpiryStatus).
-// - 냉동 3칸, 냉장 11칸. 냉장은 임박 재료부터 눈높이 선반(A) 가운데 칸에 앉힌다
-// - 실온 재료는 장면에 없다. 칸보다 많은 재료는 개수에만 센다
+// - 한 장은 냉동 3칸, 냉장 11칸. 냉장은 임박 재료부터 눈높이 선반(A) 가운데 칸에 앉힌다
+// - 한 장보다 많은 재료는 다음 장에 같은 순서로 이어서 놓는다. 장면을 옆으로 넘겨 본다 (시안은 개수에만 센다)
+// - 실온 재료는 장면에 없다
 // 좌표는 시안(390 × 844) 기준이다. 화면에 맞추는 계산은 fridge-scene.tsx가 한다.
-// 칸 표의 털기 움직임 값(tx, ty, hop, spin, sc, k, du)은 움직임 작업(DESIGN-5)에서 쓴다.
+// 칸 표의 털기 값(tx, ty, hop, spin, sc, k, du)과 pourTiming()은 털기 움직임(DESIGN-5, globals.css의 fm-pour-*)이 쓴다.
 
 /** 재료 그림 기본 크기 (시안 px) */
 export const ITEM_SIZE = 72;
+
+/** 털기: 첫 재료가 떨어지기 시작하는 때와 재료끼리 간격 (ms, 시안 fridge-layout.js의 START, GAP) */
+export const POUR_START = 380;
+export const POUR_GAP = 48;
+/** 털기: 마지막 재료가 멈추고 완료 창이 뜨기까지 (ms) */
+export const POUR_SETTLE = 120;
 
 export type Slot = {
   id: string;
@@ -16,14 +23,21 @@ export type Slot = {
   cx: number;
   /** 선반 바닥 y. 그림 아래끝이 여기에 닿는다 */
   floor: number;
+  /** 털기: 떨어진 자리까지 가로 이동 (시안 px) */
   tx: number;
+  /** 털기: 떨어진 자리까지 세로 이동 (시안 px) */
   ty: number;
+  /** 털기: 떨어지기 전에 튀어 오르는 높이 (시안 px, 음수가 위) */
   hop: number;
+  /** 털기: 떨어지며 도는 각도 (도) */
   spin: number;
+  /** 털기: 떨어진 뒤 크기 배율 */
   sc: number;
   /** 겹치는 순서 */
   z: number;
+  /** 털기: 떨어지는 순서. 작을수록 먼저다 (아래 칸부터) */
   k: number;
+  /** 털기: 떨어지는 데 걸리는 시간 (ms) */
   du: number;
 };
 
@@ -96,8 +110,9 @@ export type PlacedItem = SceneRow & {
 };
 
 export type FridgeLayout = {
-  items: PlacedItem[];
-  /** 냉장·냉동 재료 수. 칸에 못 놓은 재료도 센다 */
+  /** 장마다 놓인 재료. 재료가 없어도 한 장은 있다 */
+  pages: PlacedItem[][];
+  /** 냉장·냉동 재료 수 (모든 장) */
   fridge: number;
   freezer: number;
 };
@@ -121,9 +136,57 @@ export function layoutFridge(rows: readonly SceneRow[], today: string): FridgeLa
     const size = Math.round(ITEM_SIZE * (look?.scale ?? 1));
     return { ...item, slot, x: Math.round(slot.cx - size / 2), y: slot.floor - size, size, rotate: look?.rotate ?? 0 };
   };
-  const items = [
-    ...freezer.slice(0, FREEZER_SLOTS.length).map((item, i) => place(item, FREEZER_SLOTS[i])),
-    ...fridge.slice(0, FRIDGE_SLOTS.length).map((item, i) => place(item, FRIDGE_SLOTS[i])),
-  ];
-  return { items, fridge: fridge.length, freezer: freezer.length };
+  // 장 수는 냉동과 냉장 중 칸이 더 많이 필요한 쪽을 따른다. 다른 쪽은 뒷장의 칸이 빈다
+  const pageCount = Math.max(
+    1,
+    Math.ceil(freezer.length / FREEZER_SLOTS.length),
+    Math.ceil(fridge.length / FRIDGE_SLOTS.length),
+  );
+  const pages = Array.from({ length: pageCount }, (_, page) => [
+    ...freezer
+      .slice(page * FREEZER_SLOTS.length, (page + 1) * FREEZER_SLOTS.length)
+      .map((item, i) => place(item, FREEZER_SLOTS[i])),
+    ...fridge
+      .slice(page * FRIDGE_SLOTS.length, (page + 1) * FRIDGE_SLOTS.length)
+      .map((item, i) => place(item, FRIDGE_SLOTS[i])),
+  ]);
+  return { pages, fridge: fridge.length, freezer: freezer.length };
+}
+
+export type PourTiming = {
+  /** 재료마다 떨어지기 시작하는 때 (ms). items와 같은 순서다 */
+  delays: number[];
+  /** 완료 창을 띄우는 때 (ms). 마지막 재료가 멈추고 POUR_SETTLE 뒤다. 재료가 없으면 0 */
+  endAt: number;
+};
+
+/**
+ * 한 장을 털 때 재료가 떨어지는 순서와 시간 (시안 fridge-layout.js와 같은 계산).
+ * 칸의 k가 작은 재료(아래 칸)부터 POUR_START 뒤에 POUR_GAP 간격으로 떨어진다
+ */
+export function pourTiming(items: readonly PlacedItem[]): PourTiming {
+  const delays = new Array<number>(items.length).fill(0);
+  items
+    .map((item, index) => ({ k: item.slot.k, index }))
+    .sort((a, b) => a.k - b.k)
+    .forEach(({ index }, rank) => {
+      delays[index] = POUR_START + rank * POUR_GAP;
+    });
+  const last = items.reduce((end, item, index) => Math.max(end, delays[index] + item.slot.du), 0);
+  return { delays, endAt: items.length > 0 ? last + POUR_SETTLE : 0 };
+}
+
+/**
+ * 방금 등록한 재료로 보는 범위 (ms). 등록 화면은 저장을 마치고 /fridge?added=1로 보낸다 (직접 입력, 사진·영수증 확인).
+ * 직접 입력은 재료를 하나씩 이어서 저장한 뒤 끝낼 수 있어서, 저장한 재료 번호 대신 최근에 넣은 재료를 본다
+ */
+export const NEW_ITEM_WINDOW_MS = 10 * 60 * 1000;
+
+/** 방금 등록한 재료의 번호. 넣은 때(created_at)가 now부터 NEW_ITEM_WINDOW_MS 안인 재료다. 장면에서 튀어나온다 */
+export function recentItemIds<T extends { id: number; created_at: string }>(
+  rows: readonly T[],
+  now: Date = new Date(),
+): Set<number> {
+  const since = now.getTime() - NEW_ITEM_WINDOW_MS;
+  return new Set(rows.filter((row) => Date.parse(row.created_at) >= since).map((row) => row.id));
 }
