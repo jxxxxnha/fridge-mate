@@ -92,8 +92,12 @@ def main() -> None:
 
     def loss_of(row):
         batch = {k: v.cuda() for k, v in encode(row).items() if torch.is_tensor(v)}
+        # 답 부분의 점수표만 만든다. 프롬프트까지 만들면 긴 영수증에서 GPU 메모리가 모자란다. 손실 값은 같다
+        labels = batch.pop("labels")
+        answer = int((labels != -100).sum())
         with torch.autocast("cuda", dtype=torch.float16):
-            return model(**batch).loss
+            logits = model(**batch, logits_to_keep=answer + 1).logits[0, :-1]
+        return torch.nn.functional.cross_entropy(logits.float(), labels[0, -answer:])
 
     @torch.no_grad()
     def validate():
