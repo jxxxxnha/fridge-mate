@@ -61,9 +61,9 @@ class ModelConfig:
     temperature: float | None = None
 
 
-# 영수증 글자를 정리하는 모델. 고른 이유는 experiments/photo_prompt/README.md (#124, 임시 선택)
+# 영수증 글자를 정리하는 모델. 검수한 105장으로 확정했다. 고른 이유는 experiments/receipt_prompt/README.md (#239)
 RECEIPT_MODEL = ModelConfig("gemini-3.8-flash", thinking_level="low", temperature=0)
-# 식재료 사진을 보는 모델 (같은 문서). 온도를 보내도 무시하는 모델이라 넣지 않는다
+# 식재료 사진을 보는 모델. 아직 임시다. 고른 이유는 experiments/photo_prompt/README.md (#124). 온도를 보내도 무시하는 모델이라 넣지 않는다
 PHOTO_MODEL = ModelConfig("gemini-helium", thinking_level="minimal")
 
 
