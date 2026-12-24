@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { io } from "next/cache";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, ExternalLink } from "lucide-react";
+import { parseFeedbackUrl } from "@/lib/feedback-url";
 import { createClient } from "@/lib/supabase/server";
 import { LogoutButton } from "./logout-button";
 
@@ -9,11 +10,13 @@ import { LogoutButton } from "./logout-button";
 // 메뉴가 열 화면은 각 작업에서 만든다. 화면이 생기면 아래 href에 주소를 넣는다. 비어 있는(null) 메뉴는 보이지 않는다.
 // 로그인하지 않은 사용자는 proxy가 로그인 화면으로 보내서 이 화면에 오지 않는다 (AUTH-2).
 
-type MenuItem = { label: string; href: string | null; browserOnly?: boolean };
+type MenuItem = { label: string; href: string | null; browserOnly?: boolean; newWindow?: boolean };
 
 // 홈 화면에 추가한 앱에서는 숨긴다. 브라우저만 알아서 CSS로 가른다. 그래야 메뉴가 늦게 나타나 아래를 밀지 않는다.
 // PC는 가리지 않는다. 키보드를 붙인 아이패드가 PC처럼 보여서 숨겨지기 때문이다. PC에서 누르면 그 화면이 "휴대폰 브라우저에서 가능"을 보여 준다
 const BROWSER_ONLY = "[@media(display-mode:standalone)]:hidden";
+
+const MENU_ROW = "flex h-12 items-center justify-between gap-4 px-4 active:bg-muted";
 
 // 묶음 사이는 넓게, 묶음 안은 붙여서 놓는다 (DESIGN.md 1장). 한 묶음의 메뉴가 모두 숨겨지면 묶음째 빼서 빈 간격이 남지 않게 한다.
 const MENU_GROUPS: MenuItem[][] = [
@@ -26,7 +29,8 @@ const MENU_GROUPS: MenuItem[][] = [
   [
     { label: "홈 화면 추가 방법", href: "/my/install", browserOnly: true }, // NOTI-6
     { label: "개인정보 처리방침", href: "/privacy" }, // PRIV-3
-    { label: "피드백 남기기", href: null }, // BETA-8
+    // BETA-8. 주소는 환경 변수로 받는다. https:// 주소가 없으면 메뉴가 보이지 않는다
+    { label: "피드백 남기기", href: parseFeedbackUrl(process.env.NEXT_PUBLIC_FEEDBACK_URL), newWindow: true },
   ],
 ];
 
@@ -60,13 +64,20 @@ export default function MyPage() {
           >
             {group.map((item) => (
               <li key={item.label} className={item.browserOnly ? BROWSER_ONLY : undefined}>
-                <Link
-                  href={item.href}
-                  className="flex h-12 items-center justify-between gap-4 px-4 active:bg-muted"
-                >
-                  {item.label}
-                  <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-                </Link>
+                {item.newWindow ? (
+                  <a href={item.href} target="_blank" rel="noopener noreferrer" className={MENU_ROW}>
+                    <span>
+                      {item.label}
+                      <span className="sr-only"> (새 창)</span>
+                    </span>
+                    <ExternalLink aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+                  </a>
+                ) : (
+                  <Link href={item.href} className={MENU_ROW}>
+                    {item.label}
+                    <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+                  </Link>
+                )}
               </li>
             ))}
           </ul>
