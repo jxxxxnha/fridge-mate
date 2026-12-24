@@ -55,12 +55,15 @@ def main() -> None:
         (folder / "labels").mkdir(exist_ok=True)
         link = folder / "images" / r["path"].name
         if not link.exists():
-            link.symlink_to(r["path"].resolve())
+            try:
+                link.symlink_to(r["path"].resolve())
+            except OSError:  # 윈도우는 권한이 없으면 심볼릭 링크를 못 만든다
+                link.hardlink_to(r["path"].resolve())
         (folder / "labels" / f"{r['path'].stem}.txt").write_text("".join(f"{CLASSES.index(b[0])} " + " ".join(f"{min(1, max(0, v)):.6f}" for v in b[1:]) + "\n" for b in r["boxes"]))
     names = "\n".join(f"  {i}: {n}" for i, n in enumerate(CLASSES))
     sets = {"lvis": (["lvis_train"], "lvis_val", "lvis_test"), "mixed": (["lvis_train", "oi_train"], "lvis_val", "lvis_test"), "oi_test": (["lvis_train"], "oi_oi_test", "oi_oi_test")}
     for name, (train, val, test) in sets.items():
-        (args.out / f"{name}.yaml").write_text(f"path: {args.out}\ntrain: [{', '.join(t + '/images' for t in train)}]\nval: {val}/images\ntest: {test}/images\nnames:\n{names}\n")
+        (args.out / f"{name}.yaml").write_text(encoding="utf-8", data=f"path: {args.out.resolve().as_posix()}\ntrain: [{', '.join(t + '/images' for t in train)}]\nval: {val}/images\ntest: {test}/images\nnames:\n{names}\n")
     table = {}
     for r in kept:
         key = f"{r['source']}_{r['split']}"
