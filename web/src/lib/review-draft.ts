@@ -263,7 +263,7 @@ export function toSaveItems(drafts: readonly ReviewDraft[], today: string = getT
 
 /**
  * 저장하기 전에 사용자가 꼭 고쳐야 하는 것 (결정 로그 L1-10, L1-12).
- * - unmatched: 사전 재료를 고르지 않음 ("미등록")
+ * - unmatched: 사전 재료를 고르지 않음 ("사전에 없는 재료")
  * - noQuantity: 수량이 비어 있음 (inventory.quantity는 비울 수 없다)
  * - badUnit: 단위가 비었거나 단위 목록(UNITS)에 없음
  * - noStorage: 보관 위치가 없음 (미등록 품목은 재료를 고를 때 채워진다)
@@ -306,7 +306,7 @@ export function hasBlockingIssue(draft: ReviewDraft, today: string = getTodayKST
 
 /**
  * 목록에서 강조할지. AI가 "확인 필요"로 준 품목과, 저장 전에 고쳐야 하는 품목을 강조한다.
- * - "unmatched": 미등록. 이름 자리에 원문을 보여 주고 "미등록"을 붙인다
+ * - "unmatched": 이름 자리에 원문을 보여 주고 "사전에 없는 재료"를 붙인다
  * - "review": 확인 필요
  * - null: 강조하지 않음
  */

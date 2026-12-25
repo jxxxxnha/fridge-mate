@@ -6,7 +6,7 @@ import { toIdList } from "@/lib/ingredient-id-list";
 import { createClient } from "@/lib/supabase/server";
 
 // 재료 설정 저장 (MY-3). 마이페이지의 재료 설정에서 [저장]을 누르면 화면이 부른다.
-// 집에 있는 양념과 못 먹는 재료를 DB 함수 하나(update_ingredient_prefs)로 한 번에 바꾼다.
+// 보유 양념과 제외 재료를 DB 함수 하나(update_ingredient_prefs)로 한 번에 바꾼다.
 // 하나라도 실패하면 아무것도 바뀌지 않는다 (supabase/migrations/20261217120000_update_ingredient_prefs.sql).
 
 export type SaveResult =

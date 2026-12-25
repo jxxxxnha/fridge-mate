@@ -54,7 +54,7 @@ const SAMPLE_CARDS = [
   },
   // 사용자가 직접 넣은 날짜
   { name: "달걀", quantity: 10, unit: "개", expiresAt: "2026-12-25", expiresSource: "user" },
-  // 사전에는 실온 값(180일)만 있다 → 냉장에 두면 소비기한 모름
+  // 사전에는 실온 값(180일)만 있다 → 냉장에 두면 소비기한 미등록
   {
     name: "간장", quantity: 500, unit: "ml", expiresSource: null,
     expiresAt: calcExpiryDate("2026-12-14", "fridge", { shelf_life_fridge_days: null, shelf_life_freezer_days: null, shelf_life_room_days: 180 }),

@@ -148,7 +148,7 @@ export function resolveExpiry(
     return { expires_at: current.expires_at, expires_source: current.expires_source, expiryKept: true }
   }
   // 추정이거나 날짜를 몰랐으면 새 위치의 기본값으로 다시 계산한다.
-  // 새 위치에 기본값이 없으면(달걀 냉동 등) "소비기한 모름"이 된다 (확인 화면과 같다)
+  // 새 위치에 기본값이 없으면(달걀 냉동 등) "소비기한 미등록"이 된다 (확인 화면과 같다)
   return { ...estimate(baseDateOf(current), storageType, shelfLife), expiryKept: false }
 }
 

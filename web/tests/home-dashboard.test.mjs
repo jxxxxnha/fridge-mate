@@ -18,7 +18,7 @@ test("임박 재료만 고르고, 받은 순서(소비기한 가까운 순)와 �
   const today = row("2026-12-21");
   const edge = row("2026-12-24"); // 3일 남음: 임박
   const fresh = row("2026-12-25"); // 4일 남음: 여유
-  const unknown = row(null); // 소비기한 모름
+  const unknown = row(null); // 소비기한 미등록
   const summary = summarizeHome([expired, today, edge, fresh, unknown], TODAY);
   assert.deepEqual(summary.expiring, [
     { item: today, daysLeft: 0 },
