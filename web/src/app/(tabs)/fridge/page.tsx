@@ -23,7 +23,7 @@ import { ShakeButton } from "./shake-button";
 // 내 냉장고 · 냉장고 안 (DESIGN-4 시안 02). 냉장고 탭의 첫 화면이다. 홈의 [냉장고 열기]와 재료 등록을 마친 뒤 여기로 온다.
 // 냉장·냉동 재료를 선반에 놓고(fridge-layout.ts) 임박 재료에 남은 날 꼬리표를 단다. 재료를 누르면 재료 상세로 간다.
 // 한 장보다 많으면 옆으로 넘겨 본다 (scene-pager.tsx).
-// 아래: 개수 줄과 [목록으로 보기](→ /fridge/list), [냉장고 털기](→ 완료 창, shake-button.tsx).
+// 위: [냉장고 | 목록](→ /fridge/list, fridge-scene.tsx가 그린다). 아래: 개수 줄, [냉장고 털기](→ 완료 창, shake-button.tsx).
 // 움직임 (DESIGN-5, globals.css의 fm-*): 임박 재료 흔들림, 방금 등록한 재료 튀어나옴, 털기와 닫기. 홈에서 문이 열리는 것은 lib/door-opening.ts.
 // 등록·수정·다 먹음 뒤 바로 반영되도록 캐시하지 않고 요청마다 읽는다.
 // 바꾸는 쪽이 revalidatePath("/fridge", "layout")를 불러 장면과 목록을 같이 새로 그린다
@@ -134,18 +134,12 @@ async function SceneItems({ searchParams }: { searchParams: FridgeSearchParams }
       {/* 털기 완료 창 뒤를 어둡게 하는 층. 임박 재료(z 35)만 이 위로 올라온다 (globals.css의 fm-dim) */}
       <div aria-hidden className="fm-dim" />
       {/* 아래 버튼 줄은 줄이지 않고 화면 바닥 기준으로 둔다. 탭 바(65px) 위 18px에 [냉장고 털기], 그 위 8px에 개수 줄 */}
-      <div
-        className="fm-hide-on-pour absolute right-1 left-5 z-10 flex h-8 items-center justify-between gap-2 text-sm font-medium"
+      <p
+        className="fm-hide-on-pour absolute left-5 z-10 text-sm leading-8 font-medium whitespace-nowrap"
         style={{ bottom: "calc(143px + env(safe-area-inset-bottom, 0px))" }}
       >
-        <p className="whitespace-nowrap">
-          냉장&nbsp;<b className="text-scene-count">{layout.fridge}</b>&nbsp;· 냉동&nbsp;<b>{layout.freezer}</b>&nbsp;· 임박&nbsp;
-          <b>{summary.expiringCount}</b>
-        </p>
-        <Link href="/fridge/list" className="flex h-11 shrink-0 items-center rounded-sm px-2 active:bg-door-ink/5">
-          목록으로 보기
-        </Link>
-      </div>
+        냉장 <b className="text-scene-count">{layout.fridge}</b> · 냉동 <b>{layout.freezer}</b> · 임박 <b>{summary.expiringCount}</b>
+      </p>
       <ShakeButton
         disabled={empty}
         urgentCount={summary.expiringCount}
