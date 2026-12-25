@@ -680,6 +680,7 @@ export type Database = {
           factor: number
         }[]
       }
+      cooking_ticket: { Args: { p_request_id: string }; Returns: Json }
       give_image_consent: { Args: Record<PropertyKey, never>; Returns: Json }
       mark_beta_invited: { Args: { p_user_id: string }; Returns: undefined }
       redeem_invite_code: { Args: { p_code: string }; Returns: Json }
