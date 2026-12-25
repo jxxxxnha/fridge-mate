@@ -48,10 +48,12 @@ export async function saveIngredientPrefs(stapleIds: unknown, excludedIds: unkno
     return SAVE_FAILED;
   }
 
-  // 추천 목록, 홈의 추천, 레시피 상세가 바뀐 설정으로 다시 계산되도록, 브라우저가 기억해 둔 화면을 버린다
+  // 추천 목록, 홈의 추천, 레시피 상세가 바뀐 설정으로 다시 계산되도록, 브라우저가 기억해 둔 화면을 버린다.
+  // 마이페이지의 재료 설정 카드도 바뀐 설정을 보여 줘야 해서 같이 버린다
   revalidatePath("/my/ingredients");
   revalidatePath("/recipes");
   revalidatePath("/home");
   revalidatePath("/recipes/[id]", "page");
+  revalidatePath("/my");
   return { status: "saved" };
 }

@@ -81,6 +81,15 @@ test("다른 탭에서 이미 되돌렸으면 성공으로 본다", async () => 
   assert.ok(revalidated.includes("/fridge layout"));
   // 홈 메모의 임박 재료도 다시 그린다 (HOME-1, DESIGN-4)
   assert.ok(revalidated.includes("/home"));
+  // 마이페이지의 소비 기록 캘린더와 냉털 성공도 다시 그린다
+  assert.ok(revalidated.includes("/my"));
+});
+
+test("다 먹음·버림이 성공하면 마이페이지의 소비 기록도 다시 그린다", async () => {
+  const rows = [{ id: 1, user_id: USER, status: "active", finished_at: null }];
+  const { finishInventoryItem, revalidated } = load(rows);
+  assert.equal((await finishInventoryItem(1, "consumed")).ok, true);
+  assert.ok(revalidated.includes("/my"));
 });
 
 test("다른 상태로 바뀌었으면 다시 시도하지 않게 찾을 수 없음으로 알린다", async () => {

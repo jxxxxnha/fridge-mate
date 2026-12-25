@@ -6,7 +6,7 @@ import { RetryButton } from "@/components/retry-button";
 import { createClient } from "@/lib/supabase/server";
 import { IngredientSettings } from "./ingredient-settings";
 
-// 재료 설정 (MY-3): /my/ingredients. 마이페이지의 [재료 설정]에서 온다.
+// 재료 설정 (MY-3): /my/ingredients. 마이페이지 재료 설정 카드의 [편집]에서 온다.
 // 온보딩에서 고른 집에 있는 양념과 못 먹는 재료를 다시 고른다. [저장]을 눌러야 저장된다.
 export default function IngredientSettingsPage() {
   return (
