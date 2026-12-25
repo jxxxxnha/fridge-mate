@@ -20,6 +20,16 @@
   src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2411-3@1.0/Ownglyph_ParkDaHyun.woff2") format("woff2");
   font-display: swap;
 }
+/*
+  로그인 화면의 앱 이름에만 쓰는 글꼴 Ok단단체 (시안 11). 이것도 파일을 다시 올리는 것이 금지라 웹폰트 주소로 불러온다.
+  이름이 처음부터 이 글꼴로 보이게 login/page.tsx가 같은 주소를 미리 받는다. 주소를 바꿀 때는 두 곳을 같이 고친다
+*/
+@font-face {
+  font-family: "Ok DanDan";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2508-2@1.0/OkDanDan-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
 
 @theme inline {
   --color-background: var(--background);
@@ -27,6 +37,8 @@
   --font-sans: var(--font-suite);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-suite);
+  /* Ok단단체: 로그인 화면의 앱 이름 */
+  --font-logo: "Ok DanDan", var(--font-suite), sans-serif;
   /* 그리운 프롬솔: 메모 제목 "오늘 먹을 것" */
   --font-memo: "Griun Fromsol", var(--font-suite), cursive;
   /* 온글잎 박다현체: 날짜, 폴라로이드 글자 */
@@ -177,6 +189,10 @@
   --door-line: rgb(0 0 0 / 18%); /* 메모 줄 사이 점선 */
   --door-photo: #e4ebea; /* 폴라로이드 사진 자리 */
   --door-bg: #f3f5f6; /* 문 그림을 받기 전에 보이는 바탕 */
+  /* 로그인 화면의 접시 (시안 11). 흰 접시 그림이라 다크 모드에서도 바꾸지 않는다 */
+  --login-plate: #e4ebea; /* 접시 받침 */
+  --login-plate-rim: #f3f6f6; /* 접시 안쪽 테 */
+  --login-plate-in: #ffffff;
   /*
     냉장고 안 장면 (DESIGN-4 시안 02). 밝은 냉장고 안 그림 위 글자라 다크 모드에서도 바꾸지 않는다.
     글자는 --door-ink, 임박 꼬리표는 --door-warn을 같이 쓴다. 시안의 칸 이름(#4e5f66), 냉장 수(#467c1a),
@@ -525,5 +541,186 @@
   :is([data-scene-phase="pour"], [data-scene-phase="done"]) [data-scene-page="0"] .fm-item .fm-r {
     animation-duration: 1ms;
     animation-delay: 0ms;
+  }
+}
+
+/*
+  로그인 화면의 접시 장면 (시안 11, login-stage.tsx). 시간과 곡선은 시안 그대로다. 한 바퀴가 6초이고 처음부터 되풀이한다.
+  0.08초부터 재료가 0.2초마다 하나씩 떨어짐 → 2.05초 연기가 피어오름 → 2.23초 연기 속에서 재료가 된장찌개로 바뀜
+  → 2.58초 연기가 걷힘 → 3.05초 추천 레시피 카드 → 5.4초 사라짐
+  키프레임의 %는 6초를 100%로 본 때다 (1% = 0.06초). 위치와 투명도만 움직인다. 재료의 그림자와 흐림은 그림 파일에 들어 있다.
+  재료마다 떨어지기 시작하는 자리(--x0 --y0 --tilt0), 놓인 기울기(--tilt), 사라질 때 모이는 쪽(--x1 --y1), 늦게 시작하는 시간(--delay)은
+  login-stage.tsx가 넣는다. 연기와 부스러기도 같은 이름을 쓴다
+*/
+/* 재료 하나가 0.55초 동안 떨어져 놓인다. 두 배 크기에서 작아지며 떨어져서 위에서 내려오는 것처럼 보인다 */
+@keyframes lm-fall {
+  0% {
+    transform: translate(var(--x0), var(--y0)) rotate(var(--tilt0)) scale(2);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.6, 1.25);
+  }
+  9.17%, 100% { transform: translate(0, 0) rotate(var(--tilt)) scale(1); }
+}
+/*
+  떨어지는 동안 흐린 그림에서 또렷한 그림으로 바뀐다. 또렷한 그림이 흐린 그림 밑에서 먼저 다 나타난 뒤에 흐린 그림이 걷힌다.
+  둘을 함께 바꾸면 그 사이에 재료가 비쳐 보인다.
+  50% 뒤에는 바깥(lm-gather)이 이미 사라져 있다. 다음 바퀴에 놓인 채로 보이지 않게 미리 숨긴다
+*/
+@keyframes lm-sharpen {
+  0%, 4.4% { opacity: 0; animation-timing-function: linear; }
+  5.4%, 50% { opacity: 1; }
+  50.01%, 100% { opacity: 0; }
+}
+@keyframes lm-unblur {
+  0% { opacity: 0; animation-timing-function: linear; }
+  2%, 5.3% { opacity: 1; animation-timing-function: ease-in; }
+  7.8%, 100% { opacity: 0; }
+}
+/* 연기 속에서 재료가 가운데로 모이며 사라진다 */
+@keyframes lm-gather {
+  0%, 37.17% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; animation-timing-function: ease-in; }
+  40.5% { opacity: 0; }
+  42.17%, 100% { transform: translate(var(--x1), var(--y1)) rotate(30deg) scale(0.6); opacity: 0; }
+}
+/* 연기: 피어오르고(0.22초) 조금 더 부풀다가 걷힌다 */
+@keyframes lm-puff-move {
+  0%, 34.17% { transform: translate(0, 0) scale(0.15); animation-timing-function: ease-out; }
+  37.83% { transform: translate(0, 0) scale(1); animation-timing-function: ease-out; }
+  43% { transform: translate(var(--x1), var(--y1)) scale(1.12); animation-timing-function: ease-out; }
+  58%, 100% { transform: translate(var(--x2), var(--y2)) scale(1.9); }
+}
+@keyframes lm-puff-fade {
+  0%, 34.17% { opacity: 0; animation-timing-function: ease-out; }
+  36.67% { opacity: 1; }
+  43% { opacity: 1; animation-timing-function: ease-in; }
+  54.67%, 100% { opacity: 0; }
+}
+@keyframes lm-crumb-move {
+  0%, 34.17% { transform: translate(0, 0) scale(0.4); animation-timing-function: cubic-bezier(0.1, 0.8, 0.3, 1); }
+  44.17%, 100% { transform: translate(var(--x1), var(--y1)) scale(1); }
+}
+@keyframes lm-crumb-fade {
+  0%, 34.17% { opacity: 0; }
+  35% { opacity: 1; }
+  37.17% { opacity: 1; animation-timing-function: ease-in; }
+  42.17%, 100% { opacity: 0; }
+}
+/* 연기가 피어오를 때 접시가 눌렸다가 돌아온다 */
+@keyframes lm-plate {
+  0%, 34.17% { transform: scale(1); animation-timing-function: ease-in; }
+  35.5%, 37.17% { transform: scale(0.965); animation-timing-function: cubic-bezier(0.3, 1.6, 0.5, 1); }
+  43%, 100% { transform: scale(1); }
+}
+@keyframes lm-dish {
+  0%, 39.67% { opacity: 0; animation-timing-function: ease-out; }
+  47.17% { opacity: 1; }
+  90% { opacity: 1; animation-timing-function: ease-in; }
+  98.33%, 100% { opacity: 0; }
+}
+@keyframes lm-card-first {
+  0%, 1.33% { transform: translateY(8px); opacity: 0; }
+  7.17%, 34.17% { transform: translateY(0); opacity: 1; }
+  38.33%, 100% { transform: translateY(-6px); opacity: 0; }
+}
+@keyframes lm-card-last {
+  0%, 50.83% { transform: translateY(10px); opacity: 0; }
+  57.5%, 90% { transform: translateY(0); opacity: 1; }
+  96.67%, 100% { transform: translateY(0); opacity: 0; }
+}
+
+/* 시작하기 전에는 빈 접시만 보인다 */
+.lm-item,
+.lm-plate,
+.lm-puff,
+.lm-crumb,
+.lm-card,
+.lm-sharp,
+.lm-blur,
+.lm-dish {
+  position: absolute;
+}
+.lm-puff,
+.lm-crumb,
+.lm-card,
+.lm-sharp,
+.lm-blur,
+.lm-dish {
+  opacity: 0;
+}
+.lm-sharp,
+.lm-blur,
+.lm-puff,
+.lm-dish {
+  max-width: none;
+}
+.lm-fall {
+  position: absolute;
+  inset: 0;
+}
+.lm-plate {
+  border-radius: 50%;
+  background: var(--login-plate);
+}
+/* 접시 안쪽. 지름 280 가운데 228이고, 흰 바닥 둘레에 12만큼 테를 두른다 */
+.lm-plate::before {
+  content: "";
+  position: absolute;
+  inset: 9.286%;
+  border-radius: 50%;
+  background: var(--login-plate-in);
+  box-shadow:
+    0 calc(var(--u) * 14) calc(var(--u) * 30) rgb(0 0 0 / 10%),
+    inset 0 0 0 calc(var(--u) * 12) var(--login-plate-rim);
+}
+.lm-crumb {
+  border-radius: 50%;
+  background: var(--login-plate-in);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+}
+.lm-card {
+  @apply rounded-sm bg-background text-ink;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 8%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-login-playing] .lm-item {
+    animation: lm-gather 6s infinite;
+  }
+  [data-login-playing] .lm-fall {
+    animation: lm-fall 6s var(--delay) infinite;
+  }
+  [data-login-playing] .lm-sharp {
+    animation: lm-sharpen 6s var(--delay) infinite;
+  }
+  [data-login-playing] .lm-blur {
+    animation: lm-unblur 6s var(--delay) infinite;
+  }
+  [data-login-playing] .lm-puff {
+    animation:
+      lm-puff-move 6s var(--delay) infinite,
+      lm-puff-fade 6s var(--delay) infinite;
+  }
+  [data-login-playing] .lm-crumb {
+    animation:
+      lm-crumb-move 6s infinite,
+      lm-crumb-fade 6s infinite;
+  }
+  [data-login-playing] .lm-plate {
+    animation: lm-plate 6s infinite;
+  }
+  [data-login-playing] .lm-dish {
+    animation: lm-dish 6s infinite;
+  }
+  [data-login-playing] .lm-card-first {
+    animation: lm-card-first 6s infinite;
+  }
+  [data-login-playing] .lm-card-last {
+    animation: lm-card-last 6s infinite;
+  }
+}
+/* 동작 줄이기: 기다리지 않고 완성된 모습만 보인다 */
+@media (prefers-reduced-motion: reduce) {
+  .lm-dish,
+  .lm-card-last {
+    opacity: 1;
   }
 }
