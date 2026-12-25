@@ -165,9 +165,7 @@ export function OnboardingFlow({
           <h1 id="onboarding-consent" className="text-2xl font-extrabold">
             사진 보관 동의
           </h1>
-          <div className="rounded-sm border border-line bg-background px-4 pt-4 pb-1">
-            <ImageConsentText className="text-[13px] leading-[1.65]" />
-          </div>
+          <ImageConsentText />
         </section>
       ) : (
         <section aria-labelledby="onboarding-pick" className="flex flex-1 flex-col px-4 pt-1 pb-8">
