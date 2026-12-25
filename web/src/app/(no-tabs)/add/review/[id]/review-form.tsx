@@ -1,11 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import type { DictionaryAlias } from "@/components/ingredient/ingredient-search";
-import { Button } from "@/components/ui/button";
+import { FlowScreen } from "@/components/flow-screen";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { getTodayKST } from "@/lib/expiry";
 import { recognitionFlow } from "@/lib/registration-flow";
 import { MAX_SAVE_ITEMS, type SaveResponse } from "@/lib/recognition-save";
@@ -13,12 +15,16 @@ import type { RecognizedItem } from "@/lib/recognition-transform";
 import {
   blankDraft,
   firstBlockingIndex,
+  formatReviewDate,
   fromRecognized,
+  REVIEW_TITLE,
+  reviewReason,
   toSaveItems,
   type ReviewDraft,
   type ReviewIngredient,
 } from "@/lib/review-draft";
-import type { SourceType } from "@/lib/source-type";
+import { SOURCE_TYPE_LABELS, type SourceType } from "@/lib/source-type";
+import { cn } from "@/lib/utils";
 import { ReviewItemRow } from "./review-item-row";
 import { ReviewItemSheet } from "./review-item-sheet";
 
@@ -40,7 +46,8 @@ const SAVE_ERROR_MESSAGES: Record<Extract<SaveResponse, { ok: false }>["reason"]
   error: "저장 실패",
 };
 
-// 확인 화면 본체 (ADD-5). 품목 목록을 들고, 편집·삭제·추가·저장을 한다.
+// 확인 화면 본체 (ADD-5, 시안 07-2). 품목 목록을 들고, 편집·삭제·추가·저장을 한다.
+// 위에는 확인이 필요한 품목을, 아래에는 바로 넣을 품목을 모은다. 고치면 아래 묶음으로 옮겨 간다.
 // 고친 내용은 이 화면 안에서만 들고 있다. 새로고침하면 서버가 AI 원본에서 다시 만든 목록으로 돌아간다.
 export function ReviewForm({
   recognitionId,
@@ -49,7 +56,7 @@ export function ReviewForm({
   purchasedAt,
   defaultPurchasedAt,
   items,
-  nonFoodCount,
+  nonFoodNames,
   ingredients,
   aliases,
 }: {
@@ -60,7 +67,8 @@ export function ReviewForm({
   /** 새로 추가한 재료의 산 날. 영수증 구매일, 없으면 인식 기록을 만든 날 */
   defaultPurchasedAt: string;
   items: RecognizedItem[];
-  nonFoodCount: number;
+  /** "음식 아님"으로 뺀 품목의 원문 */
+  nonFoodNames: readonly string[];
   ingredients: ReviewIngredient[];
   aliases: DictionaryAlias[];
 }) {
@@ -71,10 +79,17 @@ export function ReviewForm({
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<SaveError | null>(null);
+  const [askingRetake, setAskingRetake] = useState(false);
   const nextSeq = useRef(1);
+  // [다시 찍기]를 누를 때 고친 것이 있는지 비교한다
+  const [initialEntries] = useState(() => JSON.stringify(entries));
 
-  // 영수증이면 가게 이름과 구매일. 사진에는 없다
-  const receiptMeta = sourceType === "receipt" ? [storeName, purchasedAt].filter(Boolean) : [];
+  // 무엇을 읽은 결과인지: 영수증이면 가게 이름(못 읽었으면 "영수증")과 구매일, 사진이면 "식재료 사진"
+  const source = (sourceType === "receipt" && storeName) || SOURCE_TYPE_LABELS[sourceType];
+  // 고치거나 지우면 개수와 묶음이 바로 바뀐다. 지운 품목은 있던 묶음에 자리를 남긴다
+  const checkEntries = entries.filter((entry) => reviewReason(entry.draft) !== null);
+  const readyEntries = entries.filter((entry) => reviewReason(entry.draft) === null);
+  const checkCount = checkEntries.filter((entry) => !entry.deleted).length;
   // 저장 서버는 한 번에 100개까지 받는다 (MAX_SAVE_ITEMS). 지운 품목은 세지 않는다
   const liveCount = entries.filter((entry) => !entry.deleted).length;
   const sheetDraft =
@@ -89,17 +104,33 @@ export function ReviewForm({
     else updateEntry(draft.key, (entry) => ({ ...entry, draft }));
     setSaveError(null);
     setSheet(null);
+    focusEntry(draft.key);
   }
 
   function handleDelete() {
-    if (sheet?.kind === "edit") updateEntry(sheet.key, (entry) => ({ ...entry, deleted: true }));
+    if (sheet?.kind === "edit") {
+      updateEntry(sheet.key, (entry) => ({ ...entry, deleted: true }));
+      focusEntry(sheet.key);
+    }
     setSheet(null);
+  }
+
+  // 고친 것이 없으면 바로 사진 고르기로 간다. 있으면 사라지는 것을 먼저 알린다 (디자인 담당 결정 2026-12-26)
+  function handleRetake() {
+    if (JSON.stringify(entries) === initialEntries) retake();
+    else setAskingRetake(true);
+  }
+
+  // 확인 화면 기록을 사진 화면으로 바꾼다. 거기서 뒤로 가면 등록 방식 화면이 나온다.
+  // 저장하지 않은 인식 기록은 그대로 남고, 새 사진을 고르면 새 등록으로 센다 (LOG-3)
+  function retake() {
+    router.replace(`/add/photo?source_type=${sourceType}`);
   }
 
   async function handleSave() {
     const live = entries.filter((entry) => !entry.deleted).map((entry) => entry.draft);
     if (live.length === 0) {
-      setSaveError({ message: "저장할 재료 없음" });
+      setSaveError({ message: "넣을 재료 없음" });
       return;
     }
     if (live.length > MAX_SAVE_ITEMS) {
@@ -146,83 +177,105 @@ export function ReviewForm({
     setSaving(false);
   }
 
+  const rows = (list: readonly Entry[]) =>
+    list.map(({ draft, deleted }) =>
+      deleted ? (
+        <DeletedRow
+          key={draft.key}
+          draft={draft}
+          onRestore={() => {
+            updateEntry(draft.key, (entry) => ({ ...entry, deleted: false }));
+            focusEntry(draft.key);
+          }}
+        />
+      ) : (
+        <ReviewItemRow
+          key={draft.key}
+          draft={draft}
+          onSelect={() => setSheet({ kind: "edit", key: draft.key, showIssues: false })}
+        />
+      ),
+    );
+
   return (
-    <div className="flex flex-1 flex-col">
-      <div className="flex flex-1 flex-col gap-3 pb-6">
-        {receiptMeta.length > 0 && (
-          <p className="px-4 text-sm text-muted-foreground tabular-nums">{receiptMeta.join(" · ")}</p>
+    // 아래 고정 바가 홈 바 자리를 직접 비운다
+    <FlowScreen
+      title={REVIEW_TITLE}
+      fallback="/add"
+      className="pb-0"
+      action={
+        <button
+          type="button"
+          onClick={handleRetake}
+          disabled={saving}
+          className="flex h-11 shrink-0 items-center rounded-sm px-2 text-sm font-semibold text-ink-sub active:bg-ink/5 disabled:opacity-50"
+        >
+          다시 찍기
+        </button>
+      }
+    >
+      <div className="flex-1 px-5 pt-1 pb-8">
+        <p className="text-[13px] text-ink-sub break-keep wrap-anywhere">
+          {source}
+          {/* 가게 이름이 길어 줄이 넘어가도 날짜는 갈라지지 않는다 */}
+          {purchasedAt && <span className="tabular-nums whitespace-nowrap"> · {formatReviewDate(purchasedAt)}</span>}
+        </p>
+        <h2 className="mt-1 text-[22px] font-extrabold tabular-nums">음식 {items.length}개 찾음</h2>
+        {checkCount > 0 && (
+          <p className="mt-1 text-sm text-ink-sub tabular-nums">확인 필요 {checkCount}개만 고치면 끝</p>
         )}
 
         {/* 저장 중에는 목록을 잠근다. 기다리는 사이 고친 값은 저장되지 않기 때문이다 */}
         <fieldset disabled={saving} className="min-w-0">
-          {/* 카드로 감싸지 않고 구분선 있는 목록으로 둔다 (DESIGN.md 3장) */}
-          <ul className="divide-y divide-border border-y border-border">
-            {entries.map(({ draft, deleted }) =>
-              deleted ? (
-                <li key={draft.key} className="flex min-h-14 items-center justify-between gap-3 px-4">
-                  <p className="min-w-0 truncate text-muted-foreground">
-                    {draft.name ?? draft.raw_name} 삭제됨
-                  </p>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => updateEntry(draft.key, (entry) => ({ ...entry, deleted: false }))}
-                    className="h-11 shrink-0 px-3 text-base"
-                  >
-                    되돌리기
-                  </Button>
-                </li>
-              ) : (
-                <ReviewItemRow
-                  key={draft.key}
-                  draft={draft}
-                  onSelect={() => setSheet({ kind: "edit", key: draft.key, showIssues: false })}
-                />
-              ),
-            )}
-          </ul>
+          {checkEntries.length > 0 && (
+            <Group title="확인 필요" count={checkCount} tone="warn">
+              {rows(checkEntries)}
+            </Group>
+          )}
+          {readyEntries.length > 0 && (
+            <Group title="바로 넣을 재료" count={liveCount - checkCount} tone="main">
+              {rows(readyEntries)}
+            </Group>
+          )}
 
-          <div className="px-4 pt-3">
-            <Button
-              type="button"
-              variant="outline"
-              // 100개가 차면 더 넣지 못한다. 저장 서버가 그보다 많으면 거절한다
-              disabled={liveCount >= MAX_SAVE_ITEMS}
-              onClick={() =>
-                setSheet({ kind: "add", draft: blankDraft(nextSeq.current++, defaultPurchasedAt) })
-              }
-              className="h-11 gap-2 px-4 text-base"
-            >
-              <Plus className="size-5" aria-hidden />
-              재료 추가
-            </Button>
-          </div>
+          <button
+            type="button"
+            // 100개가 차면 더 넣지 못한다. 저장 서버가 그보다 많으면 거절한다
+            disabled={liveCount >= MAX_SAVE_ITEMS}
+            onClick={() => setSheet({ kind: "add", draft: blankDraft(nextSeq.current++, defaultPurchasedAt) })}
+            className="-mx-5 flex h-12 w-[calc(100%+2.5rem)] items-center gap-1.5 px-5 text-sm font-semibold text-ink-sub active:bg-ink/5 disabled:opacity-50"
+          >
+            <Plus aria-hidden className="size-4.5" />
+            재료 추가
+          </button>
         </fieldset>
 
-        {nonFoodCount > 0 && (
-          <p className="px-4 text-sm text-muted-foreground">음식이 아닌 품목 {nonFoodCount}개 제외됨</p>
+        {nonFoodNames.length > 0 && (
+          <p className="mt-3 text-xs text-ink-sub break-keep wrap-anywhere">
+            저장 안 함 {nonFoodNames.length} · {nonFoodNames.join(", ")} (음식 아님)
+          </p>
         )}
       </div>
 
-      {/* 주 버튼은 하나, 하단 고정. 홈 바에 가리지 않게 여백은 화면 틀(no-tabs layout)이 둔다 */}
-      <div className="sticky bottom-0 flex flex-col gap-2 border-t border-border bg-background px-4 py-3">
+      {/* 주 버튼은 하나, 하단 고정 */}
+      <div className="sticky bottom-0 flex flex-col gap-2 border-t border-line-strong bg-background px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)]">
         {saveError && (
           <div className="flex items-center justify-between gap-3">
-            <p role="alert" className="text-destructive">
+            <p role="alert" className="text-warn">
               {saveError.message}
             </p>
             {saveError.needsLogin && (
               <Link
                 href={`/login?next=${encodeURIComponent(`/add/review/${recognitionId}`)}`}
-                className="flex h-11 shrink-0 items-center rounded-lg border border-border px-4 text-base active:bg-muted"
+                className={cn(buttonVariants({ variant: "sub", size: "cta" }), "h-11 shrink-0")}
               >
                 로그인
               </Link>
             )}
           </div>
         )}
-        <Button type="button" onClick={handleSave} disabled={saving} className="h-12 text-base">
-          {saving ? "저장 중" : "저장"}
+        <Button type="button" variant="main" size="cta" onClick={handleSave} disabled={saving} className="tabular-nums">
+          {saving ? "넣는 중" : liveCount > 0 ? `음식 ${liveCount}개 냉장고에 넣기` : "냉장고에 넣기"}
         </Button>
       </div>
 
@@ -237,6 +290,75 @@ export function ReviewForm({
         onDelete={handleDelete}
         onClose={() => setSheet(null)}
       />
-    </div>
+
+      {/* 재료 설정의 "저장하지 않은 변경"과 같은 모양이다 (MY-3) */}
+      <Drawer open={askingRetake} onOpenChange={setAskingRetake}>
+        <DrawerContent className="mx-auto max-w-[480px] pb-[env(safe-area-inset-bottom)]">
+          <div className="flex flex-col gap-5 p-4 text-ink">
+            <DrawerTitle className="text-[17px] font-bold">고친 내용이 사라짐</DrawerTitle>
+            <div className="flex flex-col gap-2">
+              <Button type="button" variant="main" size="cta" onClick={() => setAskingRetake(false)}>
+                계속 고치기
+              </Button>
+              <Button type="button" variant="sub" size="cta" onClick={retake}>
+                다시 찍기
+              </Button>
+            </div>
+          </div>
+        </DrawerContent>
+      </Drawer>
+    </FlowScreen>
   );
+}
+
+// 묶음 하나: 점, 이름, 개수, 아래 선 (시안 07-2). 카드로 감싸지 않고 구분선 있는 목록으로 둔다 (DESIGN.md 3장)
+function Group({
+  title,
+  count,
+  tone,
+  children,
+}: {
+  title: string;
+  count: number;
+  tone: "warn" | "main";
+  children: ReactNode;
+}) {
+  return (
+    <section className="mt-4.5">
+      <h3 className="flex h-7.5 items-center gap-1.5 border-b border-line text-[13px] font-bold">
+        <span aria-hidden className={cn("size-1.5 rounded-full", tone === "warn" ? "bg-warn" : "bg-main")} />
+        {title}
+        <span className={cn("tabular-nums", tone === "warn" ? "text-warn" : "text-main")}>{count}</span>
+      </h3>
+      <ul>{children}</ul>
+    </section>
+  );
+}
+
+function DeletedRow({ draft, onRestore }: { draft: ReviewDraft; onRestore: () => void }) {
+  return (
+    <li
+      id={`review-${draft.key}`}
+      tabIndex={-1}
+      className="flex min-h-14 items-center justify-between gap-3 border-b border-line py-1.5 outline-none"
+    >
+      <p className="min-w-0 text-sm text-ink-sub break-keep wrap-anywhere">{draft.name ?? draft.raw_name} 삭제됨</p>
+      <button
+        type="button"
+        onClick={onRestore}
+        className="-mr-2 flex h-11 shrink-0 items-center rounded-sm px-2 text-sm font-semibold active:bg-ink/5"
+      >
+        되돌리기
+      </button>
+    </li>
+  );
+}
+
+// 고치면 줄이 다른 묶음으로 옮겨 가고, 지우면 [되돌리기] 줄로 바뀐다. 눌렀던 줄이 없어져서 포커스를 잃으니 새 줄로 옮겨 준다.
+// 화면 읽기 프로그램과 키보드가 그 줄에서 이어 가게 하려는 것이라, 버튼이 아니라 줄(li)에 두어 포커스 테두리가 보이지 않게 한다.
+// 새 줄이 그려진 다음에 옮긴다
+function focusEntry(key: string) {
+  window.setTimeout(() => {
+    document.getElementById(`review-${key}`)?.focus({ preventScroll: true });
+  });
 }
