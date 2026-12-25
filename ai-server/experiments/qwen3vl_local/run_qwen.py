@@ -115,8 +115,9 @@ def main() -> None:
     info = {"model": args.model, "adapter": str(args.adapter) if args.adapter else None, "device": args.device, "dtype": args.dtype, "batch": args.batch,
             "load_seconds": round(load_seconds, 1), "peak_ram_gb": round(memory.peak / 1e9, 2), "torch": torch.__version__,
             "max_new": args.max_new, "timeout": args.timeout, "commit": getattr(model.config, "_commit_hash", None)}
-    if args.device == "cuda":
-        info |= {"gpu": torch.cuda.get_device_name(0), "peak_vram_gb": round(torch.cuda.max_memory_allocated() / 1e9, 2)}
+    if args.device in ("cuda", "xpu"):
+        gpu = getattr(torch, args.device)
+        info |= {"gpu": gpu.get_device_name(0), "peak_vram_gb": round(gpu.max_memory_allocated() / 1e9, 2)}
     with (args.out / "_info.jsonl").open("a", encoding="utf-8") as file:
         file.write(json.dumps(info, ensure_ascii=False) + "\n")
     print("DONE", json.dumps(info, ensure_ascii=False), flush=True)
