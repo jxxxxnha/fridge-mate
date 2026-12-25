@@ -10,6 +10,7 @@
 | `/fridge/list` | 내 냉장고 목록. `tab`은 `fridge`·`freezer`·`room`, 없으면 전체. 위 검색칸은 재료 이름과 별명으로 거르고 주소에 남기지 않는다. 홈의 "오늘 먹을 것" 메모를 누르거나 요리 완료 뒤의 냉털 티켓을 닫으면 여기로 온다 | 있음 | `src/app/(tabs)/fridge/list` |
 | `/recipes` | 레시피 | 있음 | `src/app/(tabs)/recipes` |
 | `/my?month=YYYY-MM` | 마이페이지. 프로필, 이번 달 냉털 성공, 소비 기록 캘린더, 재료 설정 카드(편집은 `/my/ingredients`), 메뉴. `month`는 캘린더가 보여 줄 달이고, 없거나 틀리면 이번 달이다. 이번 달보다 뒤면 이번 달로, 가입한 달보다 앞이면 가입한 달로 맞춘다. 달을 넘기면 주소만 바꾸고(방문 기록은 쌓지 않아서 뒤로 가기는 마이페이지 전 화면으로 간다) 캘린더만 다시 그린다 | 있음 | `src/app/(tabs)/my` |
+| `/my/consent` | 사진 보관 동의. 동의한 사람은 동의한 날과 문구를 다시 보고, 아직인 사람은 [동의]를 누른다. 마이페이지의 메뉴에서 온다 | 없음 | `src/app/(no-tabs)/my/consent` |
 | `/add` | 등록 방식 선택 | 없음 | `src/app/(no-tabs)/add` |
 | `/add/photo?source_type=receipt` 또는 `=photo` | 사진 찍기와 올리기 (ADD-3에서 채움) | 없음 | `src/app/(no-tabs)/add/photo` |
 | `/add/manual` | 직접 입력. "저장"은 `/fridge?added=1`로 간다 (사진·영수증 인식 결과 확인의 저장도 같다) | 없음 | `src/app/(no-tabs)/add/manual` |

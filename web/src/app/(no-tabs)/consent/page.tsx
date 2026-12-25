@@ -68,7 +68,7 @@ async function Consent({
       <div className="flex-1 px-5 pb-8">
         <ImageConsentText />
       </div>
-      <ConsentForm next={next} laterHref={CONSENT_LATER_PATH} />
+      <ConsentForm next={next} here={consentPath(next)} laterHref={CONSENT_LATER_PATH} />
     </>
   );
 }
