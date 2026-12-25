@@ -1,21 +1,27 @@
 import Image from "next/image";
 import { Check } from "lucide-react";
 import { getIngredientPhoto } from "./ingredient-photos";
-import type { StaplePickerProps } from "./staple-checklist";
 
-// 온보딩(AUTH-3)의 기본 양념 사진 표 (시안 13). 한 줄에 세 칸이고, 기본 양념이 9개라 3 × 3이 된다.
-// 시안의 선 그림 대신 냉장고 목록과 같은 재료 사진을 쓴다 (docs/design/README.md).
-export function StaplePhotoGrid({
+// 재료를 사진 보고 고르는 표. 온보딩의 기본 양념(시안 13)과 자주 빼는 재료(시안 14)가 같이 쓴다. 한 줄에 세 칸이다.
+// 시안 13의 선 그림 대신 냉장고 목록과 같은 재료 사진을 쓴다 (docs/design/README.md).
+export function IngredientPhotoGrid({
   label,
-  seasonings,
+  items,
   checked,
   onToggle,
   disabled,
-}: StaplePickerProps) {
+}: {
+  /** 화면 읽기 프로그램이 읽는 묶음 이름. 화면의 제목과 같은 말을 넘긴다 */
+  label: string;
+  items: readonly { id: number; name: string }[];
+  checked: ReadonlySet<number>;
+  onToggle: (id: number, checked: boolean) => void;
+  disabled: boolean;
+}) {
   return (
     <fieldset disabled={disabled} className="grid min-w-0 grid-cols-3 gap-2">
       <legend className="sr-only">{label}</legend>
-      {seasonings.map((item) => {
+      {items.map((item) => {
         const photo = getIngredientPhoto(item.name);
         return (
           <label
@@ -29,7 +35,7 @@ export function StaplePhotoGrid({
               checked={checked.has(item.id)}
               onChange={(e) => onToggle(item.id, e.target.checked)}
             />
-            {/* 사진이 없는 양념도 자리를 비워 둬서 이름이 같은 높이에 온다. 이름이 아래 있어 읽기 프로그램에는 알리지 않는다 */}
+            {/* 사진이 없는 재료도 자리를 비워 둬서 이름이 같은 높이에 온다. 이름이 아래 있어 읽기 프로그램에는 알리지 않는다 */}
             <span className="size-12">
               {photo && (
                 <Image
@@ -44,10 +50,10 @@ export function StaplePhotoGrid({
               )}
             </span>
             {item.name}
-            {/* 색만으로 고른 것을 알리지 않게 체크 표시를 같이 그린다 (DESIGN.md 5장) */}
+            {/* 색만으로 고른 것을 알리지 않게 체크 표시를 같이 그린다 (DESIGN.md 5장). 고를 때만 커지며 나타나고, 뺄 때는 바로 사라진다 (시안) */}
             <span
               aria-hidden
-              className="invisible absolute top-1.5 right-1.5 flex size-5 items-center justify-center rounded-full bg-main text-main-foreground group-has-checked:visible"
+              className="absolute top-1.5 right-1.5 flex size-5 scale-40 items-center justify-center rounded-full bg-main text-main-foreground opacity-0 group-has-checked:scale-100 group-has-checked:opacity-100 motion-safe:group-has-checked:transition-[scale,opacity] motion-safe:group-has-checked:duration-200 motion-safe:group-has-checked:ease-[cubic-bezier(.3,1.6,.5,1)]"
             >
               <Check className="size-3" strokeWidth={3.2} />
             </span>

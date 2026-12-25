@@ -29,8 +29,10 @@ export type IngredientSearchProps = {
   onSelect: (ingredient: SelectedIngredient) => void;
   /** 입력 칸 위에 보이는 이름 */
   label?: string;
-  /** 이름의 글자 모양. 시안을 입힌 화면(직접 입력)에서만 넘긴다 */
+  /** 이름의 글자 모양. 시안을 입힌 화면(직접 입력, 온보딩)에서만 넘긴다 */
   labelClassName?: string;
+  /** 칸이 비었을 때 보이는 안내 글자. 예로 드는 재료는 사전에 있는 이름으로 쓴다 */
+  placeholder?: string;
   /**
    * 고른 뒤 칸을 비울지. 여러 재료를 이어서 고르는 화면(온보딩의 못 먹는 재료)에서 쓴다.
    * 끄면(기본) 고른 재료 이름이 칸에 남는다.
@@ -48,6 +50,7 @@ export function IngredientSearch({
   onSelect,
   label = "재료 이름",
   labelClassName = "text-sm font-medium",
+  placeholder = "예: 두부, 애호박",
   clearOnSelect = false,
 }: IngredientSearchProps) {
   const inputId = useId();
@@ -88,7 +91,7 @@ export function IngredientSearch({
           showTrigger={false}
           autoComplete="off"
           enterKeyHint="search"
-          placeholder="예: 두부, 애호박"
+          placeholder={placeholder}
           // 글자는 시안(15px)과 달리 16px이다. 더 작으면 아이폰이 칸을 누를 때 화면을 확대한다 (DESIGN.md 5장)
           className={cn(
             "h-11 w-full rounded-sm border-line-strong bg-background",

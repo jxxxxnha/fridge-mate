@@ -16,7 +16,7 @@ export default function OnboardingPage({
 }) {
   return (
     // 사전과 온보딩 여부, 주소의 ?next=는 요청 때 읽으므로 Suspense로 감싼다 (Cache Components)
-    <Suspense fallback={<p className="p-4 text-muted-foreground">불러오는 중</p>}>
+    <Suspense fallback={<p className="flex-1 bg-screen p-4 text-ink-sub">불러오는 중</p>}>
       <Onboarding searchParams={searchParams} />
     </Suspense>
   );
@@ -55,9 +55,11 @@ async function Onboarding({
     console.error("온보딩: 읽기 실패", profile.error ?? ingredients.error ?? aliases.error);
     // 오류는 원인 + 다음 행동 (DESIGN.md 2장)
     return (
-      <div className="flex items-center justify-between gap-3 p-4">
-        <p role="alert">사전을 불러오지 못함</p>
-        <RetryButton />
+      <div className="flex-1 bg-screen p-4 text-ink">
+        <div className="flex items-center justify-between gap-3">
+          <p role="alert">사전을 불러오지 못함</p>
+          <RetryButton />
+        </div>
       </div>
     );
   }
