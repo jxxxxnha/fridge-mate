@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
-  손글씨 글꼴 2종 (DESIGN-4). 홈 냉장고 문의 소품(날짜, 메모, 폴라로이드)에만 쓴다.
+  손글씨 글꼴 2종 (DESIGN-4). 홈 냉장고 문의 소품(날짜, 메모, 폴라로이드)과 냉털 티켓 한 줄에만 쓴다.
   파일의 복제·배포가 금지라 저장소에 넣지 않고 눈누의 웹폰트 주소로 불러온다 (docs/design/README.md "손글씨 글꼴").
   홈을 처음 열 때 두 파일(약 1.7MB)을 받는다. 받기 전과 인터넷이 끊겼을 때는 SUITE로 보인다
 */
@@ -41,7 +41,7 @@
   --font-logo: "Ok DanDan", var(--font-suite), sans-serif;
   /* 그리운 프롬솔: 메모 제목 "오늘 먹을 것" */
   --font-memo: "Griun Fromsol", var(--font-suite), cursive;
-  /* 온글잎 박다현체: 날짜, 폴라로이드 글자 */
+  /* 온글잎 박다현체: 날짜, 폴라로이드 글자, 냉털 티켓 한 줄 */
   --font-hand: "Ownglyph PDH", var(--font-suite), cursive;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -106,12 +106,19 @@
   --color-google: var(--google);
   --color-google-foreground: var(--google-foreground);
   --color-google-border: var(--google-border);
+  --color-ticket: var(--ticket);
+  --color-ticket-line: var(--ticket-line);
+  --color-ticket-label: var(--ticket-label);
+  --color-ticket-badge: var(--ticket-badge);
+  --color-ticket-tint: var(--ticket-tint);
+  --color-ticket-dim: var(--ticket-dim);
   /* 재료 사진 아래 그림자 (DESIGN-1 시안) */
   --drop-shadow-photo: 0 3px 3px rgb(0 0 0 / 16%);
   /* 등록 방식 그림(64px) 아래 그림자 (DESIGN-2 시안) */
   --drop-shadow-method: 0 4px 5px rgb(0 0 0 / 12%);
   /* 홈 냉장고 문의 메모와 폴라로이드, 자석 (DESIGN-4 시안) */
   --drop-shadow-paper: 0 8px 10px rgb(0 0 0 / 13%), 0 1px 1px rgb(0 0 0 / 10%);
+  --drop-shadow-ticket: 0 18px 26px rgb(0 0 0 / 35%); /* 냉털 티켓 (DESIGN-3 시안 09-1) */
   --drop-shadow-magnet: 0 4px 4px rgb(0 0 0 / 24%);
   /* 홈의 [냉장고 열기] (DESIGN-4 시안) */
   --shadow-door: 0 8px 18px rgb(0 0 0 / 18%);
@@ -232,6 +239,27 @@
   --google: #ffffff;
   --google-foreground: #1f1f1f;
   --google-border: #747775;
+  /*
+    냉털 티켓 (DESIGN-3 시안 09-1). 종이 모양이라 다크 모드에서도 바꾸지 않는다.
+    글자는 --door-ink, --door-ink-sub, --door-hand, 임박 꼬리표는 --door-warn, "요리 완료"는 --scene-initial을 같이 쓴다
+  */
+  --ticket: #fffdf8; /* 종이 */
+  --ticket-line: #d6dcdb; /* 절취선 */
+  --ticket-label: rgb(26 31 30 / 78%); /* 사진 위 "냉털 티켓" 바탕 */
+  --ticket-badge: #467c1a; /* "냉털 성공 +N" 바탕 */
+  --ticket-tint: #eef6dc; /* 쓴 재료 그림 바탕 */
+}
+/* 티켓 뒤를 어둡게. iOS 17.3까지는 ::backdrop이 :root의 값을 물려받지 못해서 같이 정한다 */
+:root,
+::backdrop {
+  --ticket-dim: rgb(12 18 17 / 66%);
+}
+/*
+  티켓이 떠 있는 동안 뒤의 레시피 화면을 멈춘다. 티켓이 화면보다 짧으면 사파리에서는
+  overscroll-behavior가 듣지 않아 뒤 화면이 따라 밀린다 (WebKit 버그 243452)
+*/
+:root:has([data-cook-ticket][open]) {
+  overflow: hidden;
 }
 
 .dark {
