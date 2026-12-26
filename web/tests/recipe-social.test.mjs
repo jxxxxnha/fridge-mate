@@ -68,7 +68,9 @@ test("상세에는 채널명과 확인한 영상 링크만 싣고, 영상을 꺼
     const from = (table) => {
       const result = { data: table === "recipes" ? row : [], error: null };
       const query = {
-        select: () => query, eq: () => query, order: () => query,
+        // !inner로 붙이면 실제 DB처럼 SNS 정보가 없는 레시피를 찾지 못한다
+        select: (columns) => { if (table === "recipes" && columns.includes("!inner") && !row.social) result.data = null; return query; },
+        eq: () => query, order: () => query,
         maybeSingle: async () => result,
         then: (resolve, reject) => Promise.resolve(result).then(resolve, reject),
       };

@@ -46,7 +46,8 @@ function load(socialById) {
     let rows = tables[table];
     let range = [0, Infinity];
     const query = {
-      select: () => query,
+      // !inner로 붙이면 실제 DB처럼 SNS 정보가 없는 레시피가 빠진다. 잘못 바꾸면 아래 시험이 실패한다
+      select: (columns) => { if (columns.includes("!inner")) rows = rows.filter((row) => row.social); return query; },
       eq: (column, value) => { rows = rows.filter((row) => row[column] === value); return query; },
       order: () => query,
       range: (start, end) => { range = [start, end]; return query; },
