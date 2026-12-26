@@ -1,6 +1,7 @@
 import "server-only";
 
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
+import type { RecipesSource } from "@/lib/recipe-ingredient-filter";
 import {
   byFewestMissing,
   createRecipeComparer,
@@ -143,7 +144,7 @@ async function loadRecipeData({ forSearch }: { forSearch: boolean }) {
 }
 
 export async function getRecipeRecommendations(
-  options: { ingredientIds?: number[]; includeNeedsMore?: boolean } = {},
+  options: { ingredientIds?: number[]; includeNeedsMore?: boolean; source?: RecipesSource } = {},
 ): Promise<DisplayRecommendationResult> {
   const { input, recipeIngredientsById, toDisplayRecipe } = await loadRecipeData({ forSearch: false });
   const { ingredient_names } = input;
@@ -154,7 +155,7 @@ export async function getRecipeRecommendations(
   const toDisplayRecipes = (results: RecommendedRecipe[]): DisplayRecipe[] => results.filter((result) =>
     selectedIds.length === 0 || (recipeIngredientsById.get(result.recipe_id) ?? [])
       .some(({ ingredient_id, is_optional }) => !is_optional && ingredient_id !== null && selectedIdSet.has(ingredient_id)),
-  ).map(toDisplayRecipe);
+  ).map(toDisplayRecipe).filter(({ sns }) => options.source !== "sns" || sns !== null);
 
   // 거를 재료 없이 부르면 레시피 전체가 "재료가 더 필요한 레시피"가 되므로 나누지 않는다
   const grouped = options.includeNeedsMore && selectedIds.length > 0 ? groupRecipes(input) : null;

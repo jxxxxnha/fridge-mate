@@ -67,6 +67,33 @@ test("알림 기록 실패 후에는 같은 방문에서 다시 시도한다", a
   }
 });
 
+test("기록을 보내는 동안 다른 목록으로 옮겨도 처음 방문에 표시가 남아 돌아왔을 때 다시 기록하지 않는다", async () => {
+  const entries = [{}, {}];
+  let current = 0;
+  let requests = 0;
+  let respond;
+  const effects = [];
+  const mod = { exports: {} };
+  new Function("module", "exports", "require", "window", "fetch", js)(
+    mod, mod.exports,
+    () => ({ useEffect: (effect) => effects.push(effect) }),
+    { history: { get state() { return entries[current]; }, replaceState(next) { entries[current] = next; } } },
+    () => { requests += 1; return new Promise((resolve) => { respond = resolve; }); },
+  );
+  mod.exports.NotificationClickLog({ notificationId: NID });
+  effects.pop()();
+  // 응답이 오기 전에 SNS 필터를 눌러 새 방문 기록 항목으로 옮긴다
+  current = 1;
+  respond({ ok: true });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(entries[1], {});
+
+  current = 0;
+  mod.exports.NotificationClickLog({ notificationId: NID });
+  effects.pop()();
+  assert.equal(requests, 1);
+});
+
 test("번호 없는 알림으로 들어오면 알림 번호를 null로 보낸다", async () => {
   const requests = [];
   const effects = [];

@@ -400,7 +400,7 @@ test("API가 비로그인에 401을 반환한다", async () => {
   assert.equal(response.status, 401);
 });
 
-test("API가 주소의 재료 번호를 정리해 추천 함수에 넘긴다", async () => {
+test("API가 주소의 재료 번호와 출처를 정리해 추천 함수에 넘긴다", async () => {
   let received;
   const { GET } = loadModule("app/api/recipes/recommend/route", {
     "next/server": { connection: async () => {} },
@@ -409,7 +409,7 @@ test("API가 주소의 재료 번호를 정리해 추천 함수에 넘긴다", a
       RecommendationUnauthorizedError: class extends Error {},
     },
   });
-  const response = await GET(new Request("http://localhost/api/recipes/recommend?ingredients=2,abc,2,999"));
+  const response = await GET(new Request("http://localhost/api/recipes/recommend?ingredients=2,abc,2,999&source=sns"));
   assert.equal(response.status, 200);
-  assert.deepEqual(received, { ingredientIds: [2, 999] });
+  assert.deepEqual(received, { ingredientIds: [2, 999], source: "sns" });
 });

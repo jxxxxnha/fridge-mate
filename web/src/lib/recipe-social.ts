@@ -25,6 +25,11 @@ export function toRecipeSns(source: string | null, social: { is_trending: boolea
   return platform && social ? { platform, is_trending: social.is_trending } : null;
 }
 
+/** 추천 결과에서 인기 표시가 켜진 레시피만 순서대로 고른다. 추천 조건은 이미 통과한 것들이다 */
+export function pickTrending<T extends { sns: RecipeSns | null }>(recipes: readonly T[]): T[] {
+  return recipes.filter(({ sns }) => sns?.is_trending);
+}
+
 export function toRecipeSnsDetail(
   { source, source_id }: { source: string | null; source_id: string | null },
   social: { video_url: string; channel_name: string; is_video_active: boolean } | null | undefined,
