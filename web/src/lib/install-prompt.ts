@@ -2,6 +2,8 @@
 // 브라우저는 설치를 허락할 때 beforeinstallprompt 신호를 한 번 보낸다. 받아 두었다가 [추가]를 누르면 설치 창을 띄운다.
 // 이미 설치했거나, 앱을 처음 열어 아직 거의 쓰지 않았으면 신호가 오지 않는다. 아이폰에는 이 기능이 없다.
 
+import { isSamsungInternet } from "@/lib/device";
+
 type InstallPromptEvent = Event & {
   prompt(): Promise<unknown>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
@@ -20,6 +22,8 @@ export function listenForInstallPrompt(): void {
   window.addEventListener("beforeinstallprompt", (event) => {
     // 브라우저가 스스로 띄우는 설치 안내를 막는다. 우리 안내와 겹치지 않게 한다
     event.preventDefault();
+    // 삼성 인터넷으로 추가한 앱은 알림이 켜지지 않을 수 있어서 신호를 쓰지 않는다. 대신 Chrome으로 옮기게 안내한다 (install-guide.ts)
+    if (isSamsungInternet()) return;
     setWaiting(event as InstallPromptEvent);
   });
   window.addEventListener("appinstalled", () => setWaiting(null));

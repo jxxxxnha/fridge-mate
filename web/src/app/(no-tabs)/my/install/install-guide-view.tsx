@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { InstallSteps, OpenInBrowser } from "@/components/install-guide";
+import { CopyAddress, InstallSteps, OpenInBrowser, UseChromeNotice } from "@/components/install-guide";
 import { Button } from "@/components/ui/button";
 import { isInstalledApp, isIos } from "@/lib/device";
 import { getInAppNotice, getInstallGuide, getIosReason } from "@/lib/install-guide";
@@ -36,6 +36,13 @@ export function InstallGuideView() {
         <>
           <p>{getInAppNotice(guide.appName)}</p>
           <OpenInBrowser />
+        </>
+      ) : guide.kind === "use-chrome" ? (
+        <>
+          <UseChromeNotice />
+          <div className="flex flex-col gap-2">
+            <CopyAddress />
+          </div>
         </>
       ) : installable ? (
         <Button type="button" onClick={add} disabled={pending} className="h-12 text-base">

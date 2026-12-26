@@ -29,7 +29,7 @@ export function InstallGuideSheet({ onDoneChange }: { onDoneChange: (done: boole
 
   useEffect(() => {
     const found = isInstalledApp() || isInstallGuideClosed() ? null : getInstallGuide();
-    if (!found || (found.kind === "steps" && !isIos())) {
+    if (!found || (found.kind !== "in-app" && !isIos())) {
       onDoneChange(true);
       return;
     }

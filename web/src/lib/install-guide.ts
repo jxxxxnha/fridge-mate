@@ -4,29 +4,26 @@
 // - 아이패드 Safari: https://support.apple.com/ko-kr/guide/ipad/ipad8f1f7a29/ipados
 // - 아이폰 Chrome: https://support.google.com/chrome/answer/15085120?hl=ko&co=GENIE.Platform%3DiOS
 // - 안드로이드 Chrome: https://support.google.com/chrome/answer/9658361?hl=ko&co=GENIE.Platform%3DAndroid
-// - 삼성 인터넷: https://www.samsungsvc.co.kr/solution/36791 (안드로이드 12까지의 안내)
 
-import { isAndroid, isIos } from "@/lib/device";
+import { isAndroid, isIos, isSamsungInternet } from "@/lib/device";
 
-export type InstallStepIcon = "page-menu" | "more" | "share" | "add" | "browser-menu" | "samsung-menu";
+export type InstallStepIcon = "page-menu" | "more" | "share" | "add" | "browser-menu";
 
 /** 누를 곳을 보여 주는 그림. install-step-picture.tsx에서 그린다 */
 export type InstallStepPicture =
   /** 아이폰 Safari의 아래 막대: 주소창 안 왼쪽 끝 / 주소창 오른쪽 */
   | "safari-menu"
   | "safari-more"
-  /** 화면 맨 아래 단추 줄의 가운데 / 오른쪽 끝 */
+  /** 화면 맨 아래 단추 줄의 가운데 */
   | "bottom-center"
-  | "bottom-end"
   /** 화면 맨 위 주소창의 안쪽 끝 / 바깥 오른쪽 */
   | "top-inside"
   | "top-outside"
   /** 열린 목록의 첫 줄 / 마지막 줄 */
   | "list-first"
   | "list-last"
-  /** 마지막 확인 화면: 단추가 오른쪽 위 / 오른쪽 아래 */
+  /** 마지막 확인 화면: 단추가 오른쪽 위 */
   | "confirm-top"
-  | "confirm-bottom"
   /** 브라우저마다 위치가 달라서 단추만 보여 준다 */
   | "button";
 
@@ -43,7 +40,15 @@ export type InstallGuide =
   /** 브라우저의 버튼을 차례로 눌러 추가한다 */
   | { kind: "steps"; steps: InstallStep[] }
   /** 카카오톡 같은 앱 안에서 열었다. 추가할 수 없어서 브라우저로 연다. 모르는 앱이면 appName이 null */
-  | { kind: "in-app"; appName: string | null };
+  | { kind: "in-app"; appName: string | null }
+  /** 안드로이드의 삼성 인터넷. 여기서 추가한 앱은 알림이 켜지지 않을 수 있어서 Chrome으로 옮겨 추가한다 */
+  | { kind: "use-chrome" };
+
+/** 삼성 인터넷에서 보여 주는 할 일과 까닭 */
+export const USE_CHROME = {
+  how: "Chrome에 주소를 붙여 넣고 열어서 추가",
+  why: "삼성 인터넷으로 추가하면 알림이 켜지지 않을 수 있음",
+};
 
 const SHARE_IN_MENU: InstallStep = { picture: "list-first", icon: "share", name: "공유" };
 const ADD_TO_HOME: InstallStep = { picture: "list-last", icon: "add", name: "홈 화면에 추가", where: "아래로 내려서" };
@@ -74,6 +79,7 @@ export function getInstallGuide(): InstallGuide | null {
   if (appName !== null || (ios ? !ua.includes("Safari/") : ua.includes("; wv)"))) {
     return { kind: "in-app", appName };
   }
+  if (isSamsungInternet()) return { kind: "use-chrome" };
   return { kind: "steps", steps: ios ? getIosSteps(ua) : getAndroidSteps(ua) };
 }
 
@@ -100,14 +106,6 @@ function getIosSteps(ua: string): InstallStep[] {
 
 // 설치 창을 띄울 수 있으면(install-prompt.ts) 이 순서 대신 [추가] 버튼을 보여 준다
 function getAndroidSteps(ua: string): InstallStep[] {
-  if (ua.includes("SamsungBrowser/")) {
-    return [
-      { picture: "bottom-end", icon: "samsung-menu", name: "도구", iconOnly: true, where: "화면 맨 아래" },
-      { picture: "list-last", name: "현재 페이지 추가" },
-      { picture: "list-last", name: "홈 화면" },
-      { picture: "confirm-bottom", name: "추가" },
-    ];
-  }
   // Edge, 웨일, Opera도 Chrome이라고 알려서 먼저 가른다. 메뉴 이름이 저마다 달라 공통된 것만 적는다
   if (!ua.includes("Chrome/") || /EdgA|Whale|OPR\//.test(ua)) {
     return [
