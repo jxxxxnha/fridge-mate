@@ -1,5 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
+import { toCookTicket } from "@/lib/cook-ticket";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
 
@@ -8,6 +9,9 @@ type CompletionItem =
   | { ingredient_id: number; mode: "all" };
 
 type CompletionRequest = { request_id: string; recipe_id: number; ingredients: CompletionItem[] };
+
+/** 티켓을 기다리는 시간. 재고는 이미 저장됐으니 티켓 때문에 결과를 오래 붙잡지 않는다 */
+const TICKET_TIMEOUT_MS = 3000;
 
 function isId(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
@@ -37,6 +41,21 @@ function parseRequest(value: unknown): CompletionRequest | null {
     } else return null;
   }
   return { request_id: input.request_id, recipe_id: input.recipe_id, ingredients };
+}
+
+/** 냉털 티켓에 쓸 값. 재고 저장은 이미 끝났으므로 못 읽으면 null로 답하고, 화면은 "재고 반영됨"만 보여 준다 */
+async function readTicket(supabase: Awaited<ReturnType<typeof createClient>>, requestId: string) {
+  try {
+    const { data, error } = await supabase
+      .rpc("cooking_ticket", { p_request_id: requestId })
+      .abortSignal(AbortSignal.timeout(TICKET_TIMEOUT_MS));
+    if (error) throw error;
+    return toCookTicket(data);
+  } catch (error) {
+    const { code, message } = error as { code?: string; message?: string };
+    console.error("요리 완료: 티켓 조회 실패", code, message);
+    return null;
+  }
 }
 
 export async function POST(request: Request) {
@@ -72,9 +91,13 @@ export async function POST(request: Request) {
     return Response.json({ ok: false, reason: "error" }, { status: 500 });
   }
 
+  const ticket = await readTicket(supabase, input.request_id);
+
   revalidatePath("/fridge", "layout");
   revalidatePath("/recipes");
   revalidatePath(`/recipes/${input.recipe_id}`);
   revalidatePath("/home");
-  return Response.json({ ok: true, status: result.status }, { headers: { "Cache-Control": "private, no-store" } });
+  // 마이페이지의 냉털 성공과 소비 기록 캘린더에 이 요리가 들어간다
+  revalidatePath("/my");
+  return Response.json({ ok: true, status: result.status, ticket }, { headers: { "Cache-Control": "private, no-store" } });
 }

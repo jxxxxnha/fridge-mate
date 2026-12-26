@@ -4,7 +4,9 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
 import { formatCookingAmount } from "@/lib/cooking-amount";
+import type { CookTicket } from "@/lib/cook-ticket";
 import type { CookingIngredient } from "@/lib/recipe-detail-data";
+import { CookTicketDialog } from "./cook-ticket";
 
 type Props = { recipeId: number; ingredients: CookingIngredient[] };
 type CompletionItem =
@@ -13,19 +15,26 @@ type CompletionItem =
 
 export function CookingConfirmation({ recipeId, ingredients }: Props) {
   const [saved, setSaved] = useState(false);
+  // 저장 뒤 재료가 바뀌면 아래 Form은 key가 바뀌어 새로 그려진다. 티켓은 그대로 떠 있게 여기에 둔다
+  const [ticket, setTicket] = useState<CookTicket | null>(null);
   return <>
     <CookingConfirmationForm
       key={JSON.stringify(ingredients)}
       recipeId={recipeId}
       ingredients={ingredients}
-      onSaved={() => setSaved(true)}
+      onSaved={(next) => {
+        setTicket(next);
+        // 저장은 됐는데 티켓을 못 읽었을 때만 글자로 알린다
+        setSaved(next === null);
+      }}
       onStart={() => setSaved(false)}
     />
     {saved && <p role="status" className="mt-2 text-center text-sm text-muted-foreground">재고 반영됨</p>}
+    <CookTicketDialog ticket={ticket} />
   </>;
 }
 
-function CookingConfirmationForm({ recipeId, ingredients, onSaved, onStart }: Props & { onSaved: () => void; onStart: () => void }) {
+function CookingConfirmationForm({ recipeId, ingredients, onSaved, onStart }: Props & { onSaved: (ticket: CookTicket | null) => void; onStart: () => void }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -83,13 +92,13 @@ function CookingConfirmationForm({ recipeId, ingredients, onSaved, onStart }: Pr
         headers: { "Content-Type": "application/json" },
         body: pendingBodyRef.current,
       });
-      const result = await response.json() as { ok: boolean; reason?: string };
+      const result = await response.json() as { ok: boolean; reason?: string; ticket?: CookTicket | null };
       if (result.ok) {
         requestIdRef.current = null;
         pendingBodyRef.current = null;
         sessionStorage.removeItem(storageKey);
         setUncertain(false);
-        onSaved();
+        onSaved(result.ticket ?? null);
         setOpen(false);
         router.refresh();
         return;
@@ -181,7 +190,7 @@ function CookingConfirmationForm({ recipeId, ingredients, onSaved, onStart }: Pr
                           }}
                           className="size-5 accent-primary"
                         />
-                        다 썼어요
+                        다 씀
                       </span>
                     </label>
                   )}

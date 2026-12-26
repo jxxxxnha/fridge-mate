@@ -173,7 +173,7 @@ export function ShakeButton({
           <p className="mb-1 text-center text-sm font-semibold">
             {urgentCount > 0 ? (
               <>
-                임박 재료 <b className="text-warn">{urgentCount}개</b>를 먼저 쓰는 레시피부터
+                임박 재료 <b className="text-warn">{urgentCount}개</b>를 먼저 쓰는 레시피 확인
               </>
             ) : (
               "임박 재료 없음"

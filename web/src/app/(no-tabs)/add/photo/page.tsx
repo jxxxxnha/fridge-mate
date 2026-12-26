@@ -1,41 +1,45 @@
 import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
-import { BackButton } from "@/components/back-button";
+import { FlowScreen } from "@/components/flow-screen";
 import { RetryButton } from "@/components/retry-button";
 import { consentPath } from "@/lib/image-consent";
-import { isSourceType } from "@/lib/source-type";
+import { isSourceType, UNKNOWN_SOURCE_LABEL } from "@/lib/source-type";
 import { createClient } from "@/lib/supabase/server";
 import { PhotoTitle } from "./photo-title";
 import { PhotoUploader } from "./photo-uploader";
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
-// 사진 찍기와 올리기 화면 (ADD-3).
+// 사진 찍기와 올리기 화면 (ADD-3, 시안 07).
 // 등록 방식 선택(/add)에서 source_type=receipt 또는 photo를 붙여서 온다.
 // 사진 보관에 동의하지 않았으면 동의 화면으로 보낸다 (PRIV-2).
+// 위쪽 줄은 올리기 부분(PhotoUploader)이 같이 그린다. 분석 중에는 뒤로 가기가 X로 바뀌기 때문이다.
 export default function AddPhotoPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="flex h-14 items-center gap-1 px-2">
-        <BackButton fallback="/add" />
-        {/*
-          주소로 바로 들어오면 source_type을 미리 알 수 없어서 Suspense로 감싼다.
-          앱 안에서 넘어올 때는 주소를 이미 알고 있어 fallback 없이 바로 제목이 뜬다.
-        */}
-        <Suspense fallback={<h1 className="text-lg font-semibold">사진 등록</h1>}>
+    // 동의 여부를 확인한 뒤에 그린다. 같이 그리면 동의 화면으로 넘어가기 전에 사진 고르기가 잠깐 보인다.
+    // 기다리는 동안에는 위쪽 줄만 먼저 보인다
+    <Suspense fallback={<TitleOnly />}>
+      <ConsentGate searchParams={searchParams}>
+        <PhotoUploader />
+      </ConsentGate>
+    </Suspense>
+  );
+}
+
+// 위쪽 줄만 있는 화면. 주소로 바로 들어오면 source_type을 미리 알 수 없어서 제목도 Suspense로 감싼다.
+// 앱 안에서 넘어올 때는 주소를 이미 알고 있어 기다리지 않고 바로 맞는 제목이 뜬다
+function TitleOnly({ children }: { children?: ReactNode }) {
+  return (
+    <FlowScreen
+      fallback="/add"
+      title={
+        <Suspense fallback={UNKNOWN_SOURCE_LABEL}>
           <PhotoTitle />
         </Suspense>
-      </header>
-      {/*
-        올리기 부분도 주소의 source_type을 읽어서 같은 이유로 Suspense로 감싼다.
-        동의 여부를 확인한 뒤에 그린다. 같이 그리면 동의 화면으로 넘어가기 전에 사진 고르기가 잠깐 보인다
-      */}
-      <Suspense>
-        <ConsentGate searchParams={searchParams}>
-          <PhotoUploader />
-        </ConsentGate>
-      </Suspense>
-    </div>
+      }
+    >
+      {children}
+    </FlowScreen>
   );
 }
 
@@ -79,9 +83,11 @@ async function ConsentGate({
 // 오류는 원인 + 다음 행동 (DESIGN.md 2장)
 function ConsentCheckFailed() {
   return (
-    <div className="flex items-center justify-between gap-3 p-4">
-      <p role="alert">불러오지 못함</p>
-      <RetryButton />
-    </div>
+    <TitleOnly>
+      <div className="flex items-center justify-between gap-3 px-5 py-2">
+        <p role="alert">불러오지 못함</p>
+        <RetryButton />
+      </div>
+    </TitleOnly>
   );
 }

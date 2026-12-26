@@ -4,13 +4,16 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { ExcludedPicker } from "@/components/ingredient/excluded-picker";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { EXCLUDED_HINT } from "@/components/ingredient/excluded-picker";
+import { IngredientPhotoGrid } from "@/components/ingredient/ingredient-photo-grid";
 import type { DictionaryAlias, SelectedIngredient } from "@/components/ingredient/ingredient-search";
-import { StapleChecklist } from "@/components/ingredient/staple-checklist";
+import { STAPLE_HINT } from "@/components/ingredient/staple-checklist";
 import { ImageConsentText } from "@/components/image-consent-text";
+import { cn } from "@/lib/utils";
 import { giveImageConsentInOnboarding } from "../consent/actions";
 import { completeOnboarding, type OnboardingResult } from "./actions";
+import { ExcludedStep } from "./excluded-step";
 
 type Item = { id: number; name: string };
 
@@ -25,7 +28,7 @@ export function OnboardingFlow({
   next,
   askConsent,
 }: {
-  /** 사전에서 기본 양념으로 표시한 재료 (물 제외). 체크 목록 */
+  /** 사전에서 기본 양념으로 표시한 재료 (물 제외). 사진 표 */
   seasonings: readonly Item[];
   /** 못 먹는 재료로 고를 수 있는 사전 전체 (물 제외) */
   ingredients: readonly Item[];
@@ -52,9 +55,15 @@ export function OnboardingFlow({
   const [saveError, setSaveError] = useState<OnboardingResult | null>(null);
   const busy = saving || consenting;
 
+  function showStep(index: number) {
+    setStepIndex(index);
+    // 작은 화면에서 동의 문구를 내려 읽은 뒤에도 다음 단계가 맨 위(제목)부터 보이게 한다
+    window.scrollTo(0, 0);
+  }
+
   function goTo(index: number) {
     setSaveError(null);
-    setStepIndex(index);
+    showStep(index);
   }
 
   // 동의 단계의 [동의]. 저장되면 다음 단계(기본 양념)로 간다. [나중에]는 저장 없이 넘어간다
@@ -67,7 +76,7 @@ export function OnboardingFlow({
         if (result.status === "error") setSaveError(result);
         else {
           setConsentSaved(true);
-          setStepIndex(stepIndex + 1);
+          showStep(stepIndex + 1);
         }
       } catch (error) {
         // 서버에 닿지 못함 (인터넷 끊김 등)
@@ -112,24 +121,23 @@ export function OnboardingFlow({
   }
 
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="flex h-14 items-center justify-between px-2">
-        <div className="flex items-center gap-1">
-          {canGoBack ? (
+    // 시안 12, 13, 14. 뒤로 가기가 앞 단계로 가야 해서 FlowScreen을 쓰지 않고 같은 배경만 깐다.
+    // 바깥 틀(no-tabs layout)이 홈 바 자리를 비워 두므로 배경을 그 자리까지 늘리고, 아래 고정 바가 그만큼 비운다
+    <div className="-mb-[env(safe-area-inset-bottom)] flex flex-1 flex-col bg-screen text-ink">
+      <header className="flex h-14 items-center justify-between pr-2 pl-1.5">
+        <div className="flex items-center gap-0.5">
+          {canGoBack && (
             <button
               type="button"
               aria-label="뒤로 가기"
               onClick={() => goTo(stepIndex - 1)}
               disabled={busy}
-              className="flex size-11 items-center justify-center rounded-full active:bg-muted disabled:opacity-50"
+              className="flex size-11 items-center justify-center rounded-full active:bg-ink/5 disabled:opacity-50"
             >
               <ChevronLeft className="size-6" />
             </button>
-          ) : (
-            // 뒤로 가기 자리를 비워 두어 단계마다 단계 표시가 같은 자리에 오게 한다
-            <span className="size-11" aria-hidden />
           )}
-          <p className="text-sm tabular-nums text-muted-foreground">
+          <p className={cn("text-[13px] font-bold tabular-nums text-main", !canGoBack && "pl-3.5")}>
             <span aria-hidden>
               {stepIndex + 1}/{steps.length}
             </span>
@@ -145,61 +153,72 @@ export function OnboardingFlow({
             variant="ghost"
             onClick={save}
             disabled={busy}
-            className="h-11 px-3 text-base"
+            className="h-11 rounded-sm px-2 text-sm font-semibold text-ink-sub active:bg-ink/5"
           >
             {saving ? "저장 중" : "건너뛰기"}
           </Button>
         )}
       </header>
 
-      <div className="flex flex-1 flex-col gap-6 px-4 pb-8 pt-2">
-        {step === "consent" ? (
-          <section aria-labelledby="onboarding-consent" className="flex flex-col gap-4">
-            <h1 id="onboarding-consent" className="text-2xl font-semibold">
-              사진 보관 동의
-            </h1>
-            <ImageConsentText />
-          </section>
-        ) : step === "staples" ? (
-          <section aria-labelledby="onboarding-staples" className="flex flex-col gap-4">
-            <h1 id="onboarding-staples" className="text-2xl font-semibold">
-              집에 있는 양념
-            </h1>
-            <StapleChecklist
-              seasonings={seasonings}
-              checked={staples}
-              onToggle={toggleStaple}
-              disabled={busy}
-            />
-          </section>
-        ) : (
-          <section aria-labelledby="onboarding-excluded" className="flex flex-col gap-4">
-            <h1 id="onboarding-excluded" className="text-2xl font-semibold">
-              못 먹는 재료
-            </h1>
-            <ExcludedPicker
+      {step === "consent" ? (
+        <section aria-labelledby="onboarding-consent" className="flex flex-1 flex-col gap-3 px-5 pt-1 pb-8">
+          <h1 id="onboarding-consent" className="text-2xl font-extrabold">
+            사진 보관 동의
+          </h1>
+          <ImageConsentText />
+        </section>
+      ) : (
+        <section aria-labelledby="onboarding-pick" className="flex flex-1 flex-col px-4 pt-1 pb-8">
+          {/* 단계 막대. 위쪽 줄의 1/3과 같은 내용이라 읽기 프로그램에는 알리지 않는다 */}
+          <div aria-hidden className="mx-1 mt-0.5 mb-3.5 flex gap-1.5">
+            {steps.map((name, index) => (
+              <span
+                key={name}
+                className={cn("h-1 flex-1 rounded-full", index <= stepIndex ? "bg-main" : "bg-line")}
+              />
+            ))}
+          </div>
+          <h1 id="onboarding-pick" className="mx-1 text-[26px] leading-tight font-extrabold">
+            {step === "staples" ? "집에 있는 양념" : "못 먹는 재료"}
+          </h1>
+          <p className="mx-1 mt-2 mb-4 text-sm text-ink-sub">
+            {step === "staples" ? STAPLE_HINT : EXCLUDED_HINT}
+          </p>
+          {step === "staples" ? (
+            <>
+              <IngredientPhotoGrid
+                label="집에 있는 양념"
+                items={seasonings}
+                checked={staples}
+                onToggle={toggleStaple}
+                disabled={busy}
+              />
+              <p className="mx-1 mt-3.5 text-[13px] font-bold text-main">{staples.size}개 선택</p>
+            </>
+          ) : (
+            <ExcludedStep
               ingredients={ingredients}
               aliases={aliases}
               excluded={excluded}
               onChange={setExcluded}
               disabled={busy}
             />
-          </section>
-        )}
-      </div>
+          )}
+        </section>
+      )}
 
-      {/* 주 버튼은 하나, 하단 고정. 홈 바에 가리지 않게 여백은 화면 틀(no-tabs layout)이 둔다 */}
-      <div className="sticky bottom-0 flex flex-col gap-2 border-t border-border bg-background px-4 py-3">
+      {/* 주 버튼은 하나, 하단 고정 */}
+      <div className="sticky bottom-0 flex flex-col gap-2 border-t border-line-strong bg-background px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)]">
         {saveError && (
           <div className="flex items-center justify-between gap-3">
-            <p role="alert" className="text-destructive">
+            <p role="alert" className="text-warn">
               {saveError.message}
             </p>
             {saveError.needsLogin && (
               <Link
                 // 다시 로그인하면 콜백이 온보딩 여부를 보고 온보딩으로 보낸다. next는 그 뒤에 갈 곳이다
                 href={`/login?${new URLSearchParams({ next })}`}
-                className="flex h-11 shrink-0 items-center rounded-lg border border-border px-4 text-base active:bg-muted"
+                className={cn(buttonVariants({ variant: "sub", size: "cta" }), "h-11 shrink-0")}
               >
                 로그인
               </Link>
@@ -208,7 +227,7 @@ export function OnboardingFlow({
         )}
         {step === "consent" ? (
           <>
-            <Button type="button" onClick={consent} disabled={busy} className="h-12 text-base">
+            <Button type="button" variant="main" size="cta" onClick={consent} disabled={busy}>
               {consenting ? "저장 중" : "동의"}
             </Button>
             <Button
@@ -216,7 +235,7 @@ export function OnboardingFlow({
               variant="ghost"
               onClick={() => goTo(stepIndex + 1)}
               disabled={busy}
-              className="h-12 text-base"
+              className="h-11 rounded-sm text-[15px] font-semibold text-ink-sub"
             >
               나중에
             </Button>
@@ -224,14 +243,15 @@ export function OnboardingFlow({
         ) : step === "staples" ? (
           <Button
             type="button"
+            variant="main"
+            size="cta"
             onClick={() => goTo(stepIndex + 1)}
             disabled={busy}
-            className="h-12 text-base"
           >
             다음
           </Button>
         ) : (
-          <Button type="button" onClick={save} disabled={busy} className="h-12 text-base">
+          <Button type="button" variant="main" size="cta" onClick={save} disabled={busy}>
             {saving ? "저장 중" : "완료"}
           </Button>
         )}

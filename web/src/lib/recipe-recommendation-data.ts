@@ -9,6 +9,8 @@ export type DisplayRecipe = RecommendedRecipe & {
   title: string;
   image_url: string | null;
   missing_ingredients: { ingredient_id: number; name: string }[];
+  /** 이 레시피에 쓰는 임박 재료. 순서는 uses_expiring_ids와 같다 */
+  expiring_ingredients: { ingredient_id: number; name: string }[];
 };
 
 export type DisplayRecommendationResult = {
@@ -95,6 +97,12 @@ export async function getRecipeRecommendations(options: { ingredientIds?: number
           const name = ingredient_names[ingredient_id];
           if (!name) throw new Error(`재료 ${ingredient_id}의 이름이 없다`);
           return { ingredient_id, name };
+        }),
+        // 냉장고 재료와 사전을 같이 읽어서, 그 사이에 사전에 새로 들어온 재료는 이름이 없을 수 있다.
+        // 카드의 그림에만 쓰는 값이라 그 재료만 빼고 추천은 그대로 보여 준다
+        expiring_ingredients: result.uses_expiring_ids.flatMap((ingredient_id) => {
+          const name = ingredient_names[ingredient_id];
+          return name ? [{ ingredient_id, name }] : [];
         }),
       };
     }),

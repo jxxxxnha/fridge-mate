@@ -4,8 +4,13 @@ import { useMemo } from "react";
 import { X } from "lucide-react";
 import { IngredientSearch, type DictionaryAlias, type SelectedIngredient } from "./ingredient-search";
 
-// 못 먹는 재료 고르기. 검색해서 고르면 칩으로 쌓이고, 칩을 누르면 빠진다.
-// 온보딩(AUTH-3)과 재료 설정(MY-3)이 같이 쓴다. 제목은 화면마다 크기가 달라서 부르는 쪽이 둔다.
+// 추천에서 뺄 재료 고르기. 검색해서 고르면 칩으로 쌓이고, 칩을 누르면 빠진다.
+// 재료 설정(MY-3)이 쓴다. 온보딩(AUTH-3)은 사진 표가 있는 onboarding/excluded-step.tsx를 쓴다.
+// 제목은 부르는 쪽이 둔다. 온보딩은 처음 보는 사람도 바로 알게 "못 먹는 재료", 재료 설정은 앱에서 쓰는 이름 "제외 재료"다.
+
+/** 제목 아래 설명 한 줄. 두 화면이 같은 말을 써서 "제외"라는 이름을 온보딩에서 먼저 알린다 */
+export const EXCLUDED_HINT = "선택한 재료가 들어간 레시피는 추천에서 제외";
+
 export function ExcludedPicker({
   ingredients,
   aliases,
@@ -29,7 +34,7 @@ export function ExcludedPicker({
   return (
     <>
       {excluded.length > 0 && (
-        <ul aria-label="고른 재료" className="flex flex-wrap gap-2">
+        <ul aria-label="선택한 재료" className="flex flex-wrap gap-2">
           {excluded.map((item) => (
             <li key={item.id}>
               <button

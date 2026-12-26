@@ -16,7 +16,9 @@ import {
 } from "@/lib/notification-settings";
 import {
   getPushState,
+  getTurnOnNotice,
   hasOtherDevices,
+  onPushTurnedOn,
   turnOffPush,
   turnOnPush,
   type PushState,
@@ -67,7 +69,14 @@ export function NotificationSettings({ hour, daysBefore }: { hour: number; daysB
     }
     void read();
     document.addEventListener("visibilitychange", readWhenVisible);
+    // 실패로 알린 켜기가 뒤늦게 성공했거나 다른 탭에서 켰을 때
+    const stopListening = onPushTurnedOn(() => {
+      if (busy.current) return;
+      setFailure(null);
+      void read();
+    });
     return () => {
+      stopListening();
       document.removeEventListener("visibilitychange", readWhenVisible);
       shown.current = false;
       // 다른 화면으로 가도 Next.js가 이 화면을 숨겨 두고 상태를 남긴다 (Activity). 돌아왔을 때 창과 오류가 남지 않게 한다
@@ -92,11 +101,11 @@ export function NotificationSettings({ hour, daysBefore }: { hour: number; daysB
   function turnOn() {
     return run(async () => {
       const result = await turnOnPush();
-      if (result === "failed") return "알림 켜기 실패";
-      // 고르지 않고 허용 창만 닫았으면(dismissed) 꺼진 채로 둔다. 다시 누를 수 있다
+      // 켜지 못했으면 꺼진 채로 둔다. 다시 누를 수 있다
       if (result === "on") setState("on");
       if (result === "denied") setState("blocked");
-      return null;
+      // 기다리는 사이 다른 화면으로 나갔으면 돌아왔을 때 까닭이 남아 있지 않게 한다
+      return shown.current ? getTurnOnNotice(result) : null;
     });
   }
 
@@ -166,7 +175,7 @@ export function NotificationSettings({ hour, daysBefore }: { hour: number; daysB
         </Link>
       )}
       {failure && !asking && (
-        <p role="alert" className="px-4 pb-2 text-base text-destructive">
+        <p role="alert" className="px-4 pb-2 text-base break-keep text-destructive">
           {failure}
         </p>
       )}

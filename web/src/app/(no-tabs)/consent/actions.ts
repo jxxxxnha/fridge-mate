@@ -4,7 +4,7 @@ import { redirect, RedirectType } from "next/navigation";
 import { safeNextPath } from "@/lib/safe-next-path";
 import { createClient } from "@/lib/supabase/server";
 
-// 사진 보관 동의 저장 (PRIV-2). 동의 화면(/consent)과 온보딩 첫 단계가 부른다.
+// 사진 보관 동의 저장 (PRIV-2). 동의 화면(/consent), 마이페이지의 동의 화면(/my/consent), 온보딩 첫 단계가 부른다.
 // 동의 여부의 기준은 profiles.image_consent_at 하나다. 값이 있으면 동의한 것이다.
 // 처음 동의한 시각을 남기려고, 이미 값이 있으면 DB 함수(give_image_consent)가 고치지 않는다 (두 번 누름, 다른 탭에서 이미 동의).
 
@@ -41,7 +41,7 @@ async function saveConsent(): Promise<ConsentResult | null> {
   return null;
 }
 
-/** 동의 화면의 [동의]. 저장하면 next 주소(가려던 사진 화면)로 간다 */
+/** 동의 화면의 [동의]. 저장하면 next 주소로 간다 (가려던 사진 화면. 마이페이지에서는 같은 화면을 다시 그려 동의한 날을 보여 준다) */
 export async function giveImageConsent(next: unknown): Promise<ConsentResult> {
   const failed = await saveConsent();
   if (failed) return failed;

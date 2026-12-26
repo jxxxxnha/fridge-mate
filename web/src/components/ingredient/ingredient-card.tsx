@@ -14,7 +14,7 @@ export type IngredientCardProps = {
   expiresSource: string | null;
   /**
    * 기한 없음(소금, 물처럼 상하지 않는 재료). true면 남은 날 자리를 비운다.
-   * 소비기한이 비어 있어도 이 값이 false면 "소비기한 모름"으로 보여 준다.
+   * 소비기한이 비어 있어도 이 값이 false면 "소비기한 미등록"으로 보여 준다.
    */
   noExpiry?: boolean;
   /** 오늘 날짜. 확인용으로만 넘기고 평소에는 비워 둔다 (한국 기준 오늘) */

@@ -1,13 +1,20 @@
 import { Check } from "lucide-react";
 
-// 집에 있는 기본 양념 체크 목록. 온보딩(AUTH-3)과 재료 설정(MY-3)이 같이 쓴다.
-// 제목은 화면마다 크기가 달라서 부르는 쪽이 둔다.
+// 재료 설정(MY-3, 시안 10)의 기본 양념 체크 목록. 온보딩(AUTH-3, 시안 13)은 사진 표(ingredient-photo-grid.tsx)를 쓴다.
+// 제목은 부르는 쪽이 둔다. 온보딩은 "집에 있는 양념", 재료 설정은 "보유 양념"이다.
+
+/** 제목 아래 설명 한 줄. 두 화면이 같은 말을 쓴다 */
+export const STAPLE_HINT = "선택한 양념은 레시피에서 '보유'로 표시";
+
 export function StapleChecklist({
+  label,
   seasonings,
   checked,
   onToggle,
   disabled,
 }: {
+  /** 화면 읽기 프로그램이 읽는 묶음 이름. 화면의 제목과 같은 말을 넘긴다 */
+  label: string;
   /** 사전에서 기본 양념으로 표시한 재료 (물 제외) */
   seasonings: readonly { id: number; name: string }[];
   checked: ReadonlySet<number>;
@@ -16,7 +23,7 @@ export function StapleChecklist({
 }) {
   return (
     <fieldset disabled={disabled} className="grid min-w-0 grid-cols-2 gap-2">
-      <legend className="sr-only">집에 있는 양념</legend>
+      <legend className="sr-only">{label}</legend>
       {seasonings.map((item) => (
         <label
           key={item.id}

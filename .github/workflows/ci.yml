@@ -40,6 +40,30 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # AI 서버 시험은 식재료 사전처럼 ai-server 밖의 파일과도 견준다. 그래서 바뀐 폴더와 상관없이 항상 돌린다.
+  # 사진 인식 모델은 받지 않고, LLM도 부르지 않는다. 키가 필요 없다
+  ai-server:
+    name: ai-server (unittest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ai-server
+    steps:
+      - uses: actions/checkout@v7
+
+      # Python 버전은 ai-server/Dockerfile과 같게 둔다
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: ai-server/requirements.txt
+
+      # OpenCV와 Paddle이 쓰는 시스템 라이브러리 (Dockerfile과 같다)
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1 libglib2.0-0 libgomp1
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests
+
   seed-windows:
     name: Windows 시드 CLI 실행
     if: github.event_name == 'pull_request'

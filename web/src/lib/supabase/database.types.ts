@@ -672,6 +672,7 @@ export type Database = {
         Args: { p_excluded_ids: number[]; p_staple_ids: number[] }
         Returns: Json
       }
+      consumption_calendar: { Args: { p_month: string }; Returns: Json }
       cooking_unit_factor: {
         Args: { p_ingredient_id: number; p_unit: string }
         Returns: {
@@ -679,6 +680,7 @@ export type Database = {
           factor: number
         }[]
       }
+      cooking_ticket: { Args: { p_request_id: string }; Returns: Json }
       give_image_consent: { Args: Record<PropertyKey, never>; Returns: Json }
       mark_beta_invited: { Args: { p_user_id: string }; Returns: undefined }
       redeem_invite_code: { Args: { p_code: string }; Returns: Json }
