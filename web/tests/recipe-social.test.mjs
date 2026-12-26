@@ -58,3 +58,30 @@ test("영상을 끄면 링크만 숨기고 채널명은 남긴다", () => {
   assert.deepEqual(toRecipeSnsDetail(recipe, { ...social, is_video_active: false }), { platform: "YouTube", channelName: "채널", videoUrl: null });
   assert.equal(toRecipeSnsDetail({ source: "식품안전나라", source_id: "28" }, null), null);
 });
+
+test("상세에는 채널명과 확인한 영상 링크만 싣고, 영상을 꺼도 조리 순서는 그대로다", async () => {
+  const recipe = {
+    title: "전자레인지 두부칩", image_url: null, servings: null, steps: ["썬다", "가열한다"], source: "YouTube", source_id: ID,
+  };
+  const social = { video_url: `https://www.youtube.com/watch?v=${ID}`, channel_name: "채널", is_video_active: true };
+  const detailOf = (row) => {
+    const from = (table) => {
+      const result = { data: table === "recipes" ? row : [], error: null };
+      const query = {
+        select: () => query, eq: () => query, order: () => query,
+        maybeSingle: async () => result,
+        then: (resolve, reject) => Promise.resolve(result).then(resolve, reject),
+      };
+      return query;
+    };
+    const client = { auth: { getUser: async () => ({ data: { user: { id: "a" } } }) }, from };
+    return createLoader({ "@/lib/supabase/server": { createClient: async () => client } })("lib/recipe-detail-data").getRecipeDetail(1);
+  };
+
+  const on = await detailOf({ ...recipe, social });
+  assert.deepEqual(on.sns, { platform: "YouTube", channelName: "채널", videoUrl: social.video_url });
+  assert.deepEqual(on.steps, recipe.steps);
+  const off = await detailOf({ ...recipe, social: { ...social, is_video_active: false } });
+  assert.deepEqual(off, { ...on, sns: { ...on.sns, videoUrl: null } });
+  assert.equal((await detailOf({ ...recipe, source: "식품안전나라", source_id: "28", social: null })).sns, null);
+});

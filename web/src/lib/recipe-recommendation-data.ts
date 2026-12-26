@@ -17,11 +17,11 @@ import { createClient } from "@/lib/supabase/server";
 export type DisplayRecipe = RecommendedRecipe & {
   title: string;
   image_url: string | null;
-  /** SNS 레시피의 출처와 인기 여부. 식약처 레시피는 null이다 */
-  sns: RecipeSns | null;
   missing_ingredients: { ingredient_id: number; name: string }[];
   /** 이 레시피에 쓰는 임박 재료. 순서는 uses_expiring_ids와 같다 */
   expiring_ingredients: { ingredient_id: number; name: string }[];
+  /** SNS 레시피의 출처와 인기 여부. 식약처 레시피는 null이다 */
+  sns: RecipeSns | null;
   /** 이 레시피에 든 제외 재료(못 먹는 재료). 검색 결과에만 있다. 추천은 제외 재료가 든 레시피를 뺀다 */
   excluded_ingredients?: { ingredient_id: number; name: string }[];
 };
