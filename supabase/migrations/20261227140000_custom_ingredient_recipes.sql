@@ -236,6 +236,12 @@ declare
   v_item record;
   v_count integer := 0;
 begin
+  -- 탈퇴와 재료 설정 저장은 본인 profiles 행부터 잠근다. 같은 순서로 잠가야 서로 기다리다 한쪽이 실패하지 않는다.
+  -- for update로 잠그면 요리 완료가 행동 기록을 넣을 때 막히므로 no key를 쓴다
+  perform 1 from public.profiles p
+  where p.id in (select i.owner_id from public.ingredients i where i.owner_id is not null)
+  order by p.id
+  for no key update;
   -- 재고를 잠그고 고치는 중인 요리 완료가 끝나기를 먼저 기다린다. 중간에 만나면 서로 기다리다 한쪽이 실패한다
   lock table public.inventory in exclusive mode;
 
