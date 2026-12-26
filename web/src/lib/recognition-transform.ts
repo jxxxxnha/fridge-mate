@@ -29,7 +29,7 @@ export type RecognizedItem = {
   ingredient_id: number | null
   /** 사전의 표준 이름. 미등록이면 null (화면은 raw_name을 보여 준다) */
   name: string | null
-  /** 사전에서 찾지 못함. 화면에 "미등록"으로 보여 주고 재료를 고르게 한다 */
+  /** 사전에서 찾지 못함. 화면에 "사전에 없는 재료"로 보여 주고 재료를 고르게 한다 */
   unmatched: boolean
   /** 값이 불확실하거나 비어 있음. 화면에서 강조한다 */
   needs_review: boolean

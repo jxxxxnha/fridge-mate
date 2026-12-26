@@ -38,8 +38,8 @@ test("지난 재료는 'N일 지남'이다", () => {
   assert.equal(formatDaysLeft(-15), "15일 지남");
 });
 
-test("소비기한이 비어 있으면 '소비기한 모름'이다", () => {
-  assert.equal(formatDaysLeft(null), "소비기한 모름");
+test("소비기한이 비어 있으면 '소비기한 미등록'이다", () => {
+  assert.equal(formatDaysLeft(null), "소비기한 미등록");
 });
 
 test("남은 날 계산과 이어 쓰면 날짜에 맞는 표기가 나온다", () => {
@@ -47,7 +47,7 @@ test("남은 날 계산과 이어 쓰면 날짜에 맞는 표기가 나온다", 
   assert.equal(formatDaysLeft(getDaysLeft("2026-12-18", today)), "3일 남음");
   assert.equal(formatDaysLeft(getDaysLeft("2026-12-15", today)), "오늘까지");
   assert.equal(formatDaysLeft(getDaysLeft("2026-12-13", today)), "2일 지남");
-  assert.equal(formatDaysLeft(getDaysLeft(null, today)), "소비기한 모름");
+  assert.equal(formatDaysLeft(getDaysLeft(null, today)), "소비기한 미등록");
 });
 
 test("소비기한도 사전 기본값도 없는 재료만 기한 없음이다", () => {
@@ -55,6 +55,6 @@ test("소비기한도 사전 기본값도 없는 재료만 기한 없음이다",
   assert.equal(isNoExpiry(null, none), true);
   // 소비기한을 직접 넣었으면 그 날짜를 보여 준다
   assert.equal(isNoExpiry("2026-12-18", none), false);
-  // 다른 위치에라도 기본값이 있으면 "소비기한 모름"이다
+  // 다른 위치에라도 기본값이 있으면 "소비기한 미등록"이다
   assert.equal(isNoExpiry(null, { ...none, shelf_life_freezer_days: 30 }), false);
 });

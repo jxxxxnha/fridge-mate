@@ -215,7 +215,7 @@ export function DetailForm({
   } else if (expiry.expires_source) {
     expiryNote = EXPIRES_SOURCE_LABELS[expiry.expires_source];
   } else {
-    expiryNote = "소비기한 모름";
+    expiryNote = "소비기한 미등록";
   }
 
   return (
@@ -367,7 +367,7 @@ export function DetailForm({
         </Field>
 
         <dl className="text-sm">
-          <InfoRow label="산 날">{current.purchased_at ?? "모름"}</InfoRow>
+          <InfoRow label="산 날">{current.purchased_at ?? "미등록"}</InfoRow>
           <InfoRow label="등록 경로">{INVENTORY_SOURCE_LABELS[source] ?? source}</InfoRow>
           {rawName !== null && <InfoRow label="원문">{rawName}</InfoRow>}
         </dl>

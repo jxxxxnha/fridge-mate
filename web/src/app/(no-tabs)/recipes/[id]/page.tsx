@@ -16,12 +16,12 @@ function IngredientList({ items }: { items: DetailIngredient[] }) {
           <div className="font-medium">
             {item.name}{item.optional && <span className="ml-1 font-normal text-muted-foreground">(선택)</span>}
           </div>
-          {item.state === "staple" ? <p className="text-muted-foreground">집에 있음</p> :
+          {item.state === "staple" ? <p className="text-muted-foreground">보유</p> :
             item.state === "water" ? item.needed && <p className="text-muted-foreground">필요 {item.needed}</p> :
             item.state === "unknown" ? null :
-            item.state === "present" ? <p className="text-muted-foreground">있음</p> :
+            item.state === "present" ? <p className="text-muted-foreground">보유</p> :
             item.state === "missing" ? item.needed && <p className="text-muted-foreground">필요 {item.needed}</p> :
-            <p className="text-muted-foreground">필요 {item.needed} · 가진 {item.held}{item.state === "short" && " (부족)"}</p>}
+            <p className="text-muted-foreground">필요 {item.needed} · 보유 {item.held}{item.state === "short" && " (부족)"}</p>}
         </li>
       ))}
     </ul>
@@ -58,7 +58,7 @@ async function RecipeDetailContent({ params }: { params: Promise<{ id: string }>
           {detail.servings != null && <p className="mt-1 text-muted-foreground">{detail.servings}인분</p>}
         </header>
         <section>
-          <h2 className="text-lg font-semibold">가진 재료</h2>
+          <h2 className="text-lg font-semibold">보유 재료</h2>
           <IngredientList items={detail.have} />
         </section>
         <section>
