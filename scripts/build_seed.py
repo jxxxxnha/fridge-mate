@@ -105,6 +105,7 @@ def main():
 
     names = {row["name"] for row in ingredients}
     mapping = {row["recipe_name"]: row["ingredient_name"] for row in recipe_map}
+    unmatched_names = {row["recipe_name"] for row in decisions if row["decision"] == "unmatched"}
     alias_map = {row["alias"]: row["ingredient_name"] for row in aliases}
     for row in recipe_map:
         if row["ingredient_name"] not in names:
@@ -142,6 +143,9 @@ def main():
     normalized_alias_map = {"".join(alias.split()).casefold(): target for alias, target in alias_map.items()}
 
     def standard_name(name):
+        # A reviewed non-match must not silently reconnect through an alias added later.
+        if name in unmatched_names:
+            return None
         return mapping.get(name, alias_map.get(name, normalized_alias_map.get("".join(name.split()).casefold(), name)))
 
     for filename, rows in (("aliases.csv", aliases), ("unit_conversions.csv", conversions)):
