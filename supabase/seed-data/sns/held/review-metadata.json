@@ -47,7 +47,8 @@
     "is_active": false,
     "ai_disclosed": false,
     "inventory_review": [
-      "달걀노른자 환산 미지원"
+      "달걀노른자 환산 미지원",
+      "완성 접시의 초록색 고명 미확인"
     ],
     "notes": "달걀노른자 1개를 g으로 바꿀 근거가 없다."
   }

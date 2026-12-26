@@ -9,19 +9,19 @@
     "source": "YouTube",
     "source_id": "t3YLIVFEWdE",
     "title": "굴소스 원팬 알리오올리오",
-    "reason": "제작자 설명에 AI로 만든 연출 컷과 내레이션이라고 적음"
+    "reason": "콘텐츠 생성 방식에 \"AI로 제작\" 표시. 제작자 설명에도 AI로 만든 연출 컷과 내레이션이라고 적음"
   },
   {
     "source": "YouTube",
     "source_id": "6XJGSRWHlzA",
     "title": "전자레인지 알배추 된장무침",
-    "reason": "제작자 설명에 AI로 만든 영상이라고 적음"
+    "reason": "콘텐츠 생성 방식에 \"AI로 제작\" 표시. 제작자 설명에도 AI로 만든 영상이라고 적음"
   },
   {
     "source": "YouTube",
     "source_id": "K5FwX6VItsc",
     "title": "당근 대파 달걀말이",
-    "reason": "제작자 설명에 AI 조리 이미지를 썼다고 적음"
+    "reason": "콘텐츠 생성 방식에 \"AI로 제작\" 표시. 제작자 설명에도 AI 조리 이미지를 썼다고 적음"
   },
   {
     "source": "YouTube",
@@ -33,6 +33,6 @@
     "source": "YouTube",
     "source_id": "Ao-CjPl5qCc",
     "title": "밀가루 없는 두부참치 김치전",
-    "reason": "제작자 설명에 AI로 만든 이미지와 음성이라고 적음"
+    "reason": "콘텐츠 생성 방식에 \"AI로 제작\" 표시. 제작자 설명에도 AI로 만든 이미지와 음성이라고 적음"
   }
 ]
