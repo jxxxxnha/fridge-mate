@@ -129,7 +129,7 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
     supabase
       .from("ingredients")
       .select(
-        "id, name, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days",
+        "id, name, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, ingredient_unit_conversions(unit, amount, base_unit)",
       )
       .order("name"),
     supabase.from("ingredient_aliases").select("ingredient_id, alias"),

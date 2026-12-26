@@ -14,17 +14,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "cn";
-import { ChevronDown, ChevronUp } from "lucide-react";
 import { CHOICE, FIELD, LABEL } from "@/components/form-styles";
 import { canGoBackInApp } from "@/components/history-tracker";
 import { DaysLeft } from "@/components/ingredient/days-left";
 import { getIngredientPhoto } from "@/components/ingredient/ingredient-photos";
+import { UnitField } from "@/components/ingredient/unit-field";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { isNoExpiry, type ShelfLife, type StorageType } from "@/lib/expiry";
 import {
   buildInventoryUpdate,
-  convertQuantityText,
+  changeQuantityUnit,
   EXPIRES_SOURCE_LABELS,
   INVENTORY_SOURCE_LABELS,
   QUANTITY_NOT_POSITIVE,
@@ -33,10 +33,11 @@ import {
   type InventoryEditErrors,
 } from "@/lib/inventory-edit";
 import { finishInventoryItem, type FinishStatus } from "@/lib/inventory-status-actions";
+import { isUnit } from "@/lib/manual-entry";
 import { isStorableDate } from "@/lib/recognition-save";
 import { formatReviewQuantity, STORAGE_TYPE_LABELS } from "@/lib/review-draft";
 import { setPendingUndo } from "@/lib/undo-store";
-import { UNITS } from "@/lib/units";
+import { roughWeight, type Unit, type UnitWeight } from "@/lib/units";
 import type { UpdateState } from "./actions";
 
 const STORAGE_OPTIONS = Object.entries(STORAGE_TYPE_LABELS) as [StorageType, string][];
@@ -67,6 +68,7 @@ export function DetailForm({
   current,
   shelfLife,
   units,
+  unitWeights,
   source,
   rawName,
 }: {
@@ -79,7 +81,9 @@ export function DetailForm({
   current: InventoryEditCurrent & { quantity: number; unit: string };
   shelfLife: ShelfLife;
   /** 먼저 보여 줄 흔한 단위 (suggestedUnits). [기타]를 누르면 단위 목록 전체가 나온다 */
-  units: readonly string[];
+  units: readonly Unit[];
+  /** 이 재료의 환산표. 단위를 바꿀 때 수량을 맞추고, 통·포기의 어림 무게를 보여 줄 때 쓴다 */
+  unitWeights: readonly UnitWeight[];
   /** 등록 경로 코드 (receipt / photo / manual) */
   source: string;
   /** 영수증·포장지 글자 그대로. 직접 입력이면 null */
@@ -102,9 +106,9 @@ export function DetailForm({
 
   const [quantity, setQuantity] = useState(formatReviewQuantity(current.quantity));
   const [unit, setUnit] = useState(current.unit);
-  const [showAllUnits, setShowAllUnits] = useState(false);
-  // 접었을 때 보이는 단위: 흔한 단위 + [기타]에서 고른 단위. 고른 단위가 접으면서 사라지지 않게 한다
-  const shortUnits = units.includes(unit) ? units : [...units, unit];
+  // 사용자가 마지막으로 친 수량과 그때의 단위. 단위를 바꾸면 늘 이 값에서 계산한다 (changeQuantityUnit)
+  const [typed, setTyped] = useState({ quantity, unit });
+  const weight = roughWeight(Number(quantity), unit, unitWeights);
   const [storageType, setStorageType] = useState<StorageType>(current.storage_type);
   // 소비기한 칸을 건드린 뒤의 글자. 건드리지 않았으면 null이고, 칸에는 규칙대로 계산한 날짜가 보인다
   const [expiresText, setExpiresText] = useState<string | null>(null);
@@ -256,74 +260,43 @@ export function DetailForm({
               autoComplete="off"
               value={quantity}
               // 숫자와 소수점 하나만 받는다. "-"는 아예 들어가지 않는다
-              onChange={(e) => setQuantity(toQuantityText(e.target.value))}
+              onChange={(e) => {
+                const text = toQuantityText(e.target.value);
+                setQuantity(text);
+                setTyped({ quantity: text, unit });
+              }}
               aria-invalid={errors.quantity ? true : undefined}
-              aria-describedby={errors.quantity ? errorId("quantity") : undefined}
+              aria-describedby={
+                cn(errors.quantity && errorId("quantity"), weight && `${id}-weight`) || undefined
+              }
               className={cn(FIELD, "tabular-nums")}
             />
           </Field>
+          {weight && (
+            <p id={`${id}-weight`} className="text-sm text-ink-sub tabular-nums">
+              {weight}
+            </p>
+          )}
           <FieldError id={errorId("quantity")} message={errors.quantity} />
           {errors.quantity === QUANTITY_NOT_POSITIVE && (
             <p className="text-sm text-ink-sub">다 먹었으면 다 먹음 처리</p>
           )}
         </div>
 
-        <fieldset
-          aria-describedby={errors.unit ? errorId("unit") : undefined}
-          className="flex flex-col gap-2"
-        >
-          <legend className={cn("mb-2", LABEL)}>단위</legend>
-          {/*
-            이 재료에 흔한 단위를 먼저 보여 준다 (suggested-units.ts). 보관 위치와 같은 버튼 줄이다.
-            마트마다 파는 단위가 달라서(바나나 kg, 배 봉) [기타]로 단위 목록 전체를 열고 [접기]로 닫는다
-          */}
-          {/*
-            접었을 때 [기타]까지 셋 이하면 아래 보관 위치와 같은 3칸이다.
-            그보다 많으면 4칸이고 다음 줄로 가서 375px에서도 좁아지지 않는다
-          */}
-          <div
-            className={cn(
-              "grid gap-2",
-              !showAllUnits && shortUnits.length < 3 ? "grid-cols-3" : "grid-cols-4",
-            )}
-          >
-            {(showAllUnits ? UNITS : shortUnits).map((value) => (
-              <label key={value} className={CHOICE}>
-                <input
-                  type="radio"
-                  name="unit"
-                  value={value}
-                  checked={unit === value}
-                  onChange={() => {
-                    // g↔kg, ml↔L이면 양이 그대로가 되게 수량 숫자도 바꾼다 (2000g → 2kg)
-                    setQuantity((text) => convertQuantityText(text, unit, value));
-                    setUnit(value);
-                  }}
-                  className="sr-only"
-                />
-                {value}
-              </label>
-            ))}
-            <button
-              type="button"
-              aria-expanded={showAllUnits}
-              onClick={() => setShowAllUnits((open) => !open)}
-              className={cn(
-                CHOICE,
-                "gap-1",
-                showAllUnits && "col-span-4",
-              )}
-            >
-              {showAllUnits ? "접기" : "기타"}
-              {showAllUnits ? (
-                <ChevronUp aria-hidden className="size-4" />
-              ) : (
-                <ChevronDown aria-hidden className="size-4" />
-              )}
-            </button>
-          </div>
-          <FieldError id={errorId("unit")} message={errors.unit} />
-        </fieldset>
+        <UnitField
+          name="unit"
+          units={units}
+          value={isUnit(unit) ? unit : null}
+          onChange={(value) => {
+            // g↔kg, 통↔g처럼 바꿀 수 있는 단위면 양이 그대로가 되게 수량 숫자도 바꾼다 (2000g → 2kg)
+            const next = changeQuantityUnit(quantity, typed, value, unitWeights);
+            setQuantity(next.quantity);
+            setTyped(next.typed);
+            setUnit(value);
+          }}
+          errorId={errorId("unit")}
+          error={errors.unit}
+        />
 
         <fieldset className="flex flex-col gap-2">
           <legend className={cn("mb-2", LABEL)}>보관 위치</legend>
