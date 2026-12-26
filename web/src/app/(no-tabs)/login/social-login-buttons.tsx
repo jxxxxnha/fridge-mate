@@ -88,7 +88,7 @@ function LoginButtonsView({
   return (
     <div className="flex flex-col gap-3">
       {error && (
-        <p role="alert" className="text-center text-sm text-destructive">
+        <p role="alert" className="text-center text-sm text-warn">
           {error}
         </p>
       )}
@@ -124,9 +124,9 @@ function LoginButtonsView({
   );
 }
 
-// 높이 48px. 아이콘은 왼쪽 끝, 글자는 가운데 (두 회사 버튼 규칙 공통)
+// 높이 56px. 아이콘을 글자 옆에 두고 함께 가운데로 맞춘다 (시안 11, 두 회사 버튼 규칙이 모두 허용하는 자리)
 const buttonBase =
-  "relative flex h-12 w-full items-center justify-center rounded-lg px-12 text-base font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60 [&>svg]:absolute [&>svg]:left-4 [&>svg]:size-5";
+  "flex h-14 w-full items-center justify-center gap-2 rounded-sm px-4 text-base font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60 [&>svg]:size-5 [&>svg]:shrink-0";
 
 function Spinner() {
   return <LoaderCircle aria-hidden className="animate-spin motion-reduce:animate-none" />;

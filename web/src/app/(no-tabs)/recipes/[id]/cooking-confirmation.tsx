@@ -190,7 +190,7 @@ function CookingConfirmationForm({ recipeId, ingredients, onSaved, onStart }: Pr
                           }}
                           className="size-5 accent-primary"
                         />
-                        다 썼어요
+                        다 씀
                       </span>
                     </label>
                   )}

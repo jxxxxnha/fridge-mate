@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BackButton } from "@/components/back-button";
 import { canGoBackInApp } from "@/components/history-tracker";
-import { ExcludedPicker } from "@/components/ingredient/excluded-picker";
+import { EXCLUDED_HINT, ExcludedPicker } from "@/components/ingredient/excluded-picker";
 import type { DictionaryAlias, SelectedIngredient } from "@/components/ingredient/ingredient-search";
-import { StapleChecklist } from "@/components/ingredient/staple-checklist";
+import { STAPLE_HINT, StapleChecklist } from "@/components/ingredient/staple-checklist";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { saveIngredientPrefs, type SaveResult } from "./actions";
@@ -15,7 +15,7 @@ import { saveIngredientPrefs, type SaveResult } from "./actions";
 type Props = {
   /** 사전에서 기본 양념으로 표시한 재료 (물 제외). 체크 목록 */
   seasonings: readonly SelectedIngredient[];
-  /** 못 먹는 재료로 고를 수 있는 사전 전체 (물 제외) */
+  /** 제외 재료로 고를 수 있는 사전 전체 (물 제외) */
   ingredients: readonly SelectedIngredient[];
   aliases: readonly DictionaryAlias[];
   /** 지금 저장돼 있는 설정 */
@@ -123,10 +123,14 @@ function SettingsForm({ seasonings, ingredients, aliases, savedStapleIds, savedE
 
       <div className="flex flex-1 flex-col gap-8 px-4 pt-2 pb-8">
         <section aria-labelledby="settings-staples" className="flex flex-col gap-3">
-          <h2 id="settings-staples" className="text-lg font-semibold">
-            집에 있는 양념
-          </h2>
+          <div className="flex flex-col gap-1">
+            <h2 id="settings-staples" className="text-lg font-semibold">
+              보유 양념
+            </h2>
+            <p className="text-sm text-muted-foreground">{STAPLE_HINT}</p>
+          </div>
           <StapleChecklist
+            label="보유 양념"
             seasonings={seasonings}
             checked={staples}
             onToggle={toggleStaple}
@@ -135,9 +139,12 @@ function SettingsForm({ seasonings, ingredients, aliases, savedStapleIds, savedE
         </section>
 
         <section aria-labelledby="settings-excluded" className="flex flex-col gap-3">
-          <h2 id="settings-excluded" className="text-lg font-semibold">
-            못 먹는 재료
-          </h2>
+          <div className="flex flex-col gap-1">
+            <h2 id="settings-excluded" className="text-lg font-semibold">
+              제외 재료
+            </h2>
+            <p className="text-sm text-muted-foreground">{EXCLUDED_HINT}</p>
+          </div>
           <ExcludedPicker
             ingredients={ingredients}
             aliases={aliases}

@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 import { formatDaysLeft, getDaysLeft, getExpiryStatus } from "@/lib/expiry";
 
 /**
- * 남은 날 표시: "추정 2일 남음", "오늘까지", "1일 지남", "소비기한 모름".
+ * 남은 날 표시: "추정 2일 남음", "오늘까지", "1일 지남", "소비기한 미등록".
  * 재료 카드와 재료 상세가 같이 쓴다. 기한 없음(소금, 물)은 쓰는 쪽에서 그리지 않는다.
  */
 export function DaysLeft({

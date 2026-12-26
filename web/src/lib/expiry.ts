@@ -60,7 +60,7 @@ export function calcExpiryDate(
   storageType: StorageType,
   shelfLife: ShelfLife,
 ): string | null {
-  // 타입을 억지로 맞춰 틀린 코드("냉장" 등)가 들어오면, 조용히 "소비기한 모름"이 되지 않게 오류를 낸다
+  // 타입을 억지로 맞춰 틀린 코드("냉장" 등)가 들어오면, 조용히 "소비기한 미등록"이 되지 않게 오류를 낸다
   if (!isStorageType(storageType)) {
     throw new Error(`보관 위치는 fridge, freezer, room 중 하나여야 한다: "${storageType}"`);
   }
@@ -90,7 +90,7 @@ export function isNoExpiry(expiresAt: string | null, shelfLife: ShelfLife): bool
 
 /**
  * 남은 날 = 소비기한 - 오늘. 당일은 0, 지나면 음수.
- * 소비기한이 비어 있으면(null) null을 돌려준다. 화면에서는 "소비기한 모름"으로 보여 준다.
+ * 소비기한이 비어 있으면(null) null을 돌려준다. 화면에서는 "소비기한 미등록"으로 보여 준다.
  */
 export function getDaysLeft(expiresAt: string, today?: string): number;
 export function getDaysLeft(expiresAt: string | null, today?: string): number | null;
@@ -104,11 +104,11 @@ export function getDaysLeft(
 
 /**
  * 남은 날 표기 (FIX-3). 재료 카드와 알림 문구가 같이 쓴다. 표기를 바꿀 때는 DESIGN.md 2장도 같이 고친다.
- *   3 → "3일 남음", 0 → "오늘까지", -2 → "2일 지남", null → "소비기한 모름"
+ *   3 → "3일 남음", 0 → "오늘까지", -2 → "2일 지남", null → "소비기한 미등록"
  * 알림에는 지난 재료와 소비기한을 모르는 재료가 들어가지 않으니, 알림에서는 앞의 둘만 나온다.
  */
 export function formatDaysLeft(daysLeft: number | null): string {
-  if (daysLeft === null) return "소비기한 모름";
+  if (daysLeft === null) return "소비기한 미등록";
   if (daysLeft === 0) return "오늘까지";
   if (daysLeft < 0) return `${-daysLeft}일 지남`;
   return `${daysLeft}일 남음`;

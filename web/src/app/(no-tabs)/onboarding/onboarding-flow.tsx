@@ -5,9 +5,10 @@ import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ExcludedPicker } from "@/components/ingredient/excluded-picker";
+import { EXCLUDED_HINT, ExcludedPicker } from "@/components/ingredient/excluded-picker";
 import type { DictionaryAlias, SelectedIngredient } from "@/components/ingredient/ingredient-search";
-import { StapleChecklist } from "@/components/ingredient/staple-checklist";
+import { STAPLE_HINT } from "@/components/ingredient/staple-checklist";
+import { StaplePhotoGrid } from "@/components/ingredient/staple-photo-grid";
 import { ImageConsentText } from "@/components/image-consent-text";
 import { giveImageConsentInOnboarding } from "../consent/actions";
 import { completeOnboarding, type OnboardingResult } from "./actions";
@@ -25,7 +26,7 @@ export function OnboardingFlow({
   next,
   askConsent,
 }: {
-  /** 사전에서 기본 양념으로 표시한 재료 (물 제외). 체크 목록 */
+  /** 사전에서 기본 양념으로 표시한 재료 (물 제외). 사진 표 */
   seasonings: readonly Item[];
   /** 못 먹는 재료로 고를 수 있는 사전 전체 (물 제외) */
   ingredients: readonly Item[];
@@ -162,10 +163,14 @@ export function OnboardingFlow({
           </section>
         ) : step === "staples" ? (
           <section aria-labelledby="onboarding-staples" className="flex flex-col gap-4">
-            <h1 id="onboarding-staples" className="text-2xl font-semibold">
-              집에 있는 양념
-            </h1>
-            <StapleChecklist
+            <div className="flex flex-col gap-1">
+              <h1 id="onboarding-staples" className="text-2xl font-semibold">
+                집에 있는 양념
+              </h1>
+              <p className="text-sm text-muted-foreground">{STAPLE_HINT}</p>
+            </div>
+            <StaplePhotoGrid
+              label="집에 있는 양념"
               seasonings={seasonings}
               checked={staples}
               onToggle={toggleStaple}
@@ -174,9 +179,12 @@ export function OnboardingFlow({
           </section>
         ) : (
           <section aria-labelledby="onboarding-excluded" className="flex flex-col gap-4">
-            <h1 id="onboarding-excluded" className="text-2xl font-semibold">
-              못 먹는 재료
-            </h1>
+            <div className="flex flex-col gap-1">
+              <h1 id="onboarding-excluded" className="text-2xl font-semibold">
+                못 먹는 재료
+              </h1>
+              <p className="text-sm text-muted-foreground">{EXCLUDED_HINT}</p>
+            </div>
             <ExcludedPicker
               ingredients={ingredients}
               aliases={aliases}

@@ -267,7 +267,7 @@ function Uploader({
               <p className="text-destructive">{ANALYZE_FAIL_MESSAGES[state.reason]}</p>
               {/* 영수증은 구겨지거나 어두우면 글자를 못 읽는 일이 많아서 찍는 요령 한 줄을 둔다 */}
               {state.reason === "no_food" && sourceType === "receipt" && (
-                <p className="text-muted-foreground">밝은 곳에서 영수증을 펴서 촬영</p>
+                <p className="text-muted-foreground">밝은 곳에서 영수증 전체가 보이게 찍기</p>
               )}
               {/* 언제 다시 되는지가 없으면 [다시 찍기]를 찾게 된다. 횟수는 한국 날짜 자정에 다시 센다 (AI-13) */}
               {state.reason === "daily_limit" && (
