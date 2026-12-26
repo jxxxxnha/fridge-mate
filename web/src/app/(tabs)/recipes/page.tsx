@@ -118,15 +118,12 @@ async function Recommendations({ searchParams }: { searchParams: RecipesSearchPa
   const entry = from ?? "recommend";
   // 재료 상세에서 열었을 때만 두 묶음으로 나눈다. 레시피가 없는 묶음은 제목도 두지 않는다
   if (result.needs_more_recipes) {
-    // 다른 재료로 다시 열면 [더 보기]로 연 개수를 처음으로 되돌린다
-    const key = ingredientIds.join(",");
     return (
       <>
         {filterHeader}
         {result.recipes.length > 0 && <RecipeGroup title="추천 레시피" recipes={result.recipes} entry={entry} />}
         {needsMore.length > 0 && (
           <RecipeGroup
-            key={key}
             title="재료가 더 필요한 레시피"
             recipes={needsMore}
             entry={entry}
