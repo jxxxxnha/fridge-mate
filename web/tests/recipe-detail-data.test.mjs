@@ -37,10 +37,10 @@ const row = (id, ingredient, quantity, unit) => ({
   id, ingredient_id: ingredient.id, raw_text: ingredient.name, quantity, unit, is_optional: false, ingredient,
 });
 
-function clientFor(inventory) {
+function clientFor(inventory, recipeIngredients = [row(1, onion, 0.5, "개"), row(2, egg, 2, "개"), row(3, milk, 0.3, "L")]) {
   const tables = {
     recipes: { title: "양파달걀볶음", image_url: null, servings: 1, steps: ["볶는다"] },
-    recipe_ingredients: [row(1, onion, 0.5, "개"), row(2, egg, 2, "개"), row(3, milk, 0.3, "L")],
+    recipe_ingredients: recipeIngredients,
     inventory,
     user_ingredient_prefs: [],
   };
@@ -62,12 +62,20 @@ function clientFor(inventory) {
 
 const stock = (ingredient_id, quantity, unit, expires_at = null) => ({ ingredient_id, quantity, unit, expires_at });
 
-async function detailWith(inventory) {
+async function detailWith(inventory, recipeIngredients) {
   const { getRecipeDetail } = loadModule("lib/recipe-detail-data", {
-    "@/lib/supabase/server": { createClient: async () => clientFor(inventory) },
+    "@/lib/supabase/server": { createClient: async () => clientFor(inventory, recipeIngredients) },
   });
   return getRecipeDetail(1);
 }
+
+test("레시피 원문을 보존하고 보유 판정에는 사전 재료 번호를 쓴다", async () => {
+  const recipeRow = { ...row(1, onion, 0.5, "개"), raw_text: "●볶음: 햇양파 0.5개" };
+  const detail = await detailWith([stock(2, 1, "개")], [recipeRow]);
+  assert.equal(detail.have[0].rawText, recipeRow.raw_text);
+  assert.equal(detail.have[0].name, "양파");
+  assert.equal(detail.have[0].state, "enough");
+});
 
 test("필요한 양과 가진 양을 같은 기준 단위로 보여 주고 레시피 원래 단위는 괄호로 덧붙인다", async () => {
   const detail = await detailWith([stock(2, 80, "g")]);

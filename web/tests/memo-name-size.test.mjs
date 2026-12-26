@@ -43,8 +43,8 @@ test("남은 날 옆에 들어가지 않는 이름은 그 줄만 조금 줄여 �
   assert.ok(textWidth("피클링스파이스", size) <= ROOM("1일 지남") - 1);
 });
 
-test("사전 재료 232개는 남은 날이 한 자리이면 모두 14px 이상으로 남은 날 옆 한 줄에 들어간다", () => {
-  assert.equal(DICTIONARY.length, 232);
+test("사전 재료 309개는 남은 날이 한 자리이면 모두 14px 이상으로 남은 날 옆 한 줄에 들어간다", () => {
+  assert.equal(DICTIONARY.length, 309);
   for (const name of DICTIONARY) {
     for (const label of SHORT_LABELS) {
       const size = memoNameSize(name, label);

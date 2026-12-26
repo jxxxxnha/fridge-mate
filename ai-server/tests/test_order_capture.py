@@ -122,7 +122,8 @@ class OrderCaptureApiTest(shared.ReceiptCase):
                 self.assertEqual(body["response_format"]["schema"], ANSWER_SCHEMA)
                 self.assertIn("쇼핑앱의 주문내역 화면", body["input"])
                 self.assertIn("국내산 깐마늘, 300g, 2개\n5,980원  1개", body["input"])
-                self.assertIn("가다랑어포, 가지, 간장", body["input"])  # 식재료 사전
+                for name in ("명태", "어묵"):  # 식재료 사전
+                    self.assertIn(f", {name}, ", body["input"])
                 sent = json.dumps(body, ensure_ascii=False)
                 for secret in (*PRIVATE, shared.TOKEN, shared.API_KEY):
                     self.assertNotIn(secret, sent)

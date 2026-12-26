@@ -208,6 +208,13 @@ class AlwaysDropTest(unittest.TestCase):
         # 흔한 이름표만 있는 화면은 두 주소의 결과가 같다
         self.assertEqual(clean(shared.DETAIL), shared.DETAIL_CLEAN)
 
+    def test_drops_everything_the_receipt_address_drops(self):
+        # 영수증처럼 보여도 주문내역 주소가 영수증 주소보다 더 남기면 안 된다
+        for text, expected in shared.MIXED:
+            with self.subTest(text=text):
+                for line in clean(text).split("\n"):
+                    self.assertTrue(any(line in kept for kept in expected.split("\n")), line)
+
     def test_receipt_address_does_not_use_the_new_labels(self):
         for text in (*shared.RECEIPTS, *(f"가나마트\n{line}\n{END}\n승인번호 30012345" for line in MORE_DROPPED)):
             masked = mask_personal_info(text)

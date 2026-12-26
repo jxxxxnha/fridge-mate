@@ -14,6 +14,7 @@ export type RecommendationInput = {
     expires_at: string | null;
   }[];
   basic_seasoning_ids: readonly number[];
+  recipe_seasoning_ids?: readonly number[];
   staple_ids: readonly number[];
   excluded_ids: readonly number[];
   water_ingredient_id: number;
@@ -46,6 +47,8 @@ export function recommendRecipes(
   if (input.inventory.length === 0) return { recipes: [] };
 
   const basicSeasonings = new Set(input.basic_seasoning_ids);
+  const recipeSeasonings = new Set(input.recipe_seasoning_ids ?? []);
+  const scoreSeasonings = new Set([...basicSeasonings, ...recipeSeasonings]);
   const staples = new Set(input.staple_ids);
   const excluded = new Set(input.excluded_ids);
   const available = new Set<number>();
@@ -69,7 +72,7 @@ export function recommendRecipes(
     const required = [...new Set(recipe.ingredients
       .filter((ingredient) => !ingredient.is_optional && ingredient.ingredient_id !== null)
       .map((ingredient) => ingredient.ingredient_id as number))];
-    const core = required.filter((id) => !basicSeasonings.has(id));
+    const core = required.filter((id) => !scoreSeasonings.has(id));
     if (core.length === 0) continue;
 
     const owned = core.filter((id) => available.has(id));
@@ -79,7 +82,7 @@ export function recommendRecipes(
     const missingCore = core.filter((id) => !available.has(id));
     // 체크하지 않았어도 냉장고에 넣어 둔 양념은 있는 것으로 본다 (레시피 상세와 같은 기준).
     const missingSeasonings = required.filter((id) =>
-      basicSeasonings.has(id) && id !== input.water_ingredient_id && !staples.has(id) && !available.has(id));
+      scoreSeasonings.has(id) && id !== input.water_ingredient_id && !staples.has(id) && !available.has(id));
     const missing_ingredient_ids = [...missingCore, ...missingSeasonings];
     const uses_expiring_ids = owned.filter((id) => expiring.has(id));
     // 감점은 0.1 미만으로 제한해, 같은 가진 비율에서는 임박 재료 1개의 가점이 항상 더 크다.
@@ -108,7 +111,7 @@ export function recommendRecipes(
   }
 
   recipes.sort((a, b) => b.score - a.score
-    || countCoreMissing(a, basicSeasonings) - countCoreMissing(b, basicSeasonings)
+    || countCoreMissing(a, scoreSeasonings) - countCoreMissing(b, scoreSeasonings)
     || a.recipe_id - b.recipe_id);
   return { recipes };
 }

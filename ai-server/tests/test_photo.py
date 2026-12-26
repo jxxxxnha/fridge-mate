@@ -105,7 +105,8 @@ class PhotoApiTest(shared.LlmServerCase):
         self.assertIs(body["store"], False)
         self.assertEqual(body["response_format"]["schema"], ANSWER_SCHEMA)
         text, image = body["input"]
-        self.assertIn("가다랑어포, 가지, 간장", text["text"])  # 식재료 사전
+        self.assertIn("명태", text["text"])
+        self.assertIn("어묵", text["text"])
         self.assertEqual(image, {
             "type": "image", "mime_type": "image/jpeg", "data": base64.b64encode(b"redrawn").decode(),
         })

@@ -31,7 +31,9 @@ function loadModule(relativePath, mocks, cache = new Map()) {
 // Supabase처럼 한 번에 maxRows행까지만 돌려주는 가짜 연결
 function fakeTables(rows, maxRows = 1000) {
   return (table) => {
-    let selected = rows[table];
+    let selected = table === "recipes"
+      ? rows[table].map((row) => ({ is_recommendable: true, ...row }))
+      : rows[table];
     let withCount = false;
     let from = 0;
     let to = Infinity;
@@ -76,6 +78,24 @@ const inventory = (user_id, status = "active") => ({
   user_id, status, ingredient_id: 1, quantity: 1, unit: "개", expires_at: null,
 });
 
+test("추천 제외 레시피만 빼고 나머지 순서를 유지한다", async () => {
+  const client = clientFor("a", [inventory("a")], {
+    recipes: [
+      { id: 10, title: "일반 레시피", image_url: null },
+      { id: 11, title: "재료 목록 오류", image_url: null, is_recommendable: false },
+      { id: 12, title: "다른 일반 레시피", image_url: null },
+    ],
+    recipe_ingredients: [10, 11, 12].map((recipe_id) => ({
+      id: recipe_id, recipe_id, ingredient_id: 1, is_optional: false,
+    })),
+  });
+  const { getRecipeRecommendations } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => client },
+  });
+  const result = await getRecipeRecommendations();
+  assert.deepEqual(result.recipes.map((recipe) => recipe.recipe_id), [10, 12]);
+});
+
 test("로그인한 사용자 행만 계산하고 상태 변경을 다음 요청에 반영한다", async () => {
   const inventories = [inventory("a"), inventory("b", "consumed")];
   let userId = "a";
@@ -97,6 +117,25 @@ test("로그인한 사용자 행만 계산하고 상태 변경을 다음 요청�
   userId = "a";
   inventories[0].status = "consumed";
   assert.deepEqual(await getRecipeRecommendations(), { has_inventory: false, recipes: [] });
+});
+
+test("지정한 다섯 양념만 추천의 보유 비율에서 뺀다", async () => {
+  const seasonings = ["우스터소스", "쌈장", "두반장", "육수", "버섯마늘소금"];
+  const ingredients = [
+    { id: 1, name: "달걀", is_basic_seasoning: false, is_always_available: false },
+    { id: 2, name: "크림소스", is_basic_seasoning: false, is_always_available: false },
+    { id: 3, name: "물", is_basic_seasoning: true, is_always_available: true },
+    ...seasonings.map((name, index) => ({ id: index + 4, name, is_basic_seasoning: false, is_always_available: false })),
+  ];
+  const recipe_ingredients = [1, 2, 4, 5, 6, 7, 8].map((ingredient_id, index) => ({
+    id: index + 1, recipe_id: 10, ingredient_id, is_optional: false,
+  }));
+  const { getRecipeRecommendations } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => clientFor("a", [inventory("a")], { ingredients, recipe_ingredients }) },
+  });
+  const result = await getRecipeRecommendations();
+  assert.equal(result.recipes[0].coverage, 0.5); // 크림소스는 그대로 필수 재료다
+  assert.deepEqual(result.recipes[0].missing_ingredient_ids, [2, 4, 5, 6, 7, 8]);
 });
 
 test("레시피에 쓰는 임박 재료의 이름을 번호와 같은 순서로 붙인다", async () => {

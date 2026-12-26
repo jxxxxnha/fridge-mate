@@ -80,6 +80,7 @@ def main():
     aliases = read_csv("aliases.csv", ["alias", "ingredient_name"])
     conversions = read_csv("unit_conversions.csv", ["ingredient_name", "unit", "amount", "base_unit"])
     recipes = json.loads((DATA / "all-recipes.json").read_text(encoding="utf-8"))
+    exclusions = read_csv("recipe-recommendation-exclusions.csv", ["source_id", "title", "reason"])
     reviewed = json.loads((DATA / "all-recipe-ingredients.json").read_text(encoding="utf-8"))
     recipe_map = read_csv("recipe-ingredient-map.csv", ["recipe_name", "ingredient_name"])
     with args.decisions.open(encoding="utf-8-sig", newline="") as source:
@@ -91,6 +92,13 @@ def main():
     unique(aliases, lambda row: row["alias"], "aliases.csv")
     unique(conversions, lambda row: (row["ingredient_name"], row["unit"]), "unit_conversions.csv")
     unique(recipes, lambda row: (row["source"], row["source_id"]), "all-recipes.json")
+    unique(exclusions, lambda row: row["source_id"], "recipe-recommendation-exclusions.csv")
+    recipes_by_source_id = {str(row["source_id"]): row for row in recipes if row["source"] == "식품안전나라"}
+    for excluded in exclusions:
+        recipe = recipes_by_source_id.get(excluded["source_id"])
+        if recipe is None or recipe["title"] != excluded["title"] or not excluded["reason"].strip():
+            raise ValueError(f"invalid recommendation exclusion: {excluded}")
+    excluded_source_ids = {row["source_id"] for row in exclusions}
     unique(reviewed, lambda row: str(row["source_id"]), "all-recipe-ingredients.json")
     unique(recipe_map, lambda row: row["recipe_name"], "recipe-ingredient-map.csv")
     unique(decisions, lambda row: row["recipe_name"], "embedding decisions")
@@ -168,11 +176,12 @@ def main():
         ], ["ingredient_id", "unit"]))
 
     recipe_columns = ["title", "description", "steps", "recipe_type", "cook_method", "servings",
-                      "cook_time_min", "image_url", "source", "source_id"]
+                      "cook_time_min", "image_url", "source", "source_id", "is_recommendable"]
     for recipe in recipes:
         values = [
             literal(json.dumps(recipe[col], ensure_ascii=False)) + "::jsonb" if col == "steps"
             else number(recipe[col]) if col in ("servings", "cook_time_min")
+            else literal(not (recipe["source"] == "식품안전나라" and str(recipe["source_id"]) in excluded_source_ids)) if col == "is_recommendable"
             else literal(recipe[col])
             for col in recipe_columns
         ]
