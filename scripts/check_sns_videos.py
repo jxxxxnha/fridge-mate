@@ -94,7 +94,10 @@ def write_table(folder, videos, answers):
     order = [GONE, MANUAL, UNKNOWN, OK]
     rows = []
     for key, video in sorted(videos.items(), key=lambda pair: (order.index(pair[1]["result"]), pair[0])):
-        off = video["result"] == GONE and video["active"]
+        # 사람이 확인한 결과를 적고 다시 돌리면 제안도 그 결과를 따른다.
+        confirmed = answers.get(key, {}).get("직접확인")
+        off = video["active"] and (video["result"] == GONE and confirmed in (None, GONE)
+                                   or video["result"] == MANUAL and confirmed == GONE)
         rows.append({"원본": key, "레시피": video["title"], "주소": video["url"], "점검결과": video["result"],
                      "이유": video["reason"], "확인시각": video["checked_at"], "링크_지금": ON_OFF[video["active"]],
                      "링크_제안": ON_OFF[video["active"] and not off], **answers.get(key, {})})
@@ -145,10 +148,11 @@ def approved(rows, videos):
     """담당자가 끄기로 승인한 원본. 확인이 덜 된 승인이 하나라도 있으면 모두 멈춘다."""
     chosen, errors = [], []
     for row in rows:
-        if row["승인"] is None:
-            continue
         key = row["원본"]
         video = videos.get(key)
+        # 이미 꺼진 링크에는 지난번 승인이 남아 있을 수 있다. 할 일이 없으니 넘어간다.
+        if row["승인"] is None or (video and not video["active"]):
+            continue
         try:
             confirmed_on = date.fromisoformat(row["확인일"] or "")
         except ValueError:
@@ -157,8 +161,6 @@ def approved(rows, videos):
             errors.append(f"{key}: 승인 칸에는 '{APPROVE}'만 적습니다")
         elif video is None:
             errors.append(f"{key}: 점검한 적이 없는 원본입니다")
-        elif not video["active"]:
-            errors.append(f"{key}: 링크가 이미 꺼져 있습니다")
         elif video["result"] not in (GONE, MANUAL):
             errors.append(f"{key}: 점검 결과가 '{video['result']}'이라 끌 수 없습니다")
         elif row["직접확인"] != GONE:
@@ -166,16 +168,16 @@ def approved(rows, videos):
         elif not row["확인자"] or confirmed_on is None or confirmed_on > now_kst().date():
             errors.append(f"{key}: 확인자와 확인일(YYYY-MM-DD, 오늘까지)을 적으세요")
         else:
-            chosen.append((video["source"], video["source_id"]))
+            chosen.append(video)
     if errors:
         raise ValueError("SQL을 만들지 않았습니다\n" + "\n".join(f"- {line}" for line in errors))
-    if len(set(chosen)) != len(chosen):
+    if len({(video["source"], video["source_id"]) for video in chosen}) != len(chosen):
         raise ValueError("check.csv에 같은 원본이 두 번 있습니다")
     return chosen
 
 
 def build_sql(chosen):
-    values = ",\n  ".join(f"({literal(source)}, {literal(source_id)})" for source, source_id in chosen)
+    values = ",\n  ".join(f"({literal(video['source'])}, {literal(video['source_id'])})" for video in chosen)
     return f"""-- 담당자가 비공개·삭제를 확인한 영상 링크만 끈다 (#295). 레시피, 인기 표시, 추천 여부, 재고는 바꾸지 않는다.
 begin;
 
@@ -210,7 +212,7 @@ commit;
 
 
 def make_sql(label, root=ROOT):
-    """승인한 것이 있으면 (SQL 파일, 개수), 없으면 (None, 0)을 돌려준다."""
+    """승인한 것이 있으면 (SQL 파일, 끌 영상 목록), 없으면 (None, [])을 돌려준다."""
     folder = root / str(label)
     target = folder / "deactivate.sql"
     target.unlink(missing_ok=True)
@@ -218,9 +220,9 @@ def make_sql(label, root=ROOT):
         raise ValueError(f"점검 결과가 없습니다: {folder}")
     chosen = approved(read_csv(folder / "check.csv", COLUMNS), load_json(folder / "state.json")["videos"])
     if not chosen:
-        return None, 0
+        return None, []
     target.write_text(build_sql(chosen), encoding="utf-8", newline="\n")
-    return target, len(chosen)
+    return target, chosen
 
 
 def main(argv=None):
@@ -237,8 +239,10 @@ def main(argv=None):
     sys.stderr.reconfigure(encoding="utf-8")
     try:
         if args.command == "sql":
-            path, count = make_sql(args.date)
-            print(f"링크 {count}개를 끄는 SQL: {path}" if count else "승인한 링크가 없어 SQL을 만들지 않았습니다")
+            path, chosen = make_sql(args.date)
+            for video in chosen:
+                print(f"- {video['source']}:{video['source_id']} {video['title']}: 켜짐 -> 꺼짐")
+            print(f"링크 {len(chosen)}개를 끄는 SQL: {path}" if chosen else "끌 링크가 없어 SQL을 만들지 않았습니다")
             return 0
         originals = read_originals(args.originals)
         rows, folder, problem = check(originals, args.date, lambda: YouTube(read_key()))

@@ -8,6 +8,7 @@ DB에 연결하지 않고 레시피를 공개하지도 않는다. 실행법은 d
 import argparse
 import re
 import sys
+import unicodedata
 from collections import Counter
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
@@ -81,7 +82,9 @@ def utc(moment):
 
 def details(item, ad_words):
     snippet, stats = item["snippet"], item.get("statistics", {})
-    text = f"{snippet['title']} {snippet.get('description', '')} {' '.join(snippet.get('tags', []))}"
+    # 자음과 모음이 풀린 한글(NFD)이 섞여 있으면 낱말을 놓친다.
+    text = unicodedata.normalize(
+        "NFC", f"{snippet['title']} {snippet.get('description', '')} {' '.join(snippet.get('tags', []))}")
     published = datetime.fromisoformat(snippet["publishedAt"].replace("Z", "+00:00"))
     return {
         "title": snippet["title"], "channel": snippet["channelTitle"], "channel_id": snippet["channelId"],
@@ -156,15 +159,18 @@ def look_up(state, client, save):
         for video_id in ids:
             item = found.get(video_id)
             try:
-                detail = details(item, state["settings"]["ad_words"]) if item else None
+                detail, broken = details(item, state["settings"]["ad_words"]) if item else None, False
             except (KeyError, TypeError, ValueError, AttributeError):
-                raise ApiError(f"영상 정보의 모양이 다릅니다: {video_id}") from None
-            state["videos"][video_id].update(checked=True, detail=detail)
+                detail, broken = None, True  # 한 영상 때문에 그 기간 전체가 멈추지 않게 이유를 남기고 뺀다
+            state["videos"][video_id].update(checked=True, detail=detail, broken=broken)
         save()
 
 
-def exclusion(video_id, detail, state, reviewed, ai_mark):
+def exclusion(video_id, state, reviewed, ai_mark):
     """후보에서 뺄 첫 번째 이유. 없으면 None이다."""
+    detail = state["videos"][video_id]["detail"]
+    if state["videos"][video_id].get("broken"):
+        return "상세 정보를 읽지 못함"
     if detail is None:
         return "상세 정보 없음 (비공개·삭제)"
     if ai_mark == "있음":
@@ -210,7 +216,7 @@ def write_tables(folder, state, reviewed):
             info |= {"제목": detail["title"], "채널": detail["channel"], "채널ID": detail["channel_id"],
                      "게시일_KST": detail["published"], "초": detail["seconds"], "조회수": detail["views"],
                      "좋아요": detail["likes"], "댓글": detail["comments"]}
-        reason = exclusion(video_id, detail, state, reviewed, answer.get("AI표시"))
+        reason = exclusion(video_id, state, reviewed, answer.get("AI표시"))
         row = {**info, **answer, "AI표시": answer.get("AI표시") or "미확인", "제외이유": reason}
         (excluded if reason else candidates).append(row)
         if (detail and state["start"] <= detail["published"][:10] <= state["end"]
@@ -234,15 +240,21 @@ def resume_point(state):
     return f"상세 조회 {waiting}개부터" if waiting else None
 
 
-def record(state, tables, settings):
-    """실행 기록. 검색 건수, 중복, 제외 이유, 남은 후보, 이어서 할 곳을 적는다."""
+def progress(state):
+    """지금까지의 검색 건수, 중복 수, 이어서 할 곳. 실행마다 남긴다."""
     found = [video_id for job in state["jobs"] for video_id in job["ids"]]
+    return {"search_results": len(found), "duplicates": len(found) - len(set(found)),
+            "videos": len(state["videos"]), "resume_from": resume_point(state)}
+
+
+def record(state, settings):
+    """실행 기록 파일의 내용. 맨 위는 마지막 상태이고 runs에는 실행마다의 숫자가 있다."""
+    last = state["runs"][-1]
     return {
         "period": {"timezone": "Asia/Seoul", "from": f"{state['start']}T00:00:00+09:00",
                    "to": f"{state['end']}T23:59:59+09:00"},
-        "finished": resume_point(state) is None, "resume_from": resume_point(state),
-        "search_results": len(found), "duplicates": len(found) - len(set(found)),
-        "videos": len(state["videos"]), **(tables or {"candidates": None, "excluded": None}),
+        "finished": last["resume_from"] is None, **progress(state),
+        "candidates": last["candidates"], "excluded": last["excluded"],
         "settings": state["settings"], "settings_changed_since": state["settings"] != settings,
         "searches": [{"query": job["query"], "order": job["order"], "pages": job["pages"], "results": len(job["ids"]),
                       "more_results_left": bool(job["done"] and job["next"])} for job in state["jobs"]],
@@ -281,21 +293,23 @@ def collect(start, end, settings, make_client, root=OUTPUT / "sns_collect", refr
     def save():
         run["search_calls"], run["video_calls"] = (clients[0].calls[name] if clients else 0
                                                    for name in ("search", "videos"))
+        run.update(progress(state))
         save_json(folder / "state.json", state)
 
     for old in state["runs"]:
         if old["result"] == "실행 중":
             old["result"] = "중간에 끊김"
-    run = {"started_at": now_kst().isoformat(), "finished_at": None, "result": "실행 중"}
+    run = {"started_at": now_kst().isoformat(), "finished_at": None, "result": "실행 중",
+           "candidates": None, "excluded": None}
     state["runs"].append(run)
     save()
-    problem = tables = None
+    problem = None
     try:
         search(state, client, save)
         look_up(state, client, save)
         read_answers(folder, state)
         save()
-        tables = write_tables(folder, state, load_reviewed() if reviewed is None else reviewed)
+        run.update(write_tables(folder, state, load_reviewed() if reviewed is None else reviewed))
         run["result"] = "완료"
     except (ApiError, ValueError) as error:
         problem = str(error)
@@ -305,7 +319,7 @@ def collect(start, end, settings, make_client, root=OUTPUT / "sns_collect", refr
         run["result"] = problem
     run["finished_at"] = now_kst().isoformat()
     save()
-    result = record(state, tables, settings)
+    result = record(state, settings)
     save_json(folder / "run.json", result)
     return result, folder, problem
 

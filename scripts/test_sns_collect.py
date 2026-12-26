@@ -7,6 +7,7 @@ import os
 import re
 import socket
 import tempfile
+import unicodedata
 import unittest
 import urllib.error
 from datetime import date, timedelta
@@ -276,6 +277,9 @@ class CollectTest(Folder):
         self.assertEqual(server.requests[0][1]["pageToken"], "p1")
         self.assertEqual((run["search_results"], run["candidates"], run["finished"]), (7, 5, True))
         self.assertEqual([item["result"][:2] for item in run["runs"]], ["멈춤", "완료"])
+        self.assertEqual([(item["search_results"], item["duplicates"], item["candidates"], item["resume_from"])
+                          for item in run["runs"]], [(2, 0, None, "검색 1/4 '가짜전' 조회수순 2쪽부터"), (7, 2, 5, None)])
+        self.assertEqual(run["runs"][1]["excluded"], {})
         self.assert_no_key()
 
     def test_expired_page_token_restarts_only_that_search(self):
@@ -403,11 +407,18 @@ class CollectTest(Folder):
         run, _, _ = self.run_once(server)
         self.assertEqual(run["candidates"], 5)
 
-    def test_broken_video_info_is_a_failure(self):
+    def test_broken_video_info_does_not_block_the_period(self):
         broken = video(1)
         del broken["snippet"]["channelId"]
-        _, _, problem = self.run_once(self.server(v1=broken))
-        self.assertIn(vid(1), problem)
+        run, _, problem = self.run_once(self.server(v1=broken))
+        self.assertIsNone(problem)
+        self.assertEqual((run["candidates"], run["excluded"]), (4, {"상세 정보를 읽지 못함": 1}))
+
+    def test_ad_word_in_decomposed_korean_is_found(self):
+        text = unicodedata.normalize("NFD", "협찬 받음")
+        self.assertNotIn("협찬", text)
+        run, _, _ = self.run_once(self.server(v1=video(1, description=text)))
+        self.assertEqual(run["excluded"], {"광고·먹방 낱말": 1})
 
     def test_sample_goes_into_trend_report(self):
         self.run_once(self.server(v2=video(2, description="협찬")))
@@ -533,12 +544,12 @@ class CheckTest(Folder):
     def test_only_approved_links_get_sql(self):
         originals = self.originals({}, {"source_id": vid(2)}, {"source": "Instagram", "source_id": "a'b"})
         _, folder, _ = self.check(FakeServer(), originals)
-        self.assertEqual(self.make_sql(), (None, 0))
+        self.assertEqual(self.make_sql(), (None, []))
         self.approve(folder, f"YouTube:{vid(1)}")
         self.approve(folder, "Instagram:a'b")
-        path, count = self.make_sql()
+        path, chosen = self.make_sql()
         sql = path.read_text(encoding="utf-8")
-        self.assertEqual(count, 2)
+        self.assertEqual(len(chosen), 2)
         self.assertIn(f"('YouTube', '{vid(1)}')", sql)
         self.assertIn("('Instagram', 'a''b')", sql)
         self.assertNotIn(vid(2), sql)
@@ -549,15 +560,28 @@ class CheckTest(Folder):
         rows, _, _ = self.check(FakeServer(), originals)
         self.assertEqual(rows[f"YouTube:{vid(1)}"]["승인"], "끄기")
         self.assertFalse(path.exists())
+        # 사람이 확인한 인스타그램도 이제 바꿀 후보에 나온다.
+        self.assertEqual(rows["Instagram:a'b"]["링크_제안"], "꺼짐")
+        # 앞의 것을 끈 뒤 새 목록으로 이어서 하면 남은 승인만 들어간다.
+        originals = self.originals({"is_video_active": "false"}, {"source": "Instagram", "source_id": "a'b"})
+        self.check(FakeServer(), originals)
+        self.assertEqual([video["source"] for video in self.make_sql()[1]], ["Instagram"])
+
+    def test_person_who_sees_the_video_wins_over_the_api(self):
+        originals = self.numbered(1)
+        _, folder, _ = self.check(FakeServer(), originals)
+        self.approve(folder, f"YouTube:{vid(1)}", 직접확인=checker.OK, 승인=None)
+        rows, _, _ = self.check(FakeServer(), originals)
+        self.assertEqual(rows[f"YouTube:{vid(1)}"]["링크_제안"], "켜짐")
 
     def test_incomplete_approval_makes_no_sql(self):
-        originals = self.originals({}, {"source_id": vid(2)}, {"source_id": vid(3), "is_video_active": "false"})
+        originals = self.numbered(1, 2)
         _, folder, _ = self.check(FakeServer(videos=[video(2)]), originals)
-        gone, normal, off = (f"YouTube:{vid(number)}" for number in (1, 2, 3))
+        gone, normal = (f"YouTube:{vid(number)}" for number in (1, 2))
         for key, answers in ((gone, {"승인": "예"}), (gone, {"직접확인": None}), (gone, {"확인자": None}),
-                             (gone, {"확인일": "어제"}), (gone, {"확인일": "2026-12-29"}), (normal, {}), (off, {})):
+                             (gone, {"확인일": "어제"}), (gone, {"확인일": "2026-12-29"}), (normal, {})):
             self.approve(folder, gone)
-            self.assertEqual(self.make_sql()[1], 1)
+            self.assertEqual(len(self.make_sql()[1]), 1)
             self.approve(folder, key, **answers)
             with self.subTest(key=key, answers=answers):
                 with self.assertRaises(ValueError):
