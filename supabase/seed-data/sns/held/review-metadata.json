@@ -1,0 +1,54 @@
+[
+  {
+    "source": "YouTube",
+    "source_id": "EPV94ewozd8",
+    "video_url": "https://www.youtube.com/watch?v=EPV94ewozd8",
+    "video_title": "치킨보다 100배 더 맛있습니다.",
+    "channel_name": "자취요리신 simple cooking",
+    "published_at": "2026-12-01",
+    "duration_sec": 90,
+    "reviewed_at": "2026-12-26",
+    "review_status": "held",
+    "is_active": false,
+    "ai_disclosed": false,
+    "inventory_review": [
+      "마늘 환산 미지원"
+    ],
+    "notes": "다진 마늘 1스푼을 g으로 바꿀 근거가 없다."
+  },
+  {
+    "source": "YouTube",
+    "source_id": "py1p4V9pQjw",
+    "video_url": "https://www.youtube.com/watch?v=py1p4V9pQjw",
+    "video_title": "만성 염증을 싹 청소해주는 한 그릇! 두부 넣어 더 고소한 토마토 카레 #건강식",
+    "channel_name": "영건쿡 l 설탕 없는 집밥 연구소",
+    "published_at": "2026-12-15",
+    "duration_sec": 67,
+    "reviewed_at": "2026-12-26",
+    "review_status": "held",
+    "is_active": false,
+    "ai_disclosed": false,
+    "inventory_review": [
+      "양배추 환산 미지원",
+      "카레가루를 푼 액체의 종류와 양 미확인"
+    ],
+    "notes": "양배추 150g을 개 단위 재고와 비교할 근거가 없고, 카레가루를 푼 액체가 설명에 없다."
+  },
+  {
+    "source": "YouTube",
+    "source_id": "Q_hQn3-wTU0",
+    "video_url": "https://www.youtube.com/watch?v=Q_hQn3-wTU0",
+    "video_title": "두유 한 팩으로 크림파스타 만들기! 초간단 홈파티 요리",
+    "channel_name": "쩡이의냠냠로그",
+    "published_at": "2026-12-24",
+    "duration_sec": 42,
+    "reviewed_at": "2026-12-26",
+    "review_status": "held",
+    "is_active": false,
+    "ai_disclosed": false,
+    "inventory_review": [
+      "달걀노른자 환산 미지원"
+    ],
+    "notes": "달걀노른자 1개를 g으로 바꿀 근거가 없다."
+  }
+]

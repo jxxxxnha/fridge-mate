@@ -1,0 +1,212 @@
+[
+  {
+    "source": "YouTube",
+    "source_id": "EPV94ewozd8",
+    "source_text": "닭다리살 500g, 양파 1/2개 / 설탕 2스푼, 진간장 2스푼, 고추장 2스푼, 고춧가루 1스푼, 다진 마늘 1스푼, 후추",
+    "ingredients": [
+      {
+        "raw_text": "닭다리살 500g",
+        "ingredient_name": "닭다리살",
+        "quantity": 500,
+        "unit": "g",
+        "is_optional": false
+      },
+      {
+        "raw_text": "양파 1/2개",
+        "ingredient_name": "양파",
+        "quantity": 0.5,
+        "unit": "개",
+        "is_optional": false
+      },
+      {
+        "raw_text": "설탕 2스푼",
+        "ingredient_name": "설탕",
+        "quantity": 2,
+        "unit": "스푼",
+        "is_optional": false
+      },
+      {
+        "raw_text": "진간장 2스푼",
+        "ingredient_name": "간장",
+        "quantity": 2,
+        "unit": "스푼",
+        "is_optional": false
+      },
+      {
+        "raw_text": "고추장 2스푼",
+        "ingredient_name": "고추장",
+        "quantity": 2,
+        "unit": "스푼",
+        "is_optional": false
+      },
+      {
+        "raw_text": "고춧가루 1스푼",
+        "ingredient_name": "고춧가루",
+        "quantity": 1,
+        "unit": "스푼",
+        "is_optional": false
+      },
+      {
+        "raw_text": "다진 마늘 1스푼",
+        "ingredient_name": "마늘",
+        "quantity": 1,
+        "unit": "스푼",
+        "is_optional": false
+      },
+      {
+        "raw_text": "후추",
+        "ingredient_name": "후춧가루",
+        "quantity": null,
+        "unit": null,
+        "is_optional": false
+      }
+    ]
+  },
+  {
+    "source": "YouTube",
+    "source_id": "py1p4V9pQjw",
+    "source_text": "두부 1모, 양배추 150g, 양파 1개, 토마토 3개, 카레 가루 2스푼, 엑스트라버진 올리브오일 적당량, 소금",
+    "ingredients": [
+      {
+        "raw_text": "두부 1모",
+        "ingredient_name": "두부",
+        "quantity": 1,
+        "unit": "모",
+        "is_optional": false
+      },
+      {
+        "raw_text": "양배추 150g",
+        "ingredient_name": "양배추",
+        "quantity": 150,
+        "unit": "g",
+        "is_optional": false
+      },
+      {
+        "raw_text": "양파 1개",
+        "ingredient_name": "양파",
+        "quantity": 1,
+        "unit": "개",
+        "is_optional": false
+      },
+      {
+        "raw_text": "토마토 3개",
+        "ingredient_name": "토마토",
+        "quantity": 3,
+        "unit": "개",
+        "is_optional": false
+      },
+      {
+        "raw_text": "카레 가루 2스푼",
+        "ingredient_name": "카레가루",
+        "quantity": 2,
+        "unit": "스푼",
+        "is_optional": false
+      },
+      {
+        "raw_text": "엑스트라버진 올리브오일 적당량",
+        "ingredient_name": "올리브오일",
+        "quantity": null,
+        "unit": null,
+        "is_optional": false
+      },
+      {
+        "raw_text": "소금",
+        "ingredient_name": "소금",
+        "quantity": 3,
+        "unit": "꼬집",
+        "is_optional": false
+      }
+    ]
+  },
+  {
+    "source": "YouTube",
+    "source_id": "Q_hQn3-wTU0",
+    "source_text": "스파게티면 80g, 두유 1팩(190ml), 양송이버섯 2개(42g), 베이컨 3장(30g), 양파 1/2개, 통마늘 5개(15g), 스파게티 면수 150ml, 생크림 60ml(4스푼), 달걀노른자 1개, 올리브유 2스푼, 소금 약간, 후추 약간",
+    "ingredients": [
+      {
+        "raw_text": "스파게티면 80g",
+        "ingredient_name": "스파게티면",
+        "quantity": 80,
+        "unit": "g",
+        "is_optional": false
+      },
+      {
+        "raw_text": "두유 1팩(190ml)",
+        "ingredient_name": "두유",
+        "quantity": 190,
+        "unit": "ml",
+        "is_optional": false
+      },
+      {
+        "raw_text": "양송이버섯 2개(42g)",
+        "ingredient_name": "양송이버섯",
+        "quantity": 42,
+        "unit": "g",
+        "is_optional": false
+      },
+      {
+        "raw_text": "베이컨 3장(30g)",
+        "ingredient_name": "베이컨",
+        "quantity": 30,
+        "unit": "g",
+        "is_optional": false
+      },
+      {
+        "raw_text": "양파 1/2개",
+        "ingredient_name": "양파",
+        "quantity": 0.5,
+        "unit": "개",
+        "is_optional": false
+      },
+      {
+        "raw_text": "통마늘 5개(15g)",
+        "ingredient_name": "마늘",
+        "quantity": 15,
+        "unit": "g",
+        "is_optional": false
+      },
+      {
+        "raw_text": "스파게티 면수 150ml",
+        "ingredient_name": "물",
+        "quantity": 150,
+        "unit": "ml",
+        "is_optional": false
+      },
+      {
+        "raw_text": "생크림 60ml(4스푼)",
+        "ingredient_name": "생크림",
+        "quantity": 60,
+        "unit": "ml",
+        "is_optional": false
+      },
+      {
+        "raw_text": "달걀노른자 1개",
+        "ingredient_name": "달걀노른자",
+        "quantity": 1,
+        "unit": "개",
+        "is_optional": false
+      },
+      {
+        "raw_text": "올리브유 2스푼",
+        "ingredient_name": "올리브오일",
+        "quantity": 2,
+        "unit": "스푼",
+        "is_optional": false
+      },
+      {
+        "raw_text": "소금 약간",
+        "ingredient_name": "소금",
+        "quantity": null,
+        "unit": null,
+        "is_optional": false
+      },
+      {
+        "raw_text": "후추 약간",
+        "ingredient_name": "후춧가루",
+        "quantity": null,
+        "unit": null,
+        "is_optional": false
+      }
+    ]
+  }
+]
