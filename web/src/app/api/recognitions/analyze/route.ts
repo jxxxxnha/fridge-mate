@@ -4,7 +4,7 @@
 //
 // 받는 본문: { image_path, source_type, flow_id?, mock_scenario? }
 // - image_path: ADD-3이 올린 사진의 보관함 안 경로 ({user_id}/{YYYY-MM-DD}/{UUID}.jpg)
-// - source_type: receipt 또는 photo
+// - source_type: receipt, photo, order_capture (lib/source-type.ts)
 // - flow_id: 등록 한 번을 잇는 번호 (LOG-3). 인식 실패 기록(recognition_failed)에만 쓴다. 없거나 틀리면 null로 남긴다
 // - mock_scenario: 가짜 응답 시험용. 베타(Production)에서는 무시한다
 //

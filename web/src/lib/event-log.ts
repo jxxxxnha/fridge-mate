@@ -2,13 +2,14 @@ import "server-only"
 
 import type { SupabaseClient } from "@supabase/supabase-js"
 
+import type { SourceType } from "@/lib/source-type"
 import type { Database } from "@/lib/supabase/database.types"
 import { createClient } from "@/lib/supabase/server"
 import { isUuid } from "@/lib/uuid"
 
 export { isUuid }
 
-export type RegistrationSource = "receipt" | "photo" | "manual"
+export type RegistrationSource = SourceType | "manual"
 /** 레시피 상세로 들어온 추천 목록. notification은 소비기한 알림을 눌러 연 추천 목록이다 */
 export type RecipeEntry = "recommend" | "notification"
 /** 인식 실패로 세는 분석 결과. 로그인·동의·잘못된 요청처럼 인식까지 가지 않은 거절은 세지 않는다 */
@@ -35,7 +36,7 @@ export type EventProperties = {
   recipe_clicked: { recipe_id: number; entry: RecipeEntry }
   recognition_failed: {
     flow_id: string | null
-    source: "receipt" | "photo"
+    source: SourceType
     reason: RecognitionFailureReason
     wait_ms: number
   }

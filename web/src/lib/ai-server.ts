@@ -2,7 +2,7 @@
 // 아래 "server-only" 때문에 화면 코드에서 불러오면 빌드가 실패한다. 비밀 값이 브라우저로 새어 나가지 않게 막는 장치다.
 //
 // 부르는 방법과 응답 상태는 설계 문서 6-4와 #44의 AI팀 댓글을 따른다.
-// - POST {AI_SERVER_URL}/recognize/{receipt|photo}, 헤더 X-AI-Server-Secret
+// - POST {AI_SERVER_URL}/recognize/{receipt|photo|order_capture}, 헤더 X-AI-Server-Secret
 // - 5xx는 본문과 상관없이 "오류"다. 본문이 JSON이 아닐 수 있다
 
 import "server-only"

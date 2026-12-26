@@ -209,6 +209,19 @@ begin
     ('A 행동 기록 남기기', 'ok 1', pg_temp.rls_keep(a, format(
       $q$insert into public.event_logs (user_id, event_name) values (%L, '__rls_test__')$q$, a)));
 
+  -- 주문내역 캡처도 등록 경로로 넣을 수 있고, 정해지지 않은 값은 막힌다 (#250)
+  insert into rls_result (test, expected, actual) values
+    ('A 주문내역 캡처 인식 기록 추가', 'ok 1', pg_temp.rls_try(a, format(
+      $q$insert into public.recognitions (user_id, source_type, ai_result) values (%L, 'order_capture', '{}')$q$, a))),
+    ('A 주문내역 캡처 냉장고 추가', 'ok 1', pg_temp.rls_try(a, format(
+      $q$insert into public.inventory (user_id, ingredient_id, source, quantity, unit, storage_type)
+         values (%L, %s, 'order_capture', 1, '개', 'fridge')$q$, a, ing))),
+    ('A 없는 종류의 인식 기록 추가', 'denied', pg_temp.rls_try(a, format(
+      $q$insert into public.recognitions (user_id, source_type, ai_result) values (%L, 'manual', '{}')$q$, a))),
+    ('A 없는 등록 경로로 냉장고 추가', 'denied', pg_temp.rls_try(a, format(
+      $q$insert into public.inventory (user_id, ingredient_id, source, quantity, unit, storage_type)
+         values (%L, %s, 'barcode', 1, '개', 'fridge')$q$, a, ing)));
+
   -- A는 자기 것을 본다
   insert into rls_result (test, expected, actual) values
     ('A가 자기 냉장고를 봄', 'ok 1', pg_temp.rls_try(a, format(

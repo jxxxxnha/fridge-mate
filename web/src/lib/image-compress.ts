@@ -13,9 +13,11 @@ import type { SourceType } from "@/lib/source-type"
 // AI 서버가 줄이는 크기(영수증은 ai-server/app/ocr.py의 MAX_LONG_SIDE)도 같이 본다. 여기만 키우면 AI 서버가 다시 줄여서 인식은 그대로다 (GitHub Issue #100).
 // - 영수증: 10장을 비교해 보니 1600px, 2400px, 원본 가운데 뚜렷하게 나은 크기가 없었다 (#132). 올린 뒤에는 되돌릴 수 없어서
 //   나중에 다시 비교할 수 있게 큰 쪽으로 둔다
+// - 주문내역 캡처: 영수증과 같은 글자 읽기를 거쳐서 같은 값을 쓴다 (#250)
 // - 식재료 사진: 더 크게 보내도 VLM이 보는 양이 늘지 않아 1600px로 둔다 (#132)
 export const COMPRESS_SETTINGS: Record<SourceType, { maxSide: number; quality: number }> = {
   receipt: { maxSide: 2400, quality: 0.85 },
+  order_capture: { maxSide: 2400, quality: 0.85 },
   photo: { maxSide: 1600, quality: 0.8 },
 }
 

@@ -31,6 +31,10 @@ const NO_FOOD: Record<SourceType, { tip: string; reasons: readonly string[] }> =
     tip: "밝은 곳에서 영수증 전체가 보이게 찍기",
     reasons: ["글자가 흐리거나 구겨짐", "영수증 끝이 화면 밖으로 잘림", "빛 반사로 글자가 안 보임"],
   },
+  order_capture: {
+    tip: "상품 이름과 가격이 보이게 캡처하기",
+    reasons: ["상품 이름이 화면 밖으로 잘림", "글자가 작거나 흐림", "취소·반품한 상품만 있음"],
+  },
   photo: {
     tip: "밝은 곳에서 재료가 모두 보이게 찍기",
     reasons: ["사진이 흐리거나 어두움", "재료가 서로 겹침", "재료가 너무 작게 찍힘"],

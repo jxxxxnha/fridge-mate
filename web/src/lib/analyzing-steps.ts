@@ -21,6 +21,15 @@ export const ANALYZING: Record<SourceType, { usualTime: string; steps: readonly 
       { label: "소비기한 추정하기", startsAt: 10000 },
     ],
   },
+  // 영수증과 같은 순서를 지나서 같은 값을 쓴다. 실제 캡처로 잰 시각은 아니다 (#250)
+  order_capture: {
+    usualTime: "보통 10초 안팎",
+    steps: [
+      { label: "글자 읽기", startsAt: 0 },
+      { label: "음식만 골라내기", startsAt: 4000 },
+      { label: "소비기한 추정하기", startsAt: 10000 },
+    ],
+  },
   photo: {
     usualTime: "보통 10초 안에 끝남",
     steps: [

@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Camera, Image as ImageIcon, ReceiptText, ShoppingBasket, type LucideIcon } from "lucide-react";
+import { Camera, Image as ImageIcon, ReceiptText, ShoppingBasket, Smartphone, type LucideIcon } from "lucide-react";
 import { FlowScreen } from "@/components/flow-screen";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { compressImage, ImageDecodeError } from "@/lib/image-compress";
@@ -42,6 +42,7 @@ const UPLOAD_FAIL_MESSAGES: Record<UploadFailReason, string> = {
 // 그래서 시안의 "영수증을 네모 안에 맞추기" 대신 전체가 보이게 찍으라고 쓴다 (디자인 담당 결정 2026-12-26)
 const TIPS: Record<SourceType, { icon: LucideIcon; main: string; sub: string }> = {
   receipt: { icon: ReceiptText, main: "영수증 전체가 보이게 찍기", sub: "구겨진 곳은 펴서 · 밝은 곳에서" },
+  order_capture: { icon: Smartphone, main: "주문 한 건씩 캡처하기", sub: "상품 이름과 가격이 보이게" },
   photo: { icon: ShoppingBasket, main: "재료가 모두 보이게 찍기", sub: "겹치지 않게 놓고 · 밝은 곳에서" },
 };
 
@@ -57,8 +58,9 @@ export function PhotoUploader() {
   const mockParam = searchParams.get("mock_scenario");
   const mockScenario = isMockScenario(mockParam) ? mockParam : undefined;
 
-  // 주소를 손으로 고쳐서 모르는 종류가 오면 등록 방식 선택으로 돌려보낸다
-  if (!isSourceType(sourceType)) {
+  // 주소를 손으로 고쳐서 모르는 종류가 오면 등록 방식 선택으로 돌려보낸다.
+  // 주문내역 캡처는 등록 화면과 동의 문구를 넣을 때 연다. 그 전에는 주소로 들어와도 사진을 고를 수 없다 (#250)
+  if (!isSourceType(sourceType) || sourceType === "order_capture") {
     return (
       <FlowScreen title={UNKNOWN_SOURCE_LABEL} fallback="/add">
         <div className="flex items-center justify-between gap-3 px-5 py-2">

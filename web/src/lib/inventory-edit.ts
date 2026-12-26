@@ -4,6 +4,7 @@
 import { calcExpiryDate, getTodayKST, isStorageType, type ShelfLife, type StorageType } from "@/lib/expiry"
 import { isUnit, MAX_QUANTITY, toStoredAmount } from "@/lib/manual-entry"
 import { isStorableDate } from "@/lib/recognition-save"
+import { SOURCE_TYPE_LABELS } from "@/lib/source-type"
 import type { Unit } from "@/lib/units"
 
 export type ExpiresSource = "package" | "estimated" | "user"
@@ -17,8 +18,7 @@ export const EXPIRES_SOURCE_LABELS: Record<ExpiresSource, string> = {
 
 /** 등록 경로 표시 (설계 문서 6-3) */
 export const INVENTORY_SOURCE_LABELS: Record<string, string> = {
-  receipt: "영수증",
-  photo: "식재료 사진",
+  ...SOURCE_TYPE_LABELS,
   manual: "직접 입력",
 }
 

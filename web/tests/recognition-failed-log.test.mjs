@@ -120,3 +120,10 @@ test("기록 저장이 실패해도 분석 응답은 그대로다", async (t) =>
   assert.deepEqual(await response.json(), { ok: false, reason: "unreachable" })
   assert.equal(events.length, 1)
 })
+
+test("주문내역 캡처의 인식 실패는 주문내역으로 남긴다", async (t) => {
+  t.mock.method(console, "error", () => {})
+  const { route, events } = setup()
+  assert.equal((await route.POST(post({ image_path: PATH, source_type: "order_capture", flow_id: FLOW }))).status, 504)
+  assert.equal(events[0].properties.source, "order_capture")
+})

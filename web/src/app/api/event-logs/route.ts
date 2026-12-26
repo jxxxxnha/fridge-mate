@@ -1,7 +1,8 @@
-import { isFlowId, isUuid, recordEvent, type EventLog, type RecipeEntry } from "@/lib/event-log"
+import { isFlowId, isUuid, recordEvent, type EventLog, type RecipeEntry, type RegistrationSource } from "@/lib/event-log"
+import { SOURCE_TYPES } from "@/lib/source-type"
 
 type ObjectValue = Record<string, unknown>
-const SOURCES = ["receipt", "photo", "manual"]
+const SOURCES: RegistrationSource[] = [...SOURCE_TYPES, "manual"]
 const RECIPE_ENTRIES: RecipeEntry[] = ["recommend", "notification"]
 
 function object(value: unknown): value is ObjectValue {
@@ -22,8 +23,8 @@ function parseEvent(value: unknown): EventLog | null {
   switch (value.event_name) {
     case "registration_started":
       return keys(properties, ["flow_id", "source"]) && isFlowId(properties.flow_id) &&
-        SOURCES.includes(properties.source as string)
-        ? { event_name: "registration_started", properties: { flow_id: properties.flow_id, source: properties.source as "receipt" | "photo" | "manual" } }
+        SOURCES.includes(properties.source as RegistrationSource)
+        ? { event_name: "registration_started", properties: { flow_id: properties.flow_id, source: properties.source as RegistrationSource } }
         : null
     case "app_opened":
       return keys(properties, []) ? { event_name: "app_opened", properties: {} } : null

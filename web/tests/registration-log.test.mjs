@@ -44,17 +44,19 @@ test("직접 입력 저장에 실패하면 고쳐서 다시 저장해도 같은 
   assert.equal(sent.length, 1)
 })
 
-test("새로고침해도 확인 화면이 같은 등록과 인식 시간을 안다. 다른 기록에는 붙지 않는다", () => {
-  const first = browser()
-  first.startFlow("receipt")
-  first.linkRecognition("receipt", 7, 1234.6)
-  const reloaded = browser(first.stored)
-  assert.deepEqual(reloaded.recognitionFlow(7), {
-    flow_id: first.sent[0].properties.flow_id,
-    recognition_wait_ms: 1235,
+for (const source of ["receipt", "photo", "order_capture"]) {
+  test(`새로고침해도 확인 화면이 같은 등록과 인식 시간을 안다. 다른 기록에는 붙지 않는다 (${source})`, () => {
+    const first = browser()
+    first.startFlow(source)
+    first.linkRecognition(source, 7, 1234.6)
+    const reloaded = browser(first.stored)
+    assert.deepEqual(reloaded.recognitionFlow(7), {
+      flow_id: first.sent[0].properties.flow_id,
+      recognition_wait_ms: 1235,
+    })
+    assert.deepEqual(reloaded.recognitionFlow(8), { flow_id: null, recognition_wait_ms: null })
   })
-  assert.deepEqual(reloaded.recognitionFlow(8), { flow_id: null, recognition_wait_ms: null })
-})
+}
 
 test("인식에 실패하고 직접 입력을 고르면 새 등록이 된다", () => {
   const { startFlow, submitManualFlow, sent } = browser()
