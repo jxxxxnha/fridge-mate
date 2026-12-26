@@ -39,7 +39,9 @@ const INVISIBLE = /[\p{Cc}\p{Default_Ignorable_Code_Point}\u2800\ufff9-\ufffb]/u
 
 /** 이름에 문제가 있으면 화면에 보여 줄 이유, 없으면 null. DB도 같은 것을 다시 본다 */
 export function nameProblem(name: string): string | null {
-  if ([...name.trim()].length > MAX_NAME_LENGTH) return `이름은 ${MAX_NAME_LENGTH}자까지`;
-  if (INVISIBLE.test(name.trim().replace(/\s+/g, " "))) return "추가할 수 없는 이름";
-  return /\p{L}/u.test(name) ? null : "이름에 글자 없음";
+  // DB처럼 자모로 나뉜 한글(맥에서 붙여 넣을 때)을 합치고 빈칸을 줄인 뒤에 본다
+  const cleaned = name.normalize("NFC").trim().replace(/\s+/g, " ");
+  if ([...cleaned].length > MAX_NAME_LENGTH) return `이름은 ${MAX_NAME_LENGTH}자까지`;
+  if (INVISIBLE.test(cleaned)) return "추가할 수 없는 이름";
+  return /\p{L}/u.test(cleaned) ? null : "이름에 글자 없음";
 }
