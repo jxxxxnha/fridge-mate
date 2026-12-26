@@ -48,7 +48,7 @@ export const PRIVACY_POLICY: readonly PolicySection[] = [
     blocks: [
       {
         kind: "text",
-        text: "영수증 사진은 Supabase Storage에 보관하고 Railway의 AI 서버에서 읽습니다. AI 서버는 사진 자체를 LLM API에 보내지 않습니다. 카드번호·전화번호·회원번호·주소를 가린 영수증 글자를 LLM API에 보내 품목을 정리합니다. 식재료 사진은 인식을 위해 VLM API에 보냅니다. 사진 보관에 동의하지 않으면 사진 업로드와 분석을 하지 않습니다.",
+        text: "영수증 사진은 Supabase Storage에 보관하고 Railway의 AI 서버에서 읽습니다. AI 서버는 영수증 사진 자체를 Google Gemini API에 보내지 않습니다. 카드번호·전화번호·회원번호·주소를 가린 영수증 글자를 Google Gemini API에 보내 품목을 정리합니다. 식재료 사진은 인식을 위해 Google Gemini API에 보냅니다. 사진 보관에 동의하지 않으면 사진 업로드와 분석을 하지 않습니다.",
       },
     ],
   },
@@ -60,9 +60,8 @@ export const PRIVACY_POLICY: readonly PolicySection[] = [
         items: [
           { term: "Supabase", detail: "로그인, 데이터베이스, 사진 보관, 알림 예약 작업" },
           { term: "Vercel", detail: "웹앱과 Next.js 서버 운영" },
-          { term: "Railway", detail: "AI 서버 운영" },
-          { term: "LLM API", detail: "개인정보를 가린 영수증 글자 정리" },
-          { term: "VLM API", detail: "식재료 사진 인식" },
+          { term: "Railway", detail: "AI 서버 운영(싱가포르)" },
+          { term: "Google Gemini API", detail: "개인정보를 가린 영수증 글자 정리, 식재료 사진 인식" },
           {
             term: "브라우저 푸시 서비스(예: Google, Apple)",
             detail: "소비기한 알림을 기기에 전달. 알림 문구에 재료 이름과 남은 날이 포함됨",
@@ -71,7 +70,49 @@ export const PRIVACY_POLICY: readonly PolicySection[] = [
       },
       {
         kind: "text",
-        text: "카카오·구글 로그인 서비스는 로그인에 사용합니다. LLM·VLM 제공업체와 국외 이전 여부 등은 제공업체 선정 후 실제 계약·설정에 맞춰 보완합니다.",
+        text: "카카오·구글 로그인 서비스는 로그인에 사용합니다. 국외로 보내는 정보는 아래 \"정보의 국외 이전\"에서 안내합니다.",
+      },
+    ],
+  },
+  {
+    title: "정보의 국외 이전",
+    blocks: [
+      {
+        kind: "text",
+        text: "사진을 분석할 때 아래 두 곳으로 정보를 보냅니다. 먼저 Google Gemini API로 보내는 정보입니다.",
+      },
+      {
+        kind: "list",
+        items: [
+          { term: "받는 곳", detail: "Google (계약 법인 Google Cloud Korea LLC)" },
+          { term: "연락처", detail: "googlekrsupport@google.com" },
+          { term: "보내는 정보", detail: "카드번호·전화번호·회원번호·주소를 가린 영수증 글자, 찍은 위치 같은 사진 정보를 뺀 식재료 사진" },
+          { term: "나라", detail: "Google이나 대리인의 시설이 있는 나라. 특정 나라로 정해져 있지 않음" },
+          { term: "보내는 때와 방법", detail: "사진을 분석할 때마다 AI 서버가 암호화된 통신(HTTPS)으로 보냄" },
+          { term: "목적", detail: "영수증 품목 정리, 식재료 사진 인식" },
+          {
+            term: "보관 기간",
+            detail: "55일. Google이 부정 사용을 찾고 막기 위해 보관하며, 문제로 표시된 내용은 권한 있는 Google 직원이 볼 수 있음",
+          },
+          { term: "학습 사용", detail: "제품 개선에 사용하지 않음. 정책 위반을 가려내는 모델의 학습에는 사용할 수 있음" },
+        ],
+      },
+      { kind: "text", text: "다음은 Railway의 AI 서버로 보내는 정보입니다." },
+      {
+        kind: "list",
+        items: [
+          { term: "받는 곳", detail: "Railway Corporation (미국 회사)" },
+          { term: "연락처", detail: "privacy@railway.com" },
+          { term: "보내는 정보", detail: "영수증 사진, 식재료 사진. 영수증 사진은 글자를 가리기 전의 사진임" },
+          { term: "나라", detail: "싱가포르" },
+          { term: "보내는 때와 방법", detail: "사진을 분석할 때마다 AI 서버가 사진 보관함에서 암호화된 통신(HTTPS)으로 받음" },
+          { term: "목적", detail: "영수증 글자 읽기와 개인정보 가리기, 식재료 사진 인식" },
+          { term: "보관 기간", detail: "인식하는 동안만 사용. AI 서버는 사진과 영수증 글자를 파일이나 로그로 저장하지 않음" },
+        ],
+      },
+      {
+        kind: "text",
+        text: "국외 이전을 원하지 않으면 사진 보관에 동의하지 않으면 됩니다. 동의하지 않으면 사진도 영수증 글자도 보내지 않습니다. 이때 사진으로 등록하는 기능은 사용할 수 없고, 직접 입력, 냉장고 관리, 레시피 추천은 사용할 수 있습니다.",
       },
     ],
   },
