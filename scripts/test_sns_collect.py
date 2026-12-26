@@ -356,11 +356,66 @@ class CollectTest(Folder):
         self.run_once(self.server())
         self.assertEqual(self.ids("excluded"), [vid(1)])
 
-    def test_wrong_ai_answer_stops(self):
-        self.run_once(self.server())
+    def run_main(self, server):
+        """명령을 그대로 돌려 (종료 코드, 화면에 나온 글)을 돌려준다."""
+        out = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+        today = mock.Mock(date=lambda: date(2026, 12, 28), isoformat=lambda: "2026-12-28T09:00:00+09:00")
+        defaults = (self.root, False, {})
+        with mock.patch.object(collector, "now_kst", return_value=today), \
+                mock.patch.object(collector, "load_settings", return_value=SETTINGS), \
+                mock.patch.object(collector, "read_key", return_value=KEY), \
+                mock.patch.object(collector, "YouTube", lambda key: server.client()), \
+                mock.patch.object(collector.collect, "__defaults__", defaults), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = collector.main(["--base-date", str(END)])
+        out.flush()
+        return code, out.buffer.getvalue().decode()
+
+    def test_table_problems_are_explained_on_screen(self):
+        path = self.root / f"{START}_{END}" / "candidates.csv"
+        self.assertEqual(self.run_main(self.server())[0], 0)
+        good = path.read_bytes()
         self.answer("candidates", 1, AI표시="있슴")
-        _, _, problem = self.run_once(self.server())
-        self.assertIn("있슴", problem)
+        typo = path.read_bytes()
+        for content, words in ((typo, "있슴"), (good.decode("utf-8-sig").encode("cp949"), "CSV UTF-8")):
+            path.write_bytes(content)
+            code, text = self.run_main(FakeServer())
+            self.assertEqual(code, 1)
+            self.assertIn(words, text)
+            self.assertIn("표 만들기부터", text)
+            run = json.loads((path.parent / "run.json").read_text(encoding="utf-8"))
+            self.assertEqual((run["finished"], run["resume_from"]), (False, "표 만들기부터"))
+        path.write_bytes(good)
+        real = sns_youtube.save_atomic
+
+        def locked(target, raw):
+            if target == path:
+                raise PermissionError
+            real(target, raw)
+
+        with mock.patch.object(sns_youtube, "save_atomic", locked):
+            code, text = self.run_main(FakeServer())
+        self.assertEqual(code, 1)
+        self.assertIn("엑셀에서 열려 있으면", text)
+        code, text = self.run_main(FakeServer())
+        self.assertEqual(code, 0)
+        self.assertIn("검수할 후보 5개", text)
+
+    def test_settings_can_change_until_something_is_collected(self):
+        server = self.server()
+        server.failures = [http_error(403, "accessNotConfigured")]
+        self.run_once(server)
+        server = self.server()
+        run, _, _ = self.run_once(server, settings={**SETTINGS, "queries": ["가짜찜"]})
+        self.assertEqual({params["q"] for name, params, _ in server.requests if name == "search"}, {"가짜찜"})
+        self.assertEqual(len(run["runs"]), 2)
+
+    def test_contact_line_is_not_an_ad(self):
+        words = {"협찬 문의: a@example.com": [], "광고/협찬 및 공구 문의 환영": [], "협찬받은 제품입니다. 협찬 문의": ["협찬"],
+                 "이 영상은 협찬입니다\n문의는 메일로": ["협찬"]}
+        for text, expected in words.items():
+            with self.subTest(text):
+                self.assertEqual(collector.details(video(1, description=text), ["광고", "협찬"])["ad_words"], expected)
 
     def test_reviewed_videos_are_not_new_candidates(self):
         folder = self.root / "sns"
@@ -588,6 +643,15 @@ class CheckTest(Folder):
                     self.make_sql()
                 self.assertFalse((folder / "deactivate.sql").exists())
             self.approve(folder, key, 직접확인=None, 확인자=None, 확인일=None, 승인=None)
+
+    def test_typo_in_answer_stops_before_calling(self):
+        originals = self.numbered(1)
+        _, folder, _ = self.check(FakeServer(), originals)
+        self.approve(folder, f"YouTube:{vid(1)}", 직접확인="비공개", 승인=None)
+        server = FakeServer()
+        with self.assertRaisesRegex(ValueError, "직접확인"):
+            self.check(server, originals)
+        self.assertEqual(server.requests, [])
 
     def test_unknown_result_cannot_be_approved(self):
         server = FakeServer()

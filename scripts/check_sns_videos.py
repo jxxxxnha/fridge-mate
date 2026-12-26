@@ -111,6 +111,9 @@ def check(originals, label, make_client, root=ROOT):
     path = folder / "state.json"
     state = load_json(path) if path.exists() else {"date": str(label), "videos": {}, "runs": []}
     answers = keep_answers(folder / "check.csv", "원본", ANSWERS)
+    wrong = {row["직접확인"] for row in answers.values()} - {None, OK, GONE, UNKNOWN}
+    if wrong:
+        raise ValueError(f"직접확인에는 {OK}, {GONE}, {UNKNOWN}만 적을 수 있습니다: {', '.join(sorted(wrong))}")
     (folder / "deactivate.sql").unlink(missing_ok=True)  # 표가 바뀌므로 전에 만든 SQL은 쓰지 않는다
     blank = {"result": None, "reason": None, "checked_at": None}
     state["videos"] = {key: {**blank, **state["videos"].get(key, {}), **original}

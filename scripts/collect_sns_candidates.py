@@ -29,6 +29,8 @@ AI_MARKS = ("미확인", "있음", "없음")
 INFO = ["주소", "제목", "채널", "채널ID", "게시일_KST", "초", "조회수", "좋아요", "댓글", "검색어"]
 ANSWERS = ["AI표시", "인스타그램", "선택", "메모"]
 SAMPLE = ["원본행", "분류", *INFO]
+# "광고/협찬 문의: 메일 주소"는 연락처일 뿐이라 광고 낱말을 찾기 전에 지운다.
+CONTACT = re.compile(r"(?:광고|협찬|공구|제휴|협업|비즈니스|및|[ \t/·,&|+])+문의")
 
 
 def load_settings(config_path=CONFIG, menus_path=MENUS):
@@ -93,7 +95,7 @@ def details(item, ad_words):
         # 숨긴 수치는 응답에 없다. 0으로 채우지 않는다.
         **{name: int(stats[key]) if key in stats else None
            for name, key in (("views", "viewCount"), ("likes", "likeCount"), ("comments", "commentCount"))},
-        "ad_words": [word for word in ad_words if word in text],
+        "ad_words": [word for word in ad_words if word in CONTACT.sub(" ", text)],
     }
 
 
@@ -112,6 +114,8 @@ def open_state(path, start, end, settings, refresh):
         # 전에 찾은 영상은 남기고 검색과 상세 조회만 처음부터 다시 한다.
         videos = {video_id: {**video, "checked": False} for video_id, video in state["videos"].items()}
         return {**fresh, "videos": videos, "runs": state["runs"]}
+    if not any(job["pages"] for job in state["jobs"]) and not state["videos"]:
+        return {**fresh, "runs": state["runs"]}  # 키가 없어 멈춘 경우처럼 아직 모은 것이 없다
     # 그사이 설정이나 #291 후보가 바뀌어도, 이미 모으기 시작한 기간은 그때 설정으로 끝낸다.
     return state
 
@@ -253,7 +257,7 @@ def record(state, settings):
     return {
         "period": {"timezone": "Asia/Seoul", "from": f"{state['start']}T00:00:00+09:00",
                    "to": f"{state['end']}T23:59:59+09:00"},
-        "finished": last["resume_from"] is None, **progress(state),
+        "finished": last["resume_from"] is None, **progress(state), "resume_from": last["resume_from"],
         "candidates": last["candidates"], "excluded": last["excluded"],
         "settings": state["settings"], "settings_changed_since": state["settings"] != settings,
         "searches": [{"query": job["query"], "order": job["order"], "pages": job["pages"], "results": len(job["ids"]),
@@ -294,6 +298,8 @@ def collect(start, end, settings, make_client, root=OUTPUT / "sns_collect", refr
         run["search_calls"], run["video_calls"] = (clients[0].calls[name] if clients else 0
                                                    for name in ("search", "videos"))
         run.update(progress(state))
+        if run["resume_from"] is None and run["candidates"] is None:
+            run["resume_from"] = "표 만들기부터"
         save_json(folder / "state.json", state)
 
     for old in state["runs"]:
@@ -311,7 +317,7 @@ def collect(start, end, settings, make_client, root=OUTPUT / "sns_collect", refr
         save()
         run.update(write_tables(folder, state, load_reviewed() if reviewed is None else reviewed))
         run["result"] = "완료"
-    except (ApiError, ValueError) as error:
+    except (ApiError, ValueError, OSError) as error:
         problem = str(error)
         run["result"] = f"멈춤: {problem}"
     except KeyboardInterrupt:

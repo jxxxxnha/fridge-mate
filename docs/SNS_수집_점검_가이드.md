@@ -52,7 +52,7 @@ python scripts/collect_sns_candidates.py --base-date 2027-01-03
 
 고른 영상은 #288처럼 재료와 순서를 검수한 파일로 만들고, #290의 적재 절차를 거쳐야 공개된다. 이 스크립트는 거기까지 하지 않는다. AI 표시를 찾은 영상은 `supabase/seed-data/sns/excluded-ai.json`에도 적으면 다음 수집부터 자동으로 빠진다.
 
-`180초 이하`는 짧은 영상을 찾는 조건일 뿐이다. 쇼츠인지는 이 길이로 정하지 않는다. `광고·먹방 낱말`은 제목, 설명, 태그에 낱말이 있다는 뜻이라 "광고 아님"이라고 쓴 영상도 걸린다. 아까운 영상이 있는지 `excluded.csv`를 한 번 훑어본다.
+`180초 이하`는 짧은 영상을 찾는 조건일 뿐이다. 쇼츠인지는 이 길이로 정하지 않는다. `광고·먹방 낱말`은 제목, 설명, 태그에 낱말이 있다는 뜻이라 "광고 아님"이라고 쓴 영상도 걸린다. `협찬 문의`처럼 연락처를 적은 글은 광고로 보지 않는다. 아까운 영상이 있는지 `excluded.csv`를 한 번 훑어본다.
 
 ### 인스타그램에서 같은 메뉴 찾기
 
@@ -123,9 +123,13 @@ python scripts/check_sns_videos.py sql --date 2027-01-25
 
 `승인`이 `끄기`이고 `직접확인`이 `비공개·삭제`인 것만 `deactivate.sql`에 들어간다. 확인이 덜 된 승인이 하나라도 있으면 파일을 만들지 않고 이유를 보여 준다. 이미 꺼진 링크의 지난 승인은 건너뛴다. 끌 링크의 지금 값과 바뀔 값은 화면에 다시 나온다. 점검을 다시 돌리면 전에 만든 SQL은 지워진다.
 
-SQL은 `is_video_active`만 끈다. 레시피, 인기 표시, 추천 여부, 재고는 바꾸지 않는다. 시험용 DB에서 먼저 돌려 보고, 파일을 눈으로 확인한 다음 담당자가 개발용 DB에 실행한다. 출력의 `Target: project ...`가 개발용인지 본다.
+SQL은 `is_video_active`만 끈다. 레시피, 인기 표시, 추천 여부, 재고는 바꾸지 않는다. 시험용 DB에서 먼저 돌려 보고, 파일을 눈으로 확인한 다음 담당자가 개발용 DB에 실행한다. 출력의 `Target: project ...`가 개발용인지 본다. 시험용 DB에 같은 SNS 레시피가 없으면 `영상 정보가 없는 원본`이라며 되돌린다.
 
 ```sh
+# 시험용 DB (Git Bash에서)
+docker exec -i supabase_db_fridge-mate psql -v ON_ERROR_STOP=1 -U postgres -d postgres < scripts/output/sns_check/2027-01-25/deactivate.sql
+
+# 개발용 DB
 npx supabase db query --remote --file scripts/output/sns_check/2027-01-25/deactivate.sql
 ```
 
