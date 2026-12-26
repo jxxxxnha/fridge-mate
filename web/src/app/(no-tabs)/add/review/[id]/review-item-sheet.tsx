@@ -113,7 +113,9 @@ function SheetBody({
   // [완료] 검사는 저장 서버와 같은 함수를 쓴다. 화면에서 통과한 값이 저장에서 거절되지 않게 하기 위해서다
   function handleDone() {
     const next: Errors = {};
-    if (draft.ingredient_id === null) next.ingredient = "재료를 고르지 않음";
+    // 재료를 바꾸는 중(검색 칸이 열림)이면 새 재료를 고를 때까지 완료하지 않는다.
+    // 원래 재료로 돌아가려면 [취소]를 누른다. 그냥 두면 원래 재료로 "확인 필요"가 지워진 채 저장된다
+    if (searching || draft.ingredient_id === null) next.ingredient = "재료를 고르지 않음";
     if (!parsedQuantity.ok) next.quantity = parsedQuantity.error;
     if (draft.unit === null || !isUnit(draft.unit)) next.unit = "단위 목록에서 고르기";
     // 0.0000001kg → 0g처럼 바꾼 뒤 0이 되는 수량
@@ -165,6 +167,23 @@ function SheetBody({
                 setSearching(false);
                 setErrors((prev) => ({ ...prev, ingredient: undefined, unit: undefined, storage: undefined }));
               }}
+              // [변경]으로 연 검색이면 [변경]이 있던 자리에 [취소]를 둔다. 처음부터 재료가 없던 품목은 돌아갈 재료가 없다
+              trailing={
+                draft.ingredient_id !== null && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    aria-label="재료 변경 취소"
+                    onClick={() => {
+                      setSearching(false);
+                      setErrors((prev) => ({ ...prev, ingredient: undefined }));
+                    }}
+                    className="h-11 shrink-0 rounded-sm px-3 font-semibold text-ink-sub active:bg-ink/5"
+                  >
+                    취소
+                  </Button>
+                )
+              }
             />
           ) : (
             <div className="flex flex-col gap-2">

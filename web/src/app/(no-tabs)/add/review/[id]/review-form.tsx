@@ -39,6 +39,9 @@ type OpenSheet =
 
 type SaveError = { message: string; needsLogin?: boolean };
 
+/** 저장 서버가 한 번에 받는 개수를 넘을 때. 저장할 때와 지운 재료를 되돌릴 때 같이 쓴다 */
+const LIMIT_MESSAGE = `${MAX_SAVE_ITEMS}개까지 저장 가능`;
+
 const SAVE_ERROR_MESSAGES: Record<Extract<SaveResponse, { ok: false }>["reason"], string> = {
   not_logged_in: "로그인 필요",
   not_found: "기록 없음",
@@ -134,7 +137,7 @@ export function ReviewForm({
       return;
     }
     if (live.length > MAX_SAVE_ITEMS) {
-      setSaveError({ message: `${MAX_SAVE_ITEMS}개까지 저장` });
+      setSaveError({ message: LIMIT_MESSAGE });
       return;
     }
     // 미등록·수량 빈 품목 등이 있으면 저장을 막고 그 품목으로 이동해서 알려 준다 (결정 로그 L1-10).
@@ -184,7 +187,13 @@ export function ReviewForm({
           key={draft.key}
           draft={draft}
           onRestore={() => {
+            // 지운 사이 다른 재료를 넣어 100개가 찼으면 되돌리지 않는다. 되돌리면 저장이 막힌다
+            if (liveCount >= MAX_SAVE_ITEMS) {
+              setSaveError({ message: LIMIT_MESSAGE });
+              return;
+            }
             updateEntry(draft.key, (entry) => ({ ...entry, deleted: false }));
+            setSaveError(null);
             focusEntry(draft.key);
           }}
         />
