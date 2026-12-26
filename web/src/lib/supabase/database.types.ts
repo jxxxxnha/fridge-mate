@@ -672,6 +672,7 @@ export type Database = {
         Args: { p_excluded_ids: number[]; p_staple_ids: number[] }
         Returns: Json
       }
+      consumption_calendar: { Args: { p_month: string }; Returns: Json }
       cooking_unit_factor: {
         Args: { p_ingredient_id: number; p_unit: string }
         Returns: {

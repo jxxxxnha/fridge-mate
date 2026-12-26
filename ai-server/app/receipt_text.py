@@ -1,12 +1,14 @@
 """영수증 사진에서 개인정보를 가린 글자만 꺼내기 (AI-9, #127).
 
-사진 바이트 → 글자 읽기(app/ocr.py) → 개인정보 가리기(app/privacy.py) 순서로 처리한다.
+사진 바이트 → 글자 읽기(app/ocr.py) → 개인정보 가리기(app/privacy.py) → 배송 정보 줄 빼기(app/delivery.py) 순서로 처리한다.
+마지막 단계는 영수증 대신 쇼핑앱 주문내역 캡처를 올렸을 때를 위한 것이다 (#250).
 가리지 않은 글자는 이 파일 밖으로 내보내지 않는다. 돌려주는 값, 로그, 예외 어디에도 넣지 않는다.
 LLM에 보낼 영수증 글자는 read_receipt_lines를 직접 부르지 말고 read_masked_receipt로 받는다 (AI-10, #128).
 """
 
 from __future__ import annotations
 
+from app.delivery import drop_delivery_info
 from app.ocr import OcrError, read_receipt_lines
 from app.privacy import mask_personal_info
 
@@ -14,7 +16,7 @@ from app.privacy import mask_personal_info
 async def read_masked_receipt(image: bytes, *, queue_timeout: float | None = None) -> str:
     """영수증 사진을 읽어 개인정보를 가린 글자를 돌려준다. 못 읽거나 못 가리면 OcrError를 낸다.
 
-    영수증 한 줄이 글자 한 줄이고, 줄은 \\n으로 나눈다. 같은 줄의 칸은 빈칸 두 개로 나뉘어 있다.
+    배송 정보가 적힌 줄은 빠진다. 영수증 한 줄이 글자 한 줄이고, 줄은 \\n으로 나눈다. 같은 줄의 칸은 빈칸 두 개로 나뉘어 있다.
     사진에 글자가 없으면 빈 글자("")다. queue_timeout은 앞 영수증을 기다리는 시간(초)이다.
     """
     masked, problem = await _read_and_mask(image, queue_timeout)
@@ -32,7 +34,7 @@ async def _read_and_mask(image: bytes, queue_timeout: float | None) -> tuple[str
     """
     try:
         lines = await read_receipt_lines(image, queue_timeout=queue_timeout)
-        return mask_personal_info("\n".join(lines)), ""
+        return drop_delivery_info(mask_personal_info("\n".join(lines))), ""
     except OcrError as error:
         # OcrError 문구에는 사진 내용이 없다 (app/ocr.py)
         return None, str(error)

@@ -82,11 +82,14 @@ export async function finishInventoryItem(
   if (data.length === 0) {
     revalidatePath("/fridge", "layout");
     revalidatePath("/home");
+    revalidatePath("/my");
     return { ok: false, message: "찾을 수 없음", notFound: true };
   }
 
+  // 마이페이지의 냉털 성공과 소비 기록 캘린더도 이 상태로 센다
   revalidatePath("/fridge", "layout");
   revalidatePath("/home");
+  revalidatePath("/my");
   // 응답을 보낸 뒤에 기록한다 (LOG-3). 되돌리면 inventory_restored가 따로 남는다
   after(() =>
     recordEvent(
@@ -132,6 +135,7 @@ export async function restoreInventoryItem(
   if (data.length === 0) {
     revalidatePath("/fridge", "layout");
     revalidatePath("/home");
+    revalidatePath("/my");
     const { data: row, error: readError } = await supabase
       .from("inventory")
       .select("status")
@@ -148,9 +152,10 @@ export async function restoreInventoryItem(
     return { ok: false, message: "찾을 수 없음", notFound: true };
   }
 
-  // 목록이 다시 그려져 재료가 정렬 순서대로 원래 자리에 돌아온다
+  // 목록이 다시 그려져 재료가 정렬 순서대로 원래 자리에 돌아온다. 마이페이지 기록에서도 빠진다
   revalidatePath("/fridge", "layout");
   revalidatePath("/home");
+  revalidatePath("/my");
   // 실수로 누른 다 먹음·버림을 분석에서 뺄 수 있게 남긴다 (LOG-3).
   // 다른 탭에서 이미 되돌린 경우(위의 고친 행이 없을 때)는 그쪽에서 남겼으니 남기지 않는다
   after(() =>

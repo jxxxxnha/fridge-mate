@@ -2,7 +2,9 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
+import { cn } from "cn";
 import { RetryButton } from "@/components/retry-button";
+import { buttonVariants } from "@/components/ui/button";
 import { parseRecipeIngredientIds } from "@/lib/recipe-ingredient-filter";
 import {
   getRecipeRecommendations,
@@ -13,7 +15,7 @@ import { notificationIdFromParams, recipesPath } from "@/lib/recipes-path";
 import { NotificationClickLog } from "./notification-click-log";
 import { RecipeCard, RecipeCardSkeleton } from "./recipe-card";
 
-// 추천 목록 (RECIPE-3). 내 냉장고 재료로 만들 수 있는 레시피를 추천 순서대로 보여 준다.
+// 추천 목록 (RECIPE-3, 시안 03). 내 냉장고 재료로 만들 수 있는 레시피를 추천 순서대로 보여 준다.
 // 추천 계산(RECIPE-2)을 같은 서버 안에서 바로 부른다. /api/recipes/recommend와 같은 결과다.
 // 재료를 바꾸고 돌아왔을 때 바로 반영되도록 캐시하지 않고 요청마다 계산한다.
 type RecipesSearchParams = Promise<{
@@ -22,11 +24,13 @@ type RecipesSearchParams = Promise<{
   nid?: string | string[];
 }>;
 
+// 탭 바(tab-bar.tsx)가 맨 아래에 비워 두는 공간까지 배경이 이어지게 그 높이만큼 아래로 늘린다.
+// 그 공간의 높이를 바꾸면 여기도 같이 바꾼다 (등록 버튼이 없는 탭이라 4rem)
 export default function RecipesPage({ searchParams }: { searchParams: RecipesSearchParams }) {
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="flex h-14 items-center px-4">
-        <h1 className="text-lg font-semibold">레시피</h1>
+    <div className="-mb-[calc(4rem+env(safe-area-inset-bottom))] flex flex-1 flex-col bg-screen pb-[calc(4rem+env(safe-area-inset-bottom))] text-ink">
+      <header className="flex h-15 items-center px-5">
+        <h1 className="text-[22px] font-extrabold">레시피</h1>
       </header>
       {/* 로그인 쿠키로 DB를 읽어서 Suspense로 감싼다 (Cache Components). 제목은 먼저 뜬다 */}
       <Suspense fallback={<RecipeListSkeleton />}>
@@ -61,7 +65,7 @@ async function Recommendations({ searchParams }: { searchParams: RecipesSearchPa
     return (
       <>
         {clickLog}
-        <div className="flex items-center justify-between gap-3 px-4">
+        <div className="flex items-center justify-between gap-3 px-5">
           <p role="status">불러오지 못함</p>
           <RetryButton />
         </div>
@@ -71,9 +75,12 @@ async function Recommendations({ searchParams }: { searchParams: RecipesSearchPa
 
   const filter = result.filtered_ingredients;
   const filterHeader = result.has_inventory && filter && (
-    <div className="flex items-center justify-between gap-2 px-4 pt-4">
-      <p className="min-w-0 break-keep text-base">{filter.map((item) => item.name).join(", ")}</p>
-      <Link href={recipesPath()} className="flex h-11 shrink-0 items-center rounded-lg px-3 text-base text-primary active:bg-muted">
+    <div className="flex items-center justify-between gap-2 pr-2 pl-5">
+      <p className="min-w-0 text-[15px] font-semibold break-words break-keep">{filter.map((item) => item.name).join(", ")}</p>
+      <Link
+        href={recipesPath()}
+        className="flex h-11 shrink-0 items-center rounded-sm px-3 text-[15px] font-semibold text-ink-sub active:bg-ink/5"
+      >
         지우기
       </Link>
     </div>
@@ -87,13 +94,13 @@ async function Recommendations({ searchParams }: { searchParams: RecipesSearchPa
       <>
         {clickLog}
         {filterHeader}
-        <div className="flex flex-col items-center gap-4 px-4 py-16">
-          <p role="status" className="text-muted-foreground">
+        <div className="flex flex-col items-center gap-4 px-5 py-16">
+          <p role="status" className="text-ink-sub">
             {result.has_inventory ? "맞는 레시피 없음" : "등록된 재료 없음"}
           </p>
           <Link
             href={result.has_inventory && filter ? recipesPath() : "/add"}
-            className="flex h-11 items-center rounded-lg bg-primary px-4 text-base text-primary-foreground active:bg-primary/80"
+            className={cn(buttonVariants({ variant: "main", size: "cta" }), "h-11")}
           >
             {result.has_inventory && filter ? "전체 추천" : "재료 등록"}
           </Link>
@@ -107,7 +114,7 @@ async function Recommendations({ searchParams }: { searchParams: RecipesSearchPa
     <>
       {clickLog}
       {filterHeader}
-      <ul className="flex flex-col gap-2 p-4">
+      <ul className="flex flex-col gap-2.5 px-5 pt-1 pb-5">
         {result.recipes.map((recipe) => (
           <li key={recipe.recipe_id}>
             <RecipeCard recipe={recipe} entry={fromNotification ? "notification" : "recommend"} />
@@ -121,7 +128,7 @@ async function Recommendations({ searchParams }: { searchParams: RecipesSearchPa
 // 불러오는 동안 카드 자리에 같은 크기의 빈 칸을 둔다. 다 불러와도 화면이 덜컹이지 않는다
 function RecipeListSkeleton() {
   return (
-    <div role="status" className="flex flex-col gap-2 p-4">
+    <div role="status" className="flex flex-col gap-2.5 px-5 pt-1 pb-5">
       <span className="sr-only">불러오는 중</span>
       {[0, 1, 2, 3].map((index) => (
         <RecipeCardSkeleton key={index} />

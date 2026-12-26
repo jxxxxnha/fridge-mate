@@ -99,6 +99,33 @@ test("로그인한 사용자 행만 계산하고 상태 변경을 다음 요청�
   assert.deepEqual(await getRecipeRecommendations(), { has_inventory: false, recipes: [] });
 });
 
+test("레시피에 쓰는 임박 재료의 이름을 번호와 같은 순서로 붙인다", async () => {
+  const today = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const row = (ingredient_id, expires_at) => ({ ...inventory("a"), ingredient_id, expires_at });
+  const run = async (inventories, overrides) => {
+    const { getRecipeRecommendations } = loadModule("lib/recipe-recommendation-data", {
+      "@/lib/supabase/server": { createClient: async () => clientFor("a", inventories, overrides) },
+    });
+    return (await getRecipeRecommendations()).recipes[0];
+  };
+
+  const both = await run([row(1, today), row(2, today)]);
+  assert.deepEqual(both.uses_expiring_ids, [1, 2]);
+  assert.deepEqual(both.expiring_ingredients, [{ ingredient_id: 1, name: "달걀" }, { ingredient_id: 2, name: "대파" }]);
+  // 임박이 아닌 재료는 넣지 않는다
+  assert.deepEqual((await run([row(1, today), row(2, "2999-12-31")])).expiring_ingredients, [{ ingredient_id: 1, name: "달걀" }]);
+  assert.deepEqual((await run([row(1, null)])).expiring_ingredients, []);
+  // 사전에 이름이 없는 재료는 그림에서만 빠지고 추천은 남는다
+  const unnamed = await run([row(1, today), row(2, today)], {
+    ingredients: [
+      { id: 1, name: "달걀", is_basic_seasoning: false, is_always_available: false },
+      { id: 3, name: "물", is_basic_seasoning: true, is_always_available: true },
+    ],
+  });
+  assert.deepEqual(unnamed.uses_expiring_ids, [1, 2]);
+  assert.deepEqual(unnamed.expiring_ingredients, [{ ingredient_id: 1, name: "달걀" }]);
+});
+
 test("비로그인은 추천 데이터를 읽지 않고 거절한다", async () => {
   let queried = false;
   const client = clientFor(null, []);

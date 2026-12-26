@@ -119,10 +119,29 @@ TILTED = (
 [카드번호]""",
 )
 
+# 영수증 대신 올린 쇼핑앱 주문내역 캡처 (#250)
+ORDER_CAPTURE = (
+    boxes(
+        ("2026.12.24 주문",),
+        ("주문번호", "9876543210123"),
+        ("깐마늘 200g, 2개",),
+        ("5,980원", "장바구니 담기"),
+        ("받는사람", "홍길동"),
+        ("연락처", "010-1234-5678"),
+        ("받는주소", "서울특별시 가나구 다라로 12"),
+        ("배송요청사항", "문 앞 (공동현관 #2580*)"),
+        ("총 결제금액", "5,980원"),
+    ),
+    """2026.12.24 주문
+깐마늘 200g, 2개
+5,980원  장바구니 담기
+총 결제금액  5,980원""",
+)
+
 # 밖으로 나가면 안 되는 값. 위 가짜 영수증에 넣은 번호와 주소의 조각이다
 SECRETS = [
     "1234567812345678", "56**", "123  4567", "987-6543", "010-1234", "1234  5678", "1234567890",
-    "9350", "1588", "다라로", "자차로", "마바로", "201호",
+    "9350", "1588", "다라로", "자차로", "마바로", "201호", "홍길동", "2580", "9876543210123",
 ]
 
 
@@ -134,7 +153,7 @@ def read(found: list[OcrBox]) -> str:
 class ReadMaskedReceiptTest(unittest.TestCase):
     def test_masks_several_receipts_and_keeps_items(self):
         for name, (found, expected) in {
-            "마트": MART, "편의점": CONVENIENCE_STORE, "기운 사진": TILTED,
+            "마트": MART, "편의점": CONVENIENCE_STORE, "기운 사진": TILTED, "주문내역 캡처": ORDER_CAPTURE,
         }.items():
             with self.subTest(name):
                 self.assertEqual(read(found), expected)
@@ -171,7 +190,7 @@ class NothingLeaksTest(unittest.TestCase):
 
     def test_success_logs_nothing_private(self):
         with contextlib.redirect_stdout(self.output), contextlib.redirect_stderr(self.output):
-            for found, _ in (MART, CONVENIENCE_STORE, TILTED):
+            for found, _ in (MART, CONVENIENCE_STORE, TILTED, ORDER_CAPTURE):
                 self.assert_no_secrets(read(found))
         self.assert_no_secrets(self.output.getvalue())
 
@@ -182,6 +201,7 @@ class NothingLeaksTest(unittest.TestCase):
         broken = {
             "줄 묶기": mock.patch.object(ocr, "group_lines", side_effect=leak),
             "가리기": mock.patch.object(receipt_text, "mask_personal_info", side_effect=leak),
+            "배송 정보 빼기": mock.patch.object(receipt_text, "drop_delivery_info", side_effect=leak),
         }
         for name, patch in broken.items():
             with self.subTest(name), patch:
