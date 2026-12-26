@@ -122,14 +122,18 @@ export function convertQuantityText(
  * 상세에서 단위를 바꿀 때 수량 칸의 글자와, 다음에 바꿀 때 기준이 될 값(typed)을 같이 돌려준다.
  * typed는 사용자가 마지막으로 친 수량과 그때의 단위다. 늘 여기서 계산해야 g → 통 → g으로 오갈 때 반올림한 만큼 양이 달라지지 않는다.
  * 친 단위가 환산되지 않으면(팩) 숫자를 그대로 두므로, 그때는 새 단위가 기준이 된다. 2팩 → 2통 → 5000g이다.
+ * 새 단위로 환산되지 않으면 칸에 보이던 숫자(shown)를 둔다. 2000g → 2kg → 2팩이다.
  */
 export function changeQuantityUnit(
+  shown: string,
   typed: { quantity: string; unit: string },
   to: string,
   weights: readonly UnitWeight[],
 ): { quantity: string; typed: { quantity: string; unit: string } } {
-  const quantity = convertQuantityText(typed.quantity, typed.unit, to, weights)
-  return { quantity, typed: baseFactor(typed.unit, weights) ? typed : { quantity, unit: to } }
+  const source = baseFactor(typed.unit, weights)
+  if (!source) return { quantity: shown, typed: { quantity: shown, unit: to } }
+  if (baseFactor(to, weights)?.group !== source.group) return { quantity: shown, typed }
+  return { quantity: convertQuantityText(typed.quantity, typed.unit, to, weights), typed }
 }
 
 /**

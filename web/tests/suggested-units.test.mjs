@@ -96,12 +96,15 @@ test("상세에서 단위를 여러 번 바꿔도 화면에 보인 양이 이어
   const cabbage = weightsOf("양배추");
   const press = (quantity, unit, ...units) => {
     let state = { quantity, typed: { quantity, unit } };
-    return units.map((next) => (state = changeQuantityUnit(state.typed, next, cabbage)).quantity);
+    return units.map((next) => (state = changeQuantityUnit(state.quantity, state.typed, next, cabbage)).quantity);
   };
   assert.deepEqual(press("1", "통", "g", "통", "g"), ["2500", "1", "2500"]);
   // 반올림한 값에서 다시 계산하지 않는다
   assert.deepEqual(press("333", "g", "통", "g"), ["0.1332", "333"]);
   assert.deepEqual(press("1", "통", "팩", "g"), ["1", "2500"]);
+  // 환산되지 않는 단위로 바꾸면 보이던 숫자를 두고, 돌아오면 처음 양이 된다
+  assert.deepEqual(press("2000", "g", "kg", "팩", "g"), ["2", "2", "2000"]);
+  assert.deepEqual(press("2500", "g", "통", "L"), ["1", "1"]);
   // 환산값이 없는 단위로 저장된 재료
   assert.deepEqual(press("2", "팩", "통", "g"), ["2", "5000"]);
   assert.deepEqual(press("3", "봉", "kg", "g"), ["3", "3000"]);

@@ -289,7 +289,7 @@ export function DetailForm({
           value={isUnit(unit) ? unit : null}
           onChange={(value) => {
             // g↔kg, 통↔g처럼 바꿀 수 있는 단위면 양이 그대로가 되게 수량 숫자도 바꾼다 (2000g → 2kg)
-            const next = changeQuantityUnit(typed, value, unitWeights);
+            const next = changeQuantityUnit(quantity, typed, value, unitWeights);
             setQuantity(next.quantity);
             setTyped(next.typed);
             setUnit(value);
