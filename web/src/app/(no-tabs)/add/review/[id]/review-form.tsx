@@ -306,9 +306,11 @@ export function ReviewForm({
         <h2 className="mt-1 text-[22px] font-extrabold tabular-nums">음식 {items.length}개 찾음</h2>
         {fallback && (
           <div className="mt-1 flex min-h-11 items-center justify-between gap-3">
-            <p role={retryError ? "alert" : "status"} className="text-sm text-warn break-keep">
-              {retrying ? "영수증 다시 읽는 중" : (retryError?.message ?? "빠진 재료가 있을 수 있음")}
-            </p>
+            <div className="text-sm text-warn break-keep">
+              {/* 다시 시도가 실패해도 목록은 여전히 예비 결과라 안내를 남긴다 */}
+              {retryError && <p role="alert">{retryError.message}</p>}
+              <p role="status">{retrying ? "영수증 다시 읽는 중" : "빠진 재료가 있을 수 있음"}</p>
+            </div>
             {retryError?.needsLogin ? (
               <Link
                 href={`/login?next=${encodeURIComponent(`/add/review/${recognitionId}`)}`}
