@@ -40,6 +40,12 @@ python3 scripts/run_db_checks.py --remote <베타용 ref>
 
 재료에 주인 칸을 더한 마이그레이션(`20261227130000_custom_ingredients.sql`)부터는 마이그레이션을 먼저 올리고 새 `seed.sql`을 넣는다. 예전 `seed.sql`은 이 마이그레이션 뒤에 넣을 수 없다. 사용자가 추가한 재료는 초기 데이터가 건드리지 않고, 적재 스크립트의 행 수에도 세지 않는다.
 
+식재료 사전(`ingredients.csv`)이나 별명(`aliases.csv`)에 이름을 새로 넣었다면, 새 `seed.sql`을 넣은 뒤 바로 아래 SQL을 한 번 돌린다. 사용자가 같은 이름으로 추가한 재료를 공식 재료로 옮긴다. 돌리지 않으면 그 사용자의 냉장고 재료가 레시피와 이어지지 않는다. SQL Editor에서 돌리거나 `npx supabase db query`로 돌린다. 여러 번 돌려도 된다. 도는 동안 냉장고 저장이 잠깐 기다린다.
+
+```sql
+select public.merge_custom_ingredients();
+```
+
 DB가 오래 쉬면 명령이 `544 ... connection timeout`으로 실패할 수 있다. 대시보드에서 베타용 프로젝트를 한 번 열어 DB를 깨운 뒤 다시 한다.
 
 알림 예약 작업은 마이그레이션과 함께 올라간다. 발송 주소와 비밀 값(Vault)은 본 주소에 새 버전을 배포한 뒤 넣는다 ([시작 가이드](../docs/시작_가이드.md) 10-4).

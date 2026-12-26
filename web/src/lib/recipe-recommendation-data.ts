@@ -34,6 +34,7 @@ export type DisplayRecommendationResult = {
 export class RecommendationUnauthorizedError extends Error {}
 
 type RecipeIngredientRow = {
+  id: number;
   recipe_id: number;
   ingredient_id: number | null;
   is_optional: boolean;
@@ -57,7 +58,7 @@ async function loadRecipeData({ forSearch }: { forSearch: boolean }) {
   if (authError || !user) throw new RecommendationUnauthorizedError("로그인 필요");
 
   // 사용자별 행은 RLS에 더해 user_id로 한 번 더 제한한다. 캐시하지 않아 상태 변경을 즉시 반영한다.
-  const [inventoryResult, prefsResult, ingredientsResult, recipesResult, recipeIngredientsResult, aliasesResult] = await Promise.all([
+  const [inventoryResult, prefsResult, ingredientsResult, recipesResult, recipeIngredientsResult, linksResult, aliasesResult] = await Promise.all([
     supabase.from("inventory").select("ingredient_id, quantity, unit, expires_at").eq("user_id", user.id).eq("status", "active"),
     supabase.from("user_ingredient_prefs").select("ingredient_id, kind").eq("user_id", user.id),
     // 사전·레시피 표는 1000행을 넘을 수 있어 나눠 읽는다.
@@ -67,18 +68,21 @@ async function loadRecipeData({ forSearch }: { forSearch: boolean }) {
       .select("id, title, image_url", { count: "exact" }).eq("is_recommendable", true).order("id").range(from, to)),
     fetchAllRows<RecipeIngredientRow>((from, to) => forSearch
       ? supabase.from("recipe_ingredients")
-        .select("recipe_id, ingredient_id, is_optional, raw_text", { count: "exact" }).order("id").range(from, to)
+        .select("id, recipe_id, ingredient_id, is_optional, raw_text", { count: "exact" }).order("id").range(from, to)
       : supabase.from("recipe_ingredients")
-        .select("recipe_id, ingredient_id, is_optional", { count: "exact" }).order("id").range(from, to)),
+        .select("id, recipe_id, ingredient_id, is_optional", { count: "exact" }).order("id").range(from, to)),
+    // 사전에 없는 레시피 재료 가운데 내가 추가한 재료와 이름이 같은 것 (#303). 추가한 재료가 없으면 빈 목록이다
+    fetchAllRows((from, to) => supabase.from("my_recipe_ingredient_links")
+      .select("recipe_ingredient_id, ingredient_id", { count: "exact" }).order("recipe_ingredient_id").range(from, to)),
     forSearch
       ? fetchAllRows((from, to) => supabase.from("ingredient_aliases")
         .select("ingredient_id, alias", { count: "exact" }).order("id").range(from, to))
       : { data: [], error: null },
   ]);
 
-  if (inventoryResult.error || prefsResult.error || ingredientsResult.error || recipesResult.error || recipeIngredientsResult.error || aliasesResult.error) {
+  if (inventoryResult.error || prefsResult.error || ingredientsResult.error || recipesResult.error || recipeIngredientsResult.error || linksResult.error || aliasesResult.error) {
     throw new Error("추천 데이터 조회 실패", {
-      cause: inventoryResult.error ?? prefsResult.error ?? ingredientsResult.error ?? recipesResult.error ?? recipeIngredientsResult.error ?? aliasesResult.error,
+      cause: inventoryResult.error ?? prefsResult.error ?? ingredientsResult.error ?? recipesResult.error ?? recipeIngredientsResult.error ?? linksResult.error ?? aliasesResult.error,
     });
   }
 
@@ -87,10 +91,15 @@ async function loadRecipeData({ forSearch }: { forSearch: boolean }) {
   if (!water) throw new Error("사전에 항상 있는 재료가 없다");
 
   const ingredient_names = Object.fromEntries(ingredients.map(({ id, name }) => [id, name]));
+  // 사전과 따로 읽어서, 그 사이에 추가한 재료는 이름이 없을 수 있다. 그런 재료는 잇지 않고 다음에 읽을 때 잇는다
+  const links = new Map(linksResult.data.flatMap((link) =>
+    link.recipe_ingredient_id !== null && link.ingredient_id !== null && Object.hasOwn(ingredient_names, link.ingredient_id)
+      ? [[link.recipe_ingredient_id, link.ingredient_id] as const] : []));
   const recipeIngredientsById = new Map<number, RecipeIngredientRow[]>();
   for (const item of recipeIngredientsResult.data) {
     const rows = recipeIngredientsById.get(item.recipe_id) ?? [];
-    rows.push(item);
+    // 공식 재료와 이어진 행은 그대로 둔다
+    rows.push(item.ingredient_id === null ? { ...item, ingredient_id: links.get(item.id) ?? null } : item);
     recipeIngredientsById.set(item.recipe_id, rows);
   }
 

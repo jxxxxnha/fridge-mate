@@ -163,6 +163,8 @@ declare
   b_rec bigint;
   c_a bigint;
   c_b bigint;
+  c_recipe bigint;
+  c_official bigint;
   c_rows text[] := '{}';
   c_error text;
   c_add constant text := $q$select public.add_custom_ingredient(%L, 'vegetable', 'g', 'fridge') ->> 'status'$q$;
@@ -566,6 +568,26 @@ begin
     c_rows := c_rows || array['냉털 티켓에 자기 재료 이름은 나옴', '__rls_test__인삼 A', pg_temp.value_as(b,
       $q$select public.cooking_ticket('00000000-0000-0000-0000-000000000303') #>> '{ingredients,0,name}'$q$)];
 
+    -- 사전에 없는 레시피 재료를 이름이 같은 내 재료와 잇는다. A와 B의 재료 이름이 같아도 자기 것과만 이어진다
+    insert into public.recipes (title, source, source_id) values ('__rls_test__인삼찜', '__rls_test_custom__', '1')
+      returning id into c_recipe;
+    insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, recipe_name, is_optional) values
+      (c_recipe, null, '__rls_test__인삼a(50g)', '__rls_test__인삼a', false),
+      (c_recipe, null, '__rls_test__수삼 10g', '__rls_test__수삼', false),
+      (c_recipe, ing, '__rls_test__인삼 A 1개', '__rls_test__인삼 A', false);
+    c_rows := c_rows || array['레시피 재료가 A의 재료와 하나만 이어짐', c_a::text, pg_temp.value_as(a, format(
+      'select string_agg(ingredient_id::text, '','') from public.my_recipe_ingredient_links where recipe_id = %s', c_recipe))];
+    c_rows := c_rows || array['같은 레시피 재료가 B에게는 B의 재료와 이어짐', c_b::text, pg_temp.value_as(b, format(
+      'select string_agg(ingredient_id::text, '','') from public.my_recipe_ingredient_links where recipe_id = %s', c_recipe))];
+    c_rows := c_rows || array['로그인 안 하면 이어진 재료 못 읽음', 'denied', pg_temp.rls_try('anon', 'select 1 from public.my_recipe_ingredient_links')];
+    c_rows := c_rows || array['A가 이은 재료로 요리 완료', 'completed', pg_temp.value_as(a, format(
+      $q$select public.complete_cooking(gen_random_uuid(), %s, '[{"ingredient_id": %s, "mode": "quantity", "quantity": 50, "unit": "g"}]') ->> 'status'$q$, c_recipe, c_a))];
+    c_rows := c_rows || array['쓴 만큼만 줄어듦', '50', (
+      select trim_scale(sum(quantity))::text from public.inventory where user_id = a::uuid and ingredient_id = c_a)];
+    c_rows := c_rows || array['A가 B의 재료로 요리 완료', 'error 22023', pg_temp.value_as(a, format(
+      $q$select public.complete_cooking(gen_random_uuid(), %s, '[{"ingredient_id": %s, "mode": "all"}]')::text$q$, c_recipe, c_b))];
+    c_rows := c_rows || array['사용자가 옮기기 함수 실행', 'error 42501', pg_temp.value_as(a, 'select public.merge_custom_ingredients()::text')];
+
     -- 한 사람이 100개까지
     insert into public.ingredients (name, category, default_unit, storage_type, owner_id)
       select '__rls_test__' || n, 'etc', '개', 'room', a::uuid
@@ -579,6 +601,23 @@ begin
     c_rows := c_rows || array['익명으로 남은 인식 품목은 재료 번호가 빔', '1', (select count(*)::text from public.recognition_items
       where recognition_id = rec and raw_name = '__rls_test__' and ingredient_id is null)];
     c_rows := c_rows || array['다른 사람의 재료는 남음', '1', (select count(*)::text from public.ingredients where id = c_b)];
+
+    -- 같은 이름이 공식 사전에 들어오면 관리자가 번호를 옮긴다
+    insert into public.inventory (user_id, ingredient_id, source, quantity, unit, storage_type, updated_at)
+      values (b::uuid, c_b, 'manual', 30, 'g', 'fridge', '2026-01-01');
+    insert into public.user_ingredient_prefs (user_id, ingredient_id, kind) values (b::uuid, c_b, 'excluded');
+    insert into public.ingredients (name, category, default_unit, storage_type) values ('__rls_test__인삼 A', 'vegetable', 'g', 'fridge')
+      returning id into c_official;
+    insert into public.user_ingredient_prefs (user_id, ingredient_id, kind) values (b::uuid, c_official, 'excluded');
+    perform public.merge_custom_ingredients();
+    c_rows := c_rows || array['옮긴 냉장고 재료의 양과 고친 시각은 그대로', '30 2026-01-01', (
+      select trim_scale(quantity)::text || ' ' || updated_at::date::text from public.inventory where user_id = b::uuid and ingredient_id = c_official)];
+    c_rows := c_rows || array['재료 설정은 하나로 합쳐짐', '1', (
+      select count(*)::text from public.user_ingredient_prefs where user_id = b::uuid and ingredient_id = c_official)];
+    c_rows := c_rows || array['요리 기록의 번호도 옮겨짐', '1', (
+      select count(*)::text from public.event_logs where user_id = b::uuid
+        and properties -> 'ingredients' @> jsonb_build_array(jsonb_build_object('ingredient_id', c_official)))];
+    c_rows := c_rows || array['옮긴 뒤 개인 재료는 지워짐', '0', (select count(*)::text from public.ingredients where id = c_b)];
     raise exception using errcode = 'P0001', message = '__custom_try_done__';
   exception
     when others then

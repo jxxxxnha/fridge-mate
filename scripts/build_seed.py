@@ -196,9 +196,10 @@ def main():
             item_ref = ingredient_ref(item_standard_name) if item_standard_name in names else "null"
             sql.append(
                 "insert into public.recipe_ingredients "
-                "(recipe_id, ingredient_id, raw_text, quantity, unit, is_optional)\n"
+                "(recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name)\n"
                 f"values ({recipe_ref}, {item_ref}, {literal(item['raw_text'])}, "
-                f"{number(item['quantity'])}, {literal(item['unit'])}, {literal(item['is_optional'])});"
+                f"{number(item['quantity'])}, {literal(item['unit'])}, {literal(item['is_optional'])}, "
+                f"{literal(item['ingredient_name'])});"
             )
 
     sql.extend([

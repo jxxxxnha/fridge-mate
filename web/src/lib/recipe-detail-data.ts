@@ -50,20 +50,32 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
   if (!user) throw new RecipeDetailUnauthorizedError("로그인 필요");
 
   // 재료 사전과 환산표는 이 레시피에 쓰인 재료만 함께 읽는다. 표 전체를 읽으면 1000행에서 잘린다.
-  const [recipeResult, rowsResult, inventoryResult, prefsResult] = await Promise.all([
+  const [recipeResult, rowsResult, linksResult, inventoryResult, prefsResult] = await Promise.all([
     supabase.from("recipes").select("title, image_url, servings, steps").eq("id", id).maybeSingle(),
     supabase.from("recipe_ingredients")
       .select("id, ingredient_id, raw_text, quantity, unit, is_optional, ingredient:ingredients(id, name, category, is_basic_seasoning, is_always_available, ingredient_unit_conversions(ingredient_id, unit, amount, base_unit))")
       .eq("recipe_id", id).order("id"),
+    // 사전에 없는 재료 가운데 내가 추가한 재료와 이름이 같은 것 (#303)
+    supabase.from("my_recipe_ingredient_links").select("recipe_ingredient_id, ingredient_id, name, category").eq("recipe_id", id),
     supabase.from("inventory").select("ingredient_id, quantity, unit, expires_at").eq("user_id", user.id).eq("status", "active"),
     supabase.from("user_ingredient_prefs").select("ingredient_id, kind").eq("user_id", user.id),
   ]);
-  const error = recipeResult.error ?? rowsResult.error ?? inventoryResult.error ?? prefsResult.error;
+  const error = recipeResult.error ?? rowsResult.error ?? linksResult.error ?? inventoryResult.error ?? prefsResult.error;
   if (error) throw new Error("레시피 상세 조회 실패", { cause: error });
   const recipe = recipeResult.data;
   if (!recipe) return null;
 
-  const rows = rowsResult.data ?? [];
+  const links = new Map((linksResult.data ?? []).map((link) => [link.recipe_ingredient_id, link]));
+  const rows = (rowsResult.data ?? []).map((row) => {
+    const link = row.ingredient_id === null ? links.get(row.id) : undefined;
+    if (!link || link.ingredient_id === null || link.name === null || link.category === null) return row;
+    // 추가한 재료는 기본 양념이 될 수 없고 환산표도 없다
+    const ingredient = {
+      id: link.ingredient_id, name: link.name, category: link.category,
+      is_basic_seasoning: false, is_always_available: false, ingredient_unit_conversions: [],
+    };
+    return { ...row, ingredient_id: link.ingredient_id, ingredient };
+  });
   const staples = new Set((prefsResult.data ?? []).filter((item) => item.kind === "staple").map((item) => item.ingredient_id));
   const conversions = rows.flatMap((row) => row.ingredient?.ingredient_unit_conversions ?? []) as UnitConversion[];
   const today = getTodayKST();
@@ -77,7 +89,7 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
   for (const row of rows) {
     const ingredient = row.ingredient;
     const base = { id: row.id, name: ingredient?.name ?? row.raw_text, rawText: row.raw_text, optional: row.is_optional, needed: amount(row.quantity, row.unit), held: null };
-    if (!ingredient || row.ingredient_id == null) {
+    if (!ingredient) {
       unknown.push({ ...base, state: "unknown" });
       continue;
     }
