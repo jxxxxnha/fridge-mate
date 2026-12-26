@@ -380,7 +380,7 @@ export type Database = {
           id: number
           ingredient_id: number | null
           is_optional: boolean
-          is_unmatched_seasoning: boolean
+          is_unmatched_seasoning: boolean | null
           quantity: number | null
           raw_text: string
           recipe_id: number
@@ -392,7 +392,7 @@ export type Database = {
           id?: never
           ingredient_id?: number | null
           is_optional?: boolean
-          is_unmatched_seasoning?: boolean
+          is_unmatched_seasoning?: boolean | null
           quantity?: number | null
           raw_text: string
           recipe_id: number
@@ -403,7 +403,7 @@ export type Database = {
           id?: never
           ingredient_id?: number | null
           is_optional?: boolean
-          is_unmatched_seasoning?: boolean
+          is_unmatched_seasoning?: boolean | null
           quantity?: number | null
           raw_text?: string
           recipe_id?: number

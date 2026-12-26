@@ -64,7 +64,7 @@ export async function getRecipeRecommendations(options: { ingredientIds?: number
     ingredient_id: number | null;
     is_optional: boolean;
     recipe_name: string | null;
-    is_unmatched_seasoning: boolean;
+    is_unmatched_seasoning: boolean | null;
   }[]>();
   for (const item of recipeIngredientsResult.data) {
     const rows = recipeIngredientsById.get(item.recipe_id) ?? [];

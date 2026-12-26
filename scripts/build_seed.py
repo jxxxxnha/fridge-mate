@@ -208,7 +208,7 @@ def main():
                 "(recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning)\n"
                 f"values ({recipe_ref}, {ingredient_ref}, {literal(item['raw_text'])}, "
                 f"{number(item['quantity'])}, {literal(item['unit'])}, {literal(item['is_optional'])}, "
-                f"{literal(item['ingredient_name'])}, {literal(item['ingredient_name'] in seasoning_names)});"
+                f"{literal(item['ingredient_name'])}, {literal(True if item['ingredient_name'] in seasoning_names else None)});"
             )
 
     sql.extend([

@@ -4,7 +4,7 @@
 
 `all-recipes.json`은 `python3 scripts/prepare_all_recipe_seed.py`로 로컬 식약처 원본 `scripts/output/recipes/`에서 만든 전체 1,156개 레시피 메타데이터다. 재료는 DATA-7의 `all-recipe-ingredients.json`을 사용한다. 기존 50개 샘플 `recipes.json`은 보존한다.
 
-`python3 scripts/build_seed.py`는 DATA-8 식재료·연결표, DATA-9 별명, DATA-11 환산표와 DATA-10의 `recipe-ingredient-embedding-decisions.csv`를 합쳐 `supabase/seed.sql`을 만든다. Windows에서는 `python3` 대신 `python` 또는 `py`를 쓴다. 명시적 연결표를 먼저 적용하고, 그 밖에는 DATA-9 별명 사전의 이름(공백·영문 대소문자 무시)과 DATA-10에서 사람이 확정한 `connect` 결정만 연결한다. `pending`은 연결하지 않으며, 알 수 없는 재료의 `ingredient_id`는 `null`로 남긴다. 원문 `raw_text`는 변경하지 않는다. 미연결 양념 판정은 `recipe-ingredient-unmatched-seasonings.csv`에 기록하고, 시드의 `recipe_name`과 `is_unmatched_seasoning`에 반영한다.
+`python3 scripts/build_seed.py`는 DATA-8 식재료·연결표, DATA-9 별명, DATA-11 환산표와 DATA-10의 `recipe-ingredient-embedding-decisions.csv`를 합쳐 `supabase/seed.sql`을 만든다. Windows에서는 `python3` 대신 `python` 또는 `py`를 쓴다. 명시적 연결표를 먼저 적용하고, 그 밖에는 DATA-9 별명 사전의 이름(공백·영문 대소문자 무시)과 DATA-10에서 사람이 확정한 `connect` 결정만 연결한다. `pending`은 연결하지 않으며, 알 수 없는 재료의 `ingredient_id`는 `null`로 남긴다. 원문 `raw_text`는 변경하지 않는다. 미연결 양념 판정은 `recipe-ingredient-unmatched-seasonings.csv`에 기록하고, 시드의 `recipe_name`과 `is_unmatched_seasoning`에 반영한다. 분류하지 않은 이름의 양념 여부는 `null`이다.
 
 SQL은 식재료 이름과 레시피 `(source, source_id)`로 upsert하므로 기존 번호를 유지한다. 레시피 재료 행은 해당 레시피 범위에서 다시 작성해 두 번 적용해도 행 수가 늘지 않는다. 개발용 DB 시험 데이터와 사용자 냉장고 행은 삭제하지 않는다.
 

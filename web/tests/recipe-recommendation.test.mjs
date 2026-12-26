@@ -91,6 +91,19 @@ test("미연결 재료 때문에 가진 비율이 절반 미만이면 추천에�
   assert.deepEqual(result.recipes, []);
 });
 
+test("양념 여부를 아직 모르면 null로 두고 부족한 재료로 센다", () => {
+  const result = recommendRecipes(input({
+    inventory: [item(1)],
+    recipes: [{ recipe_id: 1, ingredients: [
+      { ingredient_id: 1, is_optional: false },
+      { ingredient_id: null, recipe_name: "코코아가루", is_unmatched_seasoning: null, is_optional: false },
+      { ingredient_id: null, recipe_name: "맛술", is_unmatched_seasoning: true, is_optional: false },
+    ] }],
+  }), TODAY);
+  assert.equal(result.recipes[0].coverage, 0.5);
+  assert.deepEqual(result.recipes[0].missing_unmatched_names, ["코코아가루"]);
+});
+
 test("실제 섭산삼 재료에서 꿀과 찹쌀가루가 있으면 더덕을 부족으로 보여 준다", () => {
   const dataDir = path.join(srcDir, "../../supabase/seed-data");
   const recipes = JSON.parse(fs.readFileSync(path.join(dataDir, "all-recipe-ingredients.json"), "utf8"));
@@ -102,6 +115,8 @@ test("실제 섭산삼 재료에서 꿀과 찹쌀가루가 있으면 더덕을 �
   assert.match(mapping, /^황파프리카,파프리카$/m);
   assert.match(seasonings, /^맛술,true$/m);
   assert.match(seasonings, /^가루녹차,true$/m);
+  assert.match(seasonings, /^현미유,true$/m);
+  assert.doesNotMatch(seasonings, /^무가당 코코아가루,true$/m);
   const ids = { "젖은 찹쌀가루": 2, 설탕: 40, 꿀: 1, 소금: 41, 튀김기름: 42 };
   const ingredients = seopsansam.ingredients.map((row) => ({
     ingredient_id: ids[row.ingredient_name] ?? null,

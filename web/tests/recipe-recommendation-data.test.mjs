@@ -111,6 +111,24 @@ test("미연결 재료 이름을 카드의 부족 재료에 전달한다", async
   assert.deepEqual(result.recipes[0].missing_ingredients, [{ ingredient_id: null, name: "더덕" }]);
 });
 
+test("생강 보유 시 연결된 다진 생강은 부족 재료가 아니다", async () => {
+  const client = clientFor("a", [inventory("a")], {
+    ingredients: [
+      { id: 1, name: "생강", is_basic_seasoning: false, is_always_available: false },
+      { id: 3, name: "물", is_basic_seasoning: true, is_always_available: true },
+    ],
+    recipe_ingredients: [
+      { id: 1, recipe_id: 10, ingredient_id: 1, recipe_name: "다진 생강", is_unmatched_seasoning: null, is_optional: false },
+    ],
+  });
+  const { getRecipeRecommendations } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => client },
+  });
+  const result = await getRecipeRecommendations();
+  assert.equal(result.recipes[0].coverage, 1);
+  assert.deepEqual(result.recipes[0].missing_ingredients, []);
+});
+
 test("로그인한 사용자 행만 계산하고 상태 변경을 다음 요청에 반영한다", async () => {
   const inventories = [inventory("a"), inventory("b", "consumed")];
   let userId = "a";
