@@ -40,11 +40,13 @@ python3 scripts/run_db_checks.py --remote <베타용 ref>
 
 재료에 주인 칸을 더한 마이그레이션(`20261227130000_custom_ingredients.sql`)부터는 마이그레이션을 먼저 올리고 새 `seed.sql`을 넣는다. 예전 `seed.sql`은 이 마이그레이션 뒤에 넣을 수 없다. 사용자가 추가한 재료는 초기 데이터가 건드리지 않고, 적재 스크립트의 행 수에도 세지 않는다.
 
-식재료 사전(`ingredients.csv`)이나 별명(`aliases.csv`)에 이름을 새로 넣었다면, 새 `seed.sql`을 넣은 뒤 바로 아래 SQL을 한 번 돌린다. 사용자가 같은 이름으로 추가한 재료를 공식 재료로 옮긴다. 돌리지 않으면 그 사용자의 냉장고 재료가 레시피와 이어지지 않는다. SQL Editor에서 돌리거나 `npx supabase db query`로 돌린다. 여러 번 돌려도 된다. 도는 동안 냉장고 저장이 잠깐 기다린다.
+식재료 사전(`ingredients.csv`)이나 별명(`aliases.csv`)에 이름을 새로 넣었다면, 새 `seed.sql`을 넣은 뒤 바로 아래 SQL을 한 번 돌린다. 사용자가 같은 이름으로 추가한 재료를 공식 재료로 옮긴다. 돌리지 않으면 그 사용자의 냉장고 재료가 레시피와 이어지지 않는다. SQL Editor에서 돌리거나 `npx supabase db query`로 돌린다. 여러 번 돌려도 된다. 도는 동안 냉장고 저장이 잠깐 기다리므로 사용자가 적은 시간에 돌리고, 실패하면 모두 되돌아가니 다시 돌린다.
 
 ```sql
 select public.merge_custom_ingredients();
 ```
+
+이 함수는 공식 이름과 별명만 본다. 레시피 연결표(`recipe-ingredient-map.csv`, `recipe-ingredient-embedding-decisions.csv`)에만 넣은 이름은 옮기지 않는다. 그러면 그 이름을 직접 추가했던 사용자는 레시피와 연결이 끊긴다. 같은 재료로 봐도 되는 이름(`다진 생강`과 `생강`)이면 별명에도 넣고, 다른 재료(`실파`와 `대파`)이면 그대로 둔다.
 
 DB가 오래 쉬면 명령이 `544 ... connection timeout`으로 실패할 수 있다. 대시보드에서 베타용 프로젝트를 한 번 열어 DB를 깨운 뒤 다시 한다.
 

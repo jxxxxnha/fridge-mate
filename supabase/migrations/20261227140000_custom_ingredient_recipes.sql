@@ -224,6 +224,8 @@ grant execute on function public.complete_cooking(uuid, bigint, jsonb) to authen
 -- 공식 사전이나 별명에 새 이름을 넣으면 레시피는 공식 번호를 갖는데, 냉장고에는 사용자가 추가한 번호가 남아 연결이 끊긴다.
 -- 새 seed.sql을 넣은 뒤 이 함수를 돌리면 이름이 같은 개인 재료의 번호를 공식 번호로 옮기고 개인 재료를 지운다.
 --   select public.merge_custom_ingredients();
+-- 공식 이름과 별명만 본다. 레시피 연결표(recipe-ingredient-map.csv 등)로만 이어진 이름은 옮기지 않는다.
+-- 연결표는 비슷한 재료로도 이어서(실파 → 대파), 옮기면 사용자가 적은 이름이 다른 재료로 바뀐다.
 -- 돌려주는 값은 옮긴 재료 수다. 여러 번 돌려도 된다. 관리자(postgres)만 부를 수 있다.
 create function public.merge_custom_ingredients()
 returns integer
@@ -234,6 +236,9 @@ declare
   v_item record;
   v_count integer := 0;
 begin
+  -- 재고를 잠그고 고치는 중인 요리 완료가 끝나기를 먼저 기다린다. 중간에 만나면 서로 기다리다 한쪽이 실패한다
+  lock table public.inventory in exclusive mode;
+
   -- 냉장고의 updated_at은 그대로 둔다. 냉털 티켓이 "그 요리에서 쓴 재료"를 updated_at으로 찾아서, 바뀌면 소비기한이 빠진다.
   -- 트리거를 끄는 동안 다른 저장은 기다린다
   alter table public.inventory disable trigger inventory_set_updated_at;
