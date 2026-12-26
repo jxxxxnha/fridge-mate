@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { io } from "next/cache";
-import { BackButton } from "@/components/back-button";
+import { FlowScreen } from "@/components/flow-screen";
 import { RetryButton } from "@/components/retry-button";
+import { getIngredientDictionary } from "@/lib/ingredient-dictionary";
 import { createClient } from "@/lib/supabase/server";
 import { IngredientSettings } from "./ingredient-settings";
 
@@ -10,28 +11,16 @@ import { IngredientSettings } from "./ingredient-settings";
 // 온보딩에서 고른 집에 있는 양념과 못 먹는 재료를 다시 고른다. [저장]을 눌러야 저장된다.
 export default function IngredientSettingsPage() {
   return (
-    <div className="flex flex-1 flex-col">
-      {/* 사전과 저장된 설정은 요청 때 DB에서 읽으므로 Suspense로 감싼다 (Cache Components) */}
-      <Suspense
-        fallback={
-          <>
-            <Header />
-            <p className="px-4 text-muted-foreground">불러오는 중</p>
-          </>
-        }
-      >
-        <Settings />
-      </Suspense>
-    </div>
-  );
-}
-
-function Header() {
-  return (
-    <header className="flex h-14 items-center gap-1 px-2">
-      <BackButton fallback="/my" />
-      <h1 className="text-lg font-semibold">재료 설정</h1>
-    </header>
+    // 사전과 저장된 설정은 요청 때 DB에서 읽으므로 Suspense로 감싼다 (Cache Components)
+    <Suspense
+      fallback={
+        <FlowScreen title="재료 설정" fallback="/my">
+          <p className="px-4 text-ink-sub">불러오는 중</p>
+        </FlowScreen>
+      }
+    >
+      <Settings />
+    </Suspense>
   );
 }
 
@@ -45,11 +34,10 @@ async function Settings() {
   // 로그인하면 이 화면으로 돌아온다 (proxy가 보통 먼저 보낸다)
   if (!userId) redirect(`/login?${new URLSearchParams({ next: "/my/ingredients" })}`);
 
-  const [profile, prefs, ingredients, aliases] = await Promise.all([
+  const [profile, prefs, { ingredients, aliases }] = await Promise.all([
     supabase.from("profiles").select("onboarded_at").eq("id", userId).maybeSingle(),
     supabase.from("user_ingredient_prefs").select("ingredient_id, kind").eq("user_id", userId),
-    supabase.from("ingredients").select("id, name, is_basic_seasoning, is_always_available").order("name"),
-    supabase.from("ingredient_aliases").select("ingredient_id, alias"),
+    getIngredientDictionary(supabase),
   ]);
 
   // profiles 행이 없으면 저장이 늘 실패하니(P0002) 읽기 실패와 같게 본다
@@ -59,13 +47,12 @@ async function Settings() {
       profile.error ?? prefs.error ?? ingredients.error ?? aliases.error ?? "profiles 행 없음",
     );
     return (
-      <>
-        <Header />
+      <FlowScreen title="재료 설정" fallback="/my">
         <div className="flex items-center justify-between gap-3 px-4">
           <p role="alert">불러오지 못함</p>
           <RetryButton />
         </div>
-      </>
+      </FlowScreen>
     );
   }
 

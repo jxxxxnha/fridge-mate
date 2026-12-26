@@ -37,10 +37,13 @@ const row = (id, ingredient, quantity, unit) => ({
   id, ingredient_id: ingredient.id, raw_text: ingredient.name, quantity, unit, is_optional: false, ingredient,
 });
 
-function clientFor(inventory, recipeIngredients = [row(1, onion, 0.5, "개"), row(2, egg, 2, "개"), row(3, milk, 0.3, "L")]) {
+const RECIPE = { title: "양파달걀볶음", image_url: null, servings: 1, source: "식품안전나라", steps: ["볶는다"] };
+const ROWS = [row(1, onion, 0.5, "개"), row(2, egg, 2, "개"), row(3, milk, 0.3, "L")];
+
+function clientFor(inventory, { recipe = RECIPE, rows = ROWS } = {}) {
   const tables = {
-    recipes: { title: "양파달걀볶음", image_url: null, servings: 1, steps: ["볶는다"] },
-    recipe_ingredients: recipeIngredients,
+    recipes: recipe,
+    recipe_ingredients: rows,
     inventory,
     user_ingredient_prefs: [],
   };
@@ -62,16 +65,16 @@ function clientFor(inventory, recipeIngredients = [row(1, onion, 0.5, "개"), ro
 
 const stock = (ingredient_id, quantity, unit, expires_at = null) => ({ ingredient_id, quantity, unit, expires_at });
 
-async function detailWith(inventory, recipeIngredients) {
+async function detailWith(inventory, more) {
   const { getRecipeDetail } = loadModule("lib/recipe-detail-data", {
-    "@/lib/supabase/server": { createClient: async () => clientFor(inventory, recipeIngredients) },
+    "@/lib/supabase/server": { createClient: async () => clientFor(inventory, more) },
   });
   return getRecipeDetail(1);
 }
 
 test("레시피 원문을 보존하고 보유 판정에는 사전 재료 번호를 쓴다", async () => {
   const recipeRow = { ...row(1, onion, 0.5, "개"), raw_text: "●볶음: 햇양파 0.5개" };
-  const detail = await detailWith([stock(2, 1, "개")], [recipeRow]);
+  const detail = await detailWith([stock(2, 1, "개")], { rows: [recipeRow] });
   assert.equal(detail.have[0].rawText, recipeRow.raw_text);
   assert.equal(detail.have[0].name, "양파");
   assert.equal(detail.have[0].state, "enough");
@@ -81,16 +84,17 @@ test("필요한 양과 가진 양을 같은 기준 단위로 보여 주고 레�
   const detail = await detailWith([stock(2, 80, "g")]);
   const onionRow = detail.missing.find((item) => item.name === "양파");
   assert.equal(onionRow.state, "short");
-  assert.equal(onionRow.needed, "100g(0.5개)");
+  assert.equal(onionRow.needed, "100g(½개)");
   assert.equal(onionRow.held, "80g");
 });
 
-test("환산한 합계는 소수 첫째 자리까지만 보여 준다", async () => {
+test("환산한 합계의 긴 소수는 보여 주지 않는다", async () => {
   const detail = await detailWith([stock(3, 0.1, "L"), stock(3, 0.2, "L")]);
   const milkRow = detail.have.find((item) => item.name === "우유");
   assert.equal(milkRow.state, "enough");
-  assert.equal(milkRow.needed, "300ml(0.3L)");
-  assert.equal(milkRow.held, "300ml");
+  assert.equal(milkRow.needed, "0.3L");
+  // 0.1 + 0.2 = 0.30000000000000004
+  assert.equal(milkRow.held, "0.3L");
 });
 
 test("소비기한이 지난 재료는 가진 것으로 세지 않는다", async () => {
@@ -99,4 +103,53 @@ test("소비기한이 지난 재료는 가진 것으로 세지 않는다", async
   assert.equal(eggRow.state, "short");
   assert.equal(eggRow.needed, "2개");
   assert.equal(eggRow.held, "1개");
+});
+
+test("레시피와 재고의 단위가 같으면 그 단위 그대로 견준다", async () => {
+  const detail = await detailWith([stock(2, 1, "개"), stock(2, 0.5, "개")]);
+  const onionRow = detail.have.find((item) => item.name === "양파");
+  assert.equal(onionRow.needed, "½개");
+  assert.equal(onionRow.held, "1½개");
+});
+
+test("출처를 넘기고, 조리 순서의 마침표 뒤 각주 글자는 뺀다", async () => {
+  const steps = ["노릇하게 볶는다.a", "약한 불에 졸인다. b", "170℃에서 굽는다.", "비타민 C를 넣는다"];
+  const detail = await detailWith([], { recipe: { ...RECIPE, steps } });
+  assert.equal(detail.source, "식품안전나라");
+  assert.deepEqual(detail.steps, ["노릇하게 볶는다.", "약한 불에 졸인다.", "170℃에서 굽는다.", "비타민 C를 넣는다"]);
+});
+
+test("사용량은 재고 단위로 채우고 보유량과 재고 줄별 양을 같이 넘긴다", async () => {
+  const detail = await detailWith([stock(2, 1, "개", today), stock(2, 2, "개")]);
+  assert.deepEqual(detail.cookingIngredients, [{
+    ingredientId: 2, name: "양파", mode: "quantity", unit: "개", quantity: 0.5, held: 3, stocks: [1, 2], recipeAmount: "½개",
+  }]);
+});
+
+test("재고 단위가 레시피와 다르면 재고 단위로 바꾼 양을 괄호로 덧붙인다", async () => {
+  const detail = await detailWith([stock(2, 2, "개")], { rows: [row(1, onion, 50, "g"), row(2, onion, 100, "g")] });
+  const [item] = detail.cookingIngredients;
+  assert.equal(item.quantity, 0.75);
+  assert.equal(item.recipeAmount, "150g(¾개)");
+});
+
+test("재고 단위가 섞여 있으면 기준 단위로 합친다", async () => {
+  const detail = await detailWith([stock(2, 1, "개"), stock(2, 50, "g")]);
+  const [item] = detail.cookingIngredients;
+  assert.deepEqual([item.unit, item.quantity, item.held, item.stocks], ["g", 100, 250, [200, 50]]);
+});
+
+test("단위를 바꿀 수 없는 재료는 전부 쓰거나 안 쓴 것으로만 넘긴다", async () => {
+  const detail = await detailWith([stock(2, 1, "봉"), stock(2, 0.5, "봉"), stock(2, 200, "g")]);
+  assert.deepEqual(detail.cookingIngredients, [{
+    ingredientId: 2, name: "양파", mode: "all", recipeAmount: "½개", heldAmount: "1½봉, 200g", stockCount: 3,
+  }]);
+});
+
+test("양념은 사용량에 넣지 않고 있다는 것만 알린다", async () => {
+  const soy = { id: 9, name: "진간장", category: "sauce", is_basic_seasoning: false, ingredient_unit_conversions: [] };
+  const rows = [row(1, soy, 1, "큰술")];
+  const detail = await detailWith([stock(9, 100, "ml")], { rows });
+  assert.deepEqual([detail.cookingIngredients, detail.hasSeasoning], [[], true]);
+  assert.equal((await detailWith([])).hasSeasoning, false);
 });

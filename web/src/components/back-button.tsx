@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { ChevronLeft, X } from "lucide-react";
 import { canGoBackInApp } from "@/components/history-tracker";
+import { cn } from "@/lib/utils";
 
 const ICONS = {
   back: { Icon: ChevronLeft, label: "뒤로 가기" },
@@ -20,10 +21,13 @@ export function BackButton({
   fallback = "/",
   icon = "back",
   beforeBack,
+  className,
 }: {
   fallback?: string;
   icon?: keyof typeof ICONS;
   beforeBack?: () => boolean;
+  /** 사진 위에 얹을 때처럼 자리와 바탕을 바꿀 때 */
+  className?: string;
 }) {
   const router = useRouter();
   const { Icon, label } = ICONS[icon];
@@ -38,7 +42,7 @@ export function BackButton({
         else router.replace(fallback);
       }}
       // 손가락으로 누르기 쉬운 최소 크기 44px, 누르면 바로 반응이 보이게 (DESIGN.md 5장)
-      className="flex size-11 items-center justify-center rounded-full active:bg-muted"
+      className={cn("flex size-11 items-center justify-center rounded-full active:bg-muted", className)}
     >
       <Icon className="size-6" />
     </button>

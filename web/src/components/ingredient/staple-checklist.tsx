@@ -27,7 +27,8 @@ export function StapleChecklist({
       {seasonings.map((item) => (
         <label
           key={item.id}
-          className="group flex min-h-12 items-center gap-3 rounded-lg border border-border px-4 text-base active:bg-muted has-checked:border-primary has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-disabled:opacity-50"
+          // 고른 칸의 테두리는 1.5px이다. 바깥으로 0.5px을 더해서 고를 때 칸 안이 밀리지 않는다
+          className="group flex min-h-11 items-center gap-2.5 rounded-sm border border-line-strong bg-background px-3 text-sm font-medium outline-main active:bg-muted has-checked:border-main has-checked:bg-main-tint has-checked:font-semibold has-checked:ring-[0.5px] has-checked:ring-main has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-disabled:opacity-50"
         >
           <input
             type="checkbox"
@@ -38,9 +39,9 @@ export function StapleChecklist({
           {/* 색만으로 체크를 알리지 않게 체크 표시를 같이 그린다 (DESIGN.md 5장) */}
           <span
             aria-hidden
-            className="flex size-5 shrink-0 items-center justify-center rounded-sm border border-input group-has-checked:border-primary group-has-checked:bg-primary group-has-checked:text-primary-foreground"
+            className="flex size-4.5 shrink-0 items-center justify-center rounded-[3px] border border-line-strong group-has-checked:border-main group-has-checked:bg-main group-has-checked:text-main-foreground"
           >
-            <Check className="invisible size-4 group-has-checked:visible" />
+            <Check strokeWidth={3} className="invisible size-3 group-has-checked:visible" />
           </span>
           {item.name}
         </label>
