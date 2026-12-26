@@ -15,7 +15,7 @@ from app.schemas import RecognitionItem, RecognitionResult
 _DIR = Path(__file__).parent
 _KST = timezone(timedelta(hours=9))
 
-SourceType = Literal["receipt", "photo"]
+SourceType = Literal["receipt", "photo", "order_capture"]
 
 # 예시 날짜는 응답할 때 오늘 기준으로 바꾼다. 고정 날짜면 며칠 뒤 모든 재료가 "지남"이 된다
 PURCHASED_DAYS_AGO = 1
@@ -62,6 +62,17 @@ def no_food_result(source_type: SourceType, today: date | None = None) -> Recogn
             items=[
                 RecognitionItem(raw_name="종량제봉투 20L", is_food=False, quantity=1, unit="묶음", price=4900, confidence=0.97),
                 RecognitionItem(raw_name="퐁퐁 주방세제 1L", is_food=False, quantity=1, unit="개", price=3500, confidence=0.93),
+            ],
+        )
+    if source_type == "order_capture":
+        return RecognitionResult(
+            source_type="order_capture",
+            store_name="○○장보기",
+            purchased_at=(today - timedelta(days=PURCHASED_DAYS_AGO)).isoformat(),
+            total_price=9800,
+            items=[
+                RecognitionItem(raw_name="3겹 화장지 30m, 12개입", is_food=False, quantity=1, unit="개", price=6900),
+                RecognitionItem(raw_name="고무장갑(중)", is_food=False, quantity=1, unit="개", price=2900),
             ],
         )
     return RecognitionResult(
