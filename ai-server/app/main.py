@@ -6,6 +6,7 @@ from pydantic import BaseModel
 from app import ingredients, mock, ocr, recognize, security
 from app.config import get_settings
 from app.image_fetch import ImageFetchError, image_fetch_error_handler
+from app.receipt_rules.extract import matcher
 
 settings = get_settings()
 
@@ -19,6 +20,7 @@ else:
     # 가짜 응답 모드에서는 불러오지 않아서 메모리를 쓰지 않는다
     ocr.load()
     ingredients.default_units()
+    matcher()
 
 app = FastAPI(
     title="냉장고를 부탁해 AI 서버",

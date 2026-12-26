@@ -10,10 +10,10 @@ import type {
 import type { SourceType } from "@/lib/source-type"
 
 /**
- * 사진 화면이 쓰는 분석 결과. 성공이면 확인 화면으로 갈 인식 기록 번호만 쓴다.
+ * 사진 화면이 쓰는 분석 결과. 성공이면 확인 화면으로 갈 인식 기록 번호와 예비 결과인지만 쓴다.
  * 품목은 확인 화면이 인식 기록을 다시 읽어서 만든다 (결정 로그 L1-11).
  */
-export type AnalyzeOutcome = Pick<AnalyzeSuccess, "ok" | "recognition_id"> | AnalyzeFailure
+export type AnalyzeOutcome = Pick<AnalyzeSuccess, "ok" | "recognition_id" | "fallback"> | AnalyzeFailure
 
 // AnalyzeFailureReason의 값 목록. satisfies Record라서 타입에 값이 늘거나 줄면 typecheck에서 걸린다
 const FAILURE_REASONS = {
@@ -39,10 +39,10 @@ function isRecognitionId(value: unknown): value is number {
 /** 분석 요청 서버의 응답 본문을 검사한다. 정해진 모양이 아니면 null */
 function parseAnalyzeBody(body: unknown): AnalyzeOutcome | null {
   if (typeof body !== "object" || body === null) return null
-  const { ok, reason, recognition_id } = body as Record<string, unknown>
+  const { ok, reason, recognition_id, fallback } = body as Record<string, unknown>
 
   if (ok === true) {
-    return isRecognitionId(recognition_id) ? { ok: true, recognition_id } : null
+    return isRecognitionId(recognition_id) ? { ok: true, recognition_id, fallback: fallback === true } : null
   }
   if (ok !== false || !isFailureReason(reason)) return null
   // 실패 응답의 기록 번호는 없을 수 있다. 있는데 틀린 값이면 응답 전체를 믿지 않는다

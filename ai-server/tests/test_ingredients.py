@@ -1,4 +1,4 @@
-"""AI 서버 안의 식재료 사전이 원본과 같은지 시험 (AI-10, #128).
+"""AI 서버 안의 식재료 사전이 원본과 같은지 시험 (AI-10, #128). 별명도 같이 본다 (#282).
 
 실행: ai-server 폴더에서 python -m unittest discover -s tests
 """
@@ -6,9 +6,10 @@
 import unittest
 from pathlib import Path
 
-from app.ingredients import DATA_PATH, default_units
+from app.ingredients import ALIASES_PATH, DATA_PATH, aliases, categories, default_units
 
 ORIGINAL = Path(__file__).resolve().parents[2] / "supabase" / "seed-data" / "ingredients.csv"
+ORIGINAL_ALIASES = ORIGINAL.with_name("aliases.csv")
 
 
 class IngredientsTest(unittest.TestCase):
@@ -20,6 +21,20 @@ class IngredientsTest(unittest.TestCase):
             ORIGINAL.read_text(encoding="utf-8"),
             "원본 사전이 바뀌었다. supabase/seed-data/ingredients.csv를 ai-server/app/ingredients.csv로 복사한다",
         )
+
+    @unittest.skipUnless(ORIGINAL_ALIASES.exists(), "원본 별명이 없다 (저장소에서 돌릴 때만 견준다)")
+    def test_aliases_same_as_original(self):
+        self.assertEqual(
+            ALIASES_PATH.read_text(encoding="utf-8"),
+            ORIGINAL_ALIASES.read_text(encoding="utf-8"),
+            "원본 별명이 바뀌었다. supabase/seed-data/aliases.csv를 ai-server/app/aliases.csv로 복사한다",
+        )
+
+    def test_aliases_and_categories_use_dictionary_names(self):
+        self.assertEqual(aliases()["계란"], "달걀")
+        self.assertEqual(set(aliases().values()) - set(default_units()), set())
+        self.assertEqual(categories()["양파"], "vegetable")
+        self.assertEqual(set(categories()), set(default_units()))
 
     def test_reads_names_and_units(self):
         units = default_units()
