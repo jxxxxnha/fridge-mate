@@ -21,6 +21,7 @@ const NEEDS_MORE_PAGE_SIZE = 20;
 
 // 추천 목록 (RECIPE-3, 시안 03). 내 냉장고 재료로 만들 수 있는 레시피를 추천 순서대로 보여 준다.
 // 추천 계산(RECIPE-2)을 같은 서버 안에서 바로 부른다. /api/recipes/recommend와 같은 결과다.
+// 재료 상세에서 열면(from=ingredient) 재료가 더 필요한 레시피도 같이 받는다. 이 묶음은 API에 없다 (설계 문서 6-5).
 // 재료를 바꾸고 돌아왔을 때 바로 반영되도록 캐시하지 않고 요청마다 계산한다.
 type RecipesSearchParams = Promise<{
   ingredients?: string | string[];
