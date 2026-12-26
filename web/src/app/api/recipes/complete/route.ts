@@ -76,5 +76,7 @@ export async function POST(request: Request) {
   revalidatePath("/recipes");
   revalidatePath(`/recipes/${input.recipe_id}`);
   revalidatePath("/home");
+  // 마이페이지의 냉털 성공과 소비 기록 캘린더에 이 요리가 들어간다
+  revalidatePath("/my");
   return Response.json({ ok: true, status: result.status }, { headers: { "Cache-Control": "private, no-store" } });
 }

@@ -81,6 +81,13 @@
   --color-scene-count: var(--scene-count);
   --color-scene-initial: var(--scene-initial);
   --color-scene-bg: var(--scene-bg);
+  --color-record-eaten: var(--record-eaten);
+  --color-record-cooked: var(--record-cooked);
+  --color-record-discarded: var(--record-discarded);
+  --color-saved: var(--saved);
+  --color-saved-ink: var(--saved-ink);
+  --color-chip: var(--chip);
+  --color-chip-line: var(--chip-line);
   --background-image-screen: var(--screen);
   --color-kakao: var(--kakao);
   --color-kakao-foreground: var(--kakao-foreground);
@@ -186,6 +193,19 @@
   --scene-initial: #3b6512; /* 그림 없는 재료의 첫 글자 (연두 원 --main-tint 위) */
   --scene-bg: #e7e3e0; /* 그림 아래끝 색. 짧은 화면에서 그림이 바닥까지 닿지 않을 때 보인다 */
   /*
+    마이페이지 소비 기록 캘린더 (시안 04). 직접 소비·레시피 사용·폐기 점과 개수 줄.
+    시안 값(#7fa843, #cf8f55, #b5b2ac)은 화면 배경(--screen) 위에서 대비가 1.8~2.8:1이라, 같은 색조로 진하게 해 3:1을 넘겼다.
+    레시피 사용은 그보다 더 진하다. 직접 소비와 밝기가 같으면 적록 색약에게 같은 색으로 보여서다 (디자인 담당 요청 2026-12-25).
+    적록 색약 흉내에서 둘의 차이 ΔE 9.6, 보통 눈 15.9 (dataviz 기준: 8 이상, 15 이상)
+  */
+  --record-eaten: #70943b;
+  --record-cooked: #905b28;
+  --record-discarded: #8a8783;
+  --saved: #fdf0cf; /* "이번 달 냉털 성공" 카드 바탕 */
+  --saved-ink: #6b4a06; /* 그 카드의 제목 (바탕 위 7.1:1) */
+  --chip: #f1f4f4; /* 마이페이지 재료 설정 카드의 재료 칩 바탕 (시안 04 v7) */
+  --chip-line: #e3e9e8; /* 그 칩의 테두리 */
+  /*
     로그인 버튼 색. 우리 앱 색이 아니라 각 회사가 정한 버튼 색이라 바꾸지 않는다.
     카카오: 카카오 로그인 디자인 가이드, 구글: Sign in with Google 브랜드 가이드라인
   */
@@ -209,6 +229,14 @@
   --main-foreground: #1a1f1e;
   --main-tint: #2f3a24;
   --screen: none;
+  /* 레시피 사용은 직접 소비보다 어둡게, 폐기는 그보다 더 어둡게 둬서 적록 색약에게도 셋이 갈린다 (적록 색약 흉내 ΔE 9.3) */
+  --record-eaten: #8fbf5a;
+  --record-cooked: #bd8048;
+  --record-discarded: #75736e;
+  --saved: #3b3115;
+  --saved-ink: #f0d68a;
+  --chip: rgb(255 255 255 / 6%);
+  --chip-line: rgb(255 255 255 / 12%);
   /* 카카오 버튼은 다크 모드에서도 같은 색이다. 구글은 다크 테마 버튼 색이 따로 있다 */
   --google: #131314;
   --google-foreground: #e3e3e3;
