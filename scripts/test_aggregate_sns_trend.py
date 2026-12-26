@@ -90,6 +90,8 @@ class CountTests(unittest.TestCase):
     def test_duplicate_video_id_is_removed(self):
         videos, duplicates = load_videos({"전체 표본": [row(1, video_id="same"), row(2, video_id="same")]})
         self.assertEqual((len(videos), duplicates), (1, 1))
+        with self.assertRaisesRegex(ValueError, "분류가 서로 다릅니다"):
+            load_videos({"전체 표본": [row(1, video_id="same", label=None), row(2, video_id="same")]})
 
     def test_period_edges_and_unknown_date(self):
         days = ["2026-11-26 23:59", "2026-11-27 00:00", "2026-12-12 09:00", "2026-12-13 00:00",
@@ -172,6 +174,10 @@ class DecisionTests(unittest.TestCase):
         self.assertEqual((result["channels"], result["max_channels"], status(result)), (1, 11, "확인 필요"))
         self.assertFalse(passes(result))
 
+    def test_faded_menu_without_unsorted_videos_is_not_flagged(self):
+        result = total([row(i, day="2026-12-01 10:00") for i in range(1, 13)])
+        self.assertEqual((result["channels"], status(result)), (12, "못 넘음"))
+
 
 class WorkbookTests(unittest.TestCase):
     def test_report_from_workbook_is_repeatable_and_compares(self):
@@ -210,7 +216,7 @@ class MenuFileTests(unittest.TestCase):
         self.assertEqual(len(names), len(set(names)))
         for menu in config["menus"]:
             re.compile(menu["search"])
-            self.assertTrue(menu.get("label") or menu.get("include"), menu["name"])
+            self.assertTrue(menu["label"], menu["name"])
             self.assertFalse(set(menu.get("include", [])) & set(menu.get("exclude", {})), menu["name"])
         self.assertEqual(len(config["candidates"]), 5)
         for candidate in config["candidates"]:

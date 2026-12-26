@@ -74,7 +74,10 @@ def load_videos(sheets):
         video_id = row["영상ID"]
         if not video_id:
             raise ValueError(f"영상ID가 없습니다: 원본행 {row['원본행']}")
+        label = row["분류"] or NO_LABEL
         if video_id in videos:
+            if videos[video_id]["label"] != label:
+                raise ValueError(f"같은 영상의 분류가 서로 다릅니다: {video_id}")
             duplicates += 1
             continue
         proof = evidence.get(row["원본행"])
@@ -85,7 +88,7 @@ def load_videos(sheets):
             channel_id = next(iter(ids_by_name[row["채널"]]))
         day = row["게시일_KST"]
         videos[video_id] = {
-            "id": video_id, "row": row["원본행"], "label": row["분류"] or NO_LABEL, "title": row["제목"] or "",
+            "id": video_id, "row": row["원본행"], "label": label, "title": row["제목"] or "",
             # 채널 ID가 없는 행은 채널명으로 센다. 이름이 바뀌거나 겹치면 틀릴 수 있어 따로 표시한다.
             "channel": channel_id or f"이름:{row['채널']}",
             "day": date.fromisoformat(day[:10]) if day else None,
@@ -134,6 +137,7 @@ def summarize(menu, videos, base):
     return {
         "name": menu["name"], "videos": len(confirmed), "channels": channels(confirmed),
         "max_channels": channels(confirmed + unsorted),
+        "max_recent_channels": channels(in_period(confirmed + unsorted, base, 7)),
         "recent": len(recent), "recent_channels": channels(recent),
         "previous": len(in_period(confirmed, base, 7, skip=7)),
         "median_views": median(views) if views else None, "max_views": max(views, default=None),
@@ -150,10 +154,12 @@ def passes(result, min_channels=MIN_CHANNELS, min_recent=MIN_RECENT_CHANNELS):
 
 
 def status(result):
-    """확인 필요: 아직 나누지 않은 영상까지 더하면 채널 하한을 넘을 수 있어 사람이 봐야 한다."""
+    """확인 필요: 아직 나누지 않은 영상까지 더하면 기준을 넘을 수 있어 사람이 봐야 한다."""
     if passes(result):
         return "넘음"
-    return "확인 필요" if result["max_channels"] >= MIN_CHANNELS else "못 넘음"
+    could_pass = (result["max_channels"] >= MIN_CHANNELS
+                  and result["max_recent_channels"] >= MIN_RECENT_CHANNELS)
+    return "확인 필요" if could_pass else "못 넘음"
 
 
 def judge(candidate, result):
