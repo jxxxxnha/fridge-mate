@@ -8,7 +8,7 @@ import { TOAST_ABOVE_SHAKE } from "@/components/undo-toast";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { APP_NAME } from "@/lib/app-info";
 import { formatDaysLeft } from "@/lib/expiry";
-import { rememberDeclined, turnOnPush } from "@/lib/push/browser";
+import { getTurnOnNotice, rememberDeclined, turnOnPush } from "@/lib/push/browser";
 
 const NOTICE_MS = 5000;
 
@@ -28,7 +28,8 @@ export function PushPrompt({
   aboveShake: boolean;
 }) {
   const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
+  /** 켜지 못한 까닭. 보이는 동안에도 다시 누를 수 있다 */
+  const [notice, setNotice] = useState<string | null>(null);
   /** 알림을 받지 않기로 했을 때 보여 주는, 다시 켤 수 있는 곳 */
   const [changeAt, setChangeAt] = useState<string | null>(null);
 
@@ -43,12 +44,11 @@ export function PushPrompt({
 
   async function turnOn() {
     setPending(true);
-    setFailed(false);
+    setNotice(null);
     const result = await turnOnPush();
     setPending(false);
-    if (result === "failed") setFailed(true);
-    // 고르지 않고 허용 창만 닫았으면(dismissed) 다시 누를 수 있게 둔다
-    else if (result !== "dismissed") onClose();
+    setNotice(getTurnOnNotice(result));
+    if (result === "on" || result === "denied") onClose();
     // 허용 창에서 거절하면 앱에서는 다시 물을 수 없다
     if (result === "denied") setChangeAt("휴대폰 설정에서 변경");
   }
@@ -82,9 +82,9 @@ export function PushPrompt({
             </div>
 
             <div className="flex flex-col gap-2">
-              {failed && (
-                <p role="alert" className="text-base text-destructive">
-                  알림 켜기 실패
+              {notice && (
+                <p role="alert" className="text-base break-keep text-destructive">
+                  {notice}
                 </p>
               )}
               <Button type="button" onClick={turnOn} disabled={pending} className="h-12 text-base">

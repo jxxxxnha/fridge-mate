@@ -8,7 +8,6 @@ import {
   createLucideIcon,
   Ellipsis,
   EllipsisVertical,
-  Menu,
   Pointer,
   RotateCw,
   Share,
@@ -36,7 +35,6 @@ export const STEP_ICONS: Record<InstallStepIcon, LucideIcon> = {
   share: Share,
   add: SquarePlus,
   "browser-menu": EllipsisVertical,
-  "samsung-menu": Menu,
 };
 
 export function StepPicture({ step }: { step: InstallStep }) {
@@ -90,16 +88,6 @@ function draw({ picture, icon, name }: InstallStep) {
           <Copy className="size-3.5" />
         </PhoneBottom>
       );
-    case "bottom-end":
-      return (
-        <PhoneBottom>
-          <ChevronLeft className="size-3.5" />
-          <ChevronRight className="size-3.5" />
-          <BookOpen className="size-3.5" />
-          <Copy className="size-3.5" />
-          {button}
-        </PhoneBottom>
-      );
     case "top-inside":
       return (
         <PhoneTop>
@@ -137,16 +125,6 @@ function draw({ picture, icon, name }: InstallStep) {
             {confirm}
           </div>
           <AppName />
-        </Panel>
-      );
-    case "confirm-bottom":
-      return (
-        <Panel className="gap-2 p-2">
-          <AppName />
-          <div className="flex items-center justify-end gap-4">
-            <Line className="w-5" />
-            {confirm}
-          </div>
         </Panel>
       );
     case "button":

@@ -40,6 +40,7 @@ function loadGuide(userAgent, { maxTouchPoints = 5, href = "https://example.com/
 const IOS = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)";
 const IPAD = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)";
 const ANDROID = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko)";
+const SAMSUNG = `${ANDROID} SamsungBrowser/31.0 Chrome/138.0.0.0 Mobile Safari/537.36`;
 const WEBVIEW = "Mozilla/5.0 (Linux; Android 16; SM-S938N Build/BP2A; wv) AppleWebKit/537.36 (KHTML, like Gecko)";
 const WINDOWS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)";
 const KAKAO_IOS = `${IOS} Mobile/15E148 KAKAOTALK/25.9.1 (INAPP)`;
@@ -58,7 +59,6 @@ test("브라우저마다 누를 버튼과 그 위치를 순서대로 알려 준�
     ["아이패드 Safari 27", `${IPAD} Version/27.1 Safari/605.1.15`, ["top-outside 공유", "list-last 더 보기", ...ADD]],
     ["아이패드 Safari 18", `${IPAD} Version/18.5 Safari/605.1.15`, ["top-outside 공유", ...ADD]],
     ["안드로이드 Chrome", `${ANDROID} Chrome/143.0.0.0 Mobile Safari/537.36`, ["top-outside 더보기", "list-last 설치 및 바로가기 만들기", "list-first 설치"]],
-    ["삼성 인터넷", `${ANDROID} SamsungBrowser/29.0 Chrome/136.0.0.0 Mobile Safari/537.36`, ["bottom-end 도구", "list-last 현재 페이지 추가", "list-last 홈 화면", "confirm-bottom 추가"]],
     ["안드로이드 Edge", `${ANDROID} Chrome/143.0.0.0 Mobile Safari/537.36 EdgA/143.0.0.0`, ["button 브라우저 메뉴", "list-last 홈 화면에 추가"]],
     ["안드로이드 Firefox", "Mozilla/5.0 (Android 16; Mobile; rv:146.0) Gecko/146.0 Firefox/146.0", ["button 브라우저 메뉴", "list-last 홈 화면에 추가"]],
   ];
@@ -69,6 +69,16 @@ test("브라우저마다 누를 버튼과 그 위치를 순서대로 알려 준�
     // 글자 없는 버튼은 아이콘과 위치가 있어야 찾을 수 있다
     for (const step of guide.steps) assert.ok(!step.iconOnly || (step.icon && step.where), `${name}: ${step.name}`);
   }
+});
+
+test("안드로이드 삼성 인터넷에서는 추가하는 순서 대신 Chrome으로 옮기라고 안내한다", () => {
+  const guide = loadGuide(SAMSUNG);
+  assert.deepEqual(guide.getInstallGuide(), { kind: "use-chrome" });
+  assert.match(guide.USE_CHROME.how, /Chrome/);
+  // 늘 안 된다고 단정하지 않는다
+  assert.match(guide.USE_CHROME.why, /않을 수 있음$/);
+  // 카카오톡 안에서 열면 갤럭시에서도 카카오톡 안내가 나온다
+  assert.equal(loadGuide(KAKAO_ANDROID).getInstallGuide().kind, "in-app");
 });
 
 test("추가해야 하는 이유에 기기 이름이 맞게 나온다", () => {
@@ -167,9 +177,10 @@ test("홈 화면 앱은 둘 중 하나만 알려 줘도 알아본다", () => {
 });
 
 // 안드로이드 설치 창. 브라우저가 보내는 신호를 흉내 낸다
-function loadPrompt() {
+function loadPrompt(userAgent = `${ANDROID} Chrome/143.0.0.0 Mobile Safari/537.36`) {
   const window = new EventTarget();
-  const prompt = loadModule("lib/install-prompt", { window });
+  const device = loadModule("lib/device", { navigator: { userAgent, maxTouchPoints: 5 }, window });
+  const prompt = loadModule("lib/install-prompt", { window }, { "@/lib/device": device });
   prompt.listenForInstallPrompt();
   const changes = [];
   prompt.subscribeCanInstall(() => changes.push(prompt.canInstall()));
@@ -200,6 +211,24 @@ test("신호를 받으면 설치 창을 한 번만 띄울 수 있다", async () 
   assert.equal(await prompt.openInstallDialog(), false);
   assert.equal(event.opened, 1);
   assert.deepEqual(changes, [true, false]);
+});
+
+test("삼성 인터넷에서는 신호가 와도 설치 창을 띄울 수 없고, 다른 브라우저는 그대로 띄운다", async () => {
+  const samsung = loadPrompt(SAMSUNG);
+  const event = samsung.signal();
+  // 브라우저가 스스로 띄우는 설치 안내는 그대로 막는다
+  assert.equal(event.defaultPrevented, true);
+  assert.equal(samsung.prompt.canInstall(), false);
+  assert.equal(await samsung.prompt.openInstallDialog(), false);
+  assert.equal(event.opened, 0);
+  assert.deepEqual(samsung.changes, []);
+
+  for (const name of ["", " EdgA/143.0.0.0", " Whale/3.0", " OPR/90.0"]) {
+    const other = loadPrompt(`${ANDROID} Chrome/143.0.0.0 Mobile Safari/537.36${name}`);
+    other.signal();
+    assert.equal(other.prompt.canInstall(), true, name);
+    assert.equal(await other.prompt.openInstallDialog(), true, name);
+  }
 });
 
 test("취소하거나 열지 못하면 false고, 새 신호가 오면 다시 띄울 수 있다", async () => {
