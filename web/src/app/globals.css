@@ -126,6 +126,7 @@
   --shadow-cook: 0 10px 20px rgb(181 80 26 / 28%);
   --shadow-main-raised: inset 0 1px 0 rgb(255 255 255 / 18%); /* [냉장고 털기] 위끝의 밝은 줄 */
   --shadow-dialog: 0 22px 44px rgb(0 0 0 / 30%); /* 털기 완료 창 */
+  --shadow-switch: 0 2px 6px rgb(26 31 30 / 10%); /* [냉장고 | 목록] */
   --color-scene-dim: rgb(12 18 17 / 58%); /* 털기 완료 창 뒤를 어둡게 */
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -202,8 +203,8 @@
   --login-plate-in: #ffffff;
   /*
     냉장고 안 장면 (DESIGN-4 시안 02). 밝은 냉장고 안 그림 위 글자라 다크 모드에서도 바꾸지 않는다.
-    글자는 --door-ink, 임박 꼬리표는 --door-warn을 같이 쓴다. 시안의 칸 이름(#4e5f66), 냉장 수(#467c1a),
-    [목록으로 보기](#5d6666)는 그림의 회색 위에서 대비가 3:1 안팎이라 진하게 바꿨다
+    글자는 --door-ink, 임박 꼬리표는 --door-warn을 같이 쓴다. 시안의 칸 이름(#4e5f66), 냉장 수(#467c1a)는
+    그림의 회색 위에서 대비가 3:1 안팎이라 진하게 바꿨다
   */
   --scene-count: #2f5511; /* 개수 줄의 냉장 수 (그림 위에서 4.8:1) */
   --scene-initial: #3b6512; /* 그림 없는 재료의 첫 글자 (연두 원 --main-tint 위) */

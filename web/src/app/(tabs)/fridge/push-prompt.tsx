@@ -116,7 +116,7 @@ export function PushPrompt({
             role="status"
             className={cn(
               "flex h-14 flex-col justify-center rounded-lg bg-foreground px-4 text-background shadow-lg",
-              aboveShake ? "mr-2 ml-5" : "mr-20 ml-4",
+              aboveShake ? "mr-4 ml-5" : "mr-20 ml-4",
             )}
           >
             <p className="font-semibold">알림 꺼짐</p>

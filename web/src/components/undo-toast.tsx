@@ -31,7 +31,7 @@ type RestoreFailure = { key: number; message: string; needsLogin: boolean; notFo
  * 냉장고 목록과 홈 아래의 되돌리기 알림. 상세 화면에서 다 먹음·버림을 누르고 돌아오면 5초 동안 보인다.
  * 탭 바 바로 위, 오른쪽 + 버튼과 같은 줄에 둔다. + 버튼을 가리지 않게 오른쪽을 비운다.
  * 냉장고 안(aboveShake)은 그 줄에 [냉장고 털기]가 있어서, 털기 바로 위 개수 줄 자리에 띄운다 (5초 동안 개수 줄을 가린다).
- * 오른쪽은 [목록으로 보기] 글자가 삐져나오지 않게 8px만 비운다.
+ * 양옆은 아래 줄의 [냉장고 털기] 왼쪽 끝, + 버튼 오른쪽 끝에 맞춘다.
  * [되돌리기]를 누르면 재료가 있음으로 돌아오고, 목록이 다시 그려져 원래 자리(정렬 순서)에 나타난다.
  */
 export function UndoToast({ aboveShake = false }: { aboveShake?: boolean }) {
@@ -103,7 +103,7 @@ export function UndoToast({ aboveShake = false }: { aboveShake?: boolean }) {
         role="status"
         className={cn(
           "pointer-events-auto flex h-14 items-center justify-between gap-3 rounded-sm bg-ink pr-2 pl-4 text-background shadow-lg",
-          aboveShake ? "mr-2 ml-5" : "mr-20 ml-4",
+          aboveShake ? "mr-4 ml-5" : "mr-20 ml-4",
         )}
       >
         <p className="min-w-0 truncate">
