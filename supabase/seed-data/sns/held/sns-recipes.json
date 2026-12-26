@@ -1,0 +1,56 @@
+[
+  {
+    "title": "고추장 닭다리살 주물럭",
+    "description": null,
+    "steps": [
+      "닭다리살에 설탕, 진간장, 고추장, 고춧가루, 다진 마늘과 후추를 넣고 버무려 잠시 재운다.",
+      "팬에 올리고 뚜껑을 덮어 약불에서 속까지 익힌다.",
+      "먹기 좋게 자르고 썬 양파를 넣는다.",
+      "센 불에서 볶아 양념을 졸인다."
+    ],
+    "recipe_type": "일품",
+    "cook_method": "볶기",
+    "servings": null,
+    "cook_time_min": null,
+    "image_url": null,
+    "source": "YouTube",
+    "source_id": "EPV94ewozd8"
+  },
+  {
+    "title": "두부 양배추 토마토 카레",
+    "description": null,
+    "steps": [
+      "마른 팬에 두부를 으깨며 볶다가 소금 한 꼬집을 넣고 수분이 없어질 때까지 볶아 덜어 둔다.",
+      "올리브오일을 두른 팬에 양배추와 소금 한 꼬집을 볶아 덜어 둔다.",
+      "냄비에 올리브오일을 두르고 양파, 토마토, 소금 한 꼬집을 넣어 수분이 나올 때까지 중불에서 볶는다.",
+      "카레가루를 넣고 뚜껑을 덮어 20분간 익힌다.",
+      "핸드블렌더로 간 뒤 볶아 둔 두부와 양배추를 섞는다."
+    ],
+    "recipe_type": "일품",
+    "cook_method": "끓이기",
+    "servings": null,
+    "cook_time_min": null,
+    "image_url": null,
+    "source": "YouTube",
+    "source_id": "py1p4V9pQjw"
+  },
+  {
+    "title": "두유 양송이 크림파스타",
+    "description": null,
+    "steps": [
+      "끓는 물에 소금을 넣고 스파게티면을 8분 삶는다. 면수 150ml를 덜어 둔다.",
+      "양송이버섯, 양파, 마늘, 베이컨을 썬다.",
+      "두유, 생크림, 달걀노른자, 소금, 후추를 섞는다.",
+      "올리브오일에 마늘과 베이컨을 볶고 양파와 양송이버섯을 넣어 볶는다.",
+      "면수와 면을 넣어 1분 볶는다.",
+      "섞어 둔 소스를 넣고 중약불에서 2분 정도 저으며 익힌다. 소스는 중심 온도가 75℃가 된 뒤 1분 이상 더 익힌다."
+    ],
+    "recipe_type": "일품",
+    "cook_method": "끓이기",
+    "servings": 1,
+    "cook_time_min": null,
+    "image_url": null,
+    "source": "YouTube",
+    "source_id": "Q_hQn3-wTU0"
+  }
+]

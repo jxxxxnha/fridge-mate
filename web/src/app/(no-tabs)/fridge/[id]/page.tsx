@@ -117,6 +117,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   return (
     <DetailForm
       inventoryId={row.id}
+      ingredientId={row.ingredient_id}
       name={name}
       // 오늘은 서버에서 한 번 정해 넘긴다. 화면에서 다시 구하면 자정 무렵 서버와 하루 차이가 날 수 있다
       today={getTodayKST()}
