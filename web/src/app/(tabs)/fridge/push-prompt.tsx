@@ -8,7 +8,7 @@ import { TOAST_ABOVE_SHAKE } from "@/components/undo-toast";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { APP_NAME } from "@/lib/app-info";
 import { formatDaysLeft } from "@/lib/expiry";
-import { getTurnOnNotice, rememberDeclined, turnOnPush } from "@/lib/push/browser";
+import { getTurnOnNotice, onPushTurnedOn, rememberDeclined, turnOnPush } from "@/lib/push/browser";
 
 const NOTICE_MS = 5000;
 
@@ -42,13 +42,22 @@ export function PushPrompt({
   // 다른 화면으로 가도 Next.js가 이 화면을 숨겨 두고 상태를 남긴다 (Activity). 돌아왔을 때 떠 있지 않게 지운다
   useEffect(() => () => setChangeAt(null), []);
 
+  // 실패로 알린 켜기가 뒤늦게 성공했거나 다른 탭에서 켰으면 물을 것이 없다
+  useEffect(() => {
+    if (!open) return;
+    return onPushTurnedOn(() => {
+      setNotice(null);
+      onClose();
+    });
+  }, [open, onClose]);
+
   async function turnOn() {
     setPending(true);
     setNotice(null);
     const result = await turnOnPush();
     setPending(false);
     setNotice(getTurnOnNotice(result));
-    if (result === "on" || result === "denied") onClose();
+    if (result === "on" || result === "denied" || result === "stopped") onClose();
     // 허용 창에서 거절하면 앱에서는 다시 물을 수 없다
     if (result === "denied") setChangeAt("휴대폰 설정에서 변경");
   }

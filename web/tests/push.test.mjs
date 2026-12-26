@@ -5,6 +5,7 @@ import test from "node:test";
 import ts from "typescript";
 import * as webPush from "web-push";
 import { fileURLToPath } from "node:url";
+import { createLocks } from "./fake-locks.mjs";
 
 // 알림 기기 검사, 보내기 결과, 서비스 워커의 알림 처리 (NOTI-3)
 const webDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -294,7 +295,7 @@ function openBrowser({ permission = "default", subscribed = false, store = {}, s
   };
   const globals = {
     process: { env: { NEXT_PUBLIC_VAPID_PUBLIC_KEY: "AAAA" } },
-    navigator: { serviceWorker: { getRegistration: async () => registration, ready: Promise.resolve(registration) } },
+    navigator: { locks: createLocks(), serviceWorker: { getRegistration: async () => registration, ready: Promise.resolve(registration) } },
     window: { PushManager: class {}, Notification },
     Notification,
     localStorage: {
@@ -375,7 +376,7 @@ test("인터넷이 끊겨 끄지 못하면 켜진 채로 남고, 직접 끈 것�
   phone.offline = true;
   assert.equal(await push.turnOffPush(), false);
   assert.equal(phone.subscribed, true);
-  assert.deepEqual(phone.store, {});
+  assert.equal(phone.store.fridgeMatePushDeclined, undefined);
 });
 
 test("저장소가 막힌 브라우저에서도 알림을 켜고 끌 수 있다", async () => {

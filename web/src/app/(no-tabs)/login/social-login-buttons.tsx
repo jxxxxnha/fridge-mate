@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { cn } from "cn";
+import { stopTurningOn } from "@/lib/push/browser";
 import { safeNextPath } from "@/lib/safe-next-path";
 import { createClient } from "@/lib/supabase/client";
 
@@ -41,6 +42,8 @@ export function SocialLoginButtons() {
   async function signIn(provider: Provider) {
     setPending(provider);
     setError(null);
+    // 다른 계정으로 로그인할 수 있다
+    stopTurningOn();
 
     // 지금 접속한 주소로 돌아오게 한다. 그래야 PR 미리보기 주소에서도 그 주소로 돌아온다.
     // 이 주소가 Supabase의 Redirect URLs에 없으면 Supabase는 Site URL로 보낸다.

@@ -18,6 +18,7 @@ import {
   getPushState,
   getTurnOnNotice,
   hasOtherDevices,
+  onPushTurnedOn,
   turnOffPush,
   turnOnPush,
   type PushState,
@@ -68,7 +69,14 @@ export function NotificationSettings({ hour, daysBefore }: { hour: number; daysB
     }
     void read();
     document.addEventListener("visibilitychange", readWhenVisible);
+    // 실패로 알린 켜기가 뒤늦게 성공했거나 다른 탭에서 켰을 때
+    const stopListening = onPushTurnedOn(() => {
+      if (busy.current) return;
+      setFailure(null);
+      void read();
+    });
     return () => {
+      stopListening();
       document.removeEventListener("visibilitychange", readWhenVisible);
       shown.current = false;
       // 다른 화면으로 가도 Next.js가 이 화면을 숨겨 두고 상태를 남긴다 (Activity). 돌아왔을 때 창과 오류가 남지 않게 한다
