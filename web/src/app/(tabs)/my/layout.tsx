@@ -4,6 +4,7 @@ import Link from "next/link";
 import { io } from "next/cache";
 import {
   Bell,
+  Camera,
   ChevronRight,
   ExternalLink,
   MessageSquare,
@@ -15,6 +16,7 @@ import {
 import { monthOf, summarizeSaved, type SavedSummary } from "@/lib/consumption-calendar";
 import { getTodayKST } from "@/lib/expiry";
 import { parseFeedbackUrl } from "@/lib/feedback-url";
+import { MY_CONSENT_PATH } from "@/lib/image-consent";
 import { cn } from "@/lib/utils";
 import { IngredientPrefsCard, IngredientPrefsFallback } from "./ingredient-prefs-card";
 import { LogoutButton } from "./logout-button";
@@ -39,7 +41,10 @@ const MENU_ICON = "size-5.5 shrink-0 text-ink-sub";
 // 숨길 수 있는 메뉴(browserOnly)는 묶음 맨 앞에 둔다. 맨 끝이 숨겨지면 바로 위 줄의 구분선이 묶음 끝에 남는다
 const MENU_GROUPS: MenuItem[][] = [
   // 설정. 재료 설정(MY-3)은 위의 재료 설정 카드에서 들어간다 (시안 04 v7)
-  [{ label: "알림 설정", href: "/my/notifications", icon: Bell }], // MY-2
+  [
+    { label: "알림 설정", href: "/my/notifications", icon: Bell }, // MY-2
+    { label: "사진 보관 동의", href: MY_CONSENT_PATH, icon: Camera }, // PRIV-2
+  ],
   // 안내
   [
     { label: "홈 화면 추가 방법", href: "/my/install", icon: SquarePlus, browserOnly: true }, // NOTI-6

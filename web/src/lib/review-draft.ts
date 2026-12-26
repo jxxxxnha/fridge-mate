@@ -1,7 +1,14 @@
 // 인식 결과 확인 화면(ADD-5)의 상태를 다루는 순수 함수. DB를 부르지 않는다.
 // 분석 결과(RecognizedItem)를 화면이 고칠 수 있는 품목(ReviewDraft)으로 바꾸고, 저장해도 되는지 본다.
 
-import { calcExpiryDate, getTodayKST, isStorageType, type ShelfLife, type StorageType } from "@/lib/expiry"
+import {
+  calcExpiryDate,
+  getDaysLeft,
+  getTodayKST,
+  isStorageType,
+  type ShelfLife,
+  type StorageType,
+} from "@/lib/expiry"
 import { isUnit, MAX_QUANTITY } from "@/lib/manual-entry"
 import {
   isStorableDate,
@@ -11,6 +18,9 @@ import {
 } from "@/lib/recognition-save"
 import type { RecognizedItem } from "@/lib/recognition-transform"
 import type { Unit } from "@/lib/units"
+
+/** 확인 화면의 제목. 서버(page.tsx)와 화면(review-form.tsx)이 같이 쓴다 */
+export const REVIEW_TITLE = "인식 결과 확인"
 
 export const STORAGE_TYPE_LABELS: Record<StorageType, string> = {
   fridge: "냉장",
@@ -305,16 +315,40 @@ export function hasBlockingIssue(draft: ReviewDraft, today: string = getTodayKST
 }
 
 /**
- * 목록에서 강조할지. AI가 "확인 필요"로 준 품목과, 저장 전에 고쳐야 하는 품목을 강조한다.
- * - "unmatched": 이름 자리에 원문을 보여 주고 "사전에 없는 재료"를 붙인다
- * - "review": 확인 필요
- * - null: 강조하지 않음
+ * "확인 필요" 묶음에 둘 까닭 (시안 07-2): 무엇을 봐야 하는지와 지금 값. 확인할 것이 없으면 null이고 "바로 넣을 재료"에 둔다.
+ * AI가 "확인 필요"로 준 품목과, 저장 전에 고쳐야 하는 품목(reviewIssues)이 여기에 든다.
+ * 여러 가지가 틀렸으면 먼저 고칠 것 하나만 쓴다. 나머지는 편집 시트가 칸마다 보여 준다.
  */
-export function highlightOf(draft: ReviewDraft): "unmatched" | "review" | null {
-  const issues = reviewIssues(draft)
-  if (issues.unmatched) return "unmatched"
-  if (draft.needs_review || hasBlockingIssue(draft)) return "review"
-  return null
+export function reviewReason(draft: ReviewDraft, today: string = getTodayKST()): string | null {
+  const issues = reviewIssues(draft, today)
+  const amount = draft.quantity === null ? null : `${formatReviewQuantity(draft.quantity)}${draft.unit ?? ""}`
+  if (issues.unmatched) return "사전에 없는 재료"
+  if (issues.noQuantity) return "수량 확인 필요"
+  if (issues.badAmount) return `수량 확인 필요 · ${amount}`
+  if (issues.badUnit) return `단위 확인 필요 · ${amount}`
+  if (issues.noStorage) return "보관 위치 확인 필요"
+  if (issues.badPurchase) return `산 날 확인 필요 · ${formatReviewDate(draft.purchased_at, today)}`
+  if (issues.badExpiry && draft.expires_at !== null) {
+    return `소비기한 확인 필요 · ${formatReviewDate(draft.expires_at, today)}`
+  }
+  return draft.needs_review ? `확인 필요 · ${amount}` : null
+}
+
+const DATE_PARTS = /^(\d{4})-(\d{2})-(\d{2})$/
+/** 오늘에서 이보다 멀면 "3월 1일"이 어느 해인지 헷갈린다 (가까운 해로 읽힌다) */
+const CLEAR_DAYS = 180
+
+/**
+ * 확인 화면의 날짜 표시: "12월 18일" (시안 07-2). 오늘에서 반년 넘게 떨어진 날짜는 연도를 붙인다.
+ * AI가 연도를 잘못 읽은 날짜("2025년 12월 15일")를 알아볼 수 있게 하기 위해서다.
+ */
+export function formatReviewDate(date: string, today: string = getTodayKST()): string {
+  const parts = DATE_PARTS.exec(date)
+  if (!parts) return date
+  const monthDay = `${Number(parts[2])}월 ${Number(parts[3])}일`
+  // 저장할 수 없는 날짜(2000~2099년 밖, 없는 날짜)는 getDaysLeft가 오류를 낼 수 있어서 먼저 거른다. 연도를 붙여 보여 준다
+  const isClear = isStorableDate(date) && Math.abs(getDaysLeft(date, today)) <= CLEAR_DAYS
+  return isClear ? monthDay : `${Number(parts[1])}년 ${monthDay}`
 }
 
 /**

@@ -10,6 +10,9 @@ export const SOURCE_TYPE_LABELS: Record<SourceType, string> = {
   photo: "식재료 사진",
 };
 
+/** 종류를 아직 모르거나 모르는 값일 때 쓰는 사진 화면 제목 */
+export const UNKNOWN_SOURCE_LABEL = "사진 등록";
+
 export function isSourceType(value: unknown): value is SourceType {
   return (
     typeof value === "string" &&

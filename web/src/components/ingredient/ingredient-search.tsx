@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { Search } from "lucide-react";
 import {
   Combobox,
@@ -38,6 +38,8 @@ export type IngredientSearchProps = {
    * 끄면(기본) 고른 재료 이름이 칸에 남는다.
    */
   clearOnSelect?: boolean;
+  /** 입력 칸 오른쪽에 붙이는 버튼. 인식 결과 확인에서 재료를 바꾸다 그만두는 [취소]에 쓴다 */
+  trailing?: ReactNode;
 };
 
 /**
@@ -52,6 +54,7 @@ export function IngredientSearch({
   labelClassName = "text-sm font-medium",
   placeholder = "예: 두부, 애호박",
   clearOnSelect = false,
+  trailing,
 }: IngredientSearchProps) {
   const inputId = useId();
   const [query, setQuery] = useState("");
@@ -60,6 +63,33 @@ export function IngredientSearch({
     [query, ingredients, aliases],
   );
   const hasQuery = query.trim() !== "";
+
+  const input = (
+    <ComboboxInput
+      id={inputId}
+      showTrigger={false}
+      autoComplete="off"
+      enterKeyHint="search"
+      placeholder={placeholder}
+      // 글자는 시안(15px)과 달리 16px이다. 더 작으면 아이폰이 칸을 누를 때 화면을 확대한다 (DESIGN.md 5장)
+      className={cn(
+        "h-11 w-full rounded-sm border-line-strong bg-background",
+        "[&_input]:text-base [&_input]:font-medium [&_input]:text-ink [&_input]:placeholder:text-ink-muted",
+        "has-[>[data-align=inline-start]]:[&>input]:pl-3.5",
+        // 포커스하면 테두리만 메인 그린 1.5px (테두리 1px + 바깥 0.5px이라 칸 크기는 그대로다)
+        "focus-within:border-main! focus-within:ring-[0.5px]! focus-within:ring-main!",
+        // 오른쪽에 버튼이 붙으면 칸이 남은 폭만 쓴다
+        trailing ? "min-w-0 flex-1" : undefined,
+      )}
+      // 키보드가 올라와도 결과가 보이게, 칸을 화면 위쪽으로 올린다
+      onFocus={(e) => e.currentTarget.scrollIntoView({ block: "start", behavior: "smooth" })}
+      style={{ scrollMarginTop: "1rem" }}
+    >
+      <InputGroupAddon className="pl-3 text-ink-sub">
+        <Search aria-hidden className="size-5" strokeWidth={1.8} />
+      </InputGroupAddon>
+    </ComboboxInput>
+  );
 
   return (
     <div className="flex flex-col gap-2">
@@ -86,30 +116,14 @@ export function IngredientSearch({
           if (clearOnSelect) setQuery("");
         }}
       >
-        <ComboboxInput
-          id={inputId}
-          showTrigger={false}
-          autoComplete="off"
-          enterKeyHint="search"
-          placeholder={placeholder}
-          // 글자는 시안(15px)과 달리 16px이다. 더 작으면 아이폰이 칸을 누를 때 화면을 확대한다 (DESIGN.md 5장)
-          className={cn(
-            "h-11 w-full rounded-sm border-line-strong bg-background",
-            "[&_input]:text-base [&_input]:font-medium [&_input]:text-ink [&_input]:placeholder:text-ink-muted",
-            "has-[>[data-align=inline-start]]:[&>input]:pl-3.5",
-            // 포커스하면 테두리만 메인 그린 1.5px (테두리 1px + 바깥 0.5px이라 칸 크기는 그대로다)
-            "focus-within:border-main! focus-within:ring-[0.5px]! focus-within:ring-main!",
-          )}
-          // 키보드가 올라와도 결과가 보이게, 칸을 화면 위쪽으로 올린다
-          onFocus={(e) =>
-            e.currentTarget.scrollIntoView({ block: "start", behavior: "smooth" })
-          }
-          style={{ scrollMarginTop: "1rem" }}
-        >
-          <InputGroupAddon className="pl-3 text-ink-sub">
-            <Search aria-hidden className="size-5" strokeWidth={1.8} />
-          </InputGroupAddon>
-        </ComboboxInput>
+        {trailing ? (
+          <div className="flex items-center gap-1">
+            {input}
+            {trailing}
+          </div>
+        ) : (
+          input
+        )}
         {hasQuery && (
           <ComboboxList className="max-h-none p-0">
             {(item: SearchResult) => (

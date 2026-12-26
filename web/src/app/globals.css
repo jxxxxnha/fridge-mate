@@ -101,6 +101,8 @@
   --color-chip: var(--chip);
   --color-chip-line: var(--chip-line);
   --background-image-screen: var(--screen);
+  --background-image-finder: var(--finder);
+  --color-finder-ink: var(--finder-ink);
   --color-kakao: var(--kakao);
   --color-kakao-foreground: var(--kakao-foreground);
   --color-google: var(--google);
@@ -120,6 +122,8 @@
   --drop-shadow-paper: 0 8px 10px rgb(0 0 0 / 13%), 0 1px 1px rgb(0 0 0 / 10%);
   --drop-shadow-ticket: 0 18px 26px rgb(0 0 0 / 35%); /* 냉털 티켓 (DESIGN-3 시안 09-1) */
   --drop-shadow-magnet: 0 4px 4px rgb(0 0 0 / 24%);
+  --drop-shadow-shot: 0 14px 16px rgb(0 0 0 / 30%); /* 분석 중 화면의 찍은 사진 */
+  --shadow-scan: 0 0 14px 4px rgb(70 124 26 / 45%); /* 분석 중 화면의 초록 스캔 선 */
   /* 홈의 [냉장고 열기] (DESIGN-4 시안) */
   --shadow-door: 0 8px 18px rgb(0 0 0 / 18%);
   /* 냉장고 안 장면의 재료 그림, 그림 없는 재료의 원, [요리하러 가기] (DESIGN-4 시안 02) */
@@ -193,6 +197,8 @@
   --main-foreground: #ffffff; /* 메인 그린 바탕 위 글자 */
   --main-tint: #eef6dc; /* 고른 칸의 옅은 바탕 */
   --screen: linear-gradient(180deg, #fdfefe 0%, #f3f6f6 45%, #e9efef 100%); /* 화면 배경 */
+  --finder: linear-gradient(180deg, #2a3233, #1e2526); /* 사진 등록 화면의 어두운 사진 자리 (시안 07). 다크 모드에서도 바꾸지 않는다 */
+  --finder-ink: #ffffff; /* 사진 자리 위 글자. 보조 글자와 점선 틀은 투명도를 준다 */
   /*
     홈 냉장고 문의 소품 색 (DESIGN-4). 밝은 그림(문, 메모지, 폴라로이드) 위에 얹는 글자라 다크 모드에서도 바꾸지 않는다.
     메모지(연두) 위 대비는 모두 4.5:1 이상이다

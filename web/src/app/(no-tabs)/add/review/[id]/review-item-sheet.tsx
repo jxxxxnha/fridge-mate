@@ -1,6 +1,8 @@
 "use client";
 
 import { useId, useState } from "react";
+import { cn } from "cn";
+import { CHOICE, FIELD, LABEL } from "@/components/form-styles";
 import { IngredientSearch, type DictionaryAlias } from "@/components/ingredient/ingredient-search";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
@@ -29,11 +31,8 @@ type Errors = Partial<Record<"ingredient" | "quantity" | "unit" | "storage" | "p
 
 const STORAGE_OPTIONS = Object.entries(STORAGE_TYPE_LABELS) as [StorageType, string][];
 
-const selectClass =
-  "h-11 w-full rounded-lg border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive dark:bg-input/30";
-
 /**
- * 품목 편집 시트 (ADD-5). 아래에서 올라온다.
+ * 품목 편집 시트 (ADD-5). 아래에서 올라온다. 칸 모양은 직접 입력, 재료 상세와 같다 (form-styles.ts).
  * 시트 안에서 고친 값은 [완료]를 눌러야 목록에 반영된다. 밀어서 닫거나 뒤로 가면 고친 값은 버린다.
  * draft가 null이면 닫혀 있다. 다른 품목을 열 때 칸이 새로 채워지도록 쓰는 쪽에서 key를 품목마다 바꾼다.
  */
@@ -60,7 +59,7 @@ export function ReviewItemSheet({
 }) {
   return (
     <Drawer open={draft !== null} onOpenChange={(open) => !open && onClose()}>
-      <DrawerContent className="pb-[env(safe-area-inset-bottom)]">
+      <DrawerContent className="mx-auto max-w-[480px] pb-[env(safe-area-inset-bottom)]">
         {draft && (
           <SheetBody
             draft={draft}
@@ -114,7 +113,9 @@ function SheetBody({
   // [완료] 검사는 저장 서버와 같은 함수를 쓴다. 화면에서 통과한 값이 저장에서 거절되지 않게 하기 위해서다
   function handleDone() {
     const next: Errors = {};
-    if (draft.ingredient_id === null) next.ingredient = "재료를 고르지 않음";
+    // 재료를 바꾸는 중(검색 칸이 열림)이면 새 재료를 고를 때까지 완료하지 않는다.
+    // 원래 재료로 돌아가려면 [취소]를 누른다. 그냥 두면 원래 재료로 "확인 필요"가 지워진 채 저장된다
+    if (searching || draft.ingredient_id === null) next.ingredient = "재료를 고르지 않음";
     if (!parsedQuantity.ok) next.quantity = parsedQuantity.error;
     if (draft.unit === null || !isUnit(draft.unit)) next.unit = "단위 목록에서 고르기";
     // 0.0000001kg → 0g처럼 바꾼 뒤 0이 되는 수량
@@ -139,12 +140,12 @@ function SheetBody({
   const title = isNew ? "재료 추가" : (draft.name ?? draft.raw_name ?? "재료");
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 flex-col gap-0.5 px-4 pt-4">
-        <DrawerTitle className="text-lg font-semibold">{title}</DrawerTitle>
+    <div className="flex min-h-0 flex-1 flex-col text-ink">
+      <div className="flex shrink-0 flex-col gap-0.5 px-4 pt-4 break-keep wrap-anywhere">
+        <DrawerTitle className="text-[17px] font-bold">{title}</DrawerTitle>
         {/* 제목이 이미 원문이면(재료를 고르기 전 미등록 품목) 원문 줄을 다시 쓰지 않는다 */}
         {draft.name !== null && draft.raw_name && draft.raw_name.trim() !== draft.name && (
-          <p className="text-sm text-muted-foreground">{draft.raw_name}</p>
+          <p className="text-[13px] text-ink-sub">{draft.raw_name}</p>
         )}
       </div>
 
@@ -154,6 +155,7 @@ function SheetBody({
           {searching ? (
             <IngredientSearch
               label="재료"
+              labelClassName={LABEL}
               ingredients={ingredients}
               aliases={aliases}
               onSelect={({ id: ingredientId }) => {
@@ -165,10 +167,27 @@ function SheetBody({
                 setSearching(false);
                 setErrors((prev) => ({ ...prev, ingredient: undefined, unit: undefined, storage: undefined }));
               }}
+              // [변경]으로 연 검색이면 [변경]이 있던 자리에 [취소]를 둔다. 처음부터 재료가 없던 품목은 돌아갈 재료가 없다
+              trailing={
+                draft.ingredient_id !== null && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    aria-label="재료 변경 취소"
+                    onClick={() => {
+                      setSearching(false);
+                      setErrors((prev) => ({ ...prev, ingredient: undefined }));
+                    }}
+                    className="h-11 shrink-0 rounded-sm px-3 font-semibold text-ink-sub active:bg-ink/5"
+                  >
+                    취소
+                  </Button>
+                )
+              }
             />
           ) : (
             <div className="flex flex-col gap-2">
-              <span className="text-sm font-medium">재료</span>
+              <span className={LABEL}>재료</span>
               <div className="flex h-11 items-center justify-between">
                 <span className="text-lg font-semibold">{draft.name}</span>
                 <Button
@@ -176,7 +195,7 @@ function SheetBody({
                   variant="ghost"
                   aria-label="재료 변경"
                   onClick={() => setSearching(true)}
-                  className="h-11 px-3 text-base"
+                  className="h-11 rounded-sm px-3 font-semibold text-ink-sub active:bg-ink/5"
                 >
                   변경
                 </Button>
@@ -188,7 +207,7 @@ function SheetBody({
 
         <div className="grid grid-cols-2 gap-3">
           <div className="flex flex-col gap-2">
-            <label htmlFor={`${id}-quantity`} className="text-sm font-medium">
+            <label htmlFor={`${id}-quantity`} className={LABEL}>
               수량
             </label>
             <Input
@@ -203,12 +222,12 @@ function SheetBody({
               }}
               aria-invalid={errors.quantity ? true : undefined}
               aria-describedby={errors.quantity ? `${id}-quantity-error` : preview ? `${id}-preview` : undefined}
-              className="h-11 text-base tabular-nums"
+              className={cn(FIELD, "tabular-nums")}
             />
             <FieldError id={`${id}-quantity-error`} message={errors.quantity} />
           </div>
           <div className="flex flex-col gap-2">
-            <label htmlFor={`${id}-unit`} className="text-sm font-medium">
+            <label htmlFor={`${id}-unit`} className={LABEL}>
               단위
             </label>
             <select
@@ -220,7 +239,7 @@ function SheetBody({
               }}
               aria-invalid={errors.unit ? true : undefined}
               aria-describedby={errors.unit ? `${id}-unit-error` : undefined}
-              className={selectClass}
+              className={cn(FIELD, "w-full border px-2.5 text-base outline-none")}
             >
               {/* 단위가 비었거나 목록에 없는 단위가 왔으면 빈칸으로 두고 고르게 한다 (결정 로그 L1-12).
                   빈칸에는 받은 단위를 보여 준다. 목록 안의 단위면 빈칸 줄을 두지 않는다 */}
@@ -240,19 +259,16 @@ function SheetBody({
         </div>
         {/* 포장 단위로 넣으면 실제로 저장될 양. 단위만 바꾸고 수량을 그대로 두는 실수를 줄인다 */}
         {preview && (
-          <p id={`${id}-preview`} className="-mt-3 text-sm text-muted-foreground tabular-nums">
+          <p id={`${id}-preview`} className="-mt-3 text-sm text-ink-sub tabular-nums">
             = {preview}
           </p>
         )}
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-sm font-medium">보관 위치</legend>
+          <legend className={cn("mb-2", LABEL)}>보관 위치</legend>
           <div className="grid grid-cols-3 gap-2">
             {STORAGE_OPTIONS.map(([value, label]) => (
-              <label
-                key={value}
-                className="flex h-11 items-center justify-center rounded-lg border border-input text-base active:bg-muted has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
-              >
+              <label key={value} className={CHOICE}>
                 <input
                   type="radio"
                   name={`${id}-storage`}
@@ -275,7 +291,7 @@ function SheetBody({
 
         {/* 산 날. 영수증 구매일을 잘못 읽었을 때(오늘보다 늦은 날 등) 고칠 수 있게 둔다 */}
         <div className="flex flex-col gap-2">
-          <label htmlFor={`${id}-purchase`} className="text-sm font-medium">
+          <label htmlFor={`${id}-purchase`} className={LABEL}>
             산 날
           </label>
           <Input
@@ -295,13 +311,13 @@ function SheetBody({
             }}
             aria-invalid={errors.purchase ? true : undefined}
             aria-describedby={errors.purchase ? `${id}-purchase-error` : undefined}
-            className="h-11 text-base tabular-nums"
+            className={cn(FIELD, "tabular-nums")}
           />
           <FieldError id={`${id}-purchase-error`} message={errors.purchase} />
         </div>
 
         <div className="flex flex-col gap-2">
-          <label htmlFor={`${id}-expires`} className="text-sm font-medium">
+          <label htmlFor={`${id}-expires`} className={LABEL}>
             소비기한
           </label>
           <Input
@@ -317,10 +333,10 @@ function SheetBody({
             }}
             aria-invalid={errors.expires ? true : undefined}
             aria-describedby={draft.expires_source === "estimated" ? `${id}-estimated` : undefined}
-            className="h-11 text-base tabular-nums"
+            className={cn(FIELD, "tabular-nums")}
           />
           {draft.expires_source === "estimated" && (
-            <p id={`${id}-estimated`} className="text-sm text-muted-foreground">
+            <p id={`${id}-estimated`} className="text-sm text-ink-sub">
               추정
             </p>
           )}
@@ -329,15 +345,20 @@ function SheetBody({
       </div>
 
       {/* 삭제는 [완료]와 떨어뜨린다 (DESIGN.md 5장). 지운 품목은 목록에서 되돌릴 수 있다 */}
-      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border px-4 py-3">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-line-strong px-4 py-3">
         {isNew ? (
           <span />
         ) : (
-          <Button type="button" variant="ghost" onClick={onDelete} className="h-11 px-3 text-base text-destructive">
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={onDelete}
+            className="-ml-3 h-12 rounded-sm px-3 text-[15px] font-semibold text-warn active:bg-ink/5"
+          >
             삭제
           </Button>
         )}
-        <Button type="button" onClick={handleDone} className="h-12 min-w-28 text-base">
+        <Button type="button" variant="main" size="cta" onClick={handleDone} className="min-w-28">
           완료
         </Button>
       </div>
@@ -348,7 +369,7 @@ function SheetBody({
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} role="alert" className="text-sm text-destructive">
+    <p id={id} role="alert" className="text-sm text-warn">
       {message}
     </p>
   );
