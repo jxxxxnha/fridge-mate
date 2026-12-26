@@ -89,7 +89,7 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
   const [recognition, savedItems] = await Promise.all([
     supabase
       .from("recognitions")
-      .select("source_type, ai_result, created_at")
+      .select("source_type, image_path, ai_result, created_at")
       .eq("id", recognitionId)
       .maybeSingle(),
     supabase.from("recognition_items").select("id").eq("recognition_id", recognitionId).limit(1),
@@ -170,6 +170,9 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
       purchasedAt={parsed.result.purchased_at}
       defaultPurchasedAt={parsed.result.purchased_at ?? recognitionDate}
       items={items}
+      fallback={parsed.result.fallback}
+      // [다시 시도]가 같은 사진으로 다시 분석할 때만 쓴다
+      photoPath={parsed.result.fallback ? recognition.data.image_path : null}
       // 음식인데 "음식 아님"으로 잘못 빠졌는지 볼 수 있게 이름을 넘긴다. AI 원본 나머지는 넘기지 않는다
       nonFoodNames={parsed.result.items.filter((item) => !item.is_food).map((item) => item.raw_name)}
       ingredients={ingredients.data}

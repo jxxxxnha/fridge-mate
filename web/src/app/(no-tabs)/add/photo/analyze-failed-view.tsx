@@ -13,7 +13,8 @@ export type AnalyzeFailReason = Exclude<AnalyzeFailureReason, "not_logged_in" | 
 
 // AI 서버 응답 없음·시간 초과·오류는 같은 문구로 보여 주고 [다시 시도]를 준다.
 // bad_request·forbidden은 화면 코드가 잘못 불렀을 때라 다시 해도 같아서 [다시 시도]를 주지 않는다
-const TITLES: Record<AnalyzeFailReason, string> = {
+// 확인 화면의 [다시 시도]도 이 문구를 쓴다
+export const ANALYZE_FAIL_TITLES: Record<AnalyzeFailReason, string> = {
   unreachable: "인식 실패",
   error: "인식 실패",
   bad_request: "인식 실패",
@@ -77,7 +78,7 @@ export function AnalyzeFailedView({
           </span>
         </div>
         <div role="alert" className="mt-6.5">
-          <h2 className="text-[22px] font-extrabold">{TITLES[reason]}</h2>
+          <h2 className="text-[22px] font-extrabold">{ANALYZE_FAIL_TITLES[reason]}</h2>
           {sub && <p className="mt-1 text-sm text-ink-sub">{sub}</p>}
         </div>
         {noFood && (

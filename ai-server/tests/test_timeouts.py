@@ -129,6 +129,7 @@ class DeadlineTest(shared.ReceiptCase):
         self.patch(timeouts, "RECOGNITION_TIMEOUT_SECONDS", self.LIMIT)
         self.patch(timeouts, "MIN_LLM_SECONDS", 0.3)
         self.patch(timeouts, "MIN_OCR_SECONDS", 0.2)
+        self.patch(receipt, "RULES_SECONDS", 0.1)
         self.release = threading.Event()
         self.addCleanup(self.release.set)
 

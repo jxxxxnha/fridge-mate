@@ -23,11 +23,12 @@ function setup({
   eventError = null,
 } = {}) {
   const events = []
+  const saved = []
   const client = {
     auth: { getUser: async () => ({ data: { user: { id: USER } }, error: null }) },
     from(table) {
       if (table === "event_logs") return { insert: async (row) => { events.push(row); return { error: eventError } } }
-      if (table === "recognitions") return { insert: () => ({ select: () => ({ single: async () => ({ data: { id: 77 }, error: null }) }) }) }
+      if (table === "recognitions") return { insert: (row) => { saved.push(row); return { select: () => ({ single: async () => ({ data: { id: 77 }, error: null }) }) } } }
       if (table === "ingredients") return { select: async () => ({ data: dictionaryError ? null : [], error: dictionaryError }) }
       if (table === "ingredient_aliases") return { select: async () => ({ data: [], error: null }) }
       assert.equal(table, "profiles")
@@ -42,7 +43,7 @@ function setup({
     "@/lib/ai-server": { callRecognize: async () => ai },
   })
   const route = load("app/api/recognitions/analyze/route")
-  return { route, events }
+  return { route, events, saved }
 }
 
 const post = (body) => new Request("http://localhost/api/recognitions/analyze", {
@@ -90,6 +91,20 @@ test("음식 품목이 없으면 no_food로 남기고 응답에는 인식 기록
   assert.equal(response.status, 422)
   assert.deepEqual(await response.json(), { ok: false, reason: "no_food", recognition_id: 77 })
   assert.deepEqual(events.map((row) => [row.properties.reason, row.properties.flow_id]), [["no_food", FLOW]])
+})
+
+test("예비 결과는 실패로 남기지 않고, 받은 그대로 저장해 셀 수 있다", async () => {
+  const milk = {
+    raw_name: "서울우유 1L", name: null, unmatched: true, is_food: true, quantity: 2, unit: "개",
+    package_amount: null, amount_unit: null, price: 5800, expires_at: null, needs_review: true, confidence: null,
+  }
+  const body = { ...EMPTY_RECEIPT, items: [milk], fallback: true }
+  const { route, events, saved } = setup({ ai: { ok: true, body } })
+  const response = await route.POST(post({ image_path: PATH, source_type: "receipt", flow_id: FLOW }))
+  assert.equal(response.status, 200)
+  assert.deepEqual(events, [])
+  // 예비 결과 비율은 ai_result의 fallback으로 센다 (설계 문서 6-6)
+  assert.deepEqual(saved.map((row) => row.ai_result), [body])
 })
 
 test("인식 결과를 저장한 뒤 사전을 못 읽은 경우는 확인 화면으로 가므로 남기지 않는다", async (t) => {
