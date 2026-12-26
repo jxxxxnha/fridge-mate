@@ -28,7 +28,11 @@ function setup({
     from(table) {
       if (table === "event_logs") return { insert: async (row) => { events.push(row); return { error: eventError } } }
       if (table === "recognitions") return { insert: () => ({ select: () => ({ single: async () => ({ data: { id: 77 }, error: null }) }) }) }
-      if (table === "ingredients") return { select: async () => ({ data: dictionaryError ? null : [], error: dictionaryError }) }
+      if (table === "ingredients") return { select: () => ({ is: async (column, value) => {
+        // 사용자가 추가한 재료는 읽지 않는다 (#303)
+        assert.deepEqual([column, value], ["owner_id", null])
+        return { data: dictionaryError ? null : [], error: dictionaryError }
+      } }) }
       if (table === "ingredient_aliases") return { select: async () => ({ data: [], error: null }) }
       assert.equal(table, "profiles")
       return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { image_consent_at: consent }, error: null }) }) }) }

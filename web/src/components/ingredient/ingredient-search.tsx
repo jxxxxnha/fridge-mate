@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState, type ReactNode } from "react";
-import { Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import {
   Combobox,
   ComboboxEmpty,
@@ -12,6 +12,7 @@ import {
 import { InputGroupAddon } from "@/components/ui/input-group";
 import { cn } from "@/lib/utils";
 import {
+  hasSameName,
   searchIngredients,
   type DictionaryAlias,
   type DictionaryIngredient,
@@ -40,6 +41,13 @@ export type IngredientSearchProps = {
   clearOnSelect?: boolean;
   /** 입력 칸 오른쪽에 붙이는 버튼. 인식 결과 확인에서 재료를 바꾸다 그만두는 [취소]에 쓴다 */
   trailing?: ReactNode;
+  /** 처음에 칸에 넣어 둘 글자 */
+  defaultQuery?: string;
+  /**
+   * 사전에 없는 이름을 새로 추가할 때. 넘기면 똑같은 이름이 없을 때 [추가] 버튼을 보여 준다.
+   * 비슷한 이름이 나와도 보여 준다. 결과가 하나도 없을 때만 보여 주면 "닭다리"가 있어서 "닭"을 추가할 수 없다.
+   */
+  onCreate?: (name: string) => void;
 };
 
 /**
@@ -55,14 +63,17 @@ export function IngredientSearch({
   placeholder = "예: 두부, 애호박",
   clearOnSelect = false,
   trailing,
+  defaultQuery = "",
+  onCreate,
 }: IngredientSearchProps) {
   const inputId = useId();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(defaultQuery);
   const results = useMemo(
     () => searchIngredients(query, ingredients, aliases),
     [query, ingredients, aliases],
   );
   const hasQuery = query.trim() !== "";
+  const canCreate = onCreate !== undefined && hasQuery && !hasSameName(query, ingredients, aliases);
 
   const input = (
     <ComboboxInput
@@ -154,6 +165,16 @@ export function IngredientSearch({
           {hasQuery ? "사전에 없는 재료" : null}
         </ComboboxEmpty>
       </Combobox>
+      {canCreate && (
+        <button
+          type="button"
+          onClick={() => onCreate(query.trim())}
+          className="flex min-h-11 items-center gap-1.5 rounded-sm px-1.5 text-left text-base font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-main active:bg-ink/5"
+        >
+          <Plus aria-hidden className="size-5 shrink-0" />
+          <span className="min-w-0 break-keep wrap-anywhere">&apos;{query.trim()}&apos; 추가</span>
+        </button>
+      )}
     </div>
   );
 }

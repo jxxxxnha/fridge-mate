@@ -8,6 +8,7 @@ import type { DictionaryAlias } from "@/components/ingredient/ingredient-search"
 import { FlowScreen } from "@/components/flow-screen";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
+import { withAdded } from "@/lib/custom-ingredient";
 import { getTodayKST } from "@/lib/expiry";
 import { recognitionFlow } from "@/lib/registration-flow";
 import { MAX_SAVE_ITEMS, type SaveResponse } from "@/lib/recognition-save";
@@ -80,6 +81,8 @@ export function ReviewForm({
     fromRecognized(items).map((draft) => ({ draft, deleted: false })),
   );
   const [sheet, setSheet] = useState<OpenSheet>(null);
+  // 이 화면에서 추가한 재료 (#303)
+  const [added, setAdded] = useState<ReviewIngredient[]>([]);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<SaveError | null>(null);
   const [askingRetake, setAskingRetake] = useState(false);
@@ -293,8 +296,9 @@ export function ReviewForm({
         draft={sheetDraft}
         isNew={sheet?.kind === "add"}
         showIssues={sheet?.kind === "edit" && sheet.showIssues}
-        ingredients={ingredients}
+        ingredients={withAdded(ingredients, added)}
         aliases={aliases}
+        onAdded={(row) => setAdded((prev) => withAdded(prev, [row]))}
         onDone={handleDone}
         onDelete={handleDelete}
         onClose={() => setSheet(null)}

@@ -15,11 +15,10 @@ import { cn } from "cn";
 import { CHOICE, FIELD, FOCUS, LABEL } from "@/components/form-styles";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  IngredientSearch,
-  type DictionaryAlias,
-} from "@/components/ingredient/ingredient-search";
+import { IngredientPicker } from "@/components/ingredient/ingredient-picker";
+import type { DictionaryAlias } from "@/components/ingredient/ingredient-search";
 import { UnitField } from "@/components/ingredient/unit-field";
+import { withAdded } from "@/lib/custom-ingredient";
 import { getTodayKST, isStorageType, type StorageType } from "@/lib/expiry";
 import { initialUnit, suggestedUnits } from "@/lib/suggested-units";
 import { roughWeight, type Unit, type UnitWeight } from "@/lib/units";
@@ -65,6 +64,8 @@ export function ManualEntryForm({
   // "저장하고 하나 더"로 저장에 성공했을 때만 칸을 처음 상태로 돌린다.
   // key를 state에서 바로 만들면 저장 성공 다음의 오류에서도 key가 바뀌어, 입력과 오류 이유가 같이 사라진다.
   const [formKey, setFormKey] = useState(0);
+  // 이 화면에서 추가한 재료 (#303). [저장하고 하나 더]로 칸을 비운 뒤에도 검색에 나오게 여기서 들고 있는다
+  const [added, setAdded] = useState<DictionaryRow[]>([]);
   if (state.status === "saved" && state.savedAt !== formKey) setFormKey(state.savedAt);
 
   useEffect(() => {
@@ -79,8 +80,9 @@ export function ManualEntryForm({
       </p>
       <EntryFields
         key={formKey}
-        ingredients={ingredients}
+        ingredients={withAdded(ingredients, added)}
         aliases={aliases}
+        onAdded={(row) => setAdded((prev) => withAdded(prev, [row]))}
         // 처음에는 서버가 계산한 오늘을 쓴다 (서버·브라우저 날짜가 어긋나지 않게).
         // "저장하고 하나 더"로 칸을 비울 때는 브라우저에서만 일어나니, 그 사이 자정이 지났을 수 있어 다시 계산한다
         today={formKey === 0 ? today : getTodayKST()}
@@ -97,6 +99,7 @@ export function ManualEntryForm({
 function EntryFields({
   ingredients,
   aliases,
+  onAdded,
   today,
   state,
   formAction,
@@ -105,6 +108,7 @@ function EntryFields({
 }: {
   ingredients: readonly DictionaryRow[];
   aliases: readonly DictionaryAlias[];
+  onAdded: (row: DictionaryRow) => void;
   today: string;
   state: SaveState;
   formAction: (formData: FormData) => void;
@@ -222,19 +226,20 @@ function EntryFields({
           // 검색 부품에는 보이지 않는 input이 하나 더 있어서 role=combobox로 검색 칸만 가리킨다
           // 글자가 있는지는 안내 글자(placeholder)가 보이는지로 안다. 검색 부품에서 안내 글자를 빼면 숨겨지지 않는다
           <div className="group/entry">
-            <IngredientSearch
+            <IngredientPicker
               ingredients={ingredients}
               aliases={aliases}
-              labelClassName={LABEL}
-              onSelect={({ id: ingredientId }) => {
-                const row = ingredients.find((item) => item.id === ingredientId);
-                if (row) selectIngredient(row);
+              submitVariant="main"
+              onSelect={selectIngredient}
+              onAdded={(row) => {
+                onAdded(row);
+                selectIngredient(row);
               }}
             />
             <FrequentIngredients
               ingredients={ingredients}
               onSelect={selectIngredient}
-              className="mt-3.5 group-has-[[role=combobox]:not(:placeholder-shown)]/entry:hidden"
+              className="mt-3.5 group-has-[[role=combobox]:not(:placeholder-shown)]/entry:hidden group-has-data-new-ingredient/entry:hidden"
             />
           </div>
         )}
