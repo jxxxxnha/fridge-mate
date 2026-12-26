@@ -173,7 +173,7 @@ function CookingConfirmationForm({ recipeId, ingredients, onSaved, onStart }: Pr
                           aria-describedby={fieldErrors[item.ingredientId] ? `used-error-${item.ingredientId}` : undefined}
                           className="h-11 w-20 rounded-md border border-input bg-background px-2 text-right text-base tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         />
-                        <span className="w-6 text-base">{item.unit}</span>
+                        <span className="w-8 text-base">{item.unit}</span>
                         </div>
                         {fieldErrors[item.ingredientId] && <span id={`used-error-${item.ingredientId}`} className="text-sm text-destructive">{fieldErrors[item.ingredientId]}</span>}
                       </div>

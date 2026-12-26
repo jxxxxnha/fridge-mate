@@ -69,8 +69,10 @@ test("인식에 실패하고 직접 입력을 고르면 새 등록이 된다", (
 
 const FLOW_ID = "0b6f3c1e-58a4-4f0e-9d0c-3f1f5a2b7c11"
 const DICTIONARY = [
-  { id: 1, name: "대파", storage_type: "fridge", shelf_life_fridge_days: 7, shelf_life_freezer_days: 60, shelf_life_room_days: null },
-  { id: 2, name: "달걀", storage_type: "fridge", shelf_life_fridge_days: 30, shelf_life_freezer_days: null, shelf_life_room_days: null },
+  { id: 1, name: "대파", storage_type: "fridge", shelf_life_fridge_days: 7, shelf_life_freezer_days: 60, shelf_life_room_days: null, owner_id: null },
+  { id: 2, name: "달걀", storage_type: "fridge", shelf_life_fridge_days: 30, shelf_life_freezer_days: null, shelf_life_room_days: null, owner_id: null },
+  // 사용자가 추가한 재료는 이름이 같아도 인식 결과에서 자동으로 고르지 않는다 (#303)
+  { id: 900, name: "대파", storage_type: "room", shelf_life_fridge_days: null, shelf_life_freezer_days: null, shelf_life_room_days: null, owner_id: "user-a" },
 ]
 const aiItem = (raw, name, extra = {}) => ({
   raw_name: raw, name, unmatched: false, is_food: true, quantity: 1, unit: "개", package_amount: null, amount_unit: null,
@@ -148,6 +150,13 @@ test("추가·삭제·변경은 칸 이름만 남긴다", async () => {
     added: 1, removed: 1,
     changed: [{ ai_index: 0, fields: ["quantity", "expires_at", "storage_type"] }],
   })
+})
+
+test("사용자가 추가한 재료를 골라 저장할 수 있다", async () => {
+  const { save, events } = saveServer()
+  const picked = { ...shown[0], ingredient_id: 900, expires_at: null, expires_source: null }
+  assert.equal((await save([picked, shown[1]], { flow_id: FLOW_ID })).status, "saved")
+  assert.deepEqual(events[0].properties.edits.changed, [{ ai_index: 0, fields: ["ingredient_id", "expires_at"] }])
 })
 
 test("등록 번호가 없거나 틀려도 저장되고, 새 번호로 남는다", async () => {

@@ -129,7 +129,7 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
     supabase
       .from("ingredients")
       .select(
-        "id, name, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days",
+        "id, name, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, owner_id, ingredient_unit_conversions(unit, amount, base_unit)",
       )
       .order("name"),
     supabase.from("ingredient_aliases").select("ingredient_id, alias"),
@@ -145,7 +145,8 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
   const recognitionDate = recognitionDateKST(createdAt) ?? getTodayKST();
   const { items } = transformRecognition(
     parsed.result,
-    ingredients.data,
+    // 사용자가 추가한 재료는 자동으로 고르지 않는다. 검색해서 고를 수는 있다 (#303)
+    ingredients.data.filter((ing) => ing.owner_id === null),
     aliases.data,
     recognitionDate,
   );

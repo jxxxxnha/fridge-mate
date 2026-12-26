@@ -106,7 +106,7 @@ export async function POST(request: Request) {
   const [ingredients, aliases] = await Promise.all([
     supabase
       .from("ingredients")
-      .select("id, name, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days"),
+      .select("id, name, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, owner_id"),
     supabase.from("ingredient_aliases").select("ingredient_id, alias"),
   ])
   if (ingredients.error || aliases.error) {
@@ -115,10 +115,11 @@ export async function POST(request: Request) {
   }
 
   // 확인 화면이 처음 보여 준 품목과 같다. 날짜도 확인 화면처럼 인식 기록을 만든 날로 채워야
-  // 다음 날 저장해도 추정 소비기한을 사용자가 고친 것으로 세지 않는다 (설계 문서 6-6)
+  // 다음 날 저장해도 추정 소비기한을 사용자가 고친 것으로 세지 않는다 (설계 문서 6-6).
+  // 사용자가 추가한 재료는 자동으로 고르지 않는다 (#303)
   const transformed = transformRecognition(
     parsed.result,
-    ingredients.data,
+    ingredients.data.filter((ing) => ing.owner_id === null),
     aliases.data,
     recognitionDateKST(createdAt) ?? today,
   )
