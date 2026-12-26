@@ -78,10 +78,6 @@ def look_up(videos, client, save):
             if isinstance(problem, (LimitError, KeyProblem)):
                 raise problem  # 남은 것도 같은 이유로 실패하므로 더 부르지 않는다
             found = client().videos(ids, "status")
-            missing = [video_id for video_id in ids if video_id not in found]
-            # 빠진 영상만 한 번 더 물어본다. 두 번 다 정상 응답인데 없을 때만 비공개·삭제로 본다.
-            if missing:
-                found |= client().videos(missing, "status")
         except ApiError as error:
             problem = error
             for video_id in ids:

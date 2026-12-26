@@ -109,8 +109,7 @@ def open_state(path, start, end, settings, refresh):
         # 전에 찾은 영상은 남기고 검색과 상세 조회만 처음부터 다시 한다.
         videos = {video_id: {**video, "checked": False} for video_id, video in state["videos"].items()}
         return {**fresh, "videos": videos, "runs": state["runs"]}
-    if state["settings"] != settings:
-        raise ValueError("이 기간을 모을 때와 설정이 다릅니다. 새 설정으로 다시 모으려면 --refresh를 붙이세요")
+    # 그사이 설정이나 #291 후보가 바뀌어도, 이미 모으기 시작한 기간은 그때 설정으로 끝낸다.
     return state
 
 
@@ -119,6 +118,7 @@ def search(state, client, save):
     first = datetime.combine(date.fromisoformat(state["start"]), time(), KST)
     last = datetime.combine(date.fromisoformat(state["end"]) + timedelta(days=1), time(), KST)
     for job in state["jobs"]:
+        restarted = False
         while not job["done"]:
             params = {"part": "snippet", "type": "video", "videoDuration": "short", "maxResults": BATCH,
                       "q": job["query"], "order": job["order"], "regionCode": "KR", "relevanceLanguage": "ko",
@@ -129,8 +129,9 @@ def search(state, client, save):
             try:
                 page = client().get("search", **params)
             except PageTokenError:
-                if not job["next"]:
+                if not job["next"] or restarted:
                     raise
+                restarted = True
                 job.update(pages=0, next=None, ids=[])
                 continue
             for item in page["items"]:
@@ -192,7 +193,8 @@ def read_answers(folder, state):
         raise ValueError(f"AI표시에는 {', '.join(AI_MARKS)}만 적을 수 있습니다: {', '.join(sorted(wrong))}")
     for video_id, video in state["videos"].items():
         video["answer"] = answers.get(video_id) or video.get("answer") or {}
-        if video_id in labels:
+        # 스크립트가 붙인 광고 표기는 사람이 적은 분류로 보지 않는다. 낱말 설정이 바뀌면 다시 정한다.
+        if video_id in labels and not (video.get("auto_ad") and labels[video_id] == AD_LABEL):
             video["label"] = labels[video_id]
 
 
@@ -213,8 +215,9 @@ def write_tables(folder, state, reviewed):
         (excluded if reason else candidates).append(row)
         if (detail and state["start"] <= detail["published"][:10] <= state["end"]
                 and detail["seconds"] and detail["seconds"] <= state["settings"]["max_seconds"]):
-            label = video.get("label") or (AD_LABEL if detail["ad_words"] else None)
-            sample.append({**info, "원본행": len(sample) + 1, "분류": label})
+            video["auto_ad"] = not video.get("label") and bool(detail["ad_words"])
+            sample.append({**info, "원본행": len(sample) + 1,
+                           "분류": AD_LABEL if video["auto_ad"] else video.get("label")})
     write_csv(folder / "candidates.csv", [*INFO, *ANSWERS], candidates)
     write_csv(folder / "excluded.csv", ["제외이유", *INFO, *ANSWERS], excluded)
     write_csv(folder / "sample.csv", SAMPLE, sample)
@@ -231,7 +234,7 @@ def resume_point(state):
     return f"상세 조회 {waiting}개부터" if waiting else None
 
 
-def record(state, tables):
+def record(state, tables, settings):
     """실행 기록. 검색 건수, 중복, 제외 이유, 남은 후보, 이어서 할 곳을 적는다."""
     found = [video_id for job in state["jobs"] for video_id in job["ids"]]
     return {
@@ -240,7 +243,7 @@ def record(state, tables):
         "finished": resume_point(state) is None, "resume_from": resume_point(state),
         "search_results": len(found), "duplicates": len(found) - len(set(found)),
         "videos": len(state["videos"]), **(tables or {"candidates": None, "excluded": None}),
-        "settings": state["settings"],
+        "settings": state["settings"], "settings_changed_since": state["settings"] != settings,
         "searches": [{"query": job["query"], "order": job["order"], "pages": job["pages"], "results": len(job["ids"]),
                       "more_results_left": bool(job["done"] and job["next"])} for job in state["jobs"]],
         "runs": state["runs"],
@@ -250,6 +253,8 @@ def record(state, tables):
 def show(run, folder):
     lines = [f"기간: {run['period']['from'][:10]} ~ {run['period']['to'][:10]} (한국 날짜)",
              f"검색 결과 {run['search_results']}건, 중복 {run['duplicates']}건, 모은 영상 {run['videos']}개"]
+    if run["settings_changed_since"]:
+        lines.append("그사이 설정이 바뀌었지만 이 기간은 처음 모을 때 설정을 씁니다. 새 설정으로 다시 모으려면 --refresh를 붙이세요")
     cut = sum(search["more_results_left"] for search in run["searches"])
     if cut:
         lines.append(f"결과가 더 있지만 max_pages까지만 받은 검색: {cut}개")
@@ -300,7 +305,7 @@ def collect(start, end, settings, make_client, root=OUTPUT / "sns_collect", refr
         run["result"] = problem
     run["finished_at"] = now_kst().isoformat()
     save()
-    result = record(state, tables)
+    result = record(state, tables, settings)
     save_json(folder / "run.json", result)
     return result, folder, problem
 

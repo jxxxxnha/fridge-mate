@@ -131,14 +131,14 @@ npx supabase db query --remote --file scripts/output/sns_check/2027-01-25/deacti
 
 ### 5. 인기 표시 다시 보기
 
-영상이 닫힌 것과 인기가 끝난 것은 따로 판단한다. 재평가 날짜가 되면 30일을 새로 모아 다시 계산한다. 검색 한도를 나눠 쓰지 않게 주간 수집과 다른 날에 한다.
+영상이 닫힌 것과 인기가 끝난 것은 따로 판단한다. 재평가 날짜가 되면 전날까지 30일을 새로 모아 그날 다시 계산한다. 검색 한도를 나눠 쓰지 않게 주간 수집과 다른 날에 한다.
 
 ```sh
-python scripts/collect_sns_candidates.py --base-date 2027-01-25 --days 30
-python scripts/aggregate_sns_trend.py scripts/output/sns_collect/2026-12-27_2027-01-25/sample.csv --base-date 2027-01-25
+python scripts/collect_sns_candidates.py --base-date 2027-01-24 --days 30
+python scripts/aggregate_sns_trend.py scripts/output/sns_collect/2026-12-26_2027-01-24/sample.csv --base-date 2027-01-24
 ```
 
-메뉴로 확인한 영상은 `sample.csv`의 `분류`에 `sns_trend_menus.json`의 `label`과 같은 이름을 적는다. 판정하는 방법은 [기준 문서](SNS_인기_메뉴_기준.md)의 "다시 계산하는 방법"을 따른다. 기준에 못 미치거나 재평가 날짜를 넘긴 레시피는 담당자가 `is_trending`을 끈다.
+메뉴로 확인한 영상은 `sample.csv`의 `분류`에 `sns_trend_menus.json`의 `label`과 같은 이름을 적는다. 광고가 아닌데 `광고·먹방 등 표기`로 나온 영상은 `기타·미분류`로 고친다. 칸을 비우면 다시 광고로 표시된다. 판정하는 방법은 [기준 문서](SNS_인기_메뉴_기준.md)의 "다시 계산하는 방법"을 따른다. 기준에 못 미치거나 재평가 날짜를 넘긴 레시피는 담당자가 `is_trending`을 끈다.
 
 ## 실패했을 때
 
@@ -155,10 +155,10 @@ python scripts/check_sns_videos.py check scripts/output/originals.csv --date 202
 | 나온 글 | 할 일 |
 |---|---|
 | 하루 한도를 넘었습니다 | 한국 시간 오후 5시가 지난 뒤 다시 돌린다 |
-| 유튜브 서버 오류, 연결하지 못했습니다, 요청 한도를 넘었습니다 | 이미 세 번 더 시도한 뒤다. 몇 분 뒤 다시 돌린다 |
+| 유튜브 서버 오류, 연결하지 못했습니다, 요청 한도를 넘었습니다 | 이미 세 번 더 시도한 뒤다. 몇 분 뒤 다시 돌린다. 요청 한도가 계속 나오면 하루 한도이니 오후 5시가 지난 뒤 돌린다 |
 | 키가 거절됐습니다, YOUTUBE_API_KEY가 없습니다 | 키와 API 설정을 고친 뒤 다시 돌린다 |
 | 엑셀에서 열려 있으면 닫고 | 파일을 닫고 다시 돌린다. 받은 자료는 남아 있다 |
-| 설정이 다릅니다 | 그 기간을 새 검색어로 다시 모을 때만 `--refresh`를 붙인다 |
+| 그사이 설정이 바뀌었지만 | 오류가 아니다. 그 기간을 새 설정으로 다시 모을 때만 `--refresh`를 붙인다 |
 
 `--refresh`는 끝난 기간을 처음부터 다시 검색한다. 전에 찾은 영상과 사람이 적은 칸은 남고 새 영상만 더해진다. 검색 한도는 처음처럼 든다. 중간에 멈췄으면 그다음에는 `--refresh` 없이 돌려야 이어서 한다.
 

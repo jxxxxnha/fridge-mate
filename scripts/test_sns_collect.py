@@ -371,9 +371,37 @@ class CollectTest(Folder):
     def test_changed_settings_need_refresh(self):
         self.run_once(self.server())
         changed = {**SETTINGS, "queries": ["가짜전"]}
-        with self.assertRaisesRegex(ValueError, "--refresh"):
-            self.run_once(self.server(), settings=changed)
-        self.assertIsNone(self.run_once(self.server(), settings=changed, refresh=True)[2])
+        server = self.server()
+        run, folder, problem = self.run_once(server, settings=changed)
+        self.assertEqual((problem, server.requests, run["settings"]), (None, [], SETTINGS))
+        self.assertIn("--refresh", collector.show(run, folder))
+        run, folder, _ = self.run_once(self.server(), settings=changed, refresh=True)
+        self.assertEqual(run["settings"], changed)
+        self.assertNotIn("--refresh", collector.show(run, folder))
+
+    def test_automatic_ad_label_follows_words_but_people_labels_stay(self):
+        server = self.server(v1=video(1, description="협찬 아님"), v2=video(2, description="협찬"))
+        self.run_once(server)
+        self.answer("sample", 2, 분류=trend.NO_LABEL)
+        self.answer("sample", 3, 분류=trend.AD_LABEL)
+        for settings, first in ((SETTINGS, trend.AD_LABEL), ({**SETTINGS, "ad_words": []}, None)):
+            for refresh in (True, False):
+                self.run_once(server, settings=settings, refresh=refresh)
+                labels = {row["주소"][-11:]: row["분류"] for row in self.table("sample")}
+                self.assertEqual([labels[vid(number)] for number in (1, 2, 3)], [first, trend.NO_LABEL, trend.AD_LABEL])
+
+    def test_page_token_refused_again_stops(self):
+        server = self.server()
+        server.failures = [None, http_error(400, "invalidPageToken"), None, http_error(400, "invalidPageToken")]
+        _, _, problem = self.run_once(server)
+        self.assertIn("invalidPageToken", problem)
+        self.assertEqual(len(server.requests), 4)
+
+    def test_video_missing_once_stays_a_candidate(self):
+        server = self.server()
+        server.failures = [None] * 5 + [b'{"kind": "youtube#videoListResponse", "items": []}']
+        run, _, _ = self.run_once(server)
+        self.assertEqual(run["candidates"], 5)
 
     def test_broken_video_info_is_a_failure(self):
         broken = video(1)

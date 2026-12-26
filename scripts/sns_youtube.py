@@ -100,7 +100,8 @@ class YouTube:
                 raise LimitError(f"하루 한도를 넘었습니다 ({label}). 태평양 시간 자정, "
                                  "한국 시간 오후 4~5시에 다시 채워집니다") from None
             if error.code == 429 or reasons & RATE_LIMIT:
-                return None, LimitError(f"요청 한도를 넘었습니다 ({label})")
+                return None, LimitError(f"요청 한도를 넘었습니다 ({label}). 몇 분 뒤에도 같으면 하루 한도이니 "
+                                        "한국 시간 오후 5시가 지난 뒤 다시 돌리세요")
             if error.code >= 500 or error.code == 408:
                 return None, ApiError(f"유튜브 서버 오류입니다 ({label})")
             if error.code == 403 and not reasons:
@@ -131,9 +132,17 @@ class YouTube:
             self._sleep(wait)
 
     def videos(self, ids, part):
-        """{영상 ID: 정보}. 정상 응답인데 여기 없는 영상은 비공개이거나 삭제된 것이다."""
-        payload = self.get("videos", part=part, id=",".join(ids), maxResults=BATCH)
-        return {item["id"]: item for item in payload["items"] if item.get("id") in ids}
+        """{영상 ID: 정보}. 여기 없는 영상은 비공개이거나 삭제된 것이다.
+
+        빠진 영상만 한 번 더 물어본다. 두 번 다 정상 응답인데 없을 때만 빠진 채로 돌려준다.
+        """
+        found = {}
+        for _ in range(2):
+            waiting = [video_id for video_id in ids if video_id not in found]
+            if waiting:
+                payload = self.get("videos", part=part, id=",".join(waiting), maxResults=BATCH)
+                found |= {item["id"]: item for item in payload["items"] if item.get("id") in waiting}
+        return found
 
 
 def now_kst():
