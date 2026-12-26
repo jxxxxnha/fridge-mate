@@ -183,6 +183,8 @@ begin
   delete from public.ingredients where id in (tofu, egg, carrot, leek, cabbage);
   if made_a then delete from public.profiles where id = a; end if;
   if made_b then delete from public.profiles where id = b; end if;
+  -- profiles를 지우면 탈퇴 기록이 남는다. 이 트랜잭션에서 생긴 것만 지운다
+  if made_a or made_b then delete from public.withdrawn_users where withdrawn_at = now(); end if;
 end;
 $$;
 
