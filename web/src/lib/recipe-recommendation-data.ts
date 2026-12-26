@@ -10,12 +10,15 @@ import {
   type RecommendedRecipe,
 } from "@/lib/recipe-recommendation";
 import { matchRecipes } from "@/lib/recipe-search";
+import { isSocialRecommendable, toRecipeSns, type RecipeSns } from "@/lib/recipe-social";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import { createClient } from "@/lib/supabase/server";
 
 export type DisplayRecipe = RecommendedRecipe & {
   title: string;
   image_url: string | null;
+  /** SNS 레시피의 출처와 인기 여부. 식약처 레시피는 null이다 */
+  sns: RecipeSns | null;
   missing_ingredients: { ingredient_id: number; name: string }[];
   /** 이 레시피에 쓰는 임박 재료. 순서는 uses_expiring_ids와 같다 */
   expiring_ingredients: { ingredient_id: number; name: string }[];
@@ -64,7 +67,9 @@ async function loadRecipeData({ forSearch }: { forSearch: boolean }) {
     fetchAllRows((from, to) => supabase.from("ingredients")
       .select("id, name, is_basic_seasoning, is_always_available", { count: "exact" }).order("id").range(from, to)),
     fetchAllRows((from, to) => supabase.from("recipes")
-      .select("id, title, image_url", { count: "exact" }).eq("is_recommendable", true).order("id").range(from, to)),
+      // SNS 정보는 같은 요청에서 붙여 읽는다. 행이 없는 레시피도 빠지지 않고 null로 온다
+      .select("id, title, image_url, source, social:recipe_social_metadata(is_trending, is_recommendable)", { count: "exact" })
+      .eq("is_recommendable", true).order("id").range(from, to)),
     fetchAllRows<RecipeIngredientRow>((from, to) => forSearch
       ? supabase.from("recipe_ingredients")
         .select("recipe_id, ingredient_id, is_optional, raw_text", { count: "exact" }).order("id").range(from, to)
@@ -94,6 +99,9 @@ async function loadRecipeData({ forSearch }: { forSearch: boolean }) {
     recipeIngredientsById.set(item.recipe_id, rows);
   }
 
+  // 추천 대상 여부는 recipes와 recipe_social_metadata 두 곳에 있고, 하나라도 꺼져 있으면 뺀다 (설계 문서 6-3)
+  const recipes = recipesResult.data.filter(({ social }) => isSocialRecommendable(social));
+
   const input: RecommendationInput = {
     inventory: inventoryResult.data,
     basic_seasoning_ids: ingredients.filter((item) => item.is_basic_seasoning).map((item) => item.id),
@@ -101,14 +109,14 @@ async function loadRecipeData({ forSearch }: { forSearch: boolean }) {
     staple_ids: prefsResult.data.filter((item) => item.kind === "staple").map((item) => item.ingredient_id),
     excluded_ids: prefsResult.data.filter((item) => item.kind === "excluded").map((item) => item.ingredient_id),
     water_ingredient_id: water.id,
-    recipes: recipesResult.data.map((recipe) => ({
+    recipes: recipes.map((recipe) => ({
       recipe_id: recipe.id,
       ingredients: recipeIngredientsById.get(recipe.id) ?? [],
     })),
     ingredient_names,
   };
 
-  const recipeById = new Map(recipesResult.data.map((recipe) => [recipe.id, recipe]));
+  const recipeById = new Map(recipes.map((recipe) => [recipe.id, recipe]));
   const toDisplayRecipe = (result: RecommendedRecipe): DisplayRecipe => {
     const recipe = recipeById.get(result.recipe_id);
     if (!recipe) throw new Error(`레시피 ${result.recipe_id}의 정보가 없다`);
@@ -116,6 +124,7 @@ async function loadRecipeData({ forSearch }: { forSearch: boolean }) {
       ...result,
       title: recipe.title,
       image_url: recipe.image_url,
+      sns: toRecipeSns(recipe.source, recipe.social),
       missing_ingredients: result.missing_ingredient_ids.map((ingredient_id) => {
         const name = ingredient_names[ingredient_id];
         if (!name) throw new Error(`재료 ${ingredient_id}의 이름이 없다`);
@@ -130,7 +139,7 @@ async function loadRecipeData({ forSearch }: { forSearch: boolean }) {
     };
   };
 
-  return { input, recipes: recipesResult.data, ingredients, aliases: aliasesResult.data, recipeIngredientsById, toDisplayRecipe };
+  return { input, recipes, ingredients, aliases: aliasesResult.data, recipeIngredientsById, toDisplayRecipe };
 }
 
 export async function getRecipeRecommendations(

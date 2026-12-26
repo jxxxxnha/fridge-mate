@@ -100,3 +100,30 @@ test("소비기한이 지난 재료는 가진 것으로 세지 않는다", async
   assert.equal(eggRow.needed, "2개");
   assert.equal(eggRow.held, "1개");
 });
+
+test("SNS 레시피에는 채널명과 확인한 영상 링크만 싣고, 영상을 꺼도 조리 순서는 그대로다", async () => {
+  const recipe = {
+    title: "전자레인지 두부칩", image_url: null, servings: null, steps: ["썬다", "가열한다"],
+    source: "YouTube", source_id: "NdR28feqF8U",
+  };
+  const social = { video_url: "https://www.youtube.com/watch?v=NdR28feqF8U", channel_name: "채널", is_video_active: true };
+  const detailOf = async (row) => {
+    const client = clientFor([]);
+    const { getRecipeDetail } = loadModule("lib/recipe-detail-data", {
+      "@/lib/supabase/server": { createClient: async () => ({
+        ...client,
+        from: (table) => table === "recipes"
+          ? { select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: row, error: null }) }
+          : client.from(table),
+      }) },
+    });
+    return getRecipeDetail(1);
+  };
+
+  const on = await detailOf({ ...recipe, social });
+  assert.deepEqual(on.sns, { platform: "YouTube", channelName: "채널", videoUrl: social.video_url });
+  const off = await detailOf({ ...recipe, social: { ...social, is_video_active: false } });
+  assert.deepEqual(off, { ...on, sns: { ...on.sns, videoUrl: null } });
+  assert.deepEqual(off.steps, recipe.steps);
+  assert.equal((await detailOf({ ...recipe, source: "식품안전나라", source_id: "28", social: null })).sns, null);
+});

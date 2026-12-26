@@ -4,6 +4,7 @@ import { io } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { getRecipeDetail, RecipeDetailUnauthorizedError, type DetailIngredient } from "@/lib/recipe-detail-data";
 import { CookingConfirmation } from "./cooking-confirmation";
+import { RecipeSource } from "./recipe-source";
 
 // 사용자별 냉장고 상태를 요청할 때마다 다시 읽는다.
 export const instant = false;
@@ -57,6 +58,7 @@ async function RecipeDetailContent({ params }: { params: Promise<{ id: string }>
           <h1 className="break-words text-2xl font-bold">{detail.title}</h1>
           {detail.servings != null && <p className="mt-1 text-muted-foreground">{detail.servings}인분</p>}
         </header>
+        {detail.sns && <RecipeSource sns={detail.sns} />}
         <section>
           <h2 className="text-lg font-semibold">보유 재료</h2>
           <IngredientList items={detail.have} />
