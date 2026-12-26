@@ -95,29 +95,6 @@ exception
 end;
 $$;
 
--- 오늘 분석 횟수 쓰기(use_recognition_quota)를 그 사용자로 부르고 결과를 글자로 준다 (AI-13).
--- 한 일을 되돌리지 않는다. 부르는 쪽이 블록 끝에 오류를 내서 되돌린다
-create or replace function pg_temp.quota_as(who text, lim int)
-returns text
-language plpgsql
-as $$
-declare
-  prev_role text := current_setting('role');
-  result text;
-begin
-  perform set_config('request.jwt.claim.sub', who, true);
-  perform set_config('request.jwt.claims', json_build_object('sub', who, 'role', 'authenticated')::text, true);
-  perform set_config('role', 'authenticated', true);
-  select public.use_recognition_quota(lim)::text into result;
-  perform set_config('role', prev_role, true);
-  return result;
-exception
-  when others then
-    perform set_config('role', prev_role, true);
-    return 'error ' || sqlstate;
-end;
-$$;
-
 -- 값 하나를 돌려주는 SQL을 그 사용자로 실행하고 그 값을 글자로 준다. 막히면 'error 오류번호'다 (#303).
 -- 한 일을 되돌리지 않는다. 부르는 쪽이 블록 끝에 오류를 내서 되돌린다
 create or replace function pg_temp.value_as(who text, q text)
@@ -134,6 +111,29 @@ begin
   execute q into result;
   perform set_config('role', prev_role, true);
   return coalesce(result, 'null');
+exception
+  when others then
+    perform set_config('role', prev_role, true);
+    return 'error ' || sqlstate;
+end;
+$$;
+
+-- 오늘 분석 횟수 쓰기(use_recognition_quota)를 그 사용자로 부르고 결과를 글자로 준다 (AI-13).
+-- 한 일을 되돌리지 않는다. 부르는 쪽이 블록 끝에 오류를 내서 되돌린다
+create or replace function pg_temp.quota_as(who text, lim int)
+returns text
+language plpgsql
+as $$
+declare
+  prev_role text := current_setting('role');
+  result text;
+begin
+  perform set_config('request.jwt.claim.sub', who, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', who, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  select public.use_recognition_quota(lim)::text into result;
+  perform set_config('role', prev_role, true);
+  return result;
 exception
   when others then
     perform set_config('role', prev_role, true);
@@ -161,6 +161,15 @@ declare
   consent_a timestamptz;
   anon_rec bigint;
   b_rec bigint;
+  c_a bigint;
+  c_b bigint;
+  c_rows text[] := '{}';
+  c_error text;
+  c_add constant text := $q$select public.add_custom_ingredient(%L, 'vegetable', 'g', 'fridge') ->> 'status'$q$;
+  c_item constant text := $q$insert into public.recognition_items (recognition_id, raw_name, ingredient_id) values (%s, '__rls_test__', %s) returning 'ok'$q$;
+  c_inv constant text := $q$insert into public.inventory (user_id, ingredient_id, source, quantity, unit, storage_type) values (%L, %s, 'manual', 100, 'g', 'fridge') returning 'ok'$q$;
+  c_pref constant text := $q$insert into public.user_ingredient_prefs (user_id, ingredient_id, kind) values (%L, %s, 'excluded') returning 'ok'$q$;
+  c_log constant text := $q$insert into public.event_logs (user_id, event_name, properties) values (%L, 'cooking_completed', jsonb_build_object('request_id', '00000000-0000-0000-0000-000000000303', 'ingredients', jsonb_build_array(jsonb_build_object('ingredient_id', %s))))$q$;
   w_paths int;
   w_other_paths int;
   w_users_before int;
@@ -194,15 +203,6 @@ declare
   q_update text;
   q_delete text;
   q_error text;
-  c_a bigint;
-  c_b bigint;
-  c_rows text[] := '{}';
-  c_error text;
-  c_add constant text := $q$select public.add_custom_ingredient(%L, 'vegetable', 'g', 'fridge') ->> 'status'$q$;
-  c_item constant text := $q$insert into public.recognition_items (recognition_id, raw_name, ingredient_id) values (%s, '__rls_test__', %s) returning 'ok'$q$;
-  c_inv constant text := $q$insert into public.inventory (user_id, ingredient_id, source, quantity, unit, storage_type) values (%L, %s, 'manual', 100, 'g', 'fridge') returning 'ok'$q$;
-  c_pref constant text := $q$insert into public.user_ingredient_prefs (user_id, ingredient_id, kind) values (%L, %s, 'excluded') returning 'ok'$q$;
-  c_log constant text := $q$insert into public.event_logs (user_id, event_name, properties) values (%L, 'cooking_completed', jsonb_build_object('request_id', '00000000-0000-0000-0000-000000000303', 'ingredients', jsonb_build_array(jsonb_build_object('ingredient_id', %s))))$q$;
 begin
   select id::text into a from auth.users where email = 'test-a@example.com';
   select id::text into b from auth.users where email = 'test-b@example.com';
@@ -502,63 +502,6 @@ begin
   insert into rls_result (test, expected, actual) values
     ('9자 초대 코드는 못 넣음', 'rejected', coalesce(i_short, 'null'));
 
-  -- 하루 분석 횟수 (AI-13). 사용량 표는 함수로만 바뀐다
-  insert into rls_result (test, expected, actual) values
-    ('A가 사용량 직접 넣기', 'denied', pg_temp.rls_try(a, format(
-      $q$insert into public.recognition_usage (user_id, usage_date, used) values (%L, current_date, 1)$q$, a))),
-    ('로그인 안 하면 횟수 함수 못 부름', 'denied', pg_temp.rls_try('anon',
-      'select public.use_recognition_quota(2)'));
-
-  -- 하루 2회로 불러 본다. A는 세 번, B는 한 번. 끝에 일부러 오류를 내서 이 안에서 한 일을 되돌린다
-  begin
-    delete from public.recognition_usage where user_id in (a::uuid, b::uuid);
-    q_1 := pg_temp.quota_as(a, 2);
-    q_2 := pg_temp.quota_as(a, 2);
-    q_3 := pg_temp.quota_as(a, 2);
-    q_b := pg_temp.quota_as(b, 2);
-    q_bad := pg_temp.quota_as(a, 0);
-    select u.used into q_used from public.recognition_usage u
-    where u.user_id = a::uuid and u.usage_date = (now() at time zone 'Asia/Seoul')::date;
-    q_read_a := pg_temp.rls_try(a, 'select * from public.recognition_usage');
-    q_read_b := pg_temp.rls_try(b, format($q$select * from public.recognition_usage where user_id = %L$q$, a));
-    q_update := pg_temp.rls_try(a, 'update public.recognition_usage set used = 1');
-    q_delete := pg_temp.rls_try(a, 'delete from public.recognition_usage');
-    raise exception using errcode = 'P0001', message = '__quota_try_done__';
-  exception
-    when others then
-      if sqlerrm <> '__quota_try_done__' then
-        q_error := sqlerrm;
-      end if;
-  end;
-  insert into rls_result (test, expected, actual) values
-    ('횟수 시험이 오류 없이 돎', 'null', coalesce(q_error, 'null')),
-    ('A 첫째 분석', 'true', coalesce(q_1, 'null')),
-    ('A 둘째 분석', 'true', coalesce(q_2, 'null')),
-    ('A 셋째 분석은 거절', 'false', coalesce(q_3, 'null')),
-    ('거절된 요청은 횟수를 안 씀', '2', coalesce(q_used::text, 'null')),
-    ('B의 횟수는 A와 따로', 'true', coalesce(q_b, 'null')),
-    ('하루 횟수 0은 오류', 'error 22023', coalesce(q_bad, 'null')),
-    ('A가 자기 사용량 읽기', 'ok 1', coalesce(q_read_a, 'null')),
-    ('B에게 A 사용량 안 보임', 'ok 0', coalesce(q_read_b, 'null')),
-    ('A가 자기 사용량 고치기', 'denied', coalesce(q_update, 'null')),
-    ('A가 자기 사용량 지우기', 'denied', coalesce(q_delete, 'null'));
-
-  -- 로그인하지 않은 사람
-  insert into rls_result (test, expected, actual) values
-    ('로그인 안 해도 테스트 재료 읽힘', 'ok 1', pg_temp.rls_try('anon',
-      $q$select * from public.ingredients where name = '__rls_test__달걀'$q$)),
-    ('로그인 안 해도 테스트 레시피 읽힘', 'ok 1', pg_temp.rls_try('anon',
-      $q$select * from public.recipes where source = '__rls_test__'$q$)),
-    ('로그인 안 하면 냉장고 못 읽음', 'denied', pg_temp.rls_try('anon', 'select * from public.inventory')),
-    ('로그인 안 하면 profiles 못 읽음', 'denied', pg_temp.rls_try('anon', 'select * from public.profiles'));
-
-  -- 사전과 레시피는 로그인해도 못 고친다
-  insert into rls_result (test, expected, actual) values
-    ('로그인 사용자가 사전 추가', 'denied', pg_temp.rls_try(a,
-      $q$insert into public.ingredients (name, category, default_unit, storage_type) values ('__rls_test__가짜', 'etc', '개', 'room')$q$)),
-    ('로그인 사용자가 레시피 고치기', 'denied', pg_temp.rls_try(a,
-      $q$update public.recipes set title = 'x' where source = '__rls_test__'$q$));
-
   -- 사용자가 추가한 재료 (#303). A와 B가 하나씩 추가하고 서로의 번호를 써 본다. 끝에 일부러 오류를 내서 되돌린다
   begin
     insert into public.ingredient_aliases (alias, ingredient_id) values ('__rls_test__계란', ing);
@@ -645,6 +588,63 @@ begin
     ('추가한 재료 시험이 오류 없이 돎', 'null', coalesce(c_error, 'null'));
   insert into rls_result (test, expected, actual)
   select c_rows[n], c_rows[n + 1], c_rows[n + 2] from generate_series(1, coalesce(array_length(c_rows, 1), 0), 3) n;
+
+  -- 하루 분석 횟수 (AI-13). 사용량 표는 함수로만 바뀐다
+  insert into rls_result (test, expected, actual) values
+    ('A가 사용량 직접 넣기', 'denied', pg_temp.rls_try(a, format(
+      $q$insert into public.recognition_usage (user_id, usage_date, used) values (%L, current_date, 1)$q$, a))),
+    ('로그인 안 하면 횟수 함수 못 부름', 'denied', pg_temp.rls_try('anon',
+      'select public.use_recognition_quota(2)'));
+
+  -- 하루 2회로 불러 본다. A는 세 번, B는 한 번. 끝에 일부러 오류를 내서 이 안에서 한 일을 되돌린다
+  begin
+    delete from public.recognition_usage where user_id in (a::uuid, b::uuid);
+    q_1 := pg_temp.quota_as(a, 2);
+    q_2 := pg_temp.quota_as(a, 2);
+    q_3 := pg_temp.quota_as(a, 2);
+    q_b := pg_temp.quota_as(b, 2);
+    q_bad := pg_temp.quota_as(a, 0);
+    select u.used into q_used from public.recognition_usage u
+    where u.user_id = a::uuid and u.usage_date = (now() at time zone 'Asia/Seoul')::date;
+    q_read_a := pg_temp.rls_try(a, 'select * from public.recognition_usage');
+    q_read_b := pg_temp.rls_try(b, format($q$select * from public.recognition_usage where user_id = %L$q$, a));
+    q_update := pg_temp.rls_try(a, 'update public.recognition_usage set used = 1');
+    q_delete := pg_temp.rls_try(a, 'delete from public.recognition_usage');
+    raise exception using errcode = 'P0001', message = '__quota_try_done__';
+  exception
+    when others then
+      if sqlerrm <> '__quota_try_done__' then
+        q_error := sqlerrm;
+      end if;
+  end;
+  insert into rls_result (test, expected, actual) values
+    ('횟수 시험이 오류 없이 돎', 'null', coalesce(q_error, 'null')),
+    ('A 첫째 분석', 'true', coalesce(q_1, 'null')),
+    ('A 둘째 분석', 'true', coalesce(q_2, 'null')),
+    ('A 셋째 분석은 거절', 'false', coalesce(q_3, 'null')),
+    ('거절된 요청은 횟수를 안 씀', '2', coalesce(q_used::text, 'null')),
+    ('B의 횟수는 A와 따로', 'true', coalesce(q_b, 'null')),
+    ('하루 횟수 0은 오류', 'error 22023', coalesce(q_bad, 'null')),
+    ('A가 자기 사용량 읽기', 'ok 1', coalesce(q_read_a, 'null')),
+    ('B에게 A 사용량 안 보임', 'ok 0', coalesce(q_read_b, 'null')),
+    ('A가 자기 사용량 고치기', 'denied', coalesce(q_update, 'null')),
+    ('A가 자기 사용량 지우기', 'denied', coalesce(q_delete, 'null'));
+
+  -- 로그인하지 않은 사람
+  insert into rls_result (test, expected, actual) values
+    ('로그인 안 해도 테스트 재료 읽힘', 'ok 1', pg_temp.rls_try('anon',
+      $q$select * from public.ingredients where name = '__rls_test__달걀'$q$)),
+    ('로그인 안 해도 테스트 레시피 읽힘', 'ok 1', pg_temp.rls_try('anon',
+      $q$select * from public.recipes where source = '__rls_test__'$q$)),
+    ('로그인 안 하면 냉장고 못 읽음', 'denied', pg_temp.rls_try('anon', 'select * from public.inventory')),
+    ('로그인 안 하면 profiles 못 읽음', 'denied', pg_temp.rls_try('anon', 'select * from public.profiles'));
+
+  -- 사전과 레시피는 로그인해도 못 고친다
+  insert into rls_result (test, expected, actual) values
+    ('로그인 사용자가 사전 추가', 'denied', pg_temp.rls_try(a,
+      $q$insert into public.ingredients (name, category, default_unit, storage_type) values ('__rls_test__가짜', 'etc', '개', 'room')$q$)),
+    ('로그인 사용자가 레시피 고치기', 'denied', pg_temp.rls_try(a,
+      $q$update public.recipes set title = 'x' where source = '__rls_test__'$q$));
 
   -- 규칙이 하나도 없는 표가 없다
   insert into rls_result (test, expected, actual)
