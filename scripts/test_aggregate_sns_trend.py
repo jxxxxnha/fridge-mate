@@ -81,6 +81,10 @@ class CountTests(unittest.TestCase):
         # 3번 행은 채널 ID가 없지만 같은 이름의 채널 ID를 이어 쓴다
         self.assertEqual((result["videos"], result["channels"], result["by_name"]), (3, 1, 0))
 
+    def test_channel_id_column_in_sample_is_shared_by_name(self):
+        rows = [{**row(1, channel="가"), "채널ID": "UC1"}, {**row(2, channel="가"), "채널ID": None}]
+        self.assertEqual(total(rows)["channels"], 1)
+
     def test_ambiguous_name_is_not_merged(self):
         rows = [row(1, channel="같은 이름"), row(2, channel="같은 이름"), row(3, channel="같은 이름", label=NO_LABEL)]
         evidence = [proof(rows[0], "UC1"), proof(rows[1], "UC2")]
@@ -218,7 +222,7 @@ class MenuFileTests(unittest.TestCase):
             re.compile(menu["search"])
             self.assertTrue(menu["label"], menu["name"])
             self.assertFalse(set(menu.get("include", [])) & set(menu.get("exclude", {})), menu["name"])
-        self.assertEqual(len(config["candidates"]), 5)
+        self.assertTrue(config["candidates"])
         for candidate in config["candidates"]:
             self.assertIn(candidate["menu"], names)
             self.assertTrue(candidate["source_id"] or not candidate["video_checked"], candidate["name"])

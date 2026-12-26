@@ -66,8 +66,9 @@ def load_videos(sheets):
     """전체 표본을 영상 ID로 중복 제거하고 채널 ID를 붙인다. (영상 목록, 지운 중복 수)를 돌려준다."""
     evidence = {row["원본행"]: row for row in sheets.get("근거 영상", [])}
     ids_by_name = {}
-    for row in evidence.values():
-        ids_by_name.setdefault(row["채널"], set()).add(row["채널ID"])
+    for row in [*evidence.values(), *sheets["전체 표본"]]:
+        if row.get("채널ID"):
+            ids_by_name.setdefault(row["채널"], set()).add(row["채널ID"])
     videos = {}
     duplicates = 0
     for row in sheets["전체 표본"]:
