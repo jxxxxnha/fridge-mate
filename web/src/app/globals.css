@@ -118,6 +118,7 @@
   /* 냉장고 안 장면의 재료 그림, 그림 없는 재료의 원, [요리하러 가기] (DESIGN-4 시안 02) */
   --drop-shadow-item: 0 6px 6px rgb(0 0 0 / 18%);
   --shadow-item: 0 6px 8px rgb(0 0 0 / 12%);
+  --shadow-bubble: 0 0 0 2px rgb(255 255 255 / 90%), 0 2px 4px rgb(0 0 0 / 18%); /* 레시피 카드 사진 위의 재료 동그라미 (시안 03) */
   /* 털기 뒤 임박 재료 뒤의 주황 빛 (DESIGN-5 시안). 사진은 drop-shadow, 그림 없는 원은 box-shadow */
   --drop-shadow-glow: 0 0 10px rgb(181 80 26 / 70%);
   --shadow-glow: 0 0 10px rgb(181 80 26 / 70%);
