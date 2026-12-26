@@ -11,9 +11,13 @@ import {
   RecommendationUnauthorizedError,
   type DisplayRecommendationResult,
 } from "@/lib/recipe-recommendation-data";
-import { notificationIdFromParams, recipesPath } from "@/lib/recipes-path";
+import { notificationIdFromParams, recipesFromParam, recipesPath } from "@/lib/recipes-path";
 import { NotificationClickLog } from "./notification-click-log";
 import { RecipeCard, RecipeCardSkeleton } from "./recipe-card";
+import { RecipeGroup } from "./recipe-group";
+
+// 양파처럼 흔한 재료는 레시피 500개쯤에 들어간다. 재료가 더 필요한 레시피는 이만큼씩 나눠 보여 준다
+const NEEDS_MORE_PAGE_SIZE = 20;
 
 // 추천 목록 (RECIPE-3, 시안 03). 내 냉장고 재료로 만들 수 있는 레시피를 추천 순서대로 보여 준다.
 // 추천 계산(RECIPE-2)을 같은 서버 안에서 바로 부른다. /api/recipes/recommend와 같은 결과다.
@@ -46,20 +50,20 @@ async function Recommendations({ searchParams }: { searchParams: RecipesSearchPa
   await connection();
   const params = await searchParams;
   const ingredientIds = parseRecipeIngredientIds(params.ingredients);
-  const fromNotification = params.from === "notification";
+  const from = recipesFromParam(params.from);
   // 알림 한 통의 번호 (발송 서버가 붙인다). 모양이 틀리면 번호 없이 기록한다
   const notificationId = notificationIdFromParams(params.from, params.nid);
-  const clickLog = fromNotification && <NotificationClickLog notificationId={notificationId} />;
+  const clickLog = from === "notification" && <NotificationClickLog notificationId={notificationId} />;
   let result: DisplayRecommendationResult;
   try {
-    result = await getRecipeRecommendations({ ingredientIds });
+    result = await getRecipeRecommendations({ ingredientIds, includeNeedsMore: from === "ingredient" });
   } catch (error) {
     // Next.js가 렌더링 중에 던지는 내부 신호는 잡지 않고 그대로 넘긴다
     unstable_rethrow(error);
     // 로그인하지 않은 사용자는 proxy가 먼저 로그인 화면으로 보낸다 (AUTH-2).
     // 여기 오는 것은 세션이 취소됐는데 토큰이 남은 경우다. 로그인하면 이 화면으로 돌아온다
     if (error instanceof RecommendationUnauthorizedError) {
-      redirect(`/login?${new URLSearchParams({ next: recipesPath({ ingredientIds, from: fromNotification ? "notification" : undefined, notificationId }) })}`);
+      redirect(`/login?${new URLSearchParams({ next: recipesPath({ ingredientIds, from, notificationId }) })}`);
     }
     console.error("레시피 추천 목록: 추천 조회 실패", error);
     return (
@@ -89,7 +93,8 @@ async function Recommendations({ searchParams }: { searchParams: RecipesSearchPa
   // 추천이 없을 때는 냉장고가 비었는지에 따라 문구만 다르다.
   // 레시피 탭에는 오른쪽 아래 등록 버튼이 없어서 [재료 등록]이 이 화면의 주 버튼이다.
   // 높이는 내 냉장고의 빈 화면(fridge-list.tsx)과 같게 둔다
-  if (result.recipes.length === 0) {
+  const needsMore = result.has_inventory ? (result.needs_more_recipes ?? []) : [];
+  if (result.recipes.length === 0 && needsMore.length === 0) {
     return (
       <>
         {clickLog}
@@ -109,6 +114,28 @@ async function Recommendations({ searchParams }: { searchParams: RecipesSearchPa
     );
   }
 
+  const entry = from ?? "recommend";
+  // 재료 상세에서 열었을 때만 두 묶음으로 나눈다. 레시피가 없는 묶음은 제목도 두지 않는다
+  if (result.needs_more_recipes) {
+    // 다른 재료로 다시 열면 [더 보기]로 연 개수를 처음으로 되돌린다
+    const key = ingredientIds.join(",");
+    return (
+      <>
+        {filterHeader}
+        {result.recipes.length > 0 && <RecipeGroup title="추천 레시피" recipes={result.recipes} entry={entry} />}
+        {needsMore.length > 0 && (
+          <RecipeGroup
+            key={key}
+            title="재료가 더 필요한 레시피"
+            recipes={needsMore}
+            entry={entry}
+            pageSize={NEEDS_MORE_PAGE_SIZE}
+          />
+        )}
+      </>
+    );
+  }
+
   // 서버가 추천 순서대로 주므로 그대로 그린다
   return (
     <>
@@ -117,7 +144,7 @@ async function Recommendations({ searchParams }: { searchParams: RecipesSearchPa
       <ul className="flex flex-col gap-2.5 px-5 pt-1 pb-5">
         {result.recipes.map((recipe) => (
           <li key={recipe.recipe_id}>
-            <RecipeCard recipe={recipe} entry={fromNotification ? "notification" : "recommend"} />
+            <RecipeCard recipe={recipe} entry={entry} />
           </li>
         ))}
       </ul>

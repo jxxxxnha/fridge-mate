@@ -34,6 +34,7 @@ import {
 } from "@/lib/inventory-edit";
 import { finishInventoryItem, type FinishStatus } from "@/lib/inventory-status-actions";
 import { isStorableDate } from "@/lib/recognition-save";
+import { recipesPath } from "@/lib/recipes-path";
 import { formatReviewQuantity, STORAGE_TYPE_LABELS } from "@/lib/review-draft";
 import { setPendingUndo } from "@/lib/undo-store";
 import { UNITS } from "@/lib/units";
@@ -61,6 +62,7 @@ function toQuantityText(value: string): string {
  */
 export function DetailForm({
   inventoryId,
+  ingredientId,
   name,
   today,
   action,
@@ -71,6 +73,8 @@ export function DetailForm({
   rawName,
 }: {
   inventoryId: number;
+  /** 사전 번호. 이 재료로 만들 레시피를 찾을 때 쓴다 */
+  ingredientId: number;
   /** 사전의 표준 이름 */
   name: string;
   /** 한국 기준 오늘 (YYYY-MM-DD) */
@@ -244,6 +248,20 @@ export function DetailForm({
           <DaysLeft expiresAt={expiry.expires_at} expiresSource={expiry.expires_source} today={today} badge />
         )}
       </div>
+
+      {/* 저장이나 처리를 기다리는 동안은 누를 수 없다. 끝나면 뒤로 가기로 목록에 돌아가는데,
+          그 사이 레시피로 넘어가 있으면 목록이 아니라 이 화면으로 온다 */}
+      <Link
+        href={recipesPath({ ingredientIds: [ingredientId], from: "ingredient" })}
+        aria-disabled={pending || undefined}
+        tabIndex={pending ? -1 : undefined}
+        onClick={(event) => {
+          if (pending) event.preventDefault();
+        }}
+        className={cn(outlineLink, "mx-4 mb-5 aria-disabled:pointer-events-none aria-disabled:opacity-50")}
+      >
+        이 재료로 만들 레시피
+      </Link>
 
       {/* 저장을 기다리는 동안 칸을 잠근다. 그 사이 고친 값은 저장되지 않기 때문이다 */}
       <fieldset disabled={pending} className="flex min-w-0 flex-1 flex-col gap-4 px-4 pb-8">

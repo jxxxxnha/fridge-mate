@@ -1,7 +1,7 @@
 import "server-only";
 
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
-import { recommendRecipes, type RecommendationInput, type RecommendedRecipe } from "@/lib/recipe-recommendation";
+import { groupRecipes, recommendRecipes, type RecommendationInput, type RecommendedRecipe } from "@/lib/recipe-recommendation";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import { createClient } from "@/lib/supabase/server";
 
@@ -17,6 +17,8 @@ export type DisplayRecommendationResult = {
   has_inventory: boolean;
   recipes: DisplayRecipe[];
   filtered_ingredients?: { ingredient_id: number; name: string }[];
+  /** 추천 조건을 통과하지 못한 레시피. 부족한 재료가 적은 순서다. includeNeedsMore로 부르고 재료로 거를 때만 있다 */
+  needs_more_recipes?: DisplayRecipe[];
 };
 
 export class RecommendationUnauthorizedError extends Error {}
@@ -24,7 +26,9 @@ export class RecommendationUnauthorizedError extends Error {}
 // 기본 양념 체크 목록에는 넣지 않고, 추천의 보유 비율에서만 제외한다.
 const RECIPE_SEASONING_NAMES = new Set(["우스터소스", "쌈장", "두반장", "육수", "버섯마늘소금"]);
 
-export async function getRecipeRecommendations(options: { ingredientIds?: number[] } = {}): Promise<DisplayRecommendationResult> {
+export async function getRecipeRecommendations(
+  options: { ingredientIds?: number[]; includeNeedsMore?: boolean } = {},
+): Promise<DisplayRecommendationResult> {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   // 인증 서버의 5xx나 네트워크 장애는 로그인 문제가 아니라 잠깐의 장애다 (냉장고 목록, 분석 요청과 같은 기준).
@@ -82,33 +86,38 @@ export async function getRecipeRecommendations(options: { ingredientIds?: number
   };
 
   const recipeById = new Map(recipesResult.data.map((recipe) => [recipe.id, recipe]));
+  const toDisplayRecipes = (results: RecommendedRecipe[]): DisplayRecipe[] => results.filter((result) =>
+    selectedIds.length === 0 || (recipeIngredientsById.get(result.recipe_id) ?? [])
+      .some(({ ingredient_id, is_optional }) => !is_optional && ingredient_id !== null && selectedIdSet.has(ingredient_id)),
+  ).map((result) => {
+    const recipe = recipeById.get(result.recipe_id);
+    if (!recipe) throw new Error(`레시피 ${result.recipe_id}의 정보가 없다`);
+    return {
+      ...result,
+      title: recipe.title,
+      image_url: recipe.image_url,
+      missing_ingredients: result.missing_ingredient_ids.map((ingredient_id) => {
+        const name = ingredient_names[ingredient_id];
+        if (!name) throw new Error(`재료 ${ingredient_id}의 이름이 없다`);
+        return { ingredient_id, name };
+      }),
+      // 냉장고 재료와 사전을 같이 읽어서, 그 사이에 사전에 새로 들어온 재료는 이름이 없을 수 있다.
+      // 카드의 그림에만 쓰는 값이라 그 재료만 빼고 추천은 그대로 보여 준다
+      expiring_ingredients: result.uses_expiring_ids.flatMap((ingredient_id) => {
+        const name = ingredient_names[ingredient_id];
+        return name ? [{ ingredient_id, name }] : [];
+      }),
+    };
+  });
+
+  // 거를 재료 없이 부르면 레시피 전체가 "재료가 더 필요한 레시피"가 되므로 나누지 않는다
+  const grouped = options.includeNeedsMore && selectedIds.length > 0 ? groupRecipes(input) : null;
   return {
     has_inventory: inventoryResult.data.length > 0,
     ...(selectedIds.length > 0 ? {
       filtered_ingredients: selectedIds.map((ingredient_id) => ({ ingredient_id, name: ingredient_names[ingredient_id] })),
     } : {}),
-    recipes: recommendRecipes(input).recipes.filter((result) =>
-      selectedIds.length === 0 || (recipeIngredientsById.get(result.recipe_id) ?? [])
-        .some(({ ingredient_id, is_optional }) => !is_optional && ingredient_id !== null && selectedIdSet.has(ingredient_id)),
-    ).map((result) => {
-      const recipe = recipeById.get(result.recipe_id);
-      if (!recipe) throw new Error(`레시피 ${result.recipe_id}의 정보가 없다`);
-      return {
-        ...result,
-        title: recipe.title,
-        image_url: recipe.image_url,
-        missing_ingredients: result.missing_ingredient_ids.map((ingredient_id) => {
-          const name = ingredient_names[ingredient_id];
-          if (!name) throw new Error(`재료 ${ingredient_id}의 이름이 없다`);
-          return { ingredient_id, name };
-        }),
-        // 냉장고 재료와 사전을 같이 읽어서, 그 사이에 사전에 새로 들어온 재료는 이름이 없을 수 있다.
-        // 카드의 그림에만 쓰는 값이라 그 재료만 빼고 추천은 그대로 보여 준다
-        expiring_ingredients: result.uses_expiring_ids.flatMap((ingredient_id) => {
-          const name = ingredient_names[ingredient_id];
-          return name ? [{ ingredient_id, name }] : [];
-        }),
-      };
-    }),
+    recipes: toDisplayRecipes(grouped ? grouped.recommended : recommendRecipes(input).recipes),
+    ...(grouped ? { needs_more_recipes: toDisplayRecipes(grouped.needs_more) } : {}),
   };
 }
