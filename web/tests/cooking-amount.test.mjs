@@ -29,7 +29,12 @@ test("정수와 짧은 소수는 그대로 둔다", () => {
   assert.equal(formatCookingAmount(0.25), "0.25");
 });
 
-test("둘째 자리에서 0이 되는 아주 작은 양은 처음 나오는 숫자 하나를 남긴다", () => {
+test("0.1보다 작은 양은 처음 나오는 숫자부터 두 자리를 남긴다", () => {
+  // 1통이 2500g인 양배추 35g, 15g, 150g
+  assert.equal(formatCookingAmount(35 / 2500), "0.014");
+  assert.equal(formatCookingAmount(15 / 2500), "0.006");
+  assert.equal(formatCookingAmount(150 / 2500), "0.06");
+  assert.equal(formatCookingAmount(0.0999), "0.1");
   assert.equal(formatCookingAmount(2 / 500), "0.004");
   assert.equal(formatCookingAmount(0.0001), "0.0001");
   // 지수 표기(1e-7)가 되지 않는다

@@ -1698,6 +1698,66 @@ insert into public.ingredient_unit_conversions (ingredient_id, unit, amount, bas
 values ((select id from public.ingredients where name = '건표고버섯'), '개', 4, 'g')
 on conflict (ingredient_id, unit) do update set amount = excluded.amount, base_unit = excluded.base_unit;
 
+insert into public.ingredient_unit_conversions (ingredient_id, unit, amount, base_unit)
+values ((select id from public.ingredients where name = '양배추'), '통', 2500, 'g')
+on conflict (ingredient_id, unit) do update set amount = excluded.amount, base_unit = excluded.base_unit;
+
+insert into public.ingredient_unit_conversions (ingredient_id, unit, amount, base_unit)
+values ((select id from public.ingredients where name = '양배추'), '개', 2500, 'g')
+on conflict (ingredient_id, unit) do update set amount = excluded.amount, base_unit = excluded.base_unit;
+
+insert into public.ingredient_unit_conversions (ingredient_id, unit, amount, base_unit)
+values ((select id from public.ingredients where name = '배추'), '포기', 2500, 'g')
+on conflict (ingredient_id, unit) do update set amount = excluded.amount, base_unit = excluded.base_unit;
+
+insert into public.ingredient_unit_conversions (ingredient_id, unit, amount, base_unit)
+values ((select id from public.ingredients where name = '배추'), '개', 2500, 'g')
+on conflict (ingredient_id, unit) do update set amount = excluded.amount, base_unit = excluded.base_unit;
+
+insert into public.ingredient_unit_conversions (ingredient_id, unit, amount, base_unit)
+values ((select id from public.ingredients where name = '단호박'), '개', 1250, 'g')
+on conflict (ingredient_id, unit) do update set amount = excluded.amount, base_unit = excluded.base_unit;
+
+insert into public.ingredient_unit_conversions (ingredient_id, unit, amount, base_unit)
+values ((select id from public.ingredients where name = '비트'), '개', 450, 'g')
+on conflict (ingredient_id, unit) do update set amount = excluded.amount, base_unit = excluded.base_unit;
+
+insert into public.ingredient_unit_conversions (ingredient_id, unit, amount, base_unit)
+values ((select id from public.ingredients where name = '피망'), '개', 75, 'g')
+on conflict (ingredient_id, unit) do update set amount = excluded.amount, base_unit = excluded.base_unit;
+
+insert into public.ingredient_unit_conversions (ingredient_id, unit, amount, base_unit)
+values ((select id from public.ingredients where name = '꽈리고추'), '개', 5, 'g')
+on conflict (ingredient_id, unit) do update set amount = excluded.amount, base_unit = excluded.base_unit;
+
+insert into public.ingredient_unit_conversions (ingredient_id, unit, amount, base_unit)
+values ((select id from public.ingredients where name = '콜리플라워'), '개', 588, 'g')
+on conflict (ingredient_id, unit) do update set amount = excluded.amount, base_unit = excluded.base_unit;
+
+insert into public.ingredient_unit_conversions (ingredient_id, unit, amount, base_unit)
+values ((select id from public.ingredients where name = '옥수수'), '개', 102, 'g')
+on conflict (ingredient_id, unit) do update set amount = excluded.amount, base_unit = excluded.base_unit;
+
+insert into public.ingredient_unit_conversions (ingredient_id, unit, amount, base_unit)
+values ((select id from public.ingredients where name = '파인애플'), '개', 1750, 'g')
+on conflict (ingredient_id, unit) do update set amount = excluded.amount, base_unit = excluded.base_unit;
+
+insert into public.ingredient_unit_conversions (ingredient_id, unit, amount, base_unit)
+values ((select id from public.ingredients where name = '망고'), '개', 275, 'g')
+on conflict (ingredient_id, unit) do update set amount = excluded.amount, base_unit = excluded.base_unit;
+
+insert into public.ingredient_unit_conversions (ingredient_id, unit, amount, base_unit)
+values ((select id from public.ingredients where name = '대추'), '개', 10, 'g')
+on conflict (ingredient_id, unit) do update set amount = excluded.amount, base_unit = excluded.base_unit;
+
+insert into public.ingredient_unit_conversions (ingredient_id, unit, amount, base_unit)
+values ((select id from public.ingredients where name = '조기'), '개', 90, 'g')
+on conflict (ingredient_id, unit) do update set amount = excluded.amount, base_unit = excluded.base_unit;
+
+insert into public.ingredient_unit_conversions (ingredient_id, unit, amount, base_unit)
+values ((select id from public.ingredients where name = '라면'), '개', 120, 'g')
+on conflict (ingredient_id, unit) do update set amount = excluded.amount, base_unit = excluded.base_unit;
+
 insert into public.recipes (title, description, steps, recipe_type, cook_method, servings, cook_time_min, image_url, source, source_id, is_recommendable)
 values ('버섯 두유 소스 볶음', null, '["새송이버섯은 굵게 채썬 후 달군 프라이팬에 기름을 두르고 노릇하게 볶는다.a", "소스 팬에 두유, 생크림, 청양고추, 후추를 넣고 약한 불에 뭉근하게 졸인다.b", "볶은 새송이버섯을 소스에 넣고 고루 섞어 가며 조금 더 볶아 접시에 담은 후 새싹채소를 함께 곁들인다.c"]'::jsonb, '반찬', '볶기', null, null, 'https://www.foodsafetykorea.go.kr/uploadimg/cook/10_00018_2.png', '식품안전나라', '18', true)
 on conflict (source, source_id) do update set title = excluded.title, description = excluded.description, steps = excluded.steps, recipe_type = excluded.recipe_type, cook_method = excluded.cook_method, servings = excluded.servings, cook_time_min = excluded.cook_time_min, image_url = excluded.image_url, is_recommendable = excluded.is_recommendable;

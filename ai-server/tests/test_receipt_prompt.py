@@ -167,7 +167,9 @@ class ParseAnswerTest(unittest.TestCase):
         source = path.read_text(encoding="utf-8")
         web_units = re.findall(r'"([^"]+)"', source.split("export const UNITS = [", 1)[1].split("]", 1)[0])
         units = [u for u in ANSWER_SCHEMA["properties"]["items"]["items"]["properties"]["unit"]["enum"] if u]
-        self.assertEqual(units, [u for u in web_units if u not in ("g", "ml", "kg", "L", "큰술", "작은술", "컵")])
+        # 통과 포기는 AI가 답하지 않고 확인 화면에서 사람이 고른다 (#302). 순서는 화면에 보이는 순서라 달라도 된다
+        not_answered = ("g", "ml", "kg", "L", "큰술", "작은술", "컵", "통", "포기")
+        self.assertCountEqual(units, [u for u in web_units if u not in not_answered])
 
     def test_name_outside_dictionary(self):
         got, problems = parse_one(name="다진마늘")
