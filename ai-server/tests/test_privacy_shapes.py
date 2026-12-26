@@ -90,6 +90,35 @@ def broken_numbers() -> Iterator[str]:
         yield label + number
     for label, number in itertools.product(CASH_LABELS, CASH_NUMBERS):
         yield label + number
+    # 번호가 빈칸으로 나뉜 것
+    for label, gap, fill in itertools.product(PRINTED_CARD_LABELS, GAPS, ["", "**", "##", "＊＊", "__"]):
+        yield label + gap + "5678" + gap + "12" + fill
+        if fill:
+            yield label + gap + "5678" + gap + "12" + fill + gap + fill * 2 + gap + "3456"
+    for label, gap, parts in itertools.product(
+        CASH_LABELS, GAPS, [("010", "1234"), ("010", "12", "345678"), ("01012", "345678"), ("010", "1234", "5678"), ("0101234", "5678")]
+    ):
+        yield label + gap.join(parts)
+
+
+GAPS = [" ", "  ", "   "]
+PRINTED_CARD_LABELS = ["[카드번호]", "[카드번호] :", "[ 카드번호 ]", "[카드 번호]", "<카드번호>", "카드번호", "카드번호:"]
+
+
+def prices() -> Iterator[tuple[str, str]]:
+    """카드라는 말이 있는 줄의 가격과 할인. (줄, 남아야 하는 금액)"""
+    words = ["카드할인", "카드행사", "카드쿠폰", "카드적립", "카드 청구할인", "신용카드 할인", "가나카드 즉시할인", "두부  카드할인", "신용카드 두부", "카드", "신용카드"]
+    amounts = ["4500-450", "3980-398", "5900-1180", "3980 -398", "3980 - 398", "4500--450", "4500–450"]
+    for word, gap, amount, after in itertools.product(words, GAPS, amounts, ["", "  4,050", "  3582"]):
+        yield word + gap + amount + after, amount + after
+
+
+def next_columns() -> Iterator[tuple[str, str]]:
+    """번호 옆 칸의 승인번호, 금액, 구매일. (줄, 남아야 하는 옆 칸)"""
+    numbers = ["[카드번호]  5678  12", "[카드번호]  5678-12**-****-3456", "신용카드  5678-12", "신용카드  5678-12#--"]
+    numbers += ["현금(소득공제): 010  1234", "현금영수증  01012  345678", "현금영수증  010-****-5678", "현금영수증  0101234"]
+    for number, after in itertools.product(numbers, ["30012345", "12,000", "23500", "2026-12-10"]):
+        yield number + "  " + after, after
 
 
 STORES = [
@@ -136,6 +165,11 @@ class PrivacyShapesTest(unittest.TestCase):
             with self.subTest(text=text):
                 masked = re.sub(r"\[[가-힣 ]+\]|^4DA", "", mask_personal_info(text))
                 self.assertNotRegex(masked, r"\d")
+
+    def test_keeps_prices_and_next_columns(self):
+        for text, kept in itertools.chain(prices(), next_columns()):
+            with self.subTest(text=text):
+                self.assertTrue(mask_personal_info(text).endswith(kept), mask_personal_info(text))
 
     def test_keeps_store_names(self):
         for store, line in itertools.product(STORES, STORE_LINES):

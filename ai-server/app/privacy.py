@@ -102,8 +102,8 @@ _NUMBER_AFTER_NAME = re.compile(rf"({re.escape(MEMBER_NAME)}\s*\(\s*)[A-Za-z\d*�
 # 이름과 일부 가린 회원번호만 있는 줄 (Ga**Na (1234-56**-**7890)). OCR이 번호 가운데를 빼먹기도 하고
 # 이름과 번호를 잘게 나누거나 -를 쉼표로 읽기도 한다 (Ga**  Na  (1234-  -56**-**  ,  7890)). 쉼표 뒤 세 자리는 금액이다
 _MEMBER_NAME_NUMBER_LINE = re.compile(
-    r"^(\s*)(?!.*카드)(?:[A-Za-z가-힣\d*＊∗]{2,}|(?=[A-Za-z\s]*[*＊∗])[A-Za-z*＊∗]{1,8}(?:\s{1,2}[A-Za-z*＊∗]{1,8}){1,3})"
-    r"(\s*\()(?=[^)]*[*＊∗])(?:[\d*＊∗xX×~‐‑‒–—−_\s-]|[,.](?!\d{3}(?!\d))){8,}(\)?\s*)$"
+    r"^(\s*)(?!.*카드)(?:[A-Za-z가-힣\d*＊∗]{2,}|(?=[A-Za-z\s]*[*＊∗])(?=[^(]*\([^)]*[-‐‑‒–—−_])[A-Za-z*＊∗]{1,8}(?:\s{1,2}[A-Za-z*＊∗]{1,8}){1,3})"
+    r"(\s*\()(?=[^)]*[*＊∗])(?:[\d*＊∗xX×~‐‑‒–—−_\s-]|,(?!\d{3}(?!\d))|(?<=\s)\.(?=\s)){8,}(\)?\s*)$"
 )
 
 # --- 카드번호 ------------------------------------------------------------------
@@ -132,13 +132,18 @@ _CARD_CHAIN = re.compile(
 )
 _CARD_GROUP = re.compile(rf"{_D}+")
 # "카드번호" 바로 뒤에 오는 번호는 일부만 읽혔어도 가린다
-_CARD_LABELED = re.compile(rf"({_CARD_LABEL}\s*[:：.]?\s*)(?!{_KEEP}){_D}(?:{_D}|{_DASH}){{5,}}")
+_CARD_LABELED = re.compile(rf"({_CARD_LABEL}\s*[:：.]?\s*)(?!{_KEEP}){_D}(?:{_D}|{_DASH}){{5,}}(?:\s{{0,3}}{_DASH}\s{{0,3}}\d{{3,4}}(?<!00)(?![\d,.*＊∗×«»※±]))?")
 
-# 인쇄된 이름표가 [카드번호]라 가림 표시와 똑같이 생긴 줄 ([카드번호]  12345678). 별표가 안 읽히면 앞자리만 남는다.
-# 가린 뒤에는 옆 칸의 승인번호와 헷갈리니, 가리기 전 줄에서 찾아 둔다 (_mask_card)
-_CARD_PRINTED = re.compile(
-    rf"(\[\s?{_CARD_LABEL}\s{{0,2}}[\])}}]\s{{0,3}}[:：.]?\s{{0,2}})(?!{_KEEP})\d(?:{_D}|{_DASH}){{5,}}(?![\d,.])"
+# "카드번호" 바로 뒤에서 빈칸으로 나뉜 앞자리 (카드번호: 5678  12, 카드번호: 5678  1234). 옆 칸의 승인번호는 8자리가 넘는다
+_CARD_LABELED_SPLIT = re.compile(
+    rf"({_CARD_LABEL}\s*[:：.]?\s*)(?!{_KEEP})(\d{{4}}(?:\s{{1,3}}\d{{2,4}}(?![\d,.:/]|{_DASH})){{0,3}})(?![\d,.:/]|{_DASH})"
 )
+# "카드번호" 뒤에서 빈칸이 넓게 벌어져 뒤쪽만 가려지고 남은 앞 네 자리 (카드번호:   5670   [카드번호])
+_CARD_LABELED_LEAD = re.compile(rf"({_CARD_LABEL}\s*[:：.]?\s*)\d{{4}}(?:\s|{_DASH}){{1,4}}(?={re.escape(CARD)})")
+# 인쇄된 이름표가 [카드번호]인 줄은 가림 표시(CARD)와 똑같이 생겨서, 이미 가린 번호로 보고 지나치게 된다.
+# 그래서 가리는 동안에는 "카드번호:"로 바꿔 두고 끝나면 되돌린다 (mask_personal_info)
+_CARD_PRINTED = re.compile(rf"[\[(<{{]?\s?{_CARD_LABEL}\s{{0,2}}[\])>}}](?:\s{{0,3}}[:：.])?")
+_CARD_PRINTED_AS = "\ue000카드번호:"
 
 # --- 전화번호 ------------------------------------------------------------------
 _PHONE_KEYWORDS = re.compile(
@@ -163,6 +168,8 @@ _MOBILE = re.compile(
     # 88:01012345678은 88이 떨어져 읽힌 바코드다
     rf"|(?<!88[:.;])010{_D}{{8}}|010\d{{0,2}}[*＊∗xX×]{{2,7}}\d{{0,2}}\d{{4}})"
     + _END
+    # 010  1234  2026-12-10의 2026은 옆 칸의 구매일이다
+    + r"(?!(?<=\s20\d{2})[-./]\d{1,2}[-./]\d)"
 )
 # 나라 번호를 붙인 번호 (+82-2-123-4567, +82 10-1234-5678)
 _INTERNATIONAL = re.compile(
@@ -254,14 +261,14 @@ _ADDRESS_BROKEN = re.compile(
     # 경기도 가나시 다라부 마바로12번 (구가 깨진 것)
     r"|[가-힣]{2,4}도\s{1,2}[가-힣]{2,4}[시군]\s{1,2}[가-힣]{2,4}\s{1,2}[가-힣0-9]{1,8}(?:로|길)\s?\d.*"
     # 가나시  다라  12  마바대도123 (대로가 깨진 것)
-    r"|[가-힣]{2,4}시\s{0,2}[가-힣][가-힣\d\s]{0,16}[가-힣]대[로도]\s?\d{2,4}\s*$"
+    r"|[가-힣]{2,4}시\s{0,2}[가-힣][가-힣\d\s]{0,16}[가-힣](?<![그이제맘음뜻각말는은향분서멋절반])대[로도]\s?\d{2,4}\s*$"
     # 가나특별자지도 다시 라동 12
     r"|[가-힣]{2}특별(?:자[가-힣])?[시도]\s{1,2}[가-힣]{1,4}[시군구]\s{1,2}[가-힣].*\d.*)"
 )
 # 큰길 이름과 번호만 남은 줄 (가나다라 마바대로12). "그대로 100"은 도로 이름이 아니다
 _ADDRESS_MAIN_ROAD_LINE = re.compile(
     _ADDRESS_START_AFTER_SHOP
-    + rf"(?:(?![가-힣]{{0,8}}{_ADDRESS_SHOP})[가-힣]{{2,8}}\s{{1,2}}){{0,2}}(?![가-힣]{{0,8}}{_ADDRESS_SHOP})[가-힣]{{2,6}}(?<![그이제맘음뜻각말])대로\s?\d{{2,4}}\s*$"
+    + rf"(?:(?![가-힣]{{0,8}}{_ADDRESS_SHOP})[가-힣]{{2,8}}\s{{1,2}}){{0,2}}(?![가-힣]{{0,8}}{_ADDRESS_SHOP})[가-힣]{{2,6}}(?<![그이제맘음뜻각말는은향분서멋절반])대로\s?\d{{2,4}}\s*$"
 )
 # 전화번호 바로 앞에 도로명만 있는 주소 (다라마트 마바로 12  TEL). 전화번호를 가린 뒤에 본다
 _ADDRESS_BEFORE_PHONE = re.compile(
@@ -311,7 +318,7 @@ _ADDRESS_REGION_ONLY = re.compile(
 # --- 이름표만 있는 줄 ------------------------------------------------------------
 # 사진이 기울면 이름표와 값이 다른 줄로 나뉜다. 값은 이름표 바로 아래나 위에 온다
 _LABEL_END = r"\s*[:：.]?\s*$"
-_CARD_LABEL_ONLY = re.compile(rf"(?:{_CARD_LABEL}\s?[\])}}]?|신용\s?카드|체크\s?카드){_LABEL_END}")
+_CARD_LABEL_ONLY = re.compile(rf"(?:{_CARD_LABEL}|신용\s?카드|체크\s?카드){_LABEL_END}")
 _MEMBER_NUMBER_LABEL_ONLY = re.compile(_MEMBER_NUMBER_LABEL + _LABEL_END, re.IGNORECASE)
 _MEMBER_LABEL_ONLY = re.compile(rf"(?:{_MEMBER_WORDS}){_LABEL_END}", re.IGNORECASE)
 _PHONE_LABEL_ONLY = re.compile(
@@ -347,34 +354,54 @@ _CARD_PIECE = re.compile(
     r")"
 )
 # 카드라는 말이 있는 줄에서 옆 칸으로 떨어진 뒷자리 (신한카드 567812***  3456). 00으로 끝나면 금액일 수 있다
-_CARD_TAIL = re.compile(rf"({re.escape(CARD)})\s{{1,2}}\d{{4}}(?<!00)(?![\d,.])")
+_CARD_TAIL = re.compile(rf"({re.escape(CARD)})\s{{1,2}}(?!{_DATE})\d{{4}}(?<!00)(?![\d,.])")
 # 가운데 가린 자리가 #, _, ~, 이어진 -로 읽힌 카드번호 (5678-12#--345678, 5678-1234-  _567*8). 이런 기호가 둘 이상 이어질 때만 본다.
 # 앞의 규칙은 빈칸이 끼거나 #이 있으면 번호를 놓친다
 _CARD_FILL = rf"(?:{_OCR_MASK}|{_DASH}|[#~=.·])"
-_CARD_BROKEN_REST = rf"(?:\s{{0,4}}{_CARD_FILL}){{2,12}}\s{{0,4}}\d{{2,12}}(?:{_OCR_MASK}{{1,3}}\d{{0,3}})?(?![\d,.])"
+# 가격과 할인 (4500-450, 5900-1180). 가격은 0으로 끝난다. 카드번호는 앞자리가 4-2나 4-4로 나뉘어서 이 모양이 드물다
+_PRICE_AND_DISCOUNT = rf"\d{{3}}0{_DASH}(?:\d{{3}}|\d{{3}}0)(?!\d)"
+# 옆 칸의 금액과 승인번호를 같이 가리지 않게, 빈칸 뒤의 끝자리는 네 자리까지만 보고 00으로 끝나면 둔다.
+# 가린 글자 네 개 뒤의 네 자리는 카드번호의 마지막 묶음이다
+_CARD_BROKEN_TAIL = (
+    rf"(?:\d{{2,12}}|\s{{1,4}}(?!{_DATE})\d{{2,4}}(?:(?<!00)|(?={_OCR_MASK}))|(?<=[*＊∗#]{{4}})\s{{1,4}}(?!{_DATE})\d{{4}})(?:{_OCR_MASK}{{1,3}}\d{{0,3}})?(?![\d,.])"
+)
+_CARD_BROKEN_FILL = rf"(?:\s{{0,4}}{_CARD_FILL}){{2,12}}"
 _CARD_BROKEN = re.compile(
-    rf"(?<![A-Za-z\d*＊∗\-])(?!\d{{3}}0{_DASH}\d{{1,2}}00(?!\d))[3-9]\d{{3}}{_DASH}\d{{2,4}}{_CARD_BROKEN_REST}"
+    rf"(?<![A-Za-z\d*＊∗\-])(?!\d{{3}}0{_DASH}\d{{1,2}}00(?!\d)|{_PRICE_AND_DISCOUNT}(?:\s{{0,4}}(?:{_DASH}|[~=.·])){{2,12}}\s{{0,4}}\d)"
+    # 끝자리를 못 붙였으면 가린 글자(#, *)가 있을 때만 앞자리를 가린다
+    rf"[3-9]\d{{3}}{_DASH}\d{{2,4}}(?:{_CARD_BROKEN_FILL}{_CARD_BROKEN_TAIL}|(?=[^\d]{{0,12}}(?:{_OCR_MASK}|#)){_CARD_BROKEN_FILL})"
 )
-# 카드라는 말이 있는 줄에서는 첫 자리와 자릿수가 틀리게 읽혔어도 가린다 (신용카드 123-11--4567, 1234 56## #### 7890, 5678-12).
-# 123-45--67890은 사업자번호이고, 3980-1000과 12000##은 금액이다
+# 카드라는 말이 있는 줄에서는 첫 자리와 자릿수가 틀리게 읽혔어도 가린다 (신용카드 123-11--4567, 1234 56## #### 7890).
+# 123-45--67890은 사업자번호이고, 12000##과 123580## 350은 면세 표시가 붙은 금액이다
 _CARD_BROKEN_LABELED = re.compile(
-    rf"(?<![A-Za-z\d*＊∗\-,.])(?!{_KEEP}|\d{{3}}{_DASH}\d{{2}}{_DASH}{{1,2}}\d{{5}}(?!\d))(?:"
-    rf"\d{{3,4}}{_DASH}\d{{2,4}}{_CARD_BROKEN_REST}"
-    rf"|(?!\d{{0,6}}00\s{{0,2}}(?:{_OCR_MASK}|#))\d{{4}}\s{{0,2}}\d{{2,4}}(?=(?:\s{{0,2}}{_DASH})?\s{{0,2}}(?:{_OCR_MASK}|#){{2}}){_CARD_BROKEN_REST}"
-    rf"|(?!\d{{3}}0{_DASH}\d{{1,2}}00(?!\d))[3-9]\d{{3}}{_DASH}\d{{2,4}}(?![\d,.]|{_DASH})"
-    r")"
+    rf"(?<![A-Za-z\d*＊∗\-,.])(?!{_KEEP}|\d{{3}}{_DASH}\d{{2}}{_DASH}{{1,2}}\d{{5}}(?!\d)"
+    rf"|{_PRICE_AND_DISCOUNT}(?:\s{{0,4}}(?:{_DASH}|[~=.·])){{2,12}}\s{{0,4}}\d"
+    rf"|\d{{4,8}}(?<=0)\s?(?:{_OCR_MASK}|#){{1,2}}(?=\s|$))"
+    rf"(?:\d{{3,4}}{_DASH}\d{{2,4}}|\d{{4}}\s{{0,3}}\d{{2,4}}(?=(?:\s{{0,2}}{_DASH})?\s{{0,2}}(?:{_OCR_MASK}|#){{2}}|{_DASH}{{2}}))"
+    rf"{_CARD_BROKEN_FILL}(?:{_CARD_BROKEN_TAIL})?"
 )
-# 카드번호를 가린 뒤에 가린 자리의 기호를 사이에 두고 남은 끝자리 ([카드번호]  __  -567*)
+# 카드라는 말이 있는 줄에 앞자리만 남은 것 (신용카드 5678-12). 가격과 할인도 모양이 같아서 _mask_card_start에서 가려낸다
+_CARD_START_ONLY = re.compile(rf"(?<![A-Za-z\d*＊∗\-,.])(?!{_KEEP})([3-9]\d{{3}}){_DASH}(\d{{2,4}})(?![\d,.]|{_DASH})")
+# 카드 이름 바로 뒤에서 빈칸으로 나뉜 앞자리 (신용카드  5678  12). 0으로 끝나는 숫자는 금액일 수 있다
+_CARD_START_SPLIT = re.compile(
+    r"([가-힣A-Za-z]\s?카드\s{0,3}[:：]?\s{0,3})[3-9]\d{2}[1-9]\s{1,3}\d{2,4}(?<!0)(?=\s*$|\s{1,3}(?:[가-힣(]|\d{8}))"
+)
+_CARD_NAME_BEFORE = re.compile(rf"(?:[가-힣A-Za-z]\s?카드|{_CARD_LABEL}|card)\s{{0,3}}[:：.]?\s{{0,3}}$", re.IGNORECASE)
+_DISCOUNT = re.compile(
+    r"할\s{0,2}인|행\s{0,2}사|쿠\s{0,2}폰|적\s{0,2}립|청\s{0,2}구|에누리|이벤트|캐[시쉬]\s?백|특가|세일|차감|증정|혜택|프로모션|포인트|D\s?/?\s?C(?![A-Za-z])"
+)
+_AMOUNT = re.compile(r"(?<![\d,.])(?:\d{1,3}(?:,\d{3})+|\d{3,7})(?![\d,.])")
+# 카드번호를 가린 뒤에 가린 자리의 기호를 사이에 두고 남은 끝자리 ([카드번호]  __  -567*). " -450"은 할인이다
 _CARD_REST = re.compile(
-    rf"({re.escape(CARD)})(?!\s{{0,4}}{_DASH}\s{{0,4}}\d*00(?!\d))"
-    rf"(?:\s{{0,4}}{_CARD_FILL}){{1,12}}\s{{0,4}}\d{{2,6}}(?:{_OCR_MASK}{{1,3}}\d{{0,3}})?(?![\d,.])"
+    rf"({re.escape(CARD)})(?!\s{{0,4}}{_DASH}\s{{0,4}}\d*00(?!\d)|\s{{1,4}}{_DASH}\s{{0,4}}\d{{2,3}}(?!\d|{_OCR_MASK}))"
+    rf"(?:\s{{0,4}}{_CARD_FILL}){{1,12}}(?:\d{{2,6}}|\s{{1,4}}(?!{_DATE})\d{{2,4}}(?:(?<!00)|(?={_OCR_MASK})))(?:{_OCR_MASK}{{1,3}}\d{{0,3}})?(?![\d,.])"
+)
+# 그 뒤에 두세 자리만 떨어져 남은 것 ([카드번호] 70, [카드번호]※ 70). 세 자리가 0으로 끝나면 금액일 수 있다
+_CARD_REST_END = re.compile(
+    rf"({re.escape(CARD)}){_OCR_MASK}?\s{{0,2}}(?:\d{{2}}|\d{{2}}[1-9])(?=\s*$|\s{{1,3}}[가-힣])"
 )
 # 뒤쪽만 카드번호로 가려져 -로 이어진 채 남은 앞자리 (5678-[카드번호])
 _CARD_LEAD = re.compile(rf"(?<![A-Za-z\d*＊∗\-,.])\d{{2,6}}(?:{_DASH}\d{{2,6}}){{0,2}}{_DASH}{{1,2}}(?={re.escape(CARD)})")
-# 가린 뒤에 두세 자리만 떨어져 남은 것 ([카드번호] 70, [카드번호]※ 70). 옆 칸의 승인번호와 금액은 이보다 길거나 00으로 끝난다
-_CARD_REST_END = re.compile(
-    rf"({re.escape(CARD)}){_OCR_MASK}?\s{{0,2}}(?!\d00(?!\d))\d{{2,3}}(?=\s*$|\s{{1,3}}[가-힣])"
-)
 
 # 010-*-1234, 010*1234 (OCR이 가운데 별표를 하나로 읽은 것), (031)1234567, 031-234-5678*1
 _PHONE_PIECE = re.compile(
@@ -387,18 +414,24 @@ _PHONE_PIECE = re.compile(
 # 대표번호의 앞 네 자리. 8자리 승인번호나 상품 코드와 헷갈리는 자리에서는 실제로 쓰는 것만 본다
 _SERVICE_PREFIX = r"1(?:5(?:22|33|44|55|66|77|88|99)|6(?:00|11|22|33|44|55|60|61|66|68|70|77|80|88|99)|8(?:00|11|33|55|66|70|77|99))"
 _AREA_CODE = r"0(?:2|[3-6][1-5]|70|50\d)"
-_PHONE_WORD = r"(?:(?<![A-Za-z])TEL|(?<![A-Za-z\d])[TI17]e[l1IbD|](?![A-Za-z])|FAX|☎|전\s{0,2}화(?:\s{0,2}번\s{0,2}호)?|연락처|대표\s{0,2}번호|문의|센터)[\s:：.)}\]]{0,6}"
+# 가림 표시 [전화번호]는 이름표가 아니다. "문의  5980-598"은 가격과 할인일 수 있어서 이름표로 보지 않는다
+_PHONE_WORD = (
+    r"(?:(?<![A-Za-z])TEL|(?<![A-Za-z\d])[TI17]e[l1IbD|](?![A-Za-z])|FAX|☎|(?<!\[)전\s{0,2}화(?:\s{0,2}번\s{0,2}호)?|연락처|대표\s{0,2}번호"
+    r"|(?:문의|센터)(?![\s:：.)}\]]{0,6}(?!1[568])\d{2,3}0[-‐‑‒–—−_]\d{2,4}(?!\d|\s{0,2}[-‐‑‒–—−_])))"
+    rf"[\s:：.)}}\]]{{0,6}}(?!{_KEEP})"
+)
 _PHONE_BROKEN = re.compile(
     # 가게 이름 바로 뒤에 붙여 쓴 번호로 끝나는 줄 (다라점  0311234567, 다라점  15771234)
-    rf"((?:점|마트|마켓|슈퍼|상회)\s{{1,3}})(?:{_AREA_CODE}\d{{7,8}}|{_SERVICE_PREFIX}\d{{4}})(?=\s*$)"
+    rf"((?:(?<!가맹)점|마트|마켓|슈퍼|상회)\s{{1,3}})(?:{_AREA_CODE}\d{{7,8}}|{_SERVICE_PREFIX}\d{{4}})(?=\s*$)"
     # 1577--1234. 1600--7000은 금액일 수 있다
-    rf"|((?<![A-Za-z\d*＊∗,.\-]))(?!\d\d00{_DASH}+\d\d00){_SERVICE_PREFIX}{_DASH}{{2}}\d{{4}}{_END}"
+    rf"|((?<![A-Za-z\d*＊∗,.\-]))(?!\d{{3}}0{_DASH}+\d{{3}}0){_SERVICE_PREFIX}{_DASH}{{2}}\d{{4}}{_END}"
     # 전화 이름표 바로 뒤: 빈칸과 괄호가 뒤섞이거나 한 자리가 빠진 번호 (Tel)  (031  23  )4  5678, 031 23 5678)
     rf"|({_PHONE_WORD})\(?\s?0\d{{1,2}}[\s()\-‐‑‒–—−_.…·~]{{1,6}}(?:\d[\s()\-‐‑‒–—−_.…·~]{{0,6}}){{5,7}}\d(?![\d,])"
     # 맨 앞 0이나 끝자리가 빠진 번호 ((31)234-5678, 1577-123, 123-45  -). 123-45-67890은 사업자번호다
     rf"|({_PHONE_WORD})(?:\(?(?:2|[3-6][1-5]|70)\)\s{{0,2}}\d{{3,4}}\s{{0,2}}{_DASH}\s{{0,2}}\d{{4}}{_END}"
     rf"|{_SERVICE_PREFIX}\s{{0,2}}{_DASH}{{1,2}}\s{{0,2}}\d{{2,4}}(?![\d,.]|{_DASH})"
-    rf"|\d{{3,4}}{_DASH}\d{{2,4}}(?:\s{{0,2}}{_DASH}(?:\s{{0,2}}\d{{1,4}})?)?(?![\d,.]|\s{{0,2}}{_DASH}))",
+    r")"
+    rf"|({_PHONE_WORD})\d{{3,4}}{_DASH}\d{{2,4}}(?:\s{{0,2}}{_DASH}(?:\s{{0,2}}\d{{1,4}})?)?(?![\d,.]|\s{{0,2}}{_DASH})",
     re.IGNORECASE,
 )
 
@@ -458,6 +491,10 @@ _NUMBER_TAIL_AFTER_NAME = re.compile(
 _CUSTOMER_LINE = re.compile(
     r"고\s?객|회\s?원(?!산|\s?특가)|포\s?인\s?트|적\s?립|성\s?명|멤버[십쉽]|현금\s?영수증|식별\s?정보"
 )
+# 현금영수증 번호를 이미 가린 줄. 옆 칸에 남은 번호는 승인번호다 (현금영수증  [전화번호]  30012345)
+_CASH_RECEIPT_MASKED = re.compile(r"(?:영\s?수\s?증|공\s?제|식\s?별)[^\[]{0,16}(?:\[자진\s?발급\]\s*)?\[(?:전화|회원)번호\]")
+# 카드로 적립하거나 할인한 줄의 가격과 할인은 회원번호가 아니다 (카드적립  5900-1180). "적립카드 5900-1180"은 카드 번호다
+_CARD_REWARD = re.compile(r"카드\s{0,2}(?:적\s{0,2}립|포\s{0,2}인\s{0,2}트)(?!\s{0,2}(?:카드|번호))")
 _NOT_CUSTOMER_NUMBER = re.compile(r"승인|사업자|상품|거래|영수증\s?번호|전표|바코드")
 _LEFTOVER = re.compile(
     rf"(?P<keep>(?<!\d)(?:20\d{{2}}[-./]\d{{1,2}}[-./]\d{{1,2}}[-\d]*|{_KEEP}))"
@@ -468,11 +505,15 @@ _BARCODE = re.compile(r"[*＊∗]?(?:88\d{11}|2\d{12})")
 _ITEM_TAIL_NO_COMMA = re.compile(r"\s\d{1,2}\s+\d{2,6}\s*$")
 
 # 현금영수증을 받을 때 쓴 번호. OCR이 가운데 별표를 빼먹으면 전화번호 모양이 아니다 (현금(소득공제): 0101234).
-# 이름표와 번호 사이에 "승인번호" 같은 다른 말이 오면 보지 않는다
+# 번호가 두 칸 이상으로 나뉘기도 해서(010  12  345678) 숫자 묶음을 모두 찾고, 어디까지가 번호인지는
+# _mask_cash_receipt_id에서 정한다. 이름표와 번호 사이에 "승인번호" 같은 다른 말이 오면 보지 않는다
+_CASH_PART = rf"(?:\d|{_OCR_MASK}|#)(?:\d|{_OCR_MASK}|[#xX]|{_DASH}{{1,2}}(?=[\d*＊∗#])|~(?=\d{{4}}(?!\d))){{0,24}}(?![\d,.:%/원A-Za-z])"
+_CASH_GAP = rf"{_DASH}{{0,2}}\s{{1,3}}(?:(?:{_DASH}{{1,2}}|\.)\s{{0,2}})?"
 _CASH_RECEIPT_ID = re.compile(
-    rf"((?P<label>소\s{{0,2}}득\s{{0,2}}공\s{{0,2}}제용?|식별\s{{0,2}}(?:정보|번호)|신분\s{{0,2}}확인(?:\s{{0,2}}번호)?)|현금\s{{0,2}}영수증)"
-    r"(?P<gap>[\s:：;.)\]]{1,8}(?:[\[(]자진\s?발급[\])]\s{0,2})?)"
-    rf"(?P<number>(?:\d|{_OCR_MASK}|#)(?:\d|{_OCR_MASK}|[#xX]|{_DASH}{{1,2}}(?=[\d*＊∗#])){{4,24}})(?![\d,.%])"
+    rf"((?P<label>소\s{{0,2}}득\s{{0,2}}공\s{{0,2}}제용?|식별\s{{0,2}}(?:정보|번호)|신분\s{{0,2}}확인(?:\s{{0,2}}번호)?)"
+    r"|현금\s{0,2}영수증(?:\s{0,2}(?:발급\s?)?번호)?)"
+    r"(?P<gap>[\s:：;.)\]]{1,8}(?:[\[(]자진\s?발급[\])]\s{0,3})?)"
+    rf"(?P<number>{_CASH_PART}(?:{_CASH_GAP}{_CASH_PART}){{0,5}})"
 )
 
 # --- 가게 사람 이름과 계좌번호 ---------------------------------------------------
@@ -669,9 +710,16 @@ def _mask_card_groups(line: str, loose: bool) -> str:
     return _CARD_CHAIN.sub(replace, line)
 
 
+def _mask_card_split(match: re.Match[str]) -> str:
+    groups = match.group(2).split()
+    # 이름표 옆 칸에 금액이 오기도 한다 (카드번호  3980, 카드번호  1500  3000)
+    if _are_amounts(groups) or (len(groups) == 1 and groups[0].endswith("0")):
+        return match.group(0)
+    return match.group(1) + CARD
+
+
 def _mask_card(line: str) -> str:
     loose = bool(_CARD_KEYWORDS.search(line))
-    printed = _CARD_PRINTED.search(line)
 
     def replace_if_card(match: re.Match[str]) -> str:
         token = match.group(0)
@@ -688,9 +736,6 @@ def _mask_card(line: str) -> str:
     line = _CARD_DASHED.sub(CARD, line)
     line = _CARD_PREFIX_WITH_APPROVAL.sub(CARD, line)
     line = _CARD_RUN.sub(replace_if_card, line)
-    # 다른 규칙이 번호 전체를 가리지 못하고 그대로 남았을 때만 본다
-    if printed and printed.group(0) in line:
-        line = line.replace(printed.group(0), printed.group(1) + CARD, 1)
     return _CARD_LABELED.sub(r"\g<1>" + CARD, line)
 
 
@@ -736,6 +781,8 @@ def _mask_address(line: str) -> str:
 
 def _mask_line(line: str, next_line: str) -> str:
     line = _mask_address(line)
+    # 휴대폰 번호는 옆 칸의 금액이나 승인번호와 묶여 카드번호로 가려지기 전에 먼저 본다
+    line = _CASH_RECEIPT_ID.sub(lambda m: _mask_cash_receipt_id(m) if m.group("number").startswith("01") else m.group(0), line)
     line = _MEMBER_NAME_LABEL.sub(r"\g<1>" + MEMBER_NAME, line)
     line = _CUSTOMER_NAME.sub(r"\g<1>" + MEMBER_NAME, line)
     line = _CUSTOMER_NAME_NO_COLON.sub(r"\g<1>" + MEMBER_NAME, line)
@@ -777,20 +824,37 @@ def _mask_customer(line: str) -> str:
 
 
 def _mask_cash_receipt_id(match: re.Match[str]) -> str:
-    number = match.group("number")
-    if re.fullmatch(_KEEP, number) or _COMPACT_DATE.fullmatch(number) or _is_barcode(number):
-        return match.group(0)
+    text = match.group("number")
+    parts = list(re.finditer(_CASH_PART, text))
+    number, end = "", 0
+    for part in parts:
+        token = part.group(0)
+        compact = re.sub(rf"{_DASH}|~", "", token)
+        if re.fullmatch(_KEEP, token) or _COMPACT_DATE.fullmatch(token) or _is_barcode(token):
+            break
+        size = len(number) + len(compact)
+        if number:
+            # 휴대폰 번호는 11자리다. 01로 시작하지 않으면 카드번호일 수 있어서 19자리까지 본다
+            mobile = number.startswith("01")
+            if size > (11 if mobile else 19):
+                break
+            # 옆 칸의 승인번호와 금액. 01012  341200처럼 11자리가 꼭 맞거나 010  1200처럼 010만 있었으면 번호다
+            whole = mobile and (size == 11 or (len(number) == 3 and len(compact) == 4))
+            if not whole and re.fullmatch(r"\d{8,}|\d{2,}0", compact):
+                break
+        number, end = number + compact, part.end()
     digits = _count(r"\d", number)
-    # 금액은 0으로 시작하지 않고, 거의 다 0으로 끝난다
+    # 금액은 0으로 시작하지 않고 0으로 끝난다. 뒤에 면세 표시가 붙기도 한다 (12000*)
+    amount = re.fullmatch(r"[1-9]\d*0[*＊∗#]{0,2}", number)
     is_id = (
         (number.startswith("0") and digits >= 5)
-        or (digits >= 4 and digits < len(re.sub(_DASH, "", number)))
+        or (digits >= 4 and digits < len(number) and not amount)
         or digits >= 8
-        or (match.group("label") and digits >= 6 and not number.endswith("0"))
+        or (match.group("label") and digits >= 6 and not amount)
     )
     if not is_id:
         return match.group(0)
-    return match.group(1) + match.group("gap") + (PHONE if number.startswith("01") else MEMBER)
+    return match.group(1) + match.group("gap") + (PHONE if number.startswith("01") else MEMBER) + text[end:]
 
 
 def _mask_leftover(line: str) -> str:
@@ -799,12 +863,19 @@ def _mask_leftover(line: str) -> str:
         return line
     # 금액으로 끝나는 품목 줄이나 승인번호 줄에서는 별표로 가린 번호만 본다
     masked_only = bool(
-        _NOT_CUSTOMER_NUMBER.search(line) or _ITEM_TAIL.search(line) or _ITEM_TAIL_NO_COMMA.search(line)
+        _NOT_CUSTOMER_NUMBER.search(line)
+        or _CASH_RECEIPT_MASKED.search(line)
+        or _ITEM_TAIL.search(line)
+        or _ITEM_TAIL_NO_COMMA.search(line)
     )
+
+    card_reward = bool(_CARD_REWARD.search(line))
 
     def replace(match: re.Match[str]) -> str:
         token = match.group(0)
         if match.group("keep") or _is_barcode(token) or _COMPACT_DATE.fullmatch(token):
+            return token
+        if card_reward and re.fullmatch(_PRICE_AND_DISCOUNT, token):
             return token
         digits = _count(r"\d", token)
         if digits >= 4 and _count(rf"{_OCR_MASK}|[xX]", token) >= 2:
@@ -832,15 +903,42 @@ def _mask_staff(line: str) -> str:
     return _NAME_AFTER_DATE.sub(r"\g<1>" + STAFF_NAME, line)
 
 
+def _mask_card_start(line: str) -> str:
+    """카드라는 말이 있는 줄에 앞자리만 남은 카드번호를 가린다. 가격과 할인(4500-450)은 둔다."""
+    discount = bool(_DISCOUNT.search(line))
+
+    def replace(match: re.Match[str]) -> str:
+        first, second = match.groups()
+        like_price = first.endswith("0")
+        named = bool(_CARD_NAME_BEFORE.search(line[max(0, match.start() - 20) : match.start()]))
+        # 카드번호 앞자리는 4-2나 4-4로 나뉜다. 카드 이름 바로 뒤의 4-4는 할인이 10원 단위일 때만 가격으로 본다
+        like_discount = len(second) == 3 or (len(second) == 4 and (second.endswith("0") or not named))
+        if like_price and like_discount and int(second) < int(first):
+            return match.group(0)
+        if discount:
+            # 할인 줄에서는 카드 이름 바로 뒤에 오고 가격일 수 없는 것만 본다
+            card = named and not like_price
+        else:
+            card = not (like_price and _AMOUNT.search(line[match.end():]))
+        return CARD if card else match.group(0)
+
+    line = _CARD_START_ONLY.sub(replace, line)
+    return line if discount else _CARD_START_SPLIT.sub(r"\g<1>" + CARD, line)
+
+
 def _mask_rest(line: str) -> str:
     """앞의 규칙이 모두 끝난 줄에서 남은 이름과 번호 조각을 덧붙여 가린다."""
     line = _CARD_PIECE.sub(CARD, line)
     line = _CARD_BROKEN.sub(CARD, line)
     if _CARD_KEYWORDS.search(line.replace(CARD, "")):
         line = _CARD_BROKEN_LABELED.sub(CARD, line)
+        line = _CARD_LABELED_LEAD.sub(r"\g<1>", line)
+        line = _CARD_LABELED_SPLIT.sub(_mask_card_split, line)
+        line = _mask_card_start(line)
         line = _CARD_TAIL.sub(r"\g<1>", line)
     line = _CARD_REST.sub(r"\g<1>", line)
-    line = _CARD_REST_END.sub(r"\g<1>", line)
+    if not _DISCOUNT.search(line):
+        line = _CARD_REST_END.sub(r"\g<1>", line)
     line = _CARD_LEAD.sub("", line)
     line = _PHONE_PIECE.sub(PHONE, line)
     line = _PHONE_BROKEN.sub(_add(PHONE), line)
@@ -945,12 +1043,18 @@ def mask_personal_info(text: str) -> str:
     줄바꿈과 나머지 글자는 그대로 둔다.
     """
     raw_lines = text.splitlines(keepends=True)
-    lines = [raw_line.rstrip("\r\n") for raw_line in raw_lines]
+    originals = [raw_line.rstrip("\r\n") for raw_line in raw_lines]
+    printed = [_CARD_PRINTED.search(line) for line in originals]
+    lines = [_CARD_PRINTED.sub(_CARD_PRINTED_AS, line, count=1) for line in originals]
     masked = [_mask_line(line, next_line) for line, next_line in zip(lines, lines[1:] + [""])]
     _mask_split_address(lines, masked)
     _mask_split_number(lines, masked)
     _mask_split_staff(lines, masked)
     masked = [_mask_rest(line) for line in masked]
+    masked = [
+        line.replace(_CARD_PRINTED_AS, label.group(0), 1).replace("\ue000", "") if label else line
+        for line, label in zip(masked, printed)
+    ]
     return "".join(
-        new_line + raw_line[len(line):] for new_line, line, raw_line in zip(masked, lines, raw_lines)
+        new_line + raw_line[len(line):] for new_line, line, raw_line in zip(masked, originals, raw_lines)
     )
