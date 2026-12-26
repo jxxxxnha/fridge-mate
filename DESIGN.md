@@ -114,7 +114,7 @@ frontend-design 스킬의 방식이다.
 | 테두리 | 목록 구분선은 `--line`, 입력 칸과 흰 버튼은 더 진한 `--line-strong` |
 | 화면 배경 | 시안을 입힌 화면은 위가 흰색이고 아래로 갈수록 옅은 회색이 되는 `bg-screen`. 다크 모드에서는 쓰지 않는다. 탭 바가 없는 화면은 `web/src/components/flow-screen.tsx`가, 내 냉장고 목록은 `web/src/app/(tabs)/fridge/fridge-screen.tsx`가, 마이페이지는 `web/src/app/(tabs)/my/layout.tsx`가 배경과 위쪽 줄을 같이 그린다 |
 | 입력 화면 모양 | 칸 이름, 입력 칸, 하나를 고르는 버튼(보관 위치, 단위)은 `web/src/components/form-styles.ts`의 값을 쓴다. 고른 것은 옅은 초록 바탕에 초록 테두리다. 진한 초록은 주 버튼에만 쓴다 |
-| 온보딩 양념 표 | 시안 13의 칸만 입혔다. 온보딩의 나머지 부분은 아직 무채색이다. 한 줄에 세 칸, 칸 높이 104px. 재료 사진은 48px(재료 사진 44px 규칙에서 예외), 이름은 14px(5장의 16px 규칙에서 예외)이다. 고른 칸은 옅은 초록 바탕, 2px 초록 테두리, 오른쪽 위 체크 표시 (`web/src/components/ingredient/staple-photo-grid.tsx`) |
+| 온보딩 | 시안 12, 13, 14 (`web/src/app/(no-tabs)/onboarding/`). 화면 제목은 사진 보관 동의 24px, 나머지 26px. 단계 숫자와 고른 개수 13px, 설명과 [건너뛰기] 14px, 동의 문구 13px, [나중에] 15px이다 (5장의 16px 규칙에서 예외). 재료를 고르는 표는 한 줄에 세 칸, 칸 높이 104px, 재료 사진 48px(재료 사진 44px 규칙에서 예외), 이름 14px이다. 고른 칸은 옅은 초록 바탕, 2px 초록 테두리, 오른쪽 위 체크 표시 (`web/src/components/ingredient/ingredient-photo-grid.tsx`). 자주 빼는 재료를 바꿀 때는 `often-excluded.ts`의 목록만 고친다 |
 | 하단 탭 바 | 흰 바탕에 `--line-strong` 윗줄. 지금 탭은 `--ink`, 나머지는 `--ink-muted`. 등록 버튼(+)은 `--main` |
 | 냉장고 보기 전환 | [냉장고 \| 목록]. 냉장고 안 장면과 목록의 오른쪽 위 같은 자리(위 9px, 오른쪽 16px)에 둔다. 눌러서 화면이 바뀌어도 버튼은 움직이지 않는다 (`web/src/app/(tabs)/fridge/view-switch.tsx`). 높이 42px, 글자 13px이다. 5장의 16px 규칙에서 예외다. 지금 화면 쪽은 `--ink` 바탕에 흰 글자다. 화면이 짧아도 버튼은 줄이지 않는다. 대신 냉동 칸 재료가 버튼에 가리지 않을 만큼 냉장고 안 그림을 더 줄인다 (375 × 667에서 0.84배. 아래 냉장고 안 장면 줄의 0.9배는 이 버튼이 없을 때 값이다) |
 | 아이콘 | lucide-react |
