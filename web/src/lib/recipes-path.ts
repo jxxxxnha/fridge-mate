@@ -1,8 +1,11 @@
 import { isUuid } from "./uuid";
 
+/** 추천 목록을 연 곳. notification은 소비기한 알림, ingredient는 재료 상세의 [이 재료로 만들 레시피]다 */
+export type RecipesFrom = "notification" | "ingredient";
+
 type RecipesPathOptions = {
   ingredientIds?: readonly number[];
-  from?: "notification";
+  from?: RecipesFrom;
   /** 알림 한 통의 번호. 알림을 누른 기록(notification_clicked)을 보낸 알림(notification_sent)과 잇는다 */
   notificationId?: string | null;
 };
@@ -14,8 +17,13 @@ export function recipesPath({ ingredientIds = [], from, notificationId }: Recipe
   const params = [];
   if (ids.length > 0) params.push(`ingredients=${ids.join(",")}`);
   if (from) params.push(`from=${from}`);
-  if (from && notificationId) params.push(`nid=${encodeURIComponent(notificationId)}`);
+  if (from === "notification" && notificationId) params.push(`nid=${encodeURIComponent(notificationId)}`);
   return params.length > 0 ? `/recipes?${params.join("&")}` : "/recipes";
+}
+
+/** 추천 목록 주소의 from을 읽는다. 모르는 값이면 undefined */
+export function recipesFromParam(from: unknown): RecipesFrom | undefined {
+  return from === "notification" || from === "ingredient" ? from : undefined;
 }
 
 /** 추천 목록 주소의 from·nid에서 알림 번호를 읽는다. 알림에서 온 게 아니거나 모양이 틀리면 null */
