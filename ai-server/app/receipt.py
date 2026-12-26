@@ -79,6 +79,16 @@ async def recognize_receipt_image(image_url: HttpUrl, deadline: Deadline) -> Rec
     return parsed.result
 
 
+def _parse(answer: str) -> tuple[ParsedReceipt | None, str]:
+    """(정리한 결과, 문제)를 돌려준다. 예상하지 못한 예외의 문구에는 답이 들어갈 수 있어서 종류만 남긴다."""
+    try:
+        return parse_answer(answer, default_units()), ""
+    except AnswerError as error:
+        return None, str(error)
+    except Exception as error:
+        return None, f"LLM 답을 정리하다가 오류가 났다 ({type(error).__name__})"
+
+
 async def _read_by_rules(masked_text: str, failed: LlmError | AnswerError) -> RecognitionResult:
     """LLM이 실패한 까닭을 남기고 규칙으로 예비 결과를 만든다. 만들지 못하면 failed를 그대로 낸다.
 
@@ -100,13 +110,3 @@ def _fallback(masked_text: str) -> tuple[RecognitionResult | None, str]:
         return fallback_result(masked_text), "마트 영수증이 아니거나 음식을 찾지 못했다"
     except Exception as error:
         return None, f"규칙이 오류를 냈다 ({type(error).__name__})"
-
-
-def _parse(answer: str) -> tuple[ParsedReceipt | None, str]:
-    """(정리한 결과, 문제)를 돌려준다. 예상하지 못한 예외의 문구에는 답이 들어갈 수 있어서 종류만 남긴다."""
-    try:
-        return parse_answer(answer, default_units()), ""
-    except AnswerError as error:
-        return None, str(error)
-    except Exception as error:
-        return None, f"LLM 답을 정리하다가 오류가 났다 ({type(error).__name__})"
