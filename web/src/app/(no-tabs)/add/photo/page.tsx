@@ -11,7 +11,7 @@ import { PhotoUploader } from "./photo-uploader";
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
 // 사진 찍기와 올리기 화면 (ADD-3, 시안 07).
-// 등록 방식 선택(/add)에서 source_type=receipt 또는 photo를 붙여서 온다.
+// 등록 방식 선택(/add)에서 source_type=receipt, photo, order_capture 가운데 하나를 붙여서 온다.
 // 사진 보관에 동의하지 않았으면 동의 화면으로 보낸다 (PRIV-2).
 // 위쪽 줄은 올리기 부분(PhotoUploader)이 같이 그린다. 분석 중에는 뒤로 가기가 X로 바뀌기 때문이다.
 export default function AddPhotoPage({ searchParams }: { searchParams: SearchParams }) {

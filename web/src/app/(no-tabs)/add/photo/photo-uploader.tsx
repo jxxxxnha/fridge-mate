@@ -221,16 +221,18 @@ function Uploader({
   return (
     <>
       {view()}
-      <input
-        ref={cameraRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        onChange={handleFile}
-        className="hidden"
-        tabIndex={-1}
-        aria-hidden
-      />
+      {sourceType !== "order_capture" && (
+        <input
+          ref={cameraRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          onChange={handleFile}
+          className="hidden"
+          tabIndex={-1}
+          aria-hidden
+        />
+      )}
       <input
         ref={albumRef}
         type="file"
