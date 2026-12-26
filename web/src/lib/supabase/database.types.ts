@@ -428,6 +428,7 @@ export type Database = {
           description: string | null
           id: number
           image_url: string | null
+          is_recommendable: boolean
           recipe_type: string | null
           servings: number | null
           source: string | null
@@ -442,6 +443,7 @@ export type Database = {
           description?: string | null
           id?: never
           image_url?: string | null
+          is_recommendable?: boolean
           recipe_type?: string | null
           servings?: number | null
           source?: string | null
@@ -455,6 +457,7 @@ export type Database = {
           description?: string | null
           id?: never
           image_url?: string | null
+          is_recommendable?: boolean
           recipe_type?: string | null
           servings?: number | null
           source?: string | null
@@ -673,6 +676,7 @@ export type Database = {
         Returns: Json
       }
       consumption_calendar: { Args: { p_month: string }; Returns: Json }
+      cooking_ticket: { Args: { p_request_id: string }; Returns: Json }
       cooking_unit_factor: {
         Args: { p_ingredient_id: number; p_unit: string }
         Returns: {
@@ -680,7 +684,6 @@ export type Database = {
           factor: number
         }[]
       }
-      cooking_ticket: { Args: { p_request_id: string }; Returns: Json }
       give_image_consent: { Args: Record<PropertyKey, never>; Returns: Json }
       mark_beta_invited: { Args: { p_user_id: string }; Returns: undefined }
       redeem_invite_code: { Args: { p_code: string }; Returns: Json }

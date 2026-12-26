@@ -37,7 +37,7 @@ export async function getRecipeRecommendations(options: { ingredientIds?: number
     fetchAllRows((from, to) => supabase.from("ingredients")
       .select("id, name, is_basic_seasoning, is_always_available", { count: "exact" }).order("id").range(from, to)),
     fetchAllRows((from, to) => supabase.from("recipes")
-      .select("id, title, image_url", { count: "exact" }).order("id").range(from, to)),
+      .select("id, title, image_url", { count: "exact" }).eq("is_recommendable", true).order("id").range(from, to)),
     fetchAllRows((from, to) => supabase.from("recipe_ingredients")
       .select("recipe_id, ingredient_id, is_optional", { count: "exact" }).order("id").range(from, to)),
   ]);

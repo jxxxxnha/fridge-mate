@@ -31,7 +31,9 @@ function loadModule(relativePath, mocks, cache = new Map()) {
 // Supabase처럼 한 번에 maxRows행까지만 돌려주는 가짜 연결
 function fakeTables(rows, maxRows = 1000) {
   return (table) => {
-    let selected = rows[table];
+    let selected = table === "recipes"
+      ? rows[table].map((row) => ({ is_recommendable: true, ...row }))
+      : rows[table];
     let withCount = false;
     let from = 0;
     let to = Infinity;
@@ -74,6 +76,24 @@ function clientFor(userId, inventories, overrides = {}) {
 
 const inventory = (user_id, status = "active") => ({
   user_id, status, ingredient_id: 1, quantity: 1, unit: "개", expires_at: null,
+});
+
+test("추천 제외 레시피만 빼고 나머지 순서를 유지한다", async () => {
+  const client = clientFor("a", [inventory("a")], {
+    recipes: [
+      { id: 10, title: "일반 레시피", image_url: null },
+      { id: 11, title: "재료 목록 오류", image_url: null, is_recommendable: false },
+      { id: 12, title: "다른 일반 레시피", image_url: null },
+    ],
+    recipe_ingredients: [10, 11, 12].map((recipe_id) => ({
+      id: recipe_id, recipe_id, ingredient_id: 1, is_optional: false,
+    })),
+  });
+  const { getRecipeRecommendations } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => client },
+  });
+  const result = await getRecipeRecommendations();
+  assert.deepEqual(result.recipes.map((recipe) => recipe.recipe_id), [10, 12]);
 });
 
 test("로그인한 사용자 행만 계산하고 상태 변경을 다음 요청에 반영한다", async () => {
