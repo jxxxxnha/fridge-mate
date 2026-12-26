@@ -1,9 +1,9 @@
 import Image from "next/image";
-import { Camera, Pencil, RotateCw } from "lucide-react";
+import { Camera, Image as ImageIcon, Pencil, RotateCw, Smartphone } from "lucide-react";
 import { FlowScreen } from "@/components/flow-screen";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { AnalyzeFailureReason } from "@/lib/recognition-transform";
-import { SOURCE_TYPE_LABELS, type SourceType } from "@/lib/source-type";
+import { RETAKE_LABELS, SOURCE_TYPE_LABELS, type SourceType } from "@/lib/source-type";
 import { cn } from "@/lib/utils";
 import { StartRegistrationLink } from "../start-registration-link";
 
@@ -65,14 +65,21 @@ export function AnalyzeFailedView({
       {/* 시안(높이 844)에서 그림은 위에서 120px, 까닭 상자는 400px에 있다. 짧은 화면에서는 간격을 줄인다 */}
       <div className="flex flex-1 flex-col items-center px-5 pt-[min(4rem,7.5dvh)] pb-8 text-center">
         <div className="relative">
-          <Image
-            src={`/register/${sourceType}.webp`}
-            alt=""
-            width={132}
-            height={132}
-            unoptimized
-            className="size-33 -rotate-8 opacity-85 grayscale-40"
-          />
+          {sourceType === "order_capture" ? (
+            // 등록 방식 화면과 같다. 그림을 받기 전까지 아이콘을 둔다
+            <span className="flex size-33 items-center justify-center text-ink-sub">
+              <Smartphone aria-hidden className="size-22 -rotate-8" strokeWidth={1.2} />
+            </span>
+          ) : (
+            <Image
+              src={`/register/${sourceType}.webp`}
+              alt=""
+              width={132}
+              height={132}
+              unoptimized
+              className="size-33 -rotate-8 opacity-85 grayscale-40"
+            />
+          )}
           <span
             aria-hidden
             className="absolute right-0 bottom-0 flex size-10 items-center justify-center rounded-full bg-warn text-[22px] font-extrabold text-main-foreground"
@@ -99,13 +106,24 @@ export function AnalyzeFailedView({
       </div>
 
       <div className="sticky bottom-0 flex flex-col gap-2 border-t border-line-strong bg-background px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)]">
-        <Actions reason={reason} onRetry={onRetry} onRetake={onRetake} />
+        <Actions sourceType={sourceType} reason={reason} onRetry={onRetry} onRetake={onRetake} />
       </div>
     </FlowScreen>
   );
 }
 
-function Actions({ reason, onRetry, onRetake }: { reason: AnalyzeFailReason; onRetry: () => void; onRetake: () => void }) {
+function Actions({
+  sourceType,
+  reason,
+  onRetry,
+  onRetake,
+}: {
+  sourceType: SourceType;
+  reason: AnalyzeFailReason;
+  onRetry: () => void;
+  onRetake: () => void;
+}) {
+  const RetakeIcon = sourceType === "order_capture" ? ImageIcon : Camera;
   // 인식을 그만두고 직접 입력을 새로 고른 것으로 센다 (LOG-3)
   const manual = (variant: "main" | "sub") => (
     <StartRegistrationLink source="manual" href="/add/manual" className={cn(buttonVariants({ variant, size: "cta" }))}>
@@ -127,8 +145,8 @@ function Actions({ reason, onRetry, onRetake }: { reason: AnalyzeFailReason; onR
         </Button>
         <div className="grid grid-cols-2 gap-2">
           <Button type="button" variant="sub" size="cta" onClick={onRetake}>
-            <Camera aria-hidden className="size-4.5" />
-            다시 찍기
+            <RetakeIcon aria-hidden className="size-4.5" />
+            {RETAKE_LABELS[sourceType]}
           </Button>
           {manual("sub")}
         </div>
@@ -139,8 +157,8 @@ function Actions({ reason, onRetry, onRetake }: { reason: AnalyzeFailReason; onR
   return (
     <>
       <Button type="button" variant="main" size="cta" onClick={onRetake}>
-        <Camera aria-hidden className="size-4.5" />
-        다시 찍기
+        <RetakeIcon aria-hidden className="size-4.5" />
+        {RETAKE_LABELS[sourceType]}
       </Button>
       {manual("sub")}
     </>

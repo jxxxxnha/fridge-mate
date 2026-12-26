@@ -8,16 +8,27 @@
 
 import type { SourceType } from "@/lib/source-type"
 
+type CompressSettings = {
+  maxSide: number
+  quality: number
+  /** 줄인 뒤 폭이 이보다 좁아지는 긴 사진은 받지 않는다 */
+  minWidth?: number
+}
+
 // 종류별 긴 변 최대 길이와 JPEG 품질.
 // 베타에서 쓸 값이고 팀 확인 전이다 (결정 로그 L1-8). 바꾸게 되면 여기와 결정 로그를 같이 고치고,
 // AI 서버가 줄이는 크기(영수증은 ai-server/app/ocr.py의 MAX_LONG_SIDE)도 같이 본다. 여기만 키우면 AI 서버가 다시 줄여서 인식은 그대로다 (GitHub Issue #100).
 // - 영수증: 10장을 비교해 보니 1600px, 2400px, 원본 가운데 뚜렷하게 나은 크기가 없었다 (#132). 올린 뒤에는 되돌릴 수 없어서
 //   나중에 다시 비교할 수 있게 큰 쪽으로 둔다
 // - 주문내역 캡처: 영수증과 같은 글자 읽기를 거쳐서 같은 값을 쓴다 (#250)
+//   긴 스크롤 캡처는 줄이면 글자가 작아져서, 줄인 폭이 minWidth보다 좁아지면 올리기 전에 막는다 (높이가 폭의 4배 초과).
+//   600px인 까닭: 쇼핑앱의 작은 글자는 11pt쯤이고 휴대폰 화면 폭은 360~430pt라서, 폭 600px이면 작은 글자가 15~18px이다.
+//   지어낸 화면을 그려 AI 서버의 글자 읽기로 재 보니 작은 글자가 10px 아래로 내려가면 못 읽는 줄이 늘었다. 실제 화면은 더 복잡해서 1.5배를 둔다.
+//   보통 화면 캡처는 가장 긴 휴대폰도 폭의 2.5배 안쪽이라 걸리지 않는다. 실제 캡처로 다시 재야 한다
 // - 식재료 사진: 더 크게 보내도 VLM이 보는 양이 늘지 않아 1600px로 둔다 (#132)
-export const COMPRESS_SETTINGS: Record<SourceType, { maxSide: number; quality: number }> = {
+export const COMPRESS_SETTINGS: Record<SourceType, CompressSettings> = {
   receipt: { maxSide: 2400, quality: 0.85 },
-  order_capture: { maxSide: 2400, quality: 0.85 },
+  order_capture: { maxSide: 2400, quality: 0.85, minWidth: 600 },
   photo: { maxSide: 1600, quality: 0.8 },
 }
 
@@ -35,11 +46,27 @@ export class ImageDecodeError extends Error {
   }
 }
 
+/** 너무 긴 캡처. 줄이면 글자를 읽을 수 없어서 올리지 않는다 */
+export class ImageTooLongError extends Error {
+  constructor() {
+    super("사진이 너무 긺")
+    this.name = "ImageTooLongError"
+  }
+}
+
+/** 긴 변을 maxSide로 줄였을 때 폭이 minWidth보다 좁아지는지. 작은 사진도 비율로 본다 */
+export function isTooLong(width: number, height: number, sourceType: SourceType): boolean {
+  const { maxSide, minWidth } = COMPRESS_SETTINGS[sourceType]
+  return minWidth !== undefined && height * minWidth > width * maxSide
+}
+
 export async function compressImage(file: Blob, sourceType: SourceType): Promise<Blob> {
   const { maxSide, quality } = COMPRESS_SETTINGS[sourceType]
   const source = await decodeImage(file)
 
   try {
+    if (isTooLong(source.width, source.height, sourceType)) throw new ImageTooLongError()
+
     const { width, height } = fitInside(source.width, source.height, maxSide)
     const canvas = document.createElement("canvas")
     canvas.width = width

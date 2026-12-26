@@ -12,6 +12,13 @@ export const SOURCE_TYPE_LABELS: Record<SourceType, string> = {
   order_capture: "주문내역 캡처",
 };
 
+/** 같은 종류로 사진을 다시 고르는 버튼. 주문내역 캡처는 찍지 않고 앨범에서 고른다 */
+export const RETAKE_LABELS: Record<SourceType, string> = {
+  receipt: "다시 찍기",
+  photo: "다시 찍기",
+  order_capture: "다시 고르기",
+};
+
 /** 종류를 아직 모르거나 모르는 값일 때 쓰는 사진 화면 제목 */
 export const UNKNOWN_SOURCE_LABEL = "사진 등록";
 

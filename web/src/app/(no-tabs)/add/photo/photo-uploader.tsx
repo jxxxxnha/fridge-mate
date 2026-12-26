@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Camera, Image as ImageIcon, ReceiptText, ShoppingBasket, Smartphone, type LucideIcon } from "lucide-react";
 import { FlowScreen } from "@/components/flow-screen";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { compressImage, ImageDecodeError } from "@/lib/image-compress";
+import { compressImage, ImageDecodeError, ImageTooLongError } from "@/lib/image-compress";
 import { isMockScenario, type MockScenario } from "@/lib/mock-scenario";
 import { consentPath } from "@/lib/image-consent";
 import { ConsentRequiredError, NotLoggedInError, uploadRecognitionPhoto } from "@/lib/photo-upload";
@@ -18,7 +18,7 @@ import { AnalyzeFailedView, type AnalyzeFailReason } from "./analyze-failed-view
 import { AnalyzingView } from "./analyzing-view";
 
 // 사진 올리기 단계의 실패 (ADD-3)
-type UploadFailReason = "decode" | "upload" | "login";
+type UploadFailReason = "decode" | "too_long" | "upload" | "login";
 
 // 줄인 사진과 미리보기용 blob 주소
 type Shot = { blob: Blob; url: string };
@@ -34,22 +34,25 @@ type State =
 
 const UPLOAD_FAIL_MESSAGES: Record<UploadFailReason, string> = {
   decode: "사진을 읽지 못함",
+  // 버튼은 앨범 하나뿐이라, 다시 골라도 같은 까닭으로 막히지 않게 무엇을 할지도 적는다
+  too_long: "너무 긴 캡처 · 화면을 나눠서 캡처",
   upload: "올리지 못함",
   login: "로그인 필요",
 };
 
 // 사진 자리의 찍는 요령 (시안 07). 휴대폰 카메라가 따로 열려서, 실제로 찍을 때는 점선 틀이 보이지 않는다.
-// 그래서 시안의 "영수증을 네모 안에 맞추기" 대신 전체가 보이게 찍으라고 쓴다 (디자인 담당 결정 2026-12-26)
+// 그래서 시안의 "영수증을 네모 안에 맞추기" 대신 전체가 보이게 찍으라고 쓴다 (디자인 담당 결정 2026-12-26).
+// 주문내역 캡처는 보관하는 사진에 개인정보가 그대로 남아서, 잘라 낼 것을 올리기 전에 알린다 (#250)
 const TIPS: Record<SourceType, { icon: LucideIcon; main: string; sub: string }> = {
   receipt: { icon: ReceiptText, main: "영수증 전체가 보이게 찍기", sub: "구겨진 곳은 펴서 · 밝은 곳에서" },
-  order_capture: { icon: Smartphone, main: "주문 한 건씩 캡처하기", sub: "상품 이름과 가격이 보이게" },
+  order_capture: { icon: Smartphone, main: "주문 한 건씩 캡처하기", sub: "이름·주소·공동현관 비밀번호는 잘라 내기" },
   photo: { icon: ShoppingBasket, main: "재료가 모두 보이게 찍기", sub: "겹치지 않게 놓고 · 밝은 곳에서" },
 };
 
 // 사진 찍기와 올리기 (ADD-3, 시안 07), 분석 중(analyzing-view.tsx)과 인식 실패(analyze-failed-view.tsx) (ADD-7).
 // 찍거나 고르면 바로 줄여서 사진 보관함에 올리고, 이어서 분석을 요청한다.
 // 분석이 끝나면 확인 화면(ADD-5)으로 가고, 실패하면 이 화면에서 [다시 찍기] [직접 입력]을 준다.
-// 종류(영수증·식재료 사진)는 주소의 source_type으로 받는다. 종류마다 줄이는 크기가 다르다.
+// 종류(영수증·식재료 사진·주문내역 캡처)는 주소의 source_type으로 받는다. 종류마다 줄이는 크기가 다르다.
 export function PhotoUploader() {
   const searchParams = useSearchParams();
   const sourceType = searchParams.get("source_type");
@@ -58,9 +61,8 @@ export function PhotoUploader() {
   const mockParam = searchParams.get("mock_scenario");
   const mockScenario = isMockScenario(mockParam) ? mockParam : undefined;
 
-  // 주소를 손으로 고쳐서 모르는 종류가 오면 등록 방식 선택으로 돌려보낸다.
-  // 주문내역 캡처는 등록 화면과 동의 문구를 넣을 때 연다. 그 전에는 주소로 들어와도 사진을 고를 수 없다 (#250)
-  if (!isSourceType(sourceType) || sourceType === "order_capture") {
+  // 주소를 손으로 고쳐서 모르는 종류가 오면 등록 방식 선택으로 돌려보낸다
+  if (!isSourceType(sourceType)) {
     return (
       <FlowScreen title={UNKNOWN_SOURCE_LABEL} fallback="/add">
         <div className="flex items-center justify-between gap-3 px-5 py-2">
@@ -204,6 +206,10 @@ function Uploader({
       compressed = await compressImage(file, sourceType);
     } catch (error) {
       if (visit !== visitRef.current) return;
+      if (error instanceof ImageTooLongError) {
+        setState({ step: "failed", reason: "too_long" });
+        return;
+      }
       if (!(error instanceof ImageDecodeError)) console.error("사진 줄이기 실패", error);
       setState({ step: "failed", reason: "decode" });
       return;
@@ -268,7 +274,7 @@ function Uploader({
   }
 }
 
-// 사진 고르기 화면 (시안 07): 어두운 사진 자리, 아래에 [앨범] [촬영].
+// 사진 고르기 화면 (시안 07): 어두운 사진 자리, 아래에 [앨범] [촬영]. 주문내역 캡처는 찍을 것이 없어 [앨범]만 둔다.
 // 사진을 읽지 못했거나 올리지 못했을 때도 이 화면이고, 버튼 위에 까닭과 다음 행동을 보여 준다 (DESIGN.md 2장)
 function FinderView({
   sourceType,
@@ -289,6 +295,7 @@ function FinderView({
   const { icon: Icon, main, sub } = TIPS[sourceType];
   const smallButton = cn(buttonVariants({ variant: "sub", size: "cta" }), "h-11 shrink-0");
   const failedShot = failed?.shot;
+  const albumOnly = sourceType === "order_capture";
 
   return (
     <FlowScreen title={SOURCE_TYPE_LABELS[sourceType]} fallback="/add">
@@ -331,15 +338,17 @@ function FinderView({
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-2">
-          <Button type="button" variant="sub" size="cta" onClick={onAlbum}>
+        <div className={cn("grid gap-2", !albumOnly && "grid-cols-2")}>
+          <Button type="button" variant={albumOnly ? "main" : "sub"} size="cta" onClick={onAlbum}>
             <ImageIcon aria-hidden className="size-5" />
             앨범
           </Button>
-          <Button type="button" variant="main" size="cta" onClick={onCamera}>
-            <Camera aria-hidden className="size-5" />
-            촬영
-          </Button>
+          {!albumOnly && (
+            <Button type="button" variant="main" size="cta" onClick={onCamera}>
+              <Camera aria-hidden className="size-5" />
+              촬영
+            </Button>
+          )}
         </div>
       </div>
     </FlowScreen>
