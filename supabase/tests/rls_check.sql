@@ -594,9 +594,11 @@ begin
       has_table_privilege('service_role', 'public.recipe_social_metadata', 'select')
       and has_table_privilege('service_role', 'public.recipe_social_metadata', 'insert')
       and has_table_privilege('service_role', 'public.recipe_social_metadata', 'update')
-      and has_table_privilege('service_role', 'public.recipe_social_metadata', 'delete'))::text);
+      and has_table_privilege('service_role', 'public.recipe_social_metadata', 'delete'))::text),
+    ('영상 정보 표에 행 단위 보안이 켜져 있음', 'true', (
+      select c.relrowsecurity::text from pg_class c where c.oid = 'public.recipe_social_metadata'::regclass));
 
-  -- 23505: 중복, 23503: 가리키는 레시피가 없음, 23514: 값 규칙에 안 맞음
+  -- 23505: 중복, 23503: 가리키는 레시피가 없음, 23502: 꼭 넣을 칸이 빔, 23514: 값 규칙에 안 맞음
   insert into rls_result (test, expected, actual) values
     ('같은 recipe_id로 영상 정보 두 번', 'error 23505', pg_temp.admin_try(format(
       $q$insert into public.recipe_social_metadata (recipe_id, video_url, video_title, channel_name, reviewed_at, is_video_active)
@@ -604,6 +606,9 @@ begin
     ('없는 recipe_id로 영상 정보', 'error 23503', pg_temp.admin_try(
       $q$insert into public.recipe_social_metadata (recipe_id, video_url, video_title, channel_name, reviewed_at, is_video_active)
          values (-1, 'https://example.com/x', 'x', 'x', '2026-12-26', true)$q$)),
+    ('영상 링크 표시 여부를 안 넣음 (기본값 없음)', 'error 23502', pg_temp.admin_try(format(
+      $q$insert into public.recipe_social_metadata (recipe_id, video_url, video_title, channel_name, reviewed_at)
+         values (%s, 'https://example.com/x', 'x', 'x', '2026-12-26')$q$, s_plain))),
     ('https가 아닌 영상 주소', 'error 23514', pg_temp.admin_try(format(
       $q$update public.recipe_social_metadata set video_url = 'http://example.com/x' where recipe_id = %s$q$, s_rec))),
     ('같은 출처와 원본 ID로 레시피 두 번', 'error 23505', pg_temp.admin_try(
