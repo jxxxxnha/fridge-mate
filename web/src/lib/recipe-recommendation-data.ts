@@ -1,7 +1,15 @@
 import "server-only";
 
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
-import { groupRecipes, recommendRecipes, type RecommendationInput, type RecommendedRecipe } from "@/lib/recipe-recommendation";
+import {
+  byFewestMissing,
+  createRecipeComparer,
+  groupRecipes,
+  recommendRecipes,
+  type RecommendationInput,
+  type RecommendedRecipe,
+} from "@/lib/recipe-recommendation";
+import { matchRecipes } from "@/lib/recipe-search";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import { createClient } from "@/lib/supabase/server";
 
@@ -11,6 +19,8 @@ export type DisplayRecipe = RecommendedRecipe & {
   missing_ingredients: { ingredient_id: number; name: string }[];
   /** 이 레시피에 쓰는 임박 재료. 순서는 uses_expiring_ids와 같다 */
   expiring_ingredients: { ingredient_id: number; name: string }[];
+  /** 이 레시피에 든 제외 재료(못 먹는 재료). 검색 결과에만 있다. 추천은 제외 재료가 든 레시피를 뺀다 */
+  excluded_ingredients?: { ingredient_id: number; name: string }[];
 };
 
 export type DisplayRecommendationResult = {
@@ -23,12 +33,22 @@ export type DisplayRecommendationResult = {
 
 export class RecommendationUnauthorizedError extends Error {}
 
+type RecipeIngredientRow = {
+  recipe_id: number;
+  ingredient_id: number | null;
+  is_optional: boolean;
+  /** 재료 원문. 검색할 때만 읽는다 */
+  raw_text?: string;
+};
+
 // 기본 양념 체크 목록에는 넣지 않고, 추천의 보유 비율에서만 제외한다.
 const RECIPE_SEASONING_NAMES = new Set(["우스터소스", "쌈장", "두반장", "육수", "버섯마늘소금"]);
 
-export async function getRecipeRecommendations(
-  options: { ingredientIds?: number[]; includeNeedsMore?: boolean } = {},
-): Promise<DisplayRecommendationResult> {
+/**
+ * 추천과 검색이 같이 쓰는 자료를 읽는다. 로그인한 사용자의 냉장고와 재료 설정, 사전, 추천 대상 레시피다.
+ * 별명과 재료 원문은 검색할 때만 읽는다. 레시피 재료가 1만 줄이 넘어 원문까지 읽으면 받는 양이 는다.
+ */
+async function loadRecipeData({ forSearch }: { forSearch: boolean }) {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   // 인증 서버의 5xx나 네트워크 장애는 로그인 문제가 아니라 잠깐의 장애다 (냉장고 목록, 분석 요청과 같은 기준).
@@ -37,7 +57,7 @@ export async function getRecipeRecommendations(
   if (authError || !user) throw new RecommendationUnauthorizedError("로그인 필요");
 
   // 사용자별 행은 RLS에 더해 user_id로 한 번 더 제한한다. 캐시하지 않아 상태 변경을 즉시 반영한다.
-  const [inventoryResult, prefsResult, ingredientsResult, recipesResult, recipeIngredientsResult] = await Promise.all([
+  const [inventoryResult, prefsResult, ingredientsResult, recipesResult, recipeIngredientsResult, aliasesResult] = await Promise.all([
     supabase.from("inventory").select("ingredient_id, quantity, unit, expires_at").eq("user_id", user.id).eq("status", "active"),
     supabase.from("user_ingredient_prefs").select("ingredient_id, kind").eq("user_id", user.id),
     // 사전·레시피 표는 1000행을 넘을 수 있어 나눠 읽는다.
@@ -45,13 +65,20 @@ export async function getRecipeRecommendations(
       .select("id, name, is_basic_seasoning, is_always_available", { count: "exact" }).order("id").range(from, to)),
     fetchAllRows((from, to) => supabase.from("recipes")
       .select("id, title, image_url", { count: "exact" }).eq("is_recommendable", true).order("id").range(from, to)),
-    fetchAllRows((from, to) => supabase.from("recipe_ingredients")
-      .select("recipe_id, ingredient_id, is_optional", { count: "exact" }).order("id").range(from, to)),
+    fetchAllRows<RecipeIngredientRow>((from, to) => forSearch
+      ? supabase.from("recipe_ingredients")
+        .select("recipe_id, ingredient_id, is_optional, raw_text", { count: "exact" }).order("id").range(from, to)
+      : supabase.from("recipe_ingredients")
+        .select("recipe_id, ingredient_id, is_optional", { count: "exact" }).order("id").range(from, to)),
+    forSearch
+      ? fetchAllRows((from, to) => supabase.from("ingredient_aliases")
+        .select("ingredient_id, alias", { count: "exact" }).order("id").range(from, to))
+      : { data: [], error: null },
   ]);
 
-  if (inventoryResult.error || prefsResult.error || ingredientsResult.error || recipesResult.error || recipeIngredientsResult.error) {
+  if (inventoryResult.error || prefsResult.error || ingredientsResult.error || recipesResult.error || recipeIngredientsResult.error || aliasesResult.error) {
     throw new Error("추천 데이터 조회 실패", {
-      cause: inventoryResult.error ?? prefsResult.error ?? ingredientsResult.error ?? recipesResult.error ?? recipeIngredientsResult.error,
+      cause: inventoryResult.error ?? prefsResult.error ?? ingredientsResult.error ?? recipesResult.error ?? recipeIngredientsResult.error ?? aliasesResult.error,
     });
   }
 
@@ -60,14 +87,10 @@ export async function getRecipeRecommendations(
   if (!water) throw new Error("사전에 항상 있는 재료가 없다");
 
   const ingredient_names = Object.fromEntries(ingredients.map(({ id, name }) => [id, name]));
-  const selectedIds = [...new Set(options.ingredientIds ?? [])]
-    .filter((id) => Number.isSafeInteger(id) && id > 0 && Object.hasOwn(ingredient_names, id))
-    .slice(0, 10);
-  const selectedIdSet = new Set(selectedIds);
-  const recipeIngredientsById = new Map<number, { ingredient_id: number | null; is_optional: boolean }[]>();
+  const recipeIngredientsById = new Map<number, RecipeIngredientRow[]>();
   for (const item of recipeIngredientsResult.data) {
     const rows = recipeIngredientsById.get(item.recipe_id) ?? [];
-    rows.push({ ingredient_id: item.ingredient_id, is_optional: item.is_optional });
+    rows.push(item);
     recipeIngredientsById.set(item.recipe_id, rows);
   }
 
@@ -86,10 +109,7 @@ export async function getRecipeRecommendations(
   };
 
   const recipeById = new Map(recipesResult.data.map((recipe) => [recipe.id, recipe]));
-  const toDisplayRecipes = (results: RecommendedRecipe[]): DisplayRecipe[] => results.filter((result) =>
-    selectedIds.length === 0 || (recipeIngredientsById.get(result.recipe_id) ?? [])
-      .some(({ ingredient_id, is_optional }) => !is_optional && ingredient_id !== null && selectedIdSet.has(ingredient_id)),
-  ).map((result) => {
+  const toDisplayRecipe = (result: RecommendedRecipe): DisplayRecipe => {
     const recipe = recipeById.get(result.recipe_id);
     if (!recipe) throw new Error(`레시피 ${result.recipe_id}의 정보가 없다`);
     return {
@@ -108,16 +128,66 @@ export async function getRecipeRecommendations(
         return name ? [{ ingredient_id, name }] : [];
       }),
     };
-  });
+  };
+
+  return { input, recipes: recipesResult.data, ingredients, aliases: aliasesResult.data, recipeIngredientsById, toDisplayRecipe };
+}
+
+export async function getRecipeRecommendations(
+  options: { ingredientIds?: number[]; includeNeedsMore?: boolean } = {},
+): Promise<DisplayRecommendationResult> {
+  const { input, recipeIngredientsById, toDisplayRecipe } = await loadRecipeData({ forSearch: false });
+  const { ingredient_names } = input;
+  const selectedIds = [...new Set(options.ingredientIds ?? [])]
+    .filter((id) => Number.isSafeInteger(id) && id > 0 && Object.hasOwn(ingredient_names, id))
+    .slice(0, 10);
+  const selectedIdSet = new Set(selectedIds);
+  const toDisplayRecipes = (results: RecommendedRecipe[]): DisplayRecipe[] => results.filter((result) =>
+    selectedIds.length === 0 || (recipeIngredientsById.get(result.recipe_id) ?? [])
+      .some(({ ingredient_id, is_optional }) => !is_optional && ingredient_id !== null && selectedIdSet.has(ingredient_id)),
+  ).map(toDisplayRecipe);
 
   // 거를 재료 없이 부르면 레시피 전체가 "재료가 더 필요한 레시피"가 되므로 나누지 않는다
   const grouped = options.includeNeedsMore && selectedIds.length > 0 ? groupRecipes(input) : null;
   return {
-    has_inventory: inventoryResult.data.length > 0,
+    has_inventory: input.inventory.length > 0,
     ...(selectedIds.length > 0 ? {
       filtered_ingredients: selectedIds.map((ingredient_id) => ({ ingredient_id, name: ingredient_names[ingredient_id] })),
     } : {}),
     recipes: toDisplayRecipes(grouped ? grouped.recommended : recommendRecipes(input).recipes),
     ...(grouped ? { needs_more_recipes: toDisplayRecipes(grouped.needs_more) } : {}),
   };
+}
+
+/**
+ * 이름이나 재료에 검색어가 든 레시피를 찾는다. 냉장고가 비었거나 재료가 부족해도 돌려준다.
+ * 이름에 검색어가 든 레시피가 먼저이고, 그 안에서는 부족한 재료가 적은 순서다.
+ * 제외 재료가 든 레시피는 빼지 않고 excluded_ingredients에 적는다. 이름을 알고 찾았는데 없으면 없는 레시피로 보인다.
+ */
+export async function searchRecipes(query: string): Promise<DisplayRecipe[]> {
+  const { input, recipes, ingredients, aliases, recipeIngredientsById, toDisplayRecipe } = await loadRecipeData({ forSearch: true });
+  const matched = matchRecipes(query, {
+    recipes: recipes.map(({ id, title }) => ({
+      id,
+      title,
+      ingredients: (recipeIngredientsById.get(id) ?? []).map(({ ingredient_id, raw_text = "" }) => ({ ingredient_id, raw_text })),
+    })),
+    ingredients,
+    aliases,
+  });
+
+  const compare = createRecipeComparer(input);
+  const excluded = new Set(input.excluded_ids);
+  return input.recipes
+    .filter(({ recipe_id }) => matched.has(recipe_id))
+    .flatMap((recipe) => compare(recipe) ?? [])
+    .sort((a, b) => Number(matched.get(b.recipe.recipe_id)) - Number(matched.get(a.recipe.recipe_id)) || byFewestMissing(a, b))
+    .map(({ recipe }) => {
+      const excludedIds = new Set((recipeIngredientsById.get(recipe.recipe_id) ?? [])
+        .flatMap(({ ingredient_id }) => ingredient_id !== null && excluded.has(ingredient_id) ? [ingredient_id] : []));
+      return {
+        ...toDisplayRecipe(recipe),
+        excluded_ingredients: [...excludedIds].map((ingredient_id) => ({ ingredient_id, name: input.ingredient_names[ingredient_id] })),
+      };
+    });
 }

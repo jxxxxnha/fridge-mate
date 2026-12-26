@@ -54,6 +54,8 @@ export type ComparedRecipe = {
   coverage: number;
   /** 양념을 뺀 부족한 필수 재료 수. 점수와 추천 이유의 "부족 재료 n개"와 같다 */
   missing_core_count: number;
+  /** 양념을 뺀 필수 재료 수. 0이면 비교할 재료가 없는 레시피라 추천에서 뺀다 */
+  core_count: number;
 };
 
 type RecipeInput = RecommendationInput["recipes"][number];
@@ -80,18 +82,14 @@ export function groupRecipes(
   for (const recipe of input.recipes) {
     if (recipe.ingredients.some(({ ingredient_id }) => ingredient_id !== null && excluded.has(ingredient_id))) continue;
     const compared = compare(recipe);
-    if (!compared) continue;
+    if (!compared || compared.core_count === 0) continue;
     (compared.coverage >= MIN_COVERAGE ? recommended : needsMore).push(compared);
   }
 
   recommended.sort((a, b) => b.recipe.score - a.recipe.score
     || a.missing_core_count - b.missing_core_count
     || a.recipe.recipe_id - b.recipe.recipe_id);
-  // 부족한 필수 재료 수가 같으면 카드에 보이는 부족한 재료(양념 포함)가 적은 것부터 놓는다
-  needsMore.sort((a, b) => a.missing_core_count - b.missing_core_count
-    || a.recipe.missing_ingredient_ids.length - b.recipe.missing_ingredient_ids.length
-    || b.recipe.score - a.recipe.score
-    || a.recipe.recipe_id - b.recipe.recipe_id);
+  needsMore.sort(byFewestMissing);
   return {
     recommended: recommended.map(({ recipe }) => recipe),
     needs_more: needsMore.map(({ recipe }) => recipe),
@@ -99,9 +97,20 @@ export function groupRecipes(
 }
 
 /**
+ * 부족한 재료가 적은 순서. 재료가 더 필요한 레시피와 검색 결과에 쓴다.
+ * 부족한 필수 재료 수가 같으면 카드에 보이는 부족한 재료(양념 포함)가 적은 것부터 놓는다.
+ */
+export function byFewestMissing(a: ComparedRecipe, b: ComparedRecipe): number {
+  return a.missing_core_count - b.missing_core_count
+    || a.recipe.missing_ingredient_ids.length - b.recipe.missing_ingredient_ids.length
+    || b.recipe.score - a.recipe.score
+    || a.recipe.recipe_id - b.recipe.recipe_id;
+}
+
+/**
  * 레시피를 냉장고와 비교해 부족한 재료와 점수를 구하는 함수를 만든다.
  * 제외 재료와 추천 조건은 보지 않는다. 그 둘은 부르는 쪽에서 정한다.
- * 비교할 필수 재료가 없거나 부족한 재료의 이름을 모르는 레시피는 null이다.
+ * 부족한 재료의 이름을 모르는 레시피는 null이다.
  */
 export function createRecipeComparer(
   input: Omit<RecommendationInput, "excluded_ids" | "recipes">,
@@ -125,10 +134,9 @@ export function createRecipeComparer(
       .filter((ingredient) => !ingredient.is_optional && ingredient.ingredient_id !== null)
       .map((ingredient) => ingredient.ingredient_id as number))];
     const core = required.filter((id) => !scoreSeasonings.has(id));
-    if (core.length === 0) return null;
 
     const owned = core.filter((id) => available.has(id));
-    const coverage = owned.length / core.length;
+    const coverage = core.length > 0 ? owned.length / core.length : 0;
     const missingCore = core.filter((id) => !available.has(id));
     // 체크하지 않았어도 냉장고에 넣어 둔 양념은 있는 것으로 본다 (레시피 상세와 같은 기준).
     const missingSeasonings = required.filter((id) =>
@@ -161,6 +169,7 @@ export function createRecipeComparer(
       },
       coverage,
       missing_core_count: missingCore.length,
+      core_count: core.length,
     };
   };
 }

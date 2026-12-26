@@ -4,6 +4,8 @@ import { isUuid } from "./uuid";
 export type RecipesFrom = "notification" | "ingredient";
 
 type RecipesPathOptions = {
+  /** 레시피 검색어. 있으면 나머지 조건은 쓰지 않는다 */
+  query?: string;
   ingredientIds?: readonly number[];
   from?: RecipesFrom;
   /** 알림 한 통의 번호. 알림을 누른 기록(notification_clicked)을 보낸 알림(notification_sent)과 잇는다 */
@@ -11,7 +13,8 @@ type RecipesPathOptions = {
 };
 
 /** 추천 목록 주소를 만드는 공통 함수. */
-export function recipesPath({ ingredientIds = [], from, notificationId }: RecipesPathOptions = {}): string {
+export function recipesPath({ query, ingredientIds = [], from, notificationId }: RecipesPathOptions = {}): string {
+  if (query) return `/recipes?${new URLSearchParams({ q: query })}`;
   // 로그인 복귀 주소는 사전 조회 전이므로 후보를 모두 보존한다. 서버가 유효한 앞 10개를 고른다.
   const ids = [...new Set(ingredientIds.filter((id) => Number.isSafeInteger(id) && id > 0))];
   const params = [];
