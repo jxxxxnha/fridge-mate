@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 export type DetailIngredient = {
   id: number;
   name: string;
+  rawText: string;
   optional: boolean;
   needed: string | null;
   held: string | null;
@@ -75,7 +76,7 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
 
   for (const row of rows) {
     const ingredient = row.ingredient;
-    const base = { id: row.id, name: ingredient?.name ?? row.raw_text, optional: row.is_optional, needed: amount(row.quantity, row.unit), held: null };
+    const base = { id: row.id, name: ingredient?.name ?? row.raw_text, rawText: row.raw_text, optional: row.is_optional, needed: amount(row.quantity, row.unit), held: null };
     if (!ingredient || row.ingredient_id == null) {
       unknown.push({ ...base, state: "unknown" });
       continue;
