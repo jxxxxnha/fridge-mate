@@ -48,7 +48,11 @@ export const PRIVACY_POLICY: readonly PolicySection[] = [
     blocks: [
       {
         kind: "text",
-        text: "영수증 사진은 Supabase Storage에 보관하고 Railway의 AI 서버에서 읽습니다. AI 서버는 영수증 사진 자체를 Google Gemini API에 보내지 않습니다. 카드번호·전화번호·회원번호·주소를 가린 영수증 글자를 Google Gemini API에 보내 품목을 정리합니다. 식재료 사진은 인식을 위해 Google Gemini API에 보냅니다. 사진 보관에 동의하지 않으면 사진 업로드와 분석을 하지 않습니다.",
+        text: "영수증 사진은 Supabase Storage에 보관하고 Railway의 AI 서버에서 읽습니다. 보관하는 사진은 개인정보를 가리지 않은 그대로입니다. AI 서버는 영수증 사진 자체를 Google Gemini API에 보내지 않습니다. 개인정보를 가린 영수증 글자를 Google Gemini API에 보내 품목을 정리합니다. 식재료 사진은 인식을 위해 Google Gemini API에 보냅니다. 사진 보관에 동의하지 않으면 사진 업로드와 분석을 하지 않습니다.",
+      },
+      {
+        kind: "text",
+        text: "영수증 글자에서 가리는 개인정보는 카드번호, 전화번호, 회원번호, 회원 이름, 주소, 가게 대표자·계산원 이름, 계좌번호입니다. 영수증 대신 쇼핑앱 주문내역 캡처를 올리는 경우에 대비해, 받는사람·배송지·배송 요청사항·공동현관 비밀번호가 적힌 줄과 주문번호·운송장번호는 빼고 보냅니다. 가리거나 뺄 글자는 자동으로 찾기 때문에, 글자를 잘못 읽거나 찾지 못하면 일부가 남을 수 있습니다.",
       },
     ],
   },
@@ -86,7 +90,10 @@ export const PRIVACY_POLICY: readonly PolicySection[] = [
         items: [
           { term: "받는 곳", detail: "Google (계약 법인 Google Cloud Korea LLC)" },
           { term: "연락처", detail: "googlekrsupport@google.com" },
-          { term: "보내는 정보", detail: "카드번호·전화번호·회원번호·주소를 가린 영수증 글자, 찍은 위치 같은 사진 정보를 뺀 식재료 사진" },
+          {
+            term: "보내는 정보",
+            detail: "카드번호·전화번호·주소 같은 개인정보를 가린 영수증 글자(가리는 항목은 위 \"사진과 AI 처리\"에서 안내), 찍은 위치 같은 사진 정보를 뺀 식재료 사진",
+          },
           { term: "나라", detail: "Google이나 대리인의 시설이 있는 나라. 특정 나라로 정해져 있지 않음" },
           { term: "보내는 때와 방법", detail: "사진을 분석할 때마다 AI 서버가 암호화된 통신(HTTPS)으로 보냄" },
           { term: "목적", detail: "영수증 품목 정리, 식재료 사진 인식" },
