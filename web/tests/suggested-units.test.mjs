@@ -7,7 +7,7 @@ import { createLoader } from "./load-module.mjs";
 const load = createLoader();
 const { initialUnit, suggestedUnits } = load("lib/suggested-units");
 const { compareAmounts, roughWeight, UNITS } = load("lib/units");
-const { convertQuantityText, buildInventoryUpdate } = load("lib/inventory-edit");
+const { changeQuantityUnit, convertQuantityText, buildInventoryUpdate } = load("lib/inventory-edit");
 const { buildInventoryDraft } = load("lib/manual-entry");
 const { blankDraft, packagePreview, selectIngredient } = load("lib/review-draft");
 
@@ -92,6 +92,21 @@ test("상세에서 단위를 바꾸면 양이 그대로가 되게 수량을 바�
   assert.equal(convertQuantityText("", "통", "g", cabbage), "");
 });
 
+test("상세에서 단위를 여러 번 바꿔도 화면에 보인 양이 이어진다", () => {
+  const cabbage = weightsOf("양배추");
+  const press = (quantity, unit, ...units) => {
+    let state = { quantity, typed: { quantity, unit } };
+    return units.map((next) => (state = changeQuantityUnit(state.typed, next, cabbage)).quantity);
+  };
+  assert.deepEqual(press("1", "통", "g", "통", "g"), ["2500", "1", "2500"]);
+  // 반올림한 값에서 다시 계산하지 않는다
+  assert.deepEqual(press("333", "g", "통", "g"), ["0.1332", "333"]);
+  assert.deepEqual(press("1", "통", "팩", "g"), ["1", "2500"]);
+  // 환산값이 없는 단위로 저장된 재료
+  assert.deepEqual(press("2", "팩", "통", "g"), ["2", "5000"]);
+  assert.deepEqual(press("3", "봉", "kg", "g"), ["3", "3000"]);
+});
+
 test("통 단위를 그대로 저장한다", () => {
   const shelfLife = { shelf_life_fridge_days: 7, shelf_life_freezer_days: 300, shelf_life_room_days: null };
   const saved = buildInventoryDraft(
@@ -142,6 +157,9 @@ test("확인 화면에서 재료를 고르면 맞는 단위를 채우고, AI가 
     selectIngredient({ ...added, unit: "봉" }, reviewIngredient("당근", 2), reviewIngredient("양배추", 1)).unit,
     "봉",
   );
+  // AI가 읽은 단위가 비어 화면에서 채운 통도 재료를 바꾸면 다시 채운다
+  const filled = selectIngredient({ ...added, ai_index: 0, unit: null }, reviewIngredient("양배추", 1));
+  assert.equal(selectIngredient(filled, reviewIngredient("당근", 2), reviewIngredient("양배추", 1)).unit, "개");
   const recognized = { ...blankDraft(1, "2026-12-26"), ai_index: 0, unit: "봉", quantity: 1 };
   assert.equal(selectIngredient(recognized, reviewIngredient("양배추", 1)).unit, "봉");
   assert.equal(selectIngredient({ ...recognized, unit: "판" }, reviewIngredient("양배추", 1)).unit, "통");

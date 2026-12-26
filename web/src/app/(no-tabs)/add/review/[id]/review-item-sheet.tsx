@@ -168,7 +168,9 @@ function SheetBody({
               onSelect={({ id: ingredientId }) => {
                 const row = ingredients.find((item) => item.id === ingredientId);
                 if (!row) return;
-                const next = selectIngredient(draft, row, ingredient);
+                // 단위가 AI가 읽은 그대로면 앞 재료를 따라 채운 값이 아니다
+                const unitFromAi = initial.ai_index !== null && draft.unit === initial.unit;
+                const next = selectIngredient(draft, row, unitFromAi ? undefined : ingredient);
                 setDraft(next);
                 setExpiresText(next.expires_source === "user" ? expiresText : (next.expires_at ?? ""));
                 setSearching(false);

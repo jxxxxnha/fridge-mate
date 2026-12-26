@@ -24,7 +24,7 @@ import { Input } from "@/components/ui/input";
 import { isNoExpiry, type ShelfLife, type StorageType } from "@/lib/expiry";
 import {
   buildInventoryUpdate,
-  convertQuantityText,
+  changeQuantityUnit,
   EXPIRES_SOURCE_LABELS,
   INVENTORY_SOURCE_LABELS,
   QUANTITY_NOT_POSITIVE,
@@ -106,8 +106,7 @@ export function DetailForm({
 
   const [quantity, setQuantity] = useState(formatReviewQuantity(current.quantity));
   const [unit, setUnit] = useState(current.unit);
-  // 사용자가 마지막으로 친 수량과 그때의 단위. 단위를 바꾸면 늘 이 값에서 계산한다.
-  // 화면에 보이는 값에서 다시 계산하면 g → 통 → g으로 오갈 때 반올림한 만큼 양이 달라진다
+  // 사용자가 마지막으로 친 수량과 그때의 단위. 단위를 바꾸면 늘 이 값에서 계산한다 (changeQuantityUnit)
   const [typed, setTyped] = useState({ quantity, unit });
   const weight = roughWeight(Number(quantity), unit, unitWeights);
   const [storageType, setStorageType] = useState<StorageType>(current.storage_type);
@@ -290,7 +289,9 @@ export function DetailForm({
           value={isUnit(unit) ? unit : null}
           onChange={(value) => {
             // g↔kg, 통↔g처럼 바꿀 수 있는 단위면 양이 그대로가 되게 수량 숫자도 바꾼다 (2000g → 2kg)
-            setQuantity(convertQuantityText(typed.quantity, typed.unit, value, unitWeights));
+            const next = changeQuantityUnit(typed, value, unitWeights);
+            setQuantity(next.quantity);
+            setTyped(next.typed);
             setUnit(value);
           }}
           errorId={errorId("unit")}
