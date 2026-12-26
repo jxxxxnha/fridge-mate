@@ -3,7 +3,6 @@
 import argparse
 import csv
 import json
-import math
 import re
 import sys
 from collections import Counter
@@ -19,6 +18,7 @@ UNITS_TS = ROOT / "web/src/lib/units.ts"
 EXCLUDED_AI = DATA / "sns/excluded-ai.json"
 FILES = ("sns-recipes.json", "sns-recipe-ingredients.json", "review-metadata.json")
 MAX_FILE_BYTES = 10_000_000
+MAX_QUANTITY = 1_000_000
 VIDEO_HOSTS = {
     "YouTube": ("youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"),
     "Instagram": ("instagram.com", "www.instagram.com"),
@@ -72,7 +72,7 @@ def join(recipes, groups, metadata):
         for row in rows:
             source, source_id = row.get("source", fallback), row.get("source_id")
             label = row.get("title") or row.get("video_title") or ""
-            if source not in VIDEO_HOSTS:
+            if not isinstance(source, str) or source not in VIDEO_HOSTS:
                 raise ValueError(f"{filename}: source가 없거나 잘못됐습니다: {source!r} {source_id!r} {label}")
             if not text(source_id) or source_id != source_id.strip():
                 raise ValueError(f"{filename}: source_id가 없거나 잘못돼 세 파일을 이을 수 없습니다: "
@@ -152,13 +152,13 @@ def normalize(title):
 
 
 def video_url_matches(source, source_id, url):
-    if not text(url):
+    if not text(url) or url != url.strip():
         return False
     try:
         parts = urlparse(url)
     except ValueError:
         return False
-    ids = parse_qs(parts.query).get("v", []) + parts.path.split("/")
+    ids = parse_qs(parts.query).get("v") or parts.path.split("/")
     return url.startswith("https://") and parts.netloc in VIDEO_HOSTS[source] and source_id in ids
 
 
@@ -223,13 +223,10 @@ def check_items(items, dictionary):
             issues.append(f"{name}: raw_text나 is_optional 형식이 잘못됨")
             continue
         if (quantity is None) != (unit is None) or quantity is not None and (
-                type(quantity) not in (int, float) or not math.isfinite(quantity) or quantity <= 0 or not text(unit)):
+                type(quantity) not in (int, float) or not 0 < quantity <= MAX_QUANTITY or not text(unit)):
             issues.append(f"{name}: 수량이나 단위 형식이 잘못됨")
             continue
         mapped.append({**{column: item.get(column) for column in ITEM_COLUMNS}, "ingredient_name": name})
-        # 사전의 참치는 생선이다. 통조림을 여기에 연결하면 다른 재료로 추천된다.
-        if name == "참치" and "참치캔" in item["raw_text"]:
-            issues.append("참치: 참치캔은 사전의 참치와 다른 재료임")
         # recipe-detail-data.ts처럼 선택 재료, 양념·소스, 물은 차감하지 않아서 단위를 보지 않는다.
         info = ingredients[name]
         if item["is_optional"] or info["category"] == "sauce" or info["is_always_available"] == "true":

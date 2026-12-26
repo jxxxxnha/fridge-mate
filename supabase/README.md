@@ -47,7 +47,7 @@ SNS 레시피는 `seed.sql`에 합치지 않고 따로 넣는다. 파일 양식,
 
    PowerShell에서는 `<`를 쓸 수 없고 파이프로 넘기면 한글이 깨질 수 있으니 Git Bash에서 돌린다. `npx supabase db query --file`은 시험용 DB에서 여러 문장을 한 번에 실행하지 못한다.
 
-4. 개발용 DB에 넣는다. 출력의 `Target: project ...`가 개발용인지 확인한다.
+4. 개발용 DB에 넣는다. 출력의 `Target: project ...`가 개발용인지 확인하고, 확인 질문이 나오면 그때 승인한다.
 
    ```sh
    npx supabase db query --remote --file scripts/output/sns.sql

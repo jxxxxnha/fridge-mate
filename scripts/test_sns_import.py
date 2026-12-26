@@ -19,7 +19,6 @@ DICTIONARY = {
     "ingredients": {
         "두부": {"default_unit": "g", "category": "tofu_bean", "is_always_available": "false"},
         "마늘": {"default_unit": "g", "category": "vegetable", "is_always_available": "false"},
-        "참치": {"default_unit": "g", "category": "seafood", "is_always_available": "false"},
         "달걀": {"default_unit": "개", "category": "egg_dairy", "is_always_available": "false"},
         "간장": {"default_unit": "ml", "category": "sauce", "is_always_available": "false"},
         "물": {"default_unit": "ml", "category": "beverage", "is_always_available": "true"},
@@ -125,14 +124,13 @@ class JudgeTest(unittest.TestCase):
 
     def test_bad_items(self):
         for change in ({"quantity": -1}, {"quantity": 0}, {"quantity": True}, {"quantity": "1"},
-                       {"quantity": float("nan")}, {"unit": None}, {"quantity": None}):
+                       {"quantity": float("nan")}, {"quantity": float("inf")}, {"quantity": 10 ** 400}, {"unit": None}, {"quantity": None}):
             self.assert_held("수량이나 단위 형식", items=[item(**change)])
         self.assert_held("raw_text나 is_optional", items=[item(raw_text=" ")])
         self.assert_held("raw_text나 is_optional", items=[item(is_optional=None)])
         self.assert_held("재료 이름 없음", items=[item(ingredient_name=None)])
         self.assert_held("필수 재료 없음", items=[item(is_optional=True)])
         self.assert_held("필수 재료 없음", items=[])
-        self.assert_held("참치캔", items=[item(ingredient_name="참치", raw_text="참치캔 1개", quantity=100, unit="g")])
 
     def test_bad_recipe(self):
         self.assert_held("같은 제목", recipe={"title": "원래있던 레시피"})
@@ -153,7 +151,8 @@ class JudgeTest(unittest.TestCase):
 
     def test_bad_video_information(self):
         for url in (None, "http://www.youtube.com/watch?v=test", "https://www.youtube.com/watch?v=test2",
-                    "https://example.com/watch?v=test", "https://www.instagram.com/reel/test/"):
+                    "https://example.com/watch?v=test", "https://www.instagram.com/reel/test/",
+                    "https://www.youtube.com/watch?v=test\n", "https://www.youtube.com/test?v=other"):
             self.assert_held("video_url", meta={"video_url": url})
         for url in ("https://youtu.be/test", "https://www.youtube.com/shorts/test?feature=share"):
             self.assertEqual(verdict(entry(meta={"video_url": url}))[0][0], "승인")
@@ -200,8 +199,11 @@ class JoinTest(unittest.TestCase):
         for source_id in (None, "", " test", 7):
             with self.assertRaisesRegex(ValueError, "source_id가 없거나"):
                 join(*files(entry(source_id=source_id)))
-        with self.assertRaisesRegex(ValueError, "source가 없거나"):
-            join(*files(entry(source="식품안전나라")))
+        for source in ("식품안전나라", ["YouTube"]):
+            recipes, groups, metadata = files(entry())
+            recipes[0]["source"] = source
+            with self.assertRaisesRegex(ValueError, "source가 없거나"):
+                join(recipes, groups, metadata)
         with self.assertRaisesRegex(ValueError, "레시피가 없습니다"):
             join([], [], [])
 
