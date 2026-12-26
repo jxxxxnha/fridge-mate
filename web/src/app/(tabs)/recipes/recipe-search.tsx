@@ -21,18 +21,21 @@ export function RecipeSearch() {
   const [lastApplied, setLastApplied] = useState(applied);
   const [isPending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
-  const requested = useRef(applied);
+  // 이 칸에서 열어 달라고 했고 아직 뜨지 않은 검색어
+  const [requested, setRequested] = useState<string | null>(null);
 
-  // 뒤로 가기나 레시피 탭으로 주소가 바뀌면 칸의 글자도 맞춘다. 화면이 바뀌어도 상태가 남아 있어서 직접 맞춰야 한다
+  // 뒤로 가기나 레시피 탭으로 주소가 바뀌면 칸의 글자도 맞춘다. 화면이 바뀌어도 상태가 남아 있어서 직접 맞춰야 한다.
+  // 이 칸에서 연 검색이 뜬 것이면 그대로 둔다. 기다리는 동안 새로 친 글자가 지워지지 않게 한다
   if (applied !== lastApplied) {
     setLastApplied(applied);
-    setText(applied);
+    setRequested(null);
+    if (applied !== requested) setText(applied);
   }
 
   function open(query: string) {
     // 찾는 동안 같은 검색어로 또 누르면 다시 찾지 않는다
-    if (isPending && requested.current === query) return;
-    requested.current = query;
+    if (isPending && requested === query) return;
+    setRequested(query);
     startTransition(() => router.push(recipesPath({ query })));
   }
 

@@ -25,7 +25,7 @@ const recipes = [
   recipe(2, "오므라이스", ["달걀 2개", 1]),
   recipe(3, "더덕구이", ["더덕 45g"], ["소스 : 고추장 15g", 4]),
   recipe(4, "산채비빔밥", ["더덕(½개)"]),
-  recipe(5, "BLT 샌드위치", ["돼지등심(100g)", 3]),
+  recipe(5, "BLT 샌드위치", ["재료 돼지등심(100g)", 3], ["소스 레몬즙(5g)"], ["육수 100ml"]),
 ];
 const find = (query) => [...matchRecipes(query, { recipes, ingredients, aliases })];
 
@@ -41,6 +41,8 @@ test("별명과 사전 이름으로 그 재료가 든 레시피를 찾는다", (
 
 test("사전에 연결된 재료도 원문에 쓰인 이름으로 찾는다", () => {
   assert.deepEqual(find("등심"), [[5, false]]);
+  assert.deepEqual(find("레몬즙"), [[5, false]]);
+  assert.deepEqual(find("육수"), [[5, false]]); // 뒤에 재료가 없으면 묶음 이름이 아니라 재료다
 });
 
 test("띄어쓰기와 영문 대소문자를 무시한다", () => {
@@ -49,7 +51,7 @@ test("띄어쓰기와 영문 대소문자를 무시한다", () => {
 });
 
 test("%와 _는 보통 글자이고, 원문의 양과 묶음 이름으로는 찾지 않는다", () => {
-  for (const query of ["%", "_", "\\", "g", "10", "½", "개", "소스", "", "  "]) assert.deepEqual(find(query), [], query);
+  for (const query of ["%", "_", "\\", "(", ")", ",", "g", "10", "½", "개", "소스", "재료", "", "  "]) assert.deepEqual(find(query), [], query);
   const percent = [recipe(9, "카카오 70% 케이크")];
   assert.deepEqual([...matchRecipes("%", { recipes: percent, ingredients, aliases })], [[9, true]]);
 });
