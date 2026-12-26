@@ -1,5 +1,6 @@
 import "server-only";
 
+import { formatAmount, roundAmount } from "@/lib/cooking-amount";
 import { getExpiryStatus, getTodayKST } from "@/lib/expiry";
 import { convertToBase, type UnitConversion } from "@/lib/units";
 import { createClient } from "@/lib/supabase/server";
@@ -18,30 +19,109 @@ export type RecipeDetail = {
   title: string;
   imageUrl: string | null;
   servings: number | null;
+  source: string | null;
   steps: string[];
   have: DetailIngredient[];
   missing: DetailIngredient[];
   unknown: DetailIngredient[];
   cookingIngredients: CookingIngredient[];
+  /** 양념·소스가 들어간다. 요리해도 냉장고에서 빼지 않는다 */
+  hasSeasoning: boolean;
 };
 
-export type CookingIngredient = {
+type CookingIngredientBase = {
   ingredientId: number;
   name: string;
-  mode: "quantity" | "all";
-  quantity: number | null;
-  unit: string | null;
+  /** 레시피에 적힌 양. 적혀 있지 않으면 null */
+  recipeAmount: string | null;
 };
+
+/** 사용량 확인 창의 재료 한 줄 */
+export type CookingIngredient =
+  // 레시피와 재고의 단위를 서로 바꿀 수 있어 쓴 만큼만 뺀다. 양은 모두 unit으로 센다
+  | (CookingIngredientBase & {
+      mode: "quantity";
+      unit: string;
+      /** 레시피 기준 양 */
+      quantity: number;
+      /** 보유량 합계 */
+      held: number;
+      /** 재고 줄별 양. 요리 완료가 빼는 순서(소비기한이 빠른 것부터)다 */
+      stocks: number[];
+    })
+  // 단위를 바꿀 수 없어(2봉에서 100g) 전부 쓰거나 안 쓴 것으로만 처리한다
+  | (CookingIngredientBase & {
+      mode: "all";
+      heldAmount: string;
+      stockCount: number;
+    });
 
 export class RecipeDetailUnauthorizedError extends Error {}
 
-// 환산하면 0.30000000000000004처럼 나올 수 있어 소수 첫째 자리까지만 보여 준다.
-function formatQuantity(quantity: number) {
-  return String(Math.round(quantity * 10) / 10);
+function amount(quantity: number | null, unit: string | null) {
+  return quantity == null ? null : formatAmount(quantity, unit ?? "");
 }
 
-function amount(quantity: number | null, unit: string | null) {
-  return quantity == null ? null : `${formatQuantity(quantity)}${unit ?? ""}`;
+const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
+
+/** 단위가 같은 것끼리 더해서 적는다: `1½봉`, `1봉, 200g` */
+function sumByUnit(items: readonly { quantity: number; unit: string }[]) {
+  const totals = new Map<string, number>();
+  for (const { quantity, unit } of items) totals.set(unit, (totals.get(unit) ?? 0) + quantity);
+  return Array.from(totals, ([unit, quantity]) => formatAmount(quantity, unit)).join(", ");
+}
+
+type StockRow = { id: number; quantity: number; unit: string; expires_at: string | null };
+type RecipeRow = { quantity: number | null; unit: string | null };
+
+// 한 재료가 레시피에 여러 번 나오면 합쳐서 한 줄로 만든다
+function toCookingIngredient(
+  ingredient: { id: number; name: string },
+  recipeRows: readonly RecipeRow[],
+  stock: readonly StockRow[],
+  conversions: readonly UnitConversion[],
+): CookingIngredient {
+  const toBase = (item: RecipeRow) => convertToBase({ ingredientId: ingredient.id, ...item }, conversions);
+  const written = recipeRows.flatMap(({ quantity, unit }) => (quantity === null ? [] : [{ quantity, unit: unit ?? "" }]));
+  const recipeText = written.length > 0 ? sumByUnit(written) : null;
+  const base = { ingredientId: ingredient.id, name: ingredient.name };
+
+  const neededBases = recipeRows.map(toBase);
+  const heldBases = stock.map(toBase);
+  const converted = [...neededBases, ...heldBases].flatMap((item) => (item.status === "converted" ? [item] : []));
+  const baseUnit = converted[0]?.unit;
+  const canConvert =
+    converted.length === neededBases.length + heldBases.length && converted.every((item) => item.unit === baseUnit);
+
+  // 재고 단위가 모두 같으면 그 단위로, 섞여 있으면 기준 단위(g·ml·개)로 보여 준다
+  const sameUnit = stock.every((item) => item.unit === stock[0].unit);
+  const unit = sameUnit ? stock[0].unit : baseUnit;
+  const one = sameUnit ? toBase({ quantity: 1, unit: stock[0].unit }) : null;
+  const factor = one === null ? 1 : one.status === "converted" ? one.quantity : 0;
+  if (!canConvert || !unit || factor <= 0) {
+    return { ...base, mode: "all", recipeAmount: recipeText, heldAmount: sumByUnit(stock), stockCount: stock.length };
+  }
+
+  const quantity = sum(converted.slice(0, neededBases.length).map((item) => item.quantity)) / factor;
+  const stocks = sameUnit
+    ? stock.map((item) => item.quantity)
+    : converted.slice(neededBases.length).map((item) => roundAmount(item.quantity));
+  const shown = formatAmount(quantity, unit);
+  return {
+    ...base,
+    mode: "quantity",
+    unit,
+    quantity,
+    held: roundAmount(sum(stocks)),
+    stocks,
+    // 레시피에 적힌 양을 앞에 쓰고, 재고 단위로 바꾼 양을 괄호로 덧붙인다: `100g(0.33모)`
+    recipeAmount: written.every((item) => item.unit === unit) ? shown : `${recipeText}(${shown})`,
+  };
+}
+
+// 원본 데이터의 조리 순서 17개는 마침표 뒤에 각주 글자가 붙어 있다 ("볶는다.a"). 저장된 원문은 두고 화면에서만 뺀다
+function cleanStep(step: string) {
+  return step.trim().replace(/([.!?)])\s*[a-z]$/, "$1");
 }
 
 export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> {
@@ -51,11 +131,13 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
 
   // 재료 사전과 환산표는 이 레시피에 쓰인 재료만 함께 읽는다. 표 전체를 읽으면 1000행에서 잘린다.
   const [recipeResult, rowsResult, inventoryResult, prefsResult] = await Promise.all([
-    supabase.from("recipes").select("title, image_url, servings, steps").eq("id", id).maybeSingle(),
+    supabase.from("recipes").select("title, image_url, servings, source, steps").eq("id", id).maybeSingle(),
     supabase.from("recipe_ingredients")
       .select("id, ingredient_id, raw_text, quantity, unit, is_optional, ingredient:ingredients(id, name, category, is_basic_seasoning, is_always_available, ingredient_unit_conversions(ingredient_id, unit, amount, base_unit))")
       .eq("recipe_id", id).order("id"),
-    supabase.from("inventory").select("ingredient_id, quantity, unit, expires_at").eq("user_id", user.id).eq("status", "active"),
+    // 요리 완료(complete_cooking)가 재고를 빼는 순서로 읽는다
+    supabase.from("inventory").select("id, ingredient_id, quantity, unit, expires_at").eq("user_id", user.id).eq("status", "active")
+      .order("expires_at", { ascending: true, nullsFirst: false }).order("id"),
     supabase.from("user_ingredient_prefs").select("ingredient_id, kind").eq("user_id", user.id),
   ]);
   const error = recipeResult.error ?? rowsResult.error ?? inventoryResult.error ?? prefsResult.error;
@@ -72,7 +154,9 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
   const have: DetailIngredient[] = [];
   const missing: DetailIngredient[] = [];
   const unknown: DetailIngredient[] = [];
-  const cooking = new Map<number, CookingIngredient & { convertible: boolean }>();
+  /** 요리하면 냉장고에서 빼는 재료: 갖고 있는 주재료. 선택 재료와 양념은 빼지 않는다 */
+  const cooking = new Map<number, { ingredient: { id: number; name: string }; rows: RecipeRow[]; stock: StockRow[] }>();
+  let hasSeasoning = false;
 
   for (const row of rows) {
     const ingredient = row.ingredient;
@@ -85,6 +169,7 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
       have.push({ ...base, state: "water" });
       continue;
     }
+    if (ingredient.category === "sauce") hasSeasoning = true;
     if (ingredient.is_basic_seasoning && staples.has(ingredient.id)) {
       have.push({ ...base, state: "staple" });
       continue;
@@ -95,30 +180,9 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
       continue;
     }
     if (!row.is_optional && ingredient.category !== "sauce") {
-      const stockUnit = stock[0].unit;
-      const stockBase = convertToBase({ ingredientId: ingredient.id, quantity: 1, unit: stockUnit }, conversions);
-      const recipeBase = convertToBase({ ingredientId: ingredient.id, quantity: row.quantity, unit: row.unit }, conversions);
-      const heldBases = stock.map((item) => convertToBase({ ingredientId: ingredient.id, quantity: item.quantity, unit: item.unit }, conversions));
-      const canConvert = stockBase.status === "converted" && recipeBase.status === "converted"
-        && stockBase.unit === recipeBase.unit && stockBase.quantity > 0
-        && heldBases.every((item) => item.status === "converted" && item.unit === recipeBase.unit);
-      const sameStockUnit = stock.every((item) => item.unit === stockUnit);
-      const displayUnit = canConvert ? (sameStockUnit ? stockUnit : recipeBase.unit) : null;
-      const displayQuantity = canConvert ? (sameStockUnit ? recipeBase.quantity / stockBase.quantity : recipeBase.quantity) : null;
       const previous = cooking.get(ingredient.id);
-      if (!previous) {
-        cooking.set(ingredient.id, {
-          ingredientId: ingredient.id, name: ingredient.name,
-          mode: canConvert ? "quantity" : "all",
-          quantity: displayQuantity,
-          unit: displayUnit,
-          convertible: canConvert,
-        });
-      } else if (!canConvert || !previous.convertible) {
-        cooking.set(ingredient.id, { ...previous, mode: "all", quantity: null, unit: null, convertible: false });
-      } else {
-        cooking.set(ingredient.id, { ...previous, quantity: (previous.quantity ?? 0) + (displayQuantity ?? 0) });
-      }
+      if (previous) previous.rows.push(row);
+      else cooking.set(ingredient.id, { ingredient, rows: [row], stock });
     }
     // 양념·소스는 보유 여부만 판단한다. 주재료의 환산 불가 행도 보유 여부만 보여 준다.
     if (ingredient.category === "sauce" || row.quantity == null) {
@@ -131,14 +195,18 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
       have.push({ ...base, state: "present" });
       continue;
     }
-    const total = held.reduce((sum, item) => sum + (item.status === "converted" ? item.quantity : 0), 0);
-    // 필요한 양과 가진 양을 같은 기준 단위로 보여 준다. 레시피 원래 단위가 다르면 괄호로 덧붙인다.
+    const total = held.reduce((total, item) => total + (item.status === "converted" ? item.quantity : 0), 0);
+    // 레시피와 재고의 단위가 같으면 그대로 견준다 (필요 ½개 · 보유 1개).
+    // 다르면 같은 기준 단위로 바꾸고, 레시피에 적힌 양은 괄호로 덧붙인다 (필요 100g(½개) · 보유 80g).
+    const sameUnit = stock.every((item) => item.unit === row.unit);
     const neededBase = amount(required.quantity, required.unit);
-    const detail = {
-      ...base,
-      needed: row.unit === required.unit ? neededBase : `${neededBase}(${base.needed})`,
-      held: amount(total, required.unit),
-    };
+    const detail = sameUnit
+      ? { ...base, held: amount(sum(stock.map((item) => item.quantity)), row.unit) }
+      : {
+          ...base,
+          needed: row.unit === required.unit ? neededBase : `${neededBase}(${base.needed})`,
+          held: amount(total, required.unit),
+        };
     if (total >= required.quantity) have.push({ ...detail, state: "enough" });
     else missing.push({ ...detail, state: "short" });
   }
@@ -147,11 +215,11 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
     title: recipe.title,
     imageUrl: recipe.image_url,
     servings: recipe.servings,
-    steps: Array.isArray(recipe.steps) ? recipe.steps.filter((step): step is string => typeof step === "string") : [],
+    source: recipe.source?.trim() || null,
+    steps: Array.isArray(recipe.steps) ? recipe.steps.filter((step): step is string => typeof step === "string").map(cleanStep) : [],
     have, missing, unknown,
-    cookingIngredients: Array.from(cooking.values()).map((item) => ({
-      ingredientId: item.ingredientId, name: item.name, mode: item.mode,
-      quantity: item.quantity, unit: item.unit,
-    })),
+    cookingIngredients: Array.from(cooking.values(), (item) =>
+      toCookingIngredient(item.ingredient, item.rows, item.stock, conversions)),
+    hasSeasoning,
   };
 }
