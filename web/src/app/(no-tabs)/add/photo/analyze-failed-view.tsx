@@ -24,7 +24,7 @@ export const ANALYZE_FAIL_TITLES: Record<AnalyzeFailReason, string> = {
   daily_limit: "오늘 인식 횟수 초과",
 };
 
-const RETRYABLE: ReadonlySet<AnalyzeFailReason> = new Set(["unreachable", "error"]);
+export const RETRYABLE: ReadonlySet<AnalyzeFailReason> = new Set(["unreachable", "error"]);
 
 // 재료를 찾지 못했을 때의 찍는 요령과 흔한 까닭. 서버가 까닭을 알려 주지 않아서 늘 같은 세 줄이다 (시안 07-3)
 const NO_FOOD: Record<SourceType, { tip: string; reasons: readonly string[] }> = {

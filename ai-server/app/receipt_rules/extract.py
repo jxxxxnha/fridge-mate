@@ -9,7 +9,6 @@ import json
 import re
 from functools import lru_cache
 
-from app.delivery import is_plain_receipt
 from app.ingredients import aliases, categories, default_units
 from app.receipt_prompt import ParsedReceipt, parse_answer
 from app.receipt_rules.layout import Line, Receipt, read_receipt
@@ -121,14 +120,12 @@ def extract(masked_text: str) -> ParsedReceipt:
 
 
 def fallback_result(masked_text: str) -> RecognitionResult | None:
-    """LLM 대신 보여 줄 예비 결과. 마트 영수증으로 보이지 않거나 음식을 하나도 못 찾으면 None이다.
+    """LLM 대신 보여 줄 예비 결과. 음식을 하나도 못 찾으면 None이다.
 
     - 규칙은 품목을 빠뜨리기 쉬워서 모든 품목을 확인 필요로 둔다.
     - 가게 이름은 비운다. 채점용 105장 중 35장만 맞았다.
-    - 쇼핑앱 주문내역 캡처에는 쓰지 않는다. 줄 모양이 달라 엉뚱한 재료를 보여 줄 수 있다.
+    - 쇼핑앱 주문내역 캡처에는 쓰지 않는다. 줄 모양이 달라 엉뚱한 재료를 보여 줄 수 있다. 부르는 쪽(app/receipt.py)이 거른다.
     """
-    if not is_plain_receipt(masked_text):
-        return None
     result = extract(masked_text).result
     if not any(item.is_food for item in result.items):
         return None

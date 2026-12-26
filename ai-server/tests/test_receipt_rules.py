@@ -198,7 +198,7 @@ class FallbackTest(unittest.TestCase):
     def test_every_item_needs_review_and_store_is_empty(self) -> None:
         # 규칙만으로는 확실하다고 본 품목이 있어야 시험이 된다
         self.assertFalse(all(item["needs_review"] for item in items(ONE_LINE)))
-        result = fallback_result(ONE_LINE + "승인번호: 00000000\n")
+        result = fallback_result(ONE_LINE)
         self.assertTrue(result.fallback)
         self.assertEqual([item.needs_review for item in result.items], [True] * 3)
         self.assertEqual((result.store_name, result.purchased_at, result.total_price), (None, "2026-03-05", 6480))
@@ -209,15 +209,6 @@ class FallbackTest(unittest.TestCase):
         self.assertEqual([item["is_food"] for item in items(text)], [False])
         for text in (text, "승인번호: 00000000", ""):
             self.assertIsNone(fallback_result(text), text)
-
-    def test_order_capture_is_not_read(self) -> None:
-        # 배송 정보를 뺀 뒤의 글자다. 규칙은 상품 이름과 금액을 품목으로 읽어 버린다
-        order = "주문내역\n2026.12.24 주문\n배송완료\n국산 양파 1.5kg  4,980  1  4,980\n장바구니 담기\n총 결제금액  4,980\n"
-        self.assertTrue(items(order))
-        self.assertIsNone(fallback_result(order))
-        # 카드 승인번호가 같이 찍힌 주문내역도, 영수증인지 알 수 없는 글자도 읽지 않는다
-        self.assertIsNone(fallback_result(order + "승인번호  00000000\n"))
-        self.assertIsNone(fallback_result(ONE_LINE.replace("면세", "")))
 
 
 class ReceiptTest(unittest.TestCase):

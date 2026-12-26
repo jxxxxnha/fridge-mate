@@ -17,7 +17,7 @@ from app.ingredients import default_units
 from app.llm import RECEIPT_MODEL, LlmError, generate_json
 from app.receipt_prompt import ANSWER_SCHEMA, AnswerError, ParsedReceipt, build_prompt, parse_answer
 from app.receipt_rules.extract import fallback_result
-from app.receipt_text import read_masked_receipt
+from app.receipt_text import MaskedReceipt, read_masked_receipt
 from app.schemas import RecognitionResult
 from app.timeouts import RULES_SECONDS, Deadline, RecognitionTimeout
 
@@ -89,7 +89,7 @@ def _parse(answer: str) -> tuple[ParsedReceipt | None, str]:
         return None, f"LLM 답을 정리하다가 오류가 났다 ({type(error).__name__})"
 
 
-async def _read_by_rules(masked_text: str, failed: LlmError | AnswerError) -> RecognitionResult:
+async def _read_by_rules(masked_text: MaskedReceipt, failed: LlmError | AnswerError) -> RecognitionResult:
     """LLM이 실패한 까닭을 남기고 규칙으로 예비 결과를 만든다. 만들지 못하면 failed를 그대로 낸다.
 
     규칙이 오래 걸려도 전체 시간 제한(recognize.py)에 끊기게 스레드에서 돌린다.
@@ -104,9 +104,11 @@ async def _read_by_rules(masked_text: str, failed: LlmError | AnswerError) -> Re
     return result
 
 
-def _fallback(masked_text: str) -> tuple[RecognitionResult | None, str]:
+def _fallback(masked_text: MaskedReceipt) -> tuple[RecognitionResult | None, str]:
     """(예비 결과, 문제)를 돌려준다. 예외의 문구에는 영수증 글자가 들어갈 수 있어서 종류만 남긴다."""
+    if not masked_text.is_plain:
+        return None, "마트 영수증인지 분명하지 않다"
     try:
-        return fallback_result(masked_text), "마트 영수증이 아니거나 음식을 찾지 못했다"
+        return fallback_result(masked_text), "음식을 찾지 못했다"
     except Exception as error:
         return None, f"규칙이 오류를 냈다 ({type(error).__name__})"

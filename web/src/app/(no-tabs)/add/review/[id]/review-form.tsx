@@ -27,7 +27,7 @@ import {
 } from "@/lib/review-draft";
 import { SOURCE_TYPE_LABELS, type SourceType } from "@/lib/source-type";
 import { cn } from "@/lib/utils";
-import { ANALYZE_FAIL_TITLES } from "../../photo/analyze-failed-view";
+import { ANALYZE_FAIL_TITLES, RETRYABLE } from "../../photo/analyze-failed-view";
 import { ReviewItemRow } from "./review-item-row";
 import { ReviewItemSheet } from "./review-item-sheet";
 
@@ -92,7 +92,7 @@ export function ReviewForm({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<SaveError | null>(null);
   const [retrying, setRetrying] = useState(false);
-  const [retryError, setRetryError] = useState<SaveError | null>(null);
+  const [retryError, setRetryError] = useState<(SaveError & { canRetry?: boolean }) | null>(null);
   // 고친 내용이 사라지는 것을 먼저 알릴 동작
   const [asking, setAsking] = useState<"retake" | "retry">("retake");
   const [askOpen, setAskOpen] = useState(false);
@@ -173,28 +173,23 @@ export function ReviewForm({
     const result = await requestAnalyze(photoPath, sourceType, undefined, flowId);
     if (visit !== visitRef.current) return;
 
-    if (result.ok && result.fallback) {
-      setRetrying(false);
-      setRetryError({ message: ANALYZE_FAIL_TITLES.error });
-      return;
-    }
-    // 분석은 됐는데 사전만 못 읽은 것도 새 확인 화면이 다시 읽는다 (photo-uploader.tsx와 같다)
-    if (result.ok || (result.reason === "error" && result.recognition_id !== undefined)) {
-      const nextId = result.recognition_id as number;
+    if (result.ok && !result.fallback) {
+      const nextId = result.recognition_id;
       // 다른 등록이 진행 중이면 그 등록을 이 기록에 잇지 않는다
       if (flowId !== null) linkRecognition(sourceType, nextId, performance.now() - requestedAt);
       router.replace(`/add/review/${nextId}`);
       return;
     }
-    if (result.reason === "consent_required") {
+    const reason = result.ok ? "error" : result.reason;
+    if (reason === "consent_required") {
       router.replace(consentPath(`/add/review/${recognitionId}`));
       return;
     }
     setRetrying(false);
     setRetryError(
-      result.reason === "not_logged_in"
+      reason === "not_logged_in"
         ? { message: SAVE_ERROR_MESSAGES.not_logged_in, needsLogin: true }
-        : { message: ANALYZE_FAIL_TITLES[result.reason] },
+        : { message: ANALYZE_FAIL_TITLES[reason], canRetry: RETRYABLE.has(reason) },
     );
   }
 
@@ -319,7 +314,9 @@ export function ReviewForm({
                 로그인
               </Link>
             ) : (
-              photoPath !== null && (
+              // 오늘 횟수를 다 쓴 것처럼 다시 해도 안 되는 실패면 버튼을 뺀다 (인식 실패 화면과 같다)
+              photoPath !== null &&
+              retryError?.canRetry !== false && (
                 <Button
                   type="button"
                   variant="sub"

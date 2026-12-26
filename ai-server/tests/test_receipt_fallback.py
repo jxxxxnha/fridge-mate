@@ -39,6 +39,14 @@ ORDER_ROWS = (
     ("받는사람", "홍길동"),
     ("장바구니 담기",),
 )
+# 주문내역의 말이 배송 정보 줄에만 있는 캡처. 줄을 빼고 나면 마트 영수증과 구분되지 않는다
+DELIVERY_ROWS = (
+    ("받는사람", "홍길동"),
+    ("배송지", "서울특별시 가나구 다라로 12"),
+    ("배송 요청사항", "문 앞에 놓아 주세요"),
+    ("서울우유 1L", "2,900", "2", "5,800"),
+    ("승인번호", "00000000"),
+)
 
 
 class FallbackCase(shared.ReceiptCase):
@@ -109,7 +117,13 @@ class FallbackTest(FallbackCase):
     def test_no_food_and_order_capture_still_fail(self):
         no_food = tuple(row for row in ROWS if "우유" not in row[0])
         self.reply(b"", status=429)
-        for name, rows in {"음식 없음": no_food, "주문내역 캡처": ORDER_ROWS}.items():
+        for name, rows in {
+            "음식 없음": no_food,
+            "주문내역 캡처": ORDER_ROWS,
+            "승인번호가 같이 찍힌 주문내역": (*ORDER_ROWS, ("승인번호", "00000000")),
+            "배송 정보만 있는 주문내역": DELIVERY_ROWS,
+            "영수증인지 알 수 없는 글자": ROWS[5:8],
+        }.items():
             with self.subTest(name):
                 self.rows = rows
                 self.assertFailed("429 오류")
