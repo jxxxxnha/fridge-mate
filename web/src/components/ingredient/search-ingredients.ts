@@ -20,6 +20,8 @@ export function searchIngredients(
   query: string,
   ingredients: readonly DictionaryIngredient[],
   aliases: readonly DictionaryAlias[],
+  /** 돌려줄 최대 개수. 레시피 검색은 찾은 재료를 모두 써서 제한을 두지 않는다 */
+  limit: number = MAX_RESULTS,
 ): SearchResult[] {
   const q = normalizeSearchText(query);
   if (q === "") return [];
@@ -46,7 +48,20 @@ export function searchIngredients(
     found.add(ing.id);
   }
 
-  return [...startsWith, ...includes, ...byAlias].slice(0, MAX_RESULTS);
+  return [...startsWith, ...includes, ...byAlias].slice(0, limit);
+}
+
+/** 검색어와 똑같은 이름이나 별명이 있는지. 있으면 재료를 새로 추가하지 않고 그 재료를 고른다 (#303) */
+export function hasSameName(
+  query: string,
+  ingredients: readonly DictionaryIngredient[],
+  aliases: readonly DictionaryAlias[],
+): boolean {
+  const q = normalizeSearchText(query);
+  return (
+    ingredients.some((ing) => normalizeSearchText(ing.name) === q) ||
+    aliases.some((a) => normalizeSearchText(a.alias) === q)
+  );
 }
 
 // 띄어쓰기와 영문 대소문자는 무시한다 ("방울 토마토" = "방울토마토").

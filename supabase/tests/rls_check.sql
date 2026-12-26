@@ -95,6 +95,29 @@ exception
 end;
 $$;
 
+-- 값 하나를 돌려주는 SQL을 그 사용자로 실행하고 그 값을 글자로 준다. 막히면 'error 오류번호'다 (#303).
+-- 한 일을 되돌리지 않는다. 부르는 쪽이 블록 끝에 오류를 내서 되돌린다
+create or replace function pg_temp.value_as(who text, q text)
+returns text
+language plpgsql
+as $$
+declare
+  prev_role text := current_setting('role');
+  result text;
+begin
+  perform set_config('request.jwt.claim.sub', who, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', who, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  execute q into result;
+  perform set_config('role', prev_role, true);
+  return coalesce(result, 'null');
+exception
+  when others then
+    perform set_config('role', prev_role, true);
+    return 'error ' || sqlstate;
+end;
+$$;
+
 -- 오늘 분석 횟수 쓰기(use_recognition_quota)를 그 사용자로 부르고 결과를 글자로 준다 (AI-13).
 -- 한 일을 되돌리지 않는다. 부르는 쪽이 블록 끝에 오류를 내서 되돌린다
 create or replace function pg_temp.quota_as(who text, lim int)
@@ -138,6 +161,17 @@ declare
   consent_a timestamptz;
   anon_rec bigint;
   b_rec bigint;
+  c_a bigint;
+  c_b bigint;
+  c_recipe bigint;
+  c_official bigint;
+  c_rows text[] := '{}';
+  c_error text;
+  c_add constant text := $q$select public.add_custom_ingredient(%L, 'vegetable', 'g', 'fridge') ->> 'status'$q$;
+  c_item constant text := $q$insert into public.recognition_items (recognition_id, raw_name, ingredient_id) values (%s, '__rls_test__', %s) returning 'ok'$q$;
+  c_inv constant text := $q$insert into public.inventory (user_id, ingredient_id, source, quantity, unit, storage_type) values (%L, %s, 'manual', 100, 'g', 'fridge') returning 'ok'$q$;
+  c_pref constant text := $q$insert into public.user_ingredient_prefs (user_id, ingredient_id, kind) values (%L, %s, 'excluded') returning 'ok'$q$;
+  c_log constant text := $q$insert into public.event_logs (user_id, event_name, properties) values (%L, 'cooking_completed', jsonb_build_object('request_id', '00000000-0000-0000-0000-000000000303', 'ingredients', jsonb_build_array(jsonb_build_object('ingredient_id', %s))))$q$;
   w_paths int;
   w_other_paths int;
   w_users_before int;
@@ -397,7 +431,7 @@ begin
   from pg_constraint
   where contype = 'f' and confrelid = 'public.profiles'::regclass and confdeltype = 'n';
   insert into rls_result (test, expected, actual)
-  select '탈퇴하면 같이 지울 표', 'inventory,notification_delivery_claims,push_subscriptions,recognition_usage,user_ingredient_prefs',
+  select '탈퇴하면 같이 지울 표', 'ingredients,inventory,notification_delivery_claims,push_subscriptions,recognition_usage,user_ingredient_prefs',
     coalesce(string_agg(conrelid::regclass::text, ',' order by conrelid::regclass::text), '')
   from pg_constraint
   where contype = 'f' and confrelid = 'public.profiles'::regclass and confdeltype = 'c';
@@ -469,6 +503,132 @@ begin
   end;
   insert into rls_result (test, expected, actual) values
     ('9자 초대 코드는 못 넣음', 'rejected', coalesce(i_short, 'null'));
+
+  -- 사용자가 추가한 재료 (#303). A와 B가 하나씩 추가하고 서로의 번호를 써 본다. 끝에 일부러 오류를 내서 되돌린다
+  begin
+    insert into public.ingredient_aliases (alias, ingredient_id) values ('__rls_test__계란', ing);
+    c_rows := c_rows || array['A가 재료 추가', 'added', pg_temp.value_as(a, format(c_add, ' __rls_test__인삼  A '))];
+    select id into c_a from public.ingredients where owner_id = a::uuid and name = '__rls_test__인삼 A';
+    c_rows := c_rows || array['띄어쓰기·대소문자만 다른 이름은 다시 만들지 않음', 'exists', pg_temp.value_as(a, format(c_add, '__RLS_test__인 삼a'))];
+    c_rows := c_rows || array['A에게 1개만 생김', '1', (select count(*)::text from public.ingredients where owner_id = a::uuid and name like '\_\_rls%')];
+    c_rows := c_rows || array['공식 이름은 만들지 않고 그 번호를 줌', ing::text, pg_temp.value_as(a,
+      $q$select public.add_custom_ingredient('__rls_test__ 달걀', 'etc', '개', 'room') ->> 'ingredient_id'$q$)];
+    c_rows := c_rows || array['별명은 만들지 않고 그 번호를 줌', ing::text, pg_temp.value_as(a,
+      $q$select public.add_custom_ingredient('__rls_test__계란', 'etc', '개', 'room') ->> 'ingredient_id'$q$)];
+    c_rows := c_rows || array['B는 같은 이름을 따로 추가함', 'added', pg_temp.value_as(b, format(c_add, '__rls_test__인삼 A'))];
+    select id into c_b from public.ingredients where owner_id = b::uuid and name = '__rls_test__인삼 A';
+
+    c_rows := c_rows || array['빈 이름', 'error 22023', pg_temp.value_as(a, format(c_add, '  '))];
+    c_rows := c_rows || array['글자 없는 이름', 'error 22023', pg_temp.value_as(a, format(c_add, '123 !'))];
+    c_rows := c_rows || array['31자 이름', 'error 22023', pg_temp.value_as(a, format(c_add, repeat('가', 31)))];
+    c_rows := c_rows || array['보이지 않는 문자가 든 이름', 'error 22023', pg_temp.value_as(a, format(c_add, '인' || chr(8203) || '삼'))];
+    c_rows := c_rows || array['빈칸으로 보이는 한글 채움 문자', 'error 22023', pg_temp.value_as(a, format(c_add, chr(12644)))];
+    c_rows := c_rows || array['안 보이는 하이픈이 든 이름', 'error 22023', pg_temp.value_as(a, format(c_add, '인' || chr(173) || '삼'))];
+    c_rows := c_rows || array['없는 분류', 'error 22023', pg_temp.value_as(a,
+      $q$select public.add_custom_ingredient('__rls_test__분류', 'x', '개', 'room')::text$q$)];
+    c_rows := c_rows || array['비어 있는 단위', 'error 22023', pg_temp.value_as(a,
+      $q$select public.add_custom_ingredient('__rls_test__단위', 'etc', null, 'room')::text$q$)];
+
+    c_rows := c_rows || array['A가 자기 재료를 봄', 'ok 1', pg_temp.rls_try(a, format('select 1 from public.ingredients where id = %s', c_a))];
+    c_rows := c_rows || array['B에게 A의 재료 안 보임', 'ok 0', pg_temp.rls_try(b, format('select 1 from public.ingredients where id = %s', c_a))];
+    c_rows := c_rows || array['로그인 안 하면 추가한 재료 안 보임', 'ok 0', pg_temp.rls_try('anon', 'select 1 from public.ingredients where owner_id is not null')];
+    c_rows := c_rows || array['로그인 안 하면 재료 추가 못 함', 'denied', pg_temp.rls_try('anon', format(c_add, '__rls_test__가짜'))];
+    c_rows := c_rows || array['A가 함수 없이 자기 재료 추가', 'error 42501', pg_temp.value_as(a, format(
+      $q$insert into public.ingredients (name, category, default_unit, storage_type, owner_id) values ('__rls_test__직접', 'etc', '개', 'room', %L) returning 'ok'$q$, a))];
+    c_rows := c_rows || array['A가 자기 재료 고치기', 'error 42501', pg_temp.value_as(a, format(
+      $q$update public.ingredients set name = 'x' where id = %s returning 'ok'$q$, c_a))];
+    c_rows := c_rows || array['A가 자기 재료 지우기', 'error 42501', pg_temp.value_as(a, format(
+      $q$delete from public.ingredients where id = %s returning 'ok'$q$, c_a))];
+
+    c_rows := c_rows || array['A가 자기 재료를 냉장고에 넣음', 'ok', pg_temp.value_as(a, format(c_inv, a, c_a))];
+    c_rows := c_rows || array['A가 자기 재료를 제외 재료로 넣음', 'ok', pg_temp.value_as(a, format(c_pref, a, c_a))];
+    c_rows := c_rows || array['A가 자기 재료로 인식 품목 저장', 'ok', pg_temp.value_as(a, format(c_item, rec, c_a))];
+    c_rows := c_rows || array['A가 B의 재료를 냉장고에 넣음', 'error 42501', pg_temp.value_as(a, format(c_inv, a, c_b))];
+    c_rows := c_rows || array['없는 번호도 똑같이 거절됨', 'error 42501', pg_temp.value_as(a, format(c_inv, a, 999999999))];
+    c_rows := c_rows || array['A가 B의 재료를 제외 재료로 넣음', 'error 42501', pg_temp.value_as(a, format(c_pref, a, c_b))];
+    c_rows := c_rows || array['A가 B의 재료로 인식 품목 저장', 'error 42501', pg_temp.value_as(a, format(c_item, rec, c_b))];
+    c_rows := c_rows || array['A가 냉장고 재료를 B의 재료로 바꿈', 'error 42501', pg_temp.value_as(a, format(
+      $q$update public.inventory set ingredient_id = %s where ingredient_id = %s returning 'ok'$q$, c_b, c_a))];
+    c_rows := c_rows || array['A가 재료 설정을 B의 재료로 바꿈', 'error 42501', pg_temp.value_as(a, format(
+      $q$update public.user_ingredient_prefs set ingredient_id = %s where ingredient_id = %s returning 'ok'$q$, c_b, c_a))];
+    c_rows := c_rows || array['A가 인식 품목을 B의 재료로 바꿈', 'error 42501', pg_temp.value_as(a, format(
+      $q$update public.recognition_items set ingredient_id = %s where ingredient_id = %s returning 'ok'$q$, c_b, c_a))];
+    c_rows := c_rows || array['A가 재료 설정 함수에 B의 재료를 보냄', 'error 22023', pg_temp.value_as(a, format(
+      $q$select public.update_ingredient_prefs('{}', array[%s]::bigint[])::text$q$, c_b))];
+    c_rows := c_rows || array['추가한 재료는 보유 양념이 될 수 없음', 'error 22023', pg_temp.value_as(a, format(
+      $q$select public.update_ingredient_prefs(array[%s]::bigint[], '{}')::text$q$, c_a))];
+
+    -- 행동 기록에는 본인이 아무 번호나 적을 수 있다. 그 번호로 남의 재료 이름을 읽지 못한다
+    c_rows := c_rows || array['A가 요리 기록에 B의 번호를 적음', 'ok 1', pg_temp.rls_keep(a, format(c_log, a, c_b))];
+    c_rows := c_rows || array['소비 기록에 B의 재료 이름 안 나옴', '[]', pg_temp.value_as(a,
+      $q$select public.consumption_calendar(date_trunc('month', now() at time zone 'Asia/Seoul')::date) #>> '{cooked,-1,ingredients}'$q$)];
+    c_rows := c_rows || array['냉털 티켓에 B의 재료 이름 안 나옴', '[]', pg_temp.value_as(a,
+      $q$select public.cooking_ticket('00000000-0000-0000-0000-000000000303') ->> 'ingredients'$q$)];
+    c_rows := c_rows || array['B가 요리 기록에 자기 번호를 적음', 'ok 1', pg_temp.rls_keep(b, format(c_log, b, c_b))];
+    c_rows := c_rows || array['냉털 티켓에 자기 재료 이름은 나옴', '__rls_test__인삼 A', pg_temp.value_as(b,
+      $q$select public.cooking_ticket('00000000-0000-0000-0000-000000000303') #>> '{ingredients,0,name}'$q$)];
+
+    -- 사전에 없는 레시피 재료를 이름이 같은 내 재료와 잇는다. A와 B의 재료 이름이 같아도 자기 것과만 이어진다
+    insert into public.recipes (title, source, source_id) values ('__rls_test__인삼찜', '__rls_test_custom__', '1')
+      returning id into c_recipe;
+    insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, recipe_name, is_optional) values
+      (c_recipe, null, '__rls_test__인삼a(50g)', '__rls_test__인삼a', false),
+      (c_recipe, null, '__rls_test__수삼 10g', '__rls_test__수삼', false),
+      (c_recipe, ing, '__rls_test__인삼 A 1개', '__rls_test__인삼 A', false);
+    c_rows := c_rows || array['레시피 재료가 A의 재료와 하나만 이어짐', c_a::text, pg_temp.value_as(a, format(
+      'select string_agg(ingredient_id::text, '','') from public.my_recipe_ingredient_links where recipe_id = %s', c_recipe))];
+    c_rows := c_rows || array['같은 레시피 재료가 B에게는 B의 재료와 이어짐', c_b::text, pg_temp.value_as(b, format(
+      'select string_agg(ingredient_id::text, '','') from public.my_recipe_ingredient_links where recipe_id = %s', c_recipe))];
+    c_rows := c_rows || array['로그인 안 하면 이어진 재료 못 읽음', 'denied', pg_temp.rls_try('anon', 'select 1 from public.my_recipe_ingredient_links')];
+    c_rows := c_rows || array['A가 이은 재료로 요리 완료', 'completed', pg_temp.value_as(a, format(
+      $q$select public.complete_cooking(gen_random_uuid(), %s, '[{"ingredient_id": %s, "mode": "quantity", "quantity": 50, "unit": "g"}]') ->> 'status'$q$, c_recipe, c_a))];
+    c_rows := c_rows || array['쓴 만큼만 줄어듦', '50', (
+      select trim_scale(sum(quantity))::text from public.inventory where user_id = a::uuid and ingredient_id = c_a)];
+    c_rows := c_rows || array['A가 B의 재료로 요리 완료', 'error 22023', pg_temp.value_as(a, format(
+      $q$select public.complete_cooking(gen_random_uuid(), %s, '[{"ingredient_id": %s, "mode": "all"}]')::text$q$, c_recipe, c_b))];
+    c_rows := c_rows || array['사용자가 옮기기 함수 실행', 'error 42501', pg_temp.value_as(a, 'select public.merge_custom_ingredients()::text')];
+
+    -- 한 사람이 100개까지
+    insert into public.ingredients (name, category, default_unit, storage_type, owner_id)
+      select '__rls_test__' || n, 'etc', '개', 'room', a::uuid
+      from generate_series(1, 100 - (select count(*)::int from public.ingredients where owner_id = a::uuid)) n;
+    c_rows := c_rows || array['101번째 재료', 'error 54000', pg_temp.value_as(a, format(c_add, '__rls_test__더'))];
+    c_rows := c_rows || array['다 찼어도 있는 이름은 그 번호를 줌', 'exists', pg_temp.value_as(a, format(c_add, '__rls_test__인삼 A'))];
+
+    -- 탈퇴
+    delete from auth.users where id = a::uuid;
+    c_rows := c_rows || array['탈퇴하면 추가한 재료도 지워짐', '0', (select count(*)::text from public.ingredients where owner_id = a::uuid)];
+    c_rows := c_rows || array['익명으로 남은 인식 품목은 재료 번호가 빔', '1', (select count(*)::text from public.recognition_items
+      where recognition_id = rec and raw_name = '__rls_test__' and ingredient_id is null)];
+    c_rows := c_rows || array['다른 사람의 재료는 남음', '1', (select count(*)::text from public.ingredients where id = c_b)];
+
+    -- 같은 이름이 공식 사전에 들어오면 관리자가 번호를 옮긴다
+    insert into public.inventory (user_id, ingredient_id, source, quantity, unit, storage_type, updated_at)
+      values (b::uuid, c_b, 'manual', 30, 'g', 'fridge', '2026-01-01');
+    insert into public.user_ingredient_prefs (user_id, ingredient_id, kind) values (b::uuid, c_b, 'excluded');
+    insert into public.ingredients (name, category, default_unit, storage_type) values ('__rls_test__인삼 A', 'vegetable', 'g', 'fridge')
+      returning id into c_official;
+    insert into public.user_ingredient_prefs (user_id, ingredient_id, kind) values (b::uuid, c_official, 'excluded');
+    perform public.merge_custom_ingredients();
+    c_rows := c_rows || array['옮긴 냉장고 재료의 양과 고친 시각은 그대로', '30 2026-01-01', (
+      select trim_scale(quantity)::text || ' ' || updated_at::date::text from public.inventory where user_id = b::uuid and ingredient_id = c_official)];
+    c_rows := c_rows || array['재료 설정은 하나로 합쳐짐', '1', (
+      select count(*)::text from public.user_ingredient_prefs where user_id = b::uuid and ingredient_id = c_official)];
+    c_rows := c_rows || array['요리 기록의 번호도 옮겨짐', '1', (
+      select count(*)::text from public.event_logs where user_id = b::uuid
+        and properties -> 'ingredients' @> jsonb_build_array(jsonb_build_object('ingredient_id', c_official)))];
+    c_rows := c_rows || array['옮긴 뒤 개인 재료는 지워짐', '0', (select count(*)::text from public.ingredients where id = c_b)];
+    raise exception using errcode = 'P0001', message = '__custom_try_done__';
+  exception
+    when others then
+      if sqlerrm <> '__custom_try_done__' then
+        c_error := sqlerrm;
+      end if;
+  end;
+  insert into rls_result (test, expected, actual) values
+    ('추가한 재료 시험이 오류 없이 돎', 'null', coalesce(c_error, 'null'));
+  insert into rls_result (test, expected, actual)
+  select c_rows[n], c_rows[n + 1], c_rows[n + 2] from generate_series(1, coalesce(array_length(c_rows, 1), 0), 3) n;
 
   -- 하루 분석 횟수 (AI-13). 사용량 표는 함수로만 바뀐다
   insert into rls_result (test, expected, actual) values

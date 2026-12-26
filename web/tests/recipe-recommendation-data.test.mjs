@@ -61,6 +61,8 @@ function clientFor(userId, inventories, overrides = {}) {
       { id: 2, name: "대파", is_basic_seasoning: false, is_always_available: false },
       { id: 3, name: "물", is_basic_seasoning: true, is_always_available: true },
     ],
+    ingredient_aliases: [],
+    my_recipe_ingredient_links: [],
     recipes: [{ id: 10, title: "달걀 요리", image_url: null }],
     recipe_ingredients: [
       { id: 1, recipe_id: 10, ingredient_id: 1, is_optional: false },
@@ -244,6 +246,92 @@ test("선택 재료만 일치하면 필터 결과에서 제외한다", async () 
   assert.deepEqual(filtered.filtered_ingredients, [{ ingredient_id: 2, name: "대파" }]);
 });
 
+test("재료가 더 필요한 레시피는 달라고 할 때만, 선택한 재료가 든 것만 붙인다", async () => {
+  const names = ["달걀", "대파", "두부", "양파", "감자", "새우"];
+  const ingredients = [
+    ...names.map((name, index) => ({ id: index + 1, name, is_basic_seasoning: false, is_always_available: false })),
+    { id: 7, name: "물", is_basic_seasoning: true, is_always_available: true },
+  ];
+  const lists = { 10: [3], 11: [3, 2, 4, 5], 12: [3, 2, 4], 13: [1, 2, 4], 14: [3, 2, 6], 15: [2, 4, 5, 3], 16: [3, 6] };
+  const optional = new Set(["15-3"]);
+  const recipe_ingredients = Object.entries(lists).flatMap(([recipe_id, ids]) => ids.map((ingredient_id) => ({
+    recipe_id: Number(recipe_id), ingredient_id, is_optional: optional.has(`${recipe_id}-${ingredient_id}`),
+  }))).map((row, index) => ({ id: index + 1, ...row }));
+  const client = clientFor("a", [{ ...inventory("a"), ingredient_id: 3 }], {
+    ingredients,
+    recipe_ingredients,
+    recipes: Object.keys(lists).map((id) => ({ id: Number(id), title: `레시피${id}`, image_url: null })),
+    user_ingredient_prefs: [{ user_id: "a", ingredient_id: 6, kind: "excluded" }],
+  });
+  const { getRecipeRecommendations } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => client },
+  });
+
+  const plain = await getRecipeRecommendations({ ingredientIds: [3] });
+  assert.ok(!("needs_more_recipes" in plain));
+  const { needs_more_recipes, ...rest } = await getRecipeRecommendations({ ingredientIds: [3], includeNeedsMore: true });
+  assert.deepEqual(rest, plain);
+  assert.deepEqual(rest.recipes.map((recipe) => recipe.recipe_id), [10]);
+  // 13은 두부가 없고, 14·16은 제외 재료(새우)가 있고, 15는 두부가 선택 재료다
+  assert.deepEqual(needs_more_recipes.map((recipe) => recipe.recipe_id), [12, 11]);
+  assert.equal(needs_more_recipes[0].title, "레시피12");
+  assert.deepEqual(needs_more_recipes[0].missing_ingredients,
+    [{ ingredient_id: 2, name: "대파" }, { ingredient_id: 4, name: "양파" }]);
+  // 거를 재료가 없으면 전체 추천과 같다
+  assert.ok(!("needs_more_recipes" in await getRecipeRecommendations({ ingredientIds: [999], includeNeedsMore: true })));
+});
+
+test("검색은 냉장고와 추천 조건을 보지 않고, 이름에 든 것과 부족한 재료가 적은 것부터 돌려준다", async () => {
+  const names = ["달걀", "대파", "두부", "새우", "소금"];
+  const ingredients = [
+    ...names.map((name, index) => ({ id: index + 1, name, is_basic_seasoning: name === "소금", is_always_available: false })),
+    { id: 7, name: "물", is_basic_seasoning: true, is_always_available: true },
+  ];
+  // 14는 추천에서 뺀 레시피, 15는 양념만 있어 추천에는 나오지 않는 레시피, 16은 새우가 선택 재료다
+  const lists = { 10: [3, 2, 4], 11: [3, 2], 12: [3], 13: [1, 2, 4], 14: [3], 15: [5], 16: [1, 4] };
+  const titles = { 11: "두부찜", 10: "두부새우탕", 15: "두부 양념" };
+  const recipe_ingredients = Object.entries(lists).flatMap(([recipe_id, ids]) => ids.map((ingredient_id) => ({
+    recipe_id: Number(recipe_id), ingredient_id, raw_text: `${names[ingredient_id - 1]} 10g`,
+    is_optional: recipe_id === "16" && ingredient_id === 4,
+  }))).map((row, index) => ({ id: index + 1, ...row }));
+  const overrides = {
+    ingredients,
+    recipe_ingredients,
+    ingredient_aliases: [{ id: 1, ingredient_id: 1, alias: "계란" }],
+    recipes: Object.keys(lists).map((id) => ({
+      id: Number(id), title: titles[id] ?? `레시피${id}`, image_url: null, is_recommendable: id !== "14",
+    })),
+    user_ingredient_prefs: [{ user_id: "a", ingredient_id: 4, kind: "excluded" }],
+  };
+  const { getRecipeRecommendations, searchRecipes } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => clientFor("a", [], overrides) },
+  });
+  const ids = async (query) => (await searchRecipes(query)).map((recipe) => recipe.recipe_id);
+
+  // 이름에 두부가 든 15·11·10이 먼저이고, 재료에만 든 12는 부족한 재료가 적어도 뒤다
+  assert.deepEqual(await ids("두부"), [15, 11, 10, 12]);
+  assert.deepEqual(await ids("계란"), [16, 13]);
+  assert.deepEqual(await ids("없는 이름"), []);
+
+  const [bySeasoning, , withShrimp] = await searchRecipes("두부");
+  assert.deepEqual(bySeasoning.missing_ingredients, [{ ingredient_id: 5, name: "소금" }]);
+  assert.deepEqual(bySeasoning.excluded_ingredients, []);
+  // 제외 재료가 든 레시피는 빼지 않고 표시한다. 선택 재료여도 표시한다
+  assert.deepEqual(withShrimp.excluded_ingredients, [{ ingredient_id: 4, name: "새우" }]);
+  assert.deepEqual((await searchRecipes("레시피16"))[0].excluded_ingredients, [{ ingredient_id: 4, name: "새우" }]);
+  // 추천에는 양념만 있는 레시피가 여전히 나오지 않고, 제외 재료 칸도 붙지 않는다
+  const { recipes, needs_more_recipes } = await getRecipeRecommendations({ ingredientIds: [3, 5], includeNeedsMore: true });
+  assert.deepEqual([...recipes, ...needs_more_recipes].map((recipe) => recipe.recipe_id), [12, 11]);
+  assert.ok(needs_more_recipes.every((recipe) => !("excluded_ingredients" in recipe)));
+});
+
+test("비로그인은 검색도 거절한다", async () => {
+  const { searchRecipes, RecommendationUnauthorizedError } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => clientFor(null, []) },
+  });
+  await assert.rejects(searchRecipes("두부"), RecommendationUnauthorizedError);
+});
+
 test("사전에 없는 번호를 버린 뒤 유효한 번호 앞 10개만 쓴다", async () => {
   const ingredients = Array.from({ length: 12 }, (_, index) => ({
     id: index + 1, name: `재료${index + 1}`, is_basic_seasoning: false, is_always_available: index === 11,
@@ -325,4 +413,52 @@ test("API가 주소의 재료 번호를 정리해 추천 함수에 넘긴다", a
   const response = await GET(new Request("http://localhost/api/recipes/recommend?ingredients=2,abc,2,999"));
   assert.equal(response.status, 200);
   assert.deepEqual(received, { ingredientIds: [2, 999] });
+});
+
+test("사전에 없는 레시피 재료를 이름이 같은 내 재료와 잇는다 (#303)", async () => {
+  const ingredients = [
+    { id: 1, name: "달걀", is_basic_seasoning: false, is_always_available: false },
+    { id: 3, name: "물", is_basic_seasoning: true, is_always_available: true },
+  ];
+  const ginseng = { id: 900, name: "인삼", is_basic_seasoning: false, is_always_available: false };
+  const base = {
+    ingredients,
+    recipes: [{ id: 10, title: "인삼닭살찜", image_url: null }, { id: 11, title: "수삼 냉채", image_url: null }],
+    recipe_ingredients: [
+      { id: 1, recipe_id: 10, ingredient_id: 1, is_optional: false, raw_text: "달걀 1개" },
+      { id: 2, recipe_id: 10, ingredient_id: null, is_optional: false, raw_text: "인삼(50g)" },
+      { id: 3, recipe_id: 11, ingredient_id: 1, is_optional: false, raw_text: "달걀 1개" },
+      { id: 4, recipe_id: 11, ingredient_id: null, is_optional: false, raw_text: "수삼 10g" },
+    ],
+  };
+  const links = { ingredients: [...ingredients, ginseng], my_recipe_ingredient_links: [{ recipe_ingredient_id: 2, ingredient_id: 900 }] };
+  const stock = (ingredient_id) => ({ user_id: "a", status: "active", ingredient_id, quantity: 100, unit: "g", expires_at: null });
+  const run = async (inventory, overrides = {}) => {
+    const mod = loadModule("lib/recipe-recommendation-data", {
+      "@/lib/supabase/server": { createClient: async () => clientFor("a", inventory, { ...base, ...overrides }) },
+    });
+    const { recipes } = await mod.getRecipeRecommendations();
+    return { mod, byId: Object.fromEntries(recipes.map((recipe) => [recipe.recipe_id, recipe])) };
+  };
+
+  // 추가한 재료가 없으면 전과 같다. 사전에 없는 재료는 세지 않는다
+  const before = await run([stock(1)]);
+  assert.deepEqual([before.byId[10].missing_ingredient_ids, before.byId[11].missing_ingredient_ids], [[], []]);
+
+  // 추가했지만 냉장고에 없으면 부족하고, 있으면 가진 재료다. 수삼은 그대로다
+  const empty = await run([stock(1)], links);
+  assert.deepEqual(empty.byId[10].missing_ingredients, [{ ingredient_id: 900, name: "인삼" }]);
+  assert.deepEqual(empty.byId[11], before.byId[11]);
+  const held = await run([stock(1), stock(900)], links);
+  assert.deepEqual(held.byId[10].missing_ingredient_ids, []);
+  assert.deepEqual(held.byId[11], before.byId[11]);
+
+  // 재료로 거르기와 검색도 이은 번호를 쓴다
+  const filtered = await held.mod.getRecipeRecommendations({ ingredientIds: [900] });
+  assert.deepEqual(filtered.recipes.map(({ recipe_id }) => recipe_id), [10]);
+  assert.deepEqual((await held.mod.searchRecipes("인삼")).map(({ recipe_id }) => recipe_id), [10]);
+
+  // 사전을 읽은 뒤에 추가된 재료는 이름을 모르므로 잇지 않는다
+  const late = await run([stock(1)], { my_recipe_ingredient_links: links.my_recipe_ingredient_links });
+  assert.deepEqual(late.byId[10], before.byId[10]);
 });

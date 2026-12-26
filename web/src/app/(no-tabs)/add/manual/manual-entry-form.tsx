@@ -15,12 +15,13 @@ import { cn } from "cn";
 import { CHOICE, FIELD, FOCUS, LABEL } from "@/components/form-styles";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  IngredientSearch,
-  type DictionaryAlias,
-} from "@/components/ingredient/ingredient-search";
+import { IngredientPicker } from "@/components/ingredient/ingredient-picker";
+import type { DictionaryAlias } from "@/components/ingredient/ingredient-search";
+import { UnitField } from "@/components/ingredient/unit-field";
+import { withAdded } from "@/lib/custom-ingredient";
 import { getTodayKST, isStorageType, type StorageType } from "@/lib/expiry";
-import { UNITS } from "@/lib/units";
+import { initialUnit, suggestedUnits } from "@/lib/suggested-units";
+import { roughWeight, type Unit, type UnitWeight } from "@/lib/units";
 import { previewExpiry } from "@/lib/manual-entry";
 import { ensureFlow, reopenManualFlow, submitManualFlow } from "@/lib/registration-flow";
 import { saveManualEntry, type SaveState } from "./actions";
@@ -35,6 +36,7 @@ export type DictionaryRow = {
   shelf_life_fridge_days: number | null;
   shelf_life_freezer_days: number | null;
   shelf_life_room_days: number | null;
+  ingredient_unit_conversions: readonly UnitWeight[];
 };
 
 const STORAGE_OPTIONS: { value: StorageType; label: string }[] = [
@@ -44,6 +46,8 @@ const STORAGE_OPTIONS: { value: StorageType; label: string }[] = [
 ];
 
 const INITIAL_STATE: SaveState = { status: "idle" };
+
+const conversionUnits = (row: DictionaryRow) => row.ingredient_unit_conversions.map((item) => item.unit);
 
 export function ManualEntryForm({
   ingredients,
@@ -60,6 +64,8 @@ export function ManualEntryForm({
   // "저장하고 하나 더"로 저장에 성공했을 때만 칸을 처음 상태로 돌린다.
   // key를 state에서 바로 만들면 저장 성공 다음의 오류에서도 key가 바뀌어, 입력과 오류 이유가 같이 사라진다.
   const [formKey, setFormKey] = useState(0);
+  // 이 화면에서 추가한 재료 (#303). [저장하고 하나 더]로 칸을 비운 뒤에도 검색에 나오게 여기서 들고 있는다
+  const [added, setAdded] = useState<DictionaryRow[]>([]);
   if (state.status === "saved" && state.savedAt !== formKey) setFormKey(state.savedAt);
 
   useEffect(() => {
@@ -74,8 +80,9 @@ export function ManualEntryForm({
       </p>
       <EntryFields
         key={formKey}
-        ingredients={ingredients}
+        ingredients={withAdded(ingredients, added)}
         aliases={aliases}
+        onAdded={(row) => setAdded((prev) => withAdded(prev, [row]))}
         // 처음에는 서버가 계산한 오늘을 쓴다 (서버·브라우저 날짜가 어긋나지 않게).
         // "저장하고 하나 더"로 칸을 비울 때는 브라우저에서만 일어나니, 그 사이 자정이 지났을 수 있어 다시 계산한다
         today={formKey === 0 ? today : getTodayKST()}
@@ -92,6 +99,7 @@ export function ManualEntryForm({
 function EntryFields({
   ingredients,
   aliases,
+  onAdded,
   today,
   state,
   formAction,
@@ -100,6 +108,7 @@ function EntryFields({
 }: {
   ingredients: readonly DictionaryRow[];
   aliases: readonly DictionaryAlias[];
+  onAdded: (row: DictionaryRow) => void;
   today: string;
   state: SaveState;
   formAction: (formData: FormData) => void;
@@ -109,8 +118,10 @@ function EntryFields({
   const id = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const [selected, setSelected] = useState<DictionaryRow | null>(null);
+  // 방금 새로 추가한 재료. 누른 [추가]가 사라지므로 [변경]으로 포커스를 옮긴다
+  const [addedId, setAddedId] = useState<number | null>(null);
   const [quantity, setQuantity] = useState("1");
-  const [unit, setUnit] = useState<string>("개");
+  const [unit, setUnit] = useState<Unit>("개");
   const [storageType, setStorageType] = useState<StorageType>("fridge");
   const [purchasedAt, setPurchasedAt] = useState(today);
   const [expiresAt, setExpiresAt] = useState("");
@@ -151,7 +162,7 @@ function EntryFields({
       : null;
 
   // React 19는 <form action={함수}>가 끝나면 결과와 상관없이 form.reset()을 부른다.
-  // 그러면 단위 select와 보관 위치 라디오가 화면에서만 처음 값으로 돌아가, 보이는 값과 저장될 값이 달라진다.
+  // 그러면 단위와 보관 위치 라디오가 화면에서만 처음 값으로 돌아가, 보이는 값과 저장될 값이 달라진다.
   // 그래서 action 대신 onSubmit에서 직접 부르고, 누른 버튼(intent)은 submitter로 담는다.
   // 저장할 값은 이 순간의 값이다. 기다리는 동안 고친 값은 저장되지 않으니 아래 fieldset으로 칸을 잠근다.
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -172,12 +183,14 @@ function EntryFields({
     // [저장하고 하나 더]로 저장한 뒤라면 여기서 다음 등록이 시작된다
     ensureFlow("manual");
     // 고르면 사전 기본값으로 채운다. 수량과 날짜는 사용자가 넣은 값을 둔다
-    setUnit(row.default_unit);
+    setUnit(initialUnit(row.default_unit, conversionUnits(row)));
     setStorageType(isStorageType(row.storage_type) ? row.storage_type : "fridge");
   }
 
+  const weight = selected && roughWeight(Number(quantity), unit, selected.ingredient_unit_conversions);
+
   const errorId = (field: string) => `${id}-${field}-error`;
-  const describedBy = (...ids: (string | false | undefined)[]) =>
+  const describedBy = (...ids: (string | false | null | undefined)[]) =>
     ids.filter(Boolean).join(" ") || undefined;
 
   return (
@@ -202,7 +215,8 @@ function EntryFields({
               <Button
                 type="button"
                 variant="ghost"
-                aria-label="재료 변경"
+                autoFocus={selected.id === addedId}
+                aria-label={`${selected.name}, 재료 변경`}
                 onClick={() => selectIngredient(null)}
                 className="h-11 rounded-sm px-3 text-ink-sub font-semibold active:bg-ink/5"
               >
@@ -215,19 +229,21 @@ function EntryFields({
           // 검색 부품에는 보이지 않는 input이 하나 더 있어서 role=combobox로 검색 칸만 가리킨다
           // 글자가 있는지는 안내 글자(placeholder)가 보이는지로 안다. 검색 부품에서 안내 글자를 빼면 숨겨지지 않는다
           <div className="group/entry">
-            <IngredientSearch
+            <IngredientPicker
               ingredients={ingredients}
               aliases={aliases}
-              labelClassName={LABEL}
-              onSelect={({ id: ingredientId }) => {
-                const row = ingredients.find((item) => item.id === ingredientId);
-                if (row) selectIngredient(row);
+              submitVariant="main"
+              onSelect={selectIngredient}
+              onAdded={(row) => {
+                onAdded(row);
+                setAddedId(row.id);
+                selectIngredient(row);
               }}
             />
             <FrequentIngredients
               ingredients={ingredients}
               onSelect={selectIngredient}
-              className="mt-3.5 group-has-[[role=combobox]:not(:placeholder-shown)]/entry:hidden"
+              className="mt-3.5 group-has-[[role=combobox]:not(:placeholder-shown)]/entry:hidden group-has-data-new-ingredient/entry:hidden"
             />
           </div>
         )}
@@ -238,41 +254,35 @@ function EntryFields({
         <>
           <input type="hidden" name="ingredient_id" value={selected.id} />
 
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="수량" htmlFor={`${id}-quantity`} errorId={errorId("quantity")} error={errors.quantity}>
-              <Input
-                id={`${id}-quantity`}
-                name="quantity"
-                inputMode="decimal"
-                autoComplete="off"
-                value={quantity}
-                onChange={(e) => setQuantity(e.target.value)}
-                aria-invalid={errors.quantity ? true : undefined}
-                aria-describedby={describedBy(errors.quantity && errorId("quantity"))}
-                className={cn(FIELD, "tabular-nums")}
-              />
-            </Field>
-            <Field label="단위" htmlFor={`${id}-unit`} errorId={errorId("unit")} error={errors.unit}>
-              <select
-                id={`${id}-unit`}
-                name="unit"
-                value={unit}
-                onChange={(e) => setUnit(e.target.value)}
-                aria-invalid={errors.unit ? true : undefined}
-                aria-describedby={describedBy(errors.unit && errorId("unit"))}
-                className={cn(
-                  FIELD,
-                  "w-full border px-2.5 text-base outline-none",
-                )}
-              >
-                {UNITS.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          </div>
+          <Field label="수량" htmlFor={`${id}-quantity`} errorId={errorId("quantity")} error={errors.quantity}>
+            <Input
+              id={`${id}-quantity`}
+              name="quantity"
+              inputMode="decimal"
+              autoComplete="off"
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+              aria-invalid={errors.quantity ? true : undefined}
+              aria-describedby={describedBy(errors.quantity && errorId("quantity"), weight && `${id}-weight`)}
+              className={cn(FIELD, "tabular-nums")}
+            />
+            {weight && (
+              <p id={`${id}-weight`} className="text-sm text-ink-sub tabular-nums">
+                {weight}
+              </p>
+            )}
+          </Field>
+
+          {/* 여기서는 단위를 바꿔도 수량을 바꾸지 않는다. 300을 먼저 치고 g을 고르는 사람이 있어서다 */}
+          <UnitField
+            key={selected.id}
+            name="unit"
+            units={suggestedUnits(selected.default_unit, conversionUnits(selected))}
+            value={unit}
+            onChange={setUnit}
+            errorId={errorId("unit")}
+            error={errors.unit}
+          />
 
           <fieldset
             aria-describedby={describedBy(errors.storageType && errorId("storageType"))}

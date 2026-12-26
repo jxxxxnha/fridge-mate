@@ -100,7 +100,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   // 먼저 보여 줄 흔한 단위: 사전 기본 단위 + 환산표 단위 + 지금 단위 (suggested-units.ts)
   const { data: conversions, error: conversionError } = await supabase
     .from("ingredient_unit_conversions")
-    .select("unit")
+    .select("unit, amount, base_unit")
     .eq("ingredient_id", row.ingredient_id);
   if (conversionError) {
     console.error("재료 상세: 환산표 읽기 실패", conversionError);
@@ -117,6 +117,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   return (
     <DetailForm
       inventoryId={row.id}
+      ingredientId={row.ingredient_id}
       name={name}
       // 오늘은 서버에서 한 번 정해 넘긴다. 화면에서 다시 구하면 자정 무렵 서버와 하루 차이가 날 수 있다
       today={getTodayKST()}
@@ -134,6 +135,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
       }}
       shelfLife={shelfLife}
       units={units}
+      unitWeights={conversions}
       source={row.source}
       rawName={row.recognition_items?.raw_name ?? null}
     />

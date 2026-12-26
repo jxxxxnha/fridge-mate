@@ -3,7 +3,9 @@
 import { useId, useState } from "react";
 import { cn } from "cn";
 import { CHOICE, FIELD, LABEL } from "@/components/form-styles";
-import { IngredientSearch, type DictionaryAlias } from "@/components/ingredient/ingredient-search";
+import { IngredientPicker } from "@/components/ingredient/ingredient-picker";
+import type { DictionaryAlias } from "@/components/ingredient/ingredient-search";
+import { UnitField } from "@/components/ingredient/unit-field";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
@@ -25,7 +27,8 @@ import {
   type ReviewDraft,
   type ReviewIngredient,
 } from "@/lib/review-draft";
-import { UNITS } from "@/lib/units";
+import { suggestedUnits } from "@/lib/suggested-units";
+import { roughWeight } from "@/lib/units";
 
 type Errors = Partial<Record<"ingredient" | "quantity" | "unit" | "storage" | "purchase" | "expires", string>>;
 
@@ -42,6 +45,7 @@ export function ReviewItemSheet({
   showIssues,
   ingredients,
   aliases,
+  onAdded,
   onDone,
   onDelete,
   onClose,
@@ -53,6 +57,8 @@ export function ReviewItemSheet({
   showIssues: boolean;
   ingredients: readonly ReviewIngredient[];
   aliases: readonly DictionaryAlias[];
+  /** 검색에 없는 재료를 새로 추가했을 때. 다른 품목에서도 고를 수 있게 목록에 더한다 */
+  onAdded: (ingredient: ReviewIngredient) => void;
   onDone: (draft: ReviewDraft) => void;
   onDelete: () => void;
   onClose: () => void;
@@ -67,6 +73,7 @@ export function ReviewItemSheet({
             showIssues={showIssues}
             ingredients={ingredients}
             aliases={aliases}
+            onAdded={onAdded}
             onDone={onDone}
             onDelete={onDelete}
           />
@@ -82,6 +89,7 @@ function SheetBody({
   showIssues,
   ingredients,
   aliases,
+  onAdded,
   onDone,
   onDelete,
 }: {
@@ -90,12 +98,16 @@ function SheetBody({
   showIssues: boolean;
   ingredients: readonly ReviewIngredient[];
   aliases: readonly DictionaryAlias[];
+  /** 검색에 없는 재료를 새로 추가했을 때. 다른 품목에서도 고를 수 있게 목록에 더한다 */
+  onAdded: (ingredient: ReviewIngredient) => void;
   onDone: (draft: ReviewDraft) => void;
   onDelete: () => void;
 }) {
   const id = useId();
   const [draft, setDraft] = useState(initial);
   const [searching, setSearching] = useState(initial.ingredient_id === null);
+  // 방금 새로 추가한 재료. 누른 [추가]가 사라지므로 [변경]으로 포커스를 옮긴다
+  const [addedId, setAddedId] = useState<number | null>(null);
   const [quantityText, setQuantityText] = useState(initial.quantity === null ? "" : String(initial.quantity));
   const [expiresText, setExpiresText] = useState(initial.expires_at ?? "");
   const [purchaseText, setPurchaseText] = useState(initial.purchased_at);
@@ -109,6 +121,11 @@ function SheetBody({
     parsedQuantity.ok && draft.unit !== null && isUnit(draft.unit) && draft.ingredient_id !== null
       ? packagePreview(draft, parsedQuantity.value, draft.unit, draft.ingredient_id)
       : null;
+  const unitWeights = ingredient?.ingredient_unit_conversions ?? [];
+  // 포장 용량으로 저장될 양이 있으면 그 값이 정확해서 어림 무게를 보여 주지 않는다
+  const weight =
+    preview === null && parsedQuantity.ok ? roughWeight(parsedQuantity.value, draft.unit, unitWeights) : null;
+  const unit = draft.unit !== null && isUnit(draft.unit) ? draft.unit : null;
 
   // [완료] 검사는 저장 서버와 같은 함수를 쓴다. 화면에서 통과한 값이 저장에서 거절되지 않게 하기 위해서다
   function handleDone() {
@@ -137,6 +154,16 @@ function SheetBody({
     onDone({ ...draft, quantity: parsedQuantity.value, needs_review: false });
   }
 
+  function handleSelect(row: ReviewIngredient) {
+    // 단위가 AI가 읽은 그대로면 앞 재료를 따라 채운 값이 아니다
+    const unitFromAi = initial.ai_index !== null && draft.unit === initial.unit;
+    const next = selectIngredient(draft, row, unitFromAi ? undefined : ingredient);
+    setDraft(next);
+    setExpiresText(next.expires_source === "user" ? expiresText : (next.expires_at ?? ""));
+    setSearching(false);
+    setErrors((prev) => ({ ...prev, ingredient: undefined, unit: undefined, storage: undefined }));
+  }
+
   const title = isNew ? "재료 추가" : (draft.name ?? draft.raw_name ?? "재료");
 
   return (
@@ -149,23 +176,22 @@ function SheetBody({
         )}
       </div>
 
-      {/* 시트 높이는 화면 높이에서 제한된다. 칸이 넘치면 이 안에서 스크롤한다 */}
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-4">
+      {/* 시트 높이는 화면 높이에서 제한된다. 칸이 넘치면 이 안에서 스크롤한다.
+          새 재료를 추가하는 동안에는 아래 칸을 숨긴다. 보관 위치가 두 번 나와서 헷갈린다 */}
+      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-4 has-data-new-ingredient:[&>*:not(:first-child)]:hidden">
         <div className="flex flex-col gap-1">
           {searching ? (
-            <IngredientSearch
+            <IngredientPicker
               label="재료"
-              labelClassName={LABEL}
               ingredients={ingredients}
               aliases={aliases}
-              onSelect={({ id: ingredientId }) => {
-                const row = ingredients.find((item) => item.id === ingredientId);
-                if (!row) return;
-                const next = selectIngredient(draft, row);
-                setDraft(next);
-                setExpiresText(next.expires_source === "user" ? expiresText : (next.expires_at ?? ""));
-                setSearching(false);
-                setErrors((prev) => ({ ...prev, ingredient: undefined, unit: undefined, storage: undefined }));
+              // 주 버튼은 아래 [완료]다
+              submitVariant="sub"
+              onSelect={handleSelect}
+              onAdded={(row) => {
+                onAdded(row);
+                setAddedId(row.id);
+                handleSelect(row);
               }}
               // [변경]으로 연 검색이면 [변경]이 있던 자리에 [취소]를 둔다. 처음부터 재료가 없던 품목은 돌아갈 재료가 없다
               trailing={
@@ -193,7 +219,8 @@ function SheetBody({
                 <Button
                   type="button"
                   variant="ghost"
-                  aria-label="재료 변경"
+                  autoFocus={draft.ingredient_id !== null && draft.ingredient_id === addedId}
+                  aria-label={`${draft.name}, 재료 변경`}
                   onClick={() => setSearching(true)}
                   className="h-11 rounded-sm px-3 font-semibold text-ink-sub active:bg-ink/5"
                 >
@@ -205,64 +232,59 @@ function SheetBody({
           <FieldError id={`${id}-ingredient`} message={errors.ingredient} />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="flex flex-col gap-2">
-            <label htmlFor={`${id}-quantity`} className={LABEL}>
-              수량
-            </label>
-            <Input
-              id={`${id}-quantity`}
-              inputMode="decimal"
-              autoComplete="off"
-              value={quantityText}
-              onChange={(e) => {
-                setQuantityText(e.target.value);
-                // 고치기 시작하면 앞의 오류는 지운다. 다시 틀리면 [완료]를 누를 때 다시 알려 준다
-                setErrors((prev) => ({ ...prev, quantity: undefined }));
-              }}
-              aria-invalid={errors.quantity ? true : undefined}
-              aria-describedby={errors.quantity ? `${id}-quantity-error` : preview ? `${id}-preview` : undefined}
-              className={cn(FIELD, "tabular-nums")}
-            />
-            <FieldError id={`${id}-quantity-error`} message={errors.quantity} />
-          </div>
-          <div className="flex flex-col gap-2">
-            <label htmlFor={`${id}-unit`} className={LABEL}>
-              단위
-            </label>
-            <select
-              id={`${id}-unit`}
-              value={draft.unit !== null && isUnit(draft.unit) ? draft.unit : ""}
-              onChange={(e) => {
-                setDraft({ ...draft, unit: e.target.value });
-                setErrors((prev) => ({ ...prev, unit: undefined }));
-              }}
-              aria-invalid={errors.unit ? true : undefined}
-              aria-describedby={errors.unit ? `${id}-unit-error` : undefined}
-              className={cn(FIELD, "w-full border px-2.5 text-base outline-none")}
-            >
-              {/* 단위가 비었거나 목록에 없는 단위가 왔으면 빈칸으로 두고 고르게 한다 (결정 로그 L1-12).
-                  빈칸에는 받은 단위를 보여 준다. 목록 안의 단위면 빈칸 줄을 두지 않는다 */}
-              {(draft.unit === null || !isUnit(draft.unit)) && (
-                <option value="" disabled>
-                  {draft.unit ?? "선택"}
-                </option>
-              )}
-              {UNITS.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
-            <FieldError id={`${id}-unit-error`} message={errors.unit} />
-          </div>
+        <div className="flex flex-col gap-2">
+          <label htmlFor={`${id}-quantity`} className={LABEL}>
+            수량
+          </label>
+          <Input
+            id={`${id}-quantity`}
+            inputMode="decimal"
+            autoComplete="off"
+            value={quantityText}
+            onChange={(e) => {
+              setQuantityText(e.target.value);
+              // 고치기 시작하면 앞의 오류는 지운다. 다시 틀리면 [완료]를 누를 때 다시 알려 준다
+              setErrors((prev) => ({ ...prev, quantity: undefined }));
+            }}
+            aria-invalid={errors.quantity ? true : undefined}
+            aria-describedby={
+              errors.quantity ? `${id}-quantity-error` : (preview ?? weight) ? `${id}-preview` : undefined
+            }
+            className={cn(FIELD, "tabular-nums")}
+          />
+          <FieldError id={`${id}-quantity-error`} message={errors.quantity} />
+          {/* 포장 단위로 넣으면 실제로 저장될 양, 통·포기면 g으로 바꾼 어림값.
+              단위만 바꾸고 수량을 그대로 두는 실수를 줄인다 */}
+          {(preview ?? weight) && (
+            <p id={`${id}-preview`} className="text-sm text-ink-sub tabular-nums">
+              {preview ? `= ${preview}` : weight}
+            </p>
+          )}
         </div>
-        {/* 포장 단위로 넣으면 실제로 저장될 양. 단위만 바꾸고 수량을 그대로 두는 실수를 줄인다 */}
-        {preview && (
-          <p id={`${id}-preview`} className="-mt-3 text-sm text-ink-sub tabular-nums">
-            = {preview}
-          </p>
-        )}
+
+        <div className="flex flex-col gap-2">
+          <UnitField
+            key={draft.ingredient_id}
+            name={`${id}-unit`}
+            // AI가 읽은 단위도 먼저 보여 준다. 사용자가 추가한 재료는 앞에서 고른 재료의 단위라 넣지 않는다. 재료를 고르기 전에는 사전 기본 단위를 몰라 개와 g만 나온다
+            units={suggestedUnits(
+              ingredient?.default_unit ?? "개",
+              unitWeights.map((row) => row.unit),
+              initial.ai_index !== null ? initial.unit : null,
+            )}
+            value={unit}
+            onChange={(value) => {
+              setDraft({ ...draft, unit: value });
+              setErrors((prev) => ({ ...prev, unit: undefined }));
+            }}
+            errorId={`${id}-unit-error`}
+            error={errors.unit}
+          />
+          {/* 단위 목록에 없는 단위(판, 병)가 왔으면 아무것도 고르지 않은 채로 두고 받은 단위를 보여 준다 (결정 로그 L1-12) */}
+          {unit === null && draft.unit !== null && (
+            <p className="text-sm text-ink-sub">인식한 단위 {draft.unit}</p>
+          )}
+        </div>
 
         <fieldset className="flex flex-col gap-2">
           <legend className={cn("mb-2", LABEL)}>보관 위치</legend>

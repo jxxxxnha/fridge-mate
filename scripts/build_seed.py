@@ -55,16 +55,17 @@ def boolean(value):
     return literal(value == "true")
 
 
-def ref(table, column, value):
-    return f"(select id from public.{table} where {column} = {literal(value)})"
+def ingredient_ref(name):
+    # 사용자가 추가한 같은 이름의 재료(owner_id가 있는 행)는 보지 않는다.
+    return f"(select id from public.ingredients where name = {literal(name)} and owner_id is null)"
 
 
-def upsert(table, columns, values, conflict):
+def upsert(table, columns, values, conflict, where=""):
     assignments = ", ".join(f"{col} = excluded.{col}" for col in columns if col not in conflict)
     return (
         f"insert into public.{table} ({', '.join(columns)})\n"
         f"values ({', '.join(values)})\n"
-        f"on conflict ({', '.join(conflict)}) do update set {assignments};"
+        f"on conflict ({', '.join(conflict)}){where} do update set {assignments};"
     )
 
 
@@ -128,7 +129,7 @@ def main():
         raise ValueError("embedding decisions contain names absent from reviewed ingredients")
     for recipe in recipes:
         recipe["ingredients"] = by_recipe_id[str(recipe["source_id"])]
-    normalized_names = {"".join(name.split()).casefold() for name in names}
+    normalized_names = {"".join(name.split()).casefold(): name for name in names}
     for row in aliases:
         alias = row["alias"]
         if not alias or alias != alias.strip() or not row["ingredient_name"].strip():
@@ -142,7 +143,13 @@ def main():
     normalized_alias_map = {"".join(alias.split()).casefold(): target for alias, target in alias_map.items()}
 
     def standard_name(name):
-        return mapping.get(name, alias_map.get(name, normalized_alias_map.get("".join(name.split()).casefold(), name)))
+        if name in mapping:
+            return mapping[name]
+        if name in alias_map or name in names:
+            return alias_map.get(name, name)
+        # 공식 이름도 별명처럼 띄어쓰기와 영문 대소문자를 무시한다. 추가한 재료를 옮기는 SQL과 기준이 같아야 연결이 남는다
+        key = "".join(name.split()).casefold()
+        return normalized_alias_map.get(key, normalized_names.get(key, name))
 
     for filename, rows in (("aliases.csv", aliases), ("unit_conversions.csv", conversions)):
         missing = sorted({row["ingredient_name"] for row in rows} - names)
@@ -162,16 +169,16 @@ def main():
             else literal(row[col])
             for col in columns
         ]
-        sql.append(upsert("ingredients", columns, values, ["name"]))
+        sql.append(upsert("ingredients", columns, values, ["name"], " where owner_id is null"))
 
     for row in aliases:
         sql.append(upsert("ingredient_aliases", ["alias", "ingredient_id"], [
-            literal(row["alias"]), ref("ingredients", "name", row["ingredient_name"]),
+            literal(row["alias"]), ingredient_ref(row["ingredient_name"]),
         ], ["alias"]))
 
     for row in conversions:
         sql.append(upsert("ingredient_unit_conversions", ["ingredient_id", "unit", "amount", "base_unit"], [
-            ref("ingredients", "name", row["ingredient_name"]), literal(row["unit"]),
+            ingredient_ref(row["ingredient_name"]), literal(row["unit"]),
             number(row["amount"]), literal(row["base_unit"]),
         ], ["ingredient_id", "unit"]))
 
@@ -192,18 +199,18 @@ def main():
         sql.append(f"delete from public.recipe_ingredients where recipe_id = {recipe_ref};")
         for item in recipe["ingredients"]:
             item_standard_name = standard_name(item["ingredient_name"])
-            ingredient_ref = (ref("ingredients", "name", item_standard_name)
-                              if item_standard_name in names else "null")
+            item_ref = ingredient_ref(item_standard_name) if item_standard_name in names else "null"
             sql.append(
                 "insert into public.recipe_ingredients "
-                "(recipe_id, ingredient_id, raw_text, quantity, unit, is_optional)\n"
-                f"values ({recipe_ref}, {ingredient_ref}, {literal(item['raw_text'])}, "
-                f"{number(item['quantity'])}, {literal(item['unit'])}, {literal(item['is_optional'])});"
+                "(recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name)\n"
+                f"values ({recipe_ref}, {item_ref}, {literal(item['raw_text'])}, "
+                f"{number(item['quantity'])}, {literal(item['unit'])}, {literal(item['is_optional'])}, "
+                f"{literal(item['ingredient_name'])});"
             )
 
     sql.extend([
         "commit;",
-        "select 'ingredients' as table_name, count(*) as row_count from public.ingredients\n"
+        "select 'ingredients' as table_name, count(*) as row_count from public.ingredients where owner_id is null\n"
         "union all select 'ingredient_aliases', count(*) from public.ingredient_aliases\n"
         "union all select 'ingredient_unit_conversions', count(*) from public.ingredient_unit_conversions\n"
         "union all select 'recipes', count(*) from public.recipes\n"
