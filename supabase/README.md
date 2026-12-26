@@ -19,9 +19,51 @@ npx supabase db push --dry-run --remote --include-seed
 python3 scripts/apply_seed.py --expected-project fridge-mate-dev
 ```
 
-적재 스크립트는 연결된 프로젝트가 `fridge-mate-dev`인지 먼저 확인하고, SQL을 CLI 요청 한도에 맞게 나눠 모두 적용한 뒤 다섯 표의 행 수와 냉장고 재료 연결을 검사한다. 조각마다 트랜잭션을 사용하며 한 레시피의 재료 행은 같은 조각에 둔다. 두 번 실행해도 각 표의 행 수가 같아야 한다. 다섯 표의 행 수와 미연결 레시피 재료 행 수를 PR 설명에 적는다. `supabase/config.jsonc`의 `db.seed.sql_paths`는 `./seed.sql`을 가리킨다.
+적재 스크립트는 연결된 프로젝트가 `fridge-mate-dev`인지 먼저 확인하고, SQL을 CLI 요청 한도에 맞게 나눠 모두 적용한 뒤 다섯 표의 행 수와 냉장고 재료 연결을 검사한다. 레시피와 레시피 재료는 식약처 출처만 센다. 따로 넣은 SNS 레시피는 행 수 검사에 걸리지 않고, 시드를 다시 넣어도 지워지지 않는다. 조각마다 트랜잭션을 사용하며 한 레시피의 재료 행은 같은 조각에 둔다. 두 번 실행해도 각 표의 행 수가 같아야 한다. 다섯 표의 행 수와 미연결 레시피 재료 행 수를 PR 설명에 적는다. `supabase/config.jsonc`의 `db.seed.sql_paths`는 `./seed.sql`을 가리킨다.
 
 `db reset --remote`는 기존 DB를 지우므로 초기 데이터 재적재에 사용하지 않는다.
+
+## 검수한 SNS 레시피 넣기
+
+SNS 레시피는 `seed.sql`에 합치지 않고 따로 넣는다. 파일 양식, 승인·보류·제외 조건, DB 칸 대응표는 [설계 문서](../docs/설계_문서.md) 6-7에 있다. 표 `recipe_social_metadata`가 먼저 올라가 있어야 한다.
+
+1. 검사한다. 파일을 만들지도, DB에 연결하지도 않는다. 레시피마다 판정과 이유가 나오고, 마지막 줄에 승인·보류·제외 건수가 나온다. 폴더 대신 세 파일이 맨 위에 든 ZIP을 줘도 된다.
+
+   ```sh
+   python3 scripts/sns_import.py supabase/seed-data/sns/approved
+   ```
+
+2. 승인된 레시피의 영상 링크가 지금도 열리는지 확인하고, SQL을 만든다. 승인이 0건이면 파일을 만들지 않고, 이미 있는 파일은 덮어쓰지 않는다. `scripts/output/`은 Git에서 제외된다.
+
+   ```sh
+   python3 scripts/sns_import.py supabase/seed-data/sns/approved --sql scripts/output/sns.sql
+   ```
+
+3. 시험용 DB에 먼저 넣어 본다. 같은 명령을 두 번 돌려도 행 수가 같아야 한다.
+
+   ```sh
+   docker exec -i supabase_db_fridge-mate psql -v ON_ERROR_STOP=1 -U postgres -d postgres < scripts/output/sns.sql
+   ```
+
+   PowerShell에서는 `<`를 쓸 수 없고 파이프로 넘기면 한글이 깨질 수 있으니 Git Bash에서 돌린다. `npx supabase db query --file`은 시험용 DB에서 여러 문장을 한 번에 실행하지 못한다.
+
+4. 개발용 DB에 넣는다. 출력의 `Target: project ...`가 개발용인지 확인하고, 확인 질문이 나오면 그때 승인한다.
+
+   ```sh
+   npx supabase db query --remote --file scripts/output/sns.sql
+   ```
+
+5. 넣은 결과를 조회한다. 레시피마다 한 줄이 나오고 `ingredients`가 검수 파일의 재료 수와 같아야 한다.
+
+   ```sql
+   select r.source, r.source_id, r.title, m.is_video_active, m.is_trending, m.is_recommendable,
+          (select count(*) from public.recipe_ingredients ri where ri.recipe_id = r.id) as ingredients
+   from public.recipes r join public.recipe_social_metadata m on m.recipe_id = r.id order by r.id;
+   ```
+
+SQL은 레시피, 재료, 영상 정보를 한 트랜잭션에 넣는다. 재료 이름 하나라도 DB의 사전에 없으면 이번 묶음 전체를 되돌린다. 이때는 사전이 최신인지 확인하고 초기 데이터부터 다시 넣는다.
+
+스크립트를 고치면 `python3 scripts/test_sns_import.py`를 돌린다. 지어낸 데이터만 쓰고 DB는 필요 없다.
 
 ## 베타용 DB
 
