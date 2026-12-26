@@ -10,7 +10,7 @@ from datetime import date
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from aggregate_sns_trend import (AD_LABEL, MENUS, NO_LABEL, compare, judge, load_videos, passes, rate,
+from aggregate_sns_trend import (AD_LABEL, MENUS, NO_LABEL, check_labels, compare, judge, load_videos, passes, rate,
                                  read_xlsx, report, split_menu, status, summarize)
 
 
@@ -131,13 +131,21 @@ class GroupTests(unittest.TestCase):
         self.assertEqual([v["id"] for v in confirmed], ["v1", "v7"])
         self.assertEqual([v["id"] for v in unsorted], ["v2"])
 
+    def test_blank_label_is_unsorted_and_unknown_label_stops(self):
+        videos, _ = load_videos({"전체 표본": [row(1, label=None)]})
+        self.assertEqual(len(split_menu(MENU, videos)[1]), 1)
+        check_labels([MENU], videos)
+        videos, _ = load_videos({"전체 표본": [row(1, label="오타")]})
+        with self.assertRaisesRegex(ValueError, "오타"):
+            check_labels([MENU], videos)
+
     def test_search_ignores_spaces_and_hidden_characters(self):
         videos, _ = load_videos({"전체 표본": [row(1, label=NO_LABEL, title="가 짜\u200b 전")]})
         self.assertEqual(len(split_menu(MENU, videos)[1]), 1)
 
 
 class DecisionTests(unittest.TestCase):
-    CANDIDATE = {"name": "후보", "menu": "가짜전", "source_id": "v1", "hold": None}
+    CANDIDATE = {"name": "후보", "menu": "가짜전", "source_id": "v1", "video_checked": True}
 
     def test_ten_channels_and_two_recent_pass(self):
         old = [row(i, day="2026-12-01 10:00") for i in range(1, 9)]
@@ -152,7 +160,10 @@ class DecisionTests(unittest.TestCase):
     def test_candidate_decisions(self):
         good = total([row(i) for i in range(1, 11)])
         self.assertEqual(judge(self.CANDIDATE, good), ("켬", []))
-        self.assertEqual(judge({**self.CANDIDATE, "hold": "영상 미확인"}, good), ("보류", ["영상 미확인"]))
+        self.assertEqual(judge({**self.CANDIDATE, "video_checked": False, "note": "링크 없음"}, good),
+                         ("보류", ["링크 없음"]))
+        # 확인 여부를 적지 않은 새 후보도 채널 수만으로 켜지 않는다
+        self.assertEqual(judge({"name": "새 후보"}, good)[0], "보류")
         decision, reasons = judge(self.CANDIDATE, total([row(1)]))
         self.assertEqual((decision, len(reasons)), ("보류", 2))
 
@@ -204,7 +215,7 @@ class MenuFileTests(unittest.TestCase):
         self.assertEqual(len(config["candidates"]), 5)
         for candidate in config["candidates"]:
             self.assertIn(candidate["menu"], names)
-            self.assertTrue(candidate["source_id"] or candidate["hold"], candidate["name"])
+            self.assertTrue(candidate["source_id"] or not candidate["video_checked"], candidate["name"])
 
 
 if __name__ == "__main__":

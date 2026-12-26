@@ -85,7 +85,7 @@ def load_videos(sheets):
             channel_id = next(iter(ids_by_name[row["채널"]]))
         day = row["게시일_KST"]
         videos[video_id] = {
-            "id": video_id, "row": row["원본행"], "label": row["분류"], "title": row["제목"] or "",
+            "id": video_id, "row": row["원본행"], "label": row["분류"] or NO_LABEL, "title": row["제목"] or "",
             # 채널 ID가 없는 행은 채널명으로 센다. 이름이 바뀌거나 겹치면 틀릴 수 있어 따로 표시한다.
             "channel": channel_id or f"이름:{row['채널']}",
             "day": date.fromisoformat(day[:10]) if day else None,
@@ -163,9 +163,17 @@ def judge(candidate, result):
         reasons.append(f"채널 {result['channels']}곳으로 하한 {MIN_CHANNELS}곳에 못 미침")
     if result["recent_channels"] < MIN_RECENT_CHANNELS:
         reasons.append(f"최근 7일 채널 {result['recent_channels']}곳으로 하한 {MIN_RECENT_CHANNELS}곳에 못 미침")
-    if candidate["hold"]:
-        reasons.append(candidate["hold"])
+    if candidate.get("video_checked") is not True:
+        reasons.append(candidate.get("note") or "대표 영상과 AI 제작 표시를 확인하지 않음")
     return ("보류" if reasons else "켬"), reasons
+
+
+def check_labels(menus, videos):
+    """모르는 분류 이름은 조용히 빠지지 않게 멈춘다."""
+    known = {menu.get("label") for menu in menus} | {AD_LABEL, NO_LABEL}
+    unknown = sorted({video["label"] for video in videos} - known)
+    if unknown:
+        raise ValueError(f"메뉴 설정에 없는 분류입니다: {', '.join(unknown)}")
 
 
 def compare(sheets, results, videos):
@@ -202,6 +210,7 @@ def table(header, rows):
 
 def report(sheets, config, base, with_compare=False):
     videos, duplicates = load_videos(sheets)
+    check_labels(config["menus"], videos)
     period = in_period(videos, base, WINDOW_DAYS)
     results = [summarize(menu, videos, base) for menu in config["menus"]]
     by_name = {result["name"]: result for result in results}

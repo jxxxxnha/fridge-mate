@@ -61,6 +61,6 @@ Python 3.10 이상과 식품안전나라 Open API 인증키가 필요하다. 추
 
 `python scripts/aggregate_sns_trend.py 수집표.xlsx --base-date 2026-12-26 --compare`는 수집표를 메뉴별로 집계하고 후보의 인기 표시를 판정해 화면에 출력한다. 표준 라이브러리만 쓰며 파일이나 DB에 쓰지 않는다. 기준과 판정 결과, 다시 계산하는 순서는 [SNS 인기 메뉴 선정 기준](../docs/SNS_인기_메뉴_기준.md)에 있다.
 
-메뉴를 묶는 규칙은 `scripts/sns_trend_menus.json`에 둔다. `label`은 수집표의 분류 이름, `include`와 `exclude`는 사람이 확인한 영상 ID, `search`는 아직 나누지 않은 영상을 찾는 정규식이다(제목의 공백을 지우고 비교한다). `candidates`의 `hold`에는 채널 수와 상관없이 보류할 이유를 적는다. 수집표 원본은 커밋하지 않는다.
+메뉴를 묶는 규칙은 `scripts/sns_trend_menus.json`에 둔다. `label`은 수집표의 분류 이름, `include`와 `exclude`는 사람이 확인한 영상 ID, `search`는 아직 나누지 않은 영상을 찾는 정규식이다(제목의 공백을 지우고 비교한다). `candidates`의 `video_checked`는 대표 영상을 확인했고 AI 제작 표시가 없을 때만 `true`로 둔다. `true`가 아니면 채널 수와 상관없이 보류하고 `note`를 이유로 보여 준다. 수집표 원본은 커밋하지 않는다.
 
 시험은 `python scripts/test_aggregate_sns_trend.py`로 돌린다. 지어낸 데이터만 쓴다.

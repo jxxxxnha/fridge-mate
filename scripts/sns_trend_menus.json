@@ -34,10 +34,10 @@
     }
   ],
   "candidates": [
-    {"name": "고추장 닭다리살 주물럭", "menu": "고추장 닭다리살 주물럭", "source_id": "EPV94ewozd8", "hold": null},
-    {"name": "전자레인지 두부칩", "menu": "전자레인지 두부칩", "source_id": "NdR28feqF8U", "hold": null},
-    {"name": "두부 양배추 토마토 카레", "menu": "두부 양배추 토마토 카레", "source_id": "py1p4V9pQjw", "hold": null},
-    {"name": "두유 양송이 크림파스타", "menu": "두유 양송이 크림파스타", "source_id": "Q_hQn3-wTU0", "hold": null},
-    {"name": "미림 배추굴찜", "menu": "배추 굴찜", "source_id": null, "hold": "대표 릴스의 링크가 없어 영상과 AI 제작 표시를 확인하지 못함"}
+    {"name": "고추장 닭다리살 주물럭", "menu": "고추장 닭다리살 주물럭", "source_id": "EPV94ewozd8", "video_checked": true},
+    {"name": "전자레인지 두부칩", "menu": "전자레인지 두부칩", "source_id": "NdR28feqF8U", "video_checked": true},
+    {"name": "두부 양배추 토마토 카레", "menu": "두부 양배추 토마토 카레", "source_id": "py1p4V9pQjw", "video_checked": true},
+    {"name": "두유 양송이 크림파스타", "menu": "두유 양송이 크림파스타", "source_id": "Q_hQn3-wTU0", "video_checked": true},
+    {"name": "미림 배추굴찜", "menu": "배추 굴찜", "source_id": null, "video_checked": false, "note": "대표 릴스의 링크가 없어 영상과 AI 제작 표시를 확인하지 못함"}
   ]
 }
