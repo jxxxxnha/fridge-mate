@@ -11,7 +11,7 @@ settings = get_settings()
 
 if settings.mock_mode:
     # 예시 파일이 6-4 양식에 맞지 않으면 첫 요청이 아니라 서버가 뜰 때 바로 알게 한다
-    for source_type in ("receipt", "photo"):
+    for source_type in ("receipt", "photo", "order_capture"):
         mock.load_example(source_type)
         mock.no_food_result(source_type)
 else:
@@ -22,7 +22,7 @@ else:
 
 app = FastAPI(
     title="냉장고를 부탁해 AI 서버",
-    description="영수증과 식재료 사진을 인식해 결과를 돌려준다. 저장은 Next.js 서버가 한다.",
+    description="영수증, 식재료 사진, 쇼핑앱 주문내역 캡처를 인식해 결과를 돌려준다. 저장은 Next.js 서버가 한다.",
     version="0.1.0",
 )
 

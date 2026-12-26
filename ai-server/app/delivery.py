@@ -5,7 +5,8 @@
 
 개인정보 가리기(app/privacy.py)가 끝난 글자를 받는다. 주소와 전화번호가 [주소], [전화번호]로 바뀌어 있어야 한다.
 
-1. 주문내역 캡처로 보일 때만 돈다 (_is_order_capture). 마트 영수증은 한 글자도 바꾸지 않는다.
+1. 영수증 주소에서는 주문내역 캡처로 보일 때만 돈다 (_is_order_capture). 마트 영수증은 한 글자도 바꾸지 않는다.
+   주문내역 캡처 주소(drop_order_delivery_info)에서는 항상 돌고, 더 드문 이름표(_ORDER_LABELS)도 찾는다.
 2. 받는사람, 배송지, 요청사항 같은 이름표에서 구역이 시작한다. 품목, 날짜, 결제 금액이 나오면 끝난다.
    구역 안에서는 무슨 말인지 몰라도 뺀다. 요청사항은 몇 줄이든 아무 말이나 올 수 있기 때문이다.
 3. 구역 밖에서는 이름, 요청하는 말, 공동현관 비밀번호로 보이는 줄만 뺀다.
@@ -90,7 +91,8 @@ _UNIT = re.compile(
 _TAIL = re.compile(r"\s\d{1,3}\s+\d[\d.,]*\s?[*＊]?\s*$")
 _DAY = r"20\d{2}\s?[-./년]\s?\d{1,2}\s?[-./월]\s?\d{1,2}(?!\d)\s?일?\.?(?:\s?\([월화수목금토일]\))?"
 _SHORT_DAY = r"(?<!\d)\d{1,2}\s?(?:/|월)\s?\d{1,2}(?![\d/])\s?일?(?:\s?\([월화수목금토일]\))?"
-_BUNDLE = re.compile(r"[가-힣]\s?\S*\s?\d{2,4}\s?(?:ml|g)?\s?[*＊xX×]\s?\d{1,2}(?!\d)")  # 칠성사이다 355*24
+# 칠성사이다 355*24. 한글마다 다시 훑으면 긴 줄에서 느려서, 낱말의 처음과 한글 뒤 빈칸에서만 찾기 시작한다
+_BUNDLE = re.compile(r"(?:(?<!\S)[^\s가-힣]*[가-힣]|(?<=[가-힣])\s)\S*\s?\d{2,4}\s?(?:ml|g)?\s?[*＊xX×]\s?\d{1,2}(?!\d)")
 _COMPACT_DAY = r"(?<!\d)20\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?!\d)"
 _DATE = re.compile(rf"(?<!\d){_DAY}|{_SHORT_DAY}|{_COMPACT_DAY}")
 _ORDER_WORD = r"(?:주문|결제|구매|판매)\s?(?:일시|일자|날짜|일)?"
@@ -147,7 +149,20 @@ _ADDRESS_DETAIL = re.compile(r"\d+\s?동\s*\d+\s?호|(?:아파트|빌라|오피�
 _NUMBER_LABEL = re.compile(r"(?:주문|운송장|송장|배송|결제|등기|접수)\s?번[호흐]|주문\s?No\.?", re.IGNORECASE)
 _NUMBER_TOKEN = re.compile(r"[#(\[]*(?:[A-Za-z]{0,4}[\dOIl][A-Za-z\d]*(?:[-—–_.][A-Za-z\d]+)*|[-—–_:：]|[가-힣]+번호)[)\]]*|복사(?:하기)?|[:：]")
 _LONG_NUMBER = re.compile(r"(?<![\d-])\d{10,}(?!\d)")
-_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+# 긴 낱말을 글자마다 다시 훑지 않게 낱말의 처음에서만 찾는다. 바로 이어 붙은 메일 주소는 뒤쪽 반복이 같이 찾는다
+_EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+(?:[.+][\w.+-]*@[\w-]+(?:\.[\w-]+)+)*")
+
+# --- 주문내역 캡처 주소에서만 찾는 것 ----------------------------------------------------
+# 위 이름표보다 드문 말이다. 영수증 주소의 결과가 바뀌지 않게 따로 둔다
+_ORDER_LABELS = re.compile(
+    r"(?:(?:(?:배송|배달|상품|택배|선물|직접|대리)\s?)?(?:받(?:는|을|으실|으시는)\s?(?:분|사람|고객|이)|수령[인자]?)"
+    r"|수신자|발신[인자]|송금인|보내는\s?이|(?:고객님?|회원)\s?(?:이름|성함|성명)"
+    r"|(?:환불|입금|가상|송금)\s?계좌|(?:개인\s?)?통관\s?(?:고유\s?)?(?:부호|번호)|(?:[가-힣]{2,4}\s?)?아이디|생년월일)"
+    r"\s?(?:명|이름|성함|정보|번호)?(?=\s|[:：(]|$)"
+)
+# 아이디를 부르는 말 (gildong123님)
+_ORDER_ID = re.compile(r"(?<![A-Za-z]\s)(?<![A-Za-z\d가-힣])[A-Za-z][A-Za-z\d_.*-]{2,29}(?=\s?님)")
+_COURIER_NUMBER = re.compile(r"([가-힣A-Za-z]{1,8}(?:택배|통운))\s+(?=\d[\d-]{8,})")
 
 # 이름표 뒤로 이만큼 빼도 품목이 안 나오면 구역이 끝난 것으로 본다
 _MAX_SECTION = 8
@@ -304,6 +319,34 @@ def drop_delivery_info(masked_text: str) -> str:
     """
     if not _is_order_capture(masked_text):
         return masked_text
+    return _drop(masked_text)
+
+
+def drop_order_delivery_info(masked_text: str) -> str:
+    """배송 정보와 주문번호를 항상 뺀다. 사용자가 주문내역 캡처라고 고른 사진에만 쓴다.
+
+    화면이 잘려 주문내역으로 볼 말이 없거나 카드 전표가 같이 찍혀도 이름과 비밀번호가 남지 않는다.
+    masked_text는 mask_personal_info를 거친 글자여야 한다.
+    """
+    return _drop("\n".join(_mark_order_labels(line) for line in masked_text.split("\n")))
+
+
+def _mark_order_labels(line: str) -> str:
+    """주문내역 주소에서만 찾는 이름표를 _drop이 아는 말로 바꾼다. 상품으로 보이는 칸은 건드리지 않는다."""
+    line = _ORDER_ID.sub(MEMBER_NAME, line)
+    line = _COURIER_NUMBER.sub(r"\1  운송장번호 ", line)
+    parts = re.split(r"(\s{2,}|\s*[|｜]\s*)", line)  # 짝수 번째가 칸, 홀수 번째가 칸 사이다
+    for index in range(0, len(parts), 2):
+        cell = _DECORATION.sub("", parts[index])
+        found = _ORDER_LABELS.match(cell)
+        if found and not _is_item(cell) and not _NOT_LABEL.match(cell[found.end():]):
+            # 생년월일은 말을 남겨 둔다. 지우면 _what_to_keep이 주문 날짜로 본다
+            birthday = " 생년월일" if found.group().startswith("생") else ""
+            parts[index] = f"주문자{birthday}{cell[found.end():]}"
+    return "".join(parts)
+
+
+def _drop(masked_text: str) -> str:
     lines = _remove_numbers(masked_text.split("\n"))
     dropped = [False] * len(lines)
     contact = [False] * len(lines)

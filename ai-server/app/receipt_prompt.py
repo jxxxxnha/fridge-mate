@@ -9,7 +9,7 @@ LLM에게는 읽고 판단하는 일만 시키고, 정해진 규칙으로 되는
 - 낱개로 세는 재료는 포장 안에 든 개수를 곱해 "개"로 적는다 (달걀 30구 2판 → 60개)
 - 품목 하나가 양식에 어긋나도 나머지는 살린다
 
-app/receipt.py가 이 순서로 부른다.
+app/receipt.py가 이 순서로 부른다. 쇼핑앱 주문내역(app/order_prompt.py)도 fill_template과 to_result를 같이 쓴다.
 """
 
 import json
@@ -17,7 +17,7 @@ import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import ValidationError
 
@@ -87,16 +87,22 @@ class ParsedReceipt:
 
 def build_prompt(masked_text: str, ingredient_names: list[str]) -> str:
     """프롬프트를 만든다. masked_text는 app.receipt_text.read_masked_receipt로 받은 글자여야 한다."""
-    template = _TEMPLATE_PATH.read_text(encoding="utf-8")
+    return fill_template(_TEMPLATE_PATH, "receipt", masked_text, ingredient_names)
+
+
+def fill_template(path: Path, tag: str, masked_text: str, ingredient_names: list[str]) -> str:
+    """지시문의 빈칸을 채운다. 읽은 글자는 <tag>와 </tag> 사이의 {{TAG_TEXT}} 자리에 들어간다."""
+    template = path.read_text(encoding="utf-8")
     text = masked_text.strip()
+    closing = f"</{tag}>"
     # 한 번만 지우면 남은 글자가 이어져 다시 </receipt>가 될 수 있다
-    while "</receipt>" in text:
-        text = text.replace("</receipt>", "")
-    # 영수증 글자를 마지막에 넣는다. 글자 안에 {{INGREDIENTS}}가 있어도 바뀌지 않는다
+    while closing in text:
+        text = text.replace(closing, "")
+    # 읽은 글자를 마지막에 넣는다. 글자 안에 {{INGREDIENTS}}가 있어도 바뀌지 않는다
     return (
         template.replace("{{UNITS}}", ", ".join(_COUNT_UNITS))
         .replace("{{INGREDIENTS}}", ", ".join(ingredient_names))
-        .replace("{{RECEIPT_TEXT}}", text)
+        .replace(f"{{{{{tag.upper()}_TEXT}}}}", text)
     )
 
 
@@ -214,7 +220,13 @@ def parse_answer(answer: str, default_units: Mapping[str, str]) -> ParsedReceipt
     칸 하나가 틀리면 그 칸만 비우고 needs_review를 켠다. raw_name이 없는 품목만 뺀다.
     답 전체를 쓸 수 없으면 AnswerError를 낸다.
     """
-    data = _load_json(answer)
+    return to_result(_load_json(answer), default_units, "receipt")
+
+
+def to_result(
+    data: Mapping[str, Any], default_units: Mapping[str, str], source_type: Literal["receipt", "order_capture"]
+) -> ParsedReceipt:
+    """JSON으로 읽은 답을 6-4 양식으로 바꾼다. items는 목록이어야 한다."""
     problems: list[str] = []
 
     items: list[RecognitionItem] = []
@@ -240,10 +252,10 @@ def parse_answer(answer: str, default_units: Mapping[str, str]) -> ParsedReceipt
 
     header = {key: data.get(key) for key in ("store_name", "purchased_at", "total_price")}
     try:
-        result = RecognitionResult(source_type="receipt", items=items, **header)
+        result = RecognitionResult(source_type=source_type, items=items, **header)
     except ValidationError as error:
         bad = {str(e["loc"][0]) for e in error.errors() if e["loc"]}
         problems.append(f"영수증: 값이 틀려 비움 ({', '.join(sorted(bad))})")
         header.update({key: None for key in bad})
-        result = RecognitionResult(source_type="receipt", items=items, **header)
+        result = RecognitionResult(source_type=source_type, items=items, **header)
     return ParsedReceipt(result, problems)

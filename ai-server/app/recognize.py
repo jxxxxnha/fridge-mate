@@ -1,4 +1,4 @@
-"""인식 주소. 영수증은 app/receipt.py(AI-10), 식재료 사진은 app/photo.py(AI-11)가 인식한다."""
+"""인식 주소. 영수증은 app/receipt.py(AI-10), 식재료 사진은 app/photo.py(AI-11), 쇼핑앱 주문내역은 app/order_capture.py(#250)가 인식한다."""
 
 import asyncio
 import logging
@@ -12,6 +12,7 @@ from app import mock
 from app.config import get_settings
 from app.llm import LlmError
 from app.ocr import OcrError
+from app.order_capture import recognize_order_capture_image
 from app.photo import recognize_photo_image
 from app.receipt import recognize_receipt_image
 from app.receipt_prompt import AnswerError
@@ -48,7 +49,11 @@ _RESPONSES = {
 async def _recognize_in_time(source_type: mock.SourceType, image_url: HttpUrl) -> RecognitionResult:
     """마감 시각까지 인식한다. Next.js가 먼저 끊으면 답을 받을 사람이 없는데 LLM 요금만 나간다."""
     deadline = Deadline()
-    recognize = recognize_receipt_image if source_type == "receipt" else recognize_photo_image
+    recognize = {
+        "receipt": recognize_receipt_image,
+        "photo": recognize_photo_image,
+        "order_capture": recognize_order_capture_image,
+    }[source_type]
     result = None
     try:
         # 단계마다 따로 시간을 재지만, 빠진 곳이 있어도 전체 시간은 넘지 않게 여기서 한 번 더 끊는다
@@ -91,7 +96,8 @@ async def _recognize(source_type: mock.SourceType, request: RecognizeRequest) ->
 
 async def recognition_error_handler(request: Request, exc: Exception) -> JSONResponse:
     """RECOGNITION_ERRORS를 500으로 바꾼다 (설계 문서 6-4). 이 예외들의 문구에는 읽은 글자, 사진, 키가 없다."""
-    target = "식재료 사진" if request.url.path.endswith("/photo") else "영수증"
+    path = request.url.path
+    target = "식재료 사진" if path.endswith("/photo") else "주문내역 캡처" if path.endswith("/order_capture") else "영수증"
     _log.warning("%s 인식 실패: %s", target, exc)
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -109,3 +115,9 @@ async def recognize_receipt(request: RecognizeRequest) -> RecognitionResult:
 async def recognize_photo(request: RecognizeRequest) -> RecognitionResult:
     """식재료 사진을 보고 재료와 개수를 돌려준다."""
     return await _recognize("photo", request)
+
+
+@router.post("/order_capture", response_model=RecognitionResult, responses=_RESPONSES)
+async def recognize_order_capture(request: RecognizeRequest) -> RecognitionResult:
+    """쇼핑앱 주문내역 캡처를 읽어 산 품목 목록을 돌려준다. 취소·반품한 상품은 뺀다."""
+    return await _recognize("order_capture", request)

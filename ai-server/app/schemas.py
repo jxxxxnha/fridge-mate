@@ -67,7 +67,7 @@ class RecognitionItem(BaseModel):
 
     raw_name: str = Field(
         min_length=1,
-        description="영수증이나 포장지에 적힌 글자 그대로",
+        description="영수증, 포장지, 주문내역에 적힌 글자 그대로",
         examples=["서울우유 1L"],
     )
     name: OptionalText = Field(
@@ -89,7 +89,7 @@ class RecognitionItem(BaseModel):
         default=None,
         gt=0,
         strict=True,
-        description="수량. 영수증은 산 개수, 사진은 보이는 개수. 달걀 30구처럼 낱개로 세는 묶음은 낱개 수 (30)",
+        description="수량. 영수증과 주문내역은 산 개수, 사진은 보이는 개수. 달걀 30구처럼 낱개로 세는 묶음은 낱개 수 (30)",
         examples=[2],
     )
     unit: OptionalText = Field(
@@ -114,7 +114,7 @@ class RecognitionItem(BaseModel):
         ge=0,
         le=MAX_WON,
         strict=True,
-        description="가격(원). 영수증만 해당한다",
+        description="그 품목에 낸 가격(원). 산 개수를 모두 더하고 할인을 뺀 값. 사진이면 null",
         examples=[5800],
     )
     expires_at: OptionalDate = Field(
@@ -151,35 +151,36 @@ class RecognitionItem(BaseModel):
 
 
 class RecognitionResult(BaseModel):
-    """인식 결과 (AI 서버 → Next.js 서버). 영수증과 사진이 같은 양식을 쓴다."""
+    """인식 결과 (AI 서버 → Next.js 서버). 영수증, 사진, 주문내역 캡처가 같은 양식을 쓴다."""
 
     model_config = _MODEL_CONFIG
 
-    source_type: Literal["receipt", "photo"] = Field(
-        description="영수증이면 receipt, 사진이면 photo",
+    source_type: Literal["receipt", "photo", "order_capture"] = Field(
+        description="영수증이면 receipt, 사진이면 photo, 쇼핑앱 주문내역 캡처면 order_capture",
     )
     store_name: OptionalText = Field(
         default=None,
-        description="영수증에서 읽은 가게 이름. 사진이면 null",
+        description="영수증에서 읽은 가게 이름, 주문내역이면 쇼핑앱 이름. 사진이면 null",
         examples=["○○마트"],
     )
     purchased_at: OptionalDate = Field(
         default=None,
-        description="영수증에서 읽은 구매일 (YYYY-MM-DD). 사진이면 null",
+        description="영수증에서 읽은 구매일, 주문내역이면 주문한 날 (YYYY-MM-DD). 주문 날짜가 여러 개거나 사진이면 null",
     )
     total_price: int | None = Field(
         default=None,
         ge=0,
         le=MAX_WON,
         strict=True,
-        description="영수증에서 읽은 총액(원). 사진이면 null",
+        description="영수증이나 주문내역에서 읽은 총액(원). 사진이면 null",
         examples=[23500],
     )
     items: list[RecognitionItem] = Field(description="인식한 품목 목록")
 
     @model_validator(mode="after")
     def _clear_fields_for_source(self) -> "RecognitionResult":
-        # 영수증에만 있는 칸과 사진에만 있는 칸을 정리한다 (설계 문서 6-4). 거절하지 않고 null로 비운다
+        # 영수증에만 있는 칸과 사진에만 있는 칸을 정리한다 (설계 문서 6-4). 거절하지 않고 null로 비운다.
+        # 주문내역 캡처는 영수증과 같다
         if self.source_type == "photo":
             self.store_name = None
             self.purchased_at = None
