@@ -60,6 +60,8 @@ export type AnalyzeSuccess = {
   items: RecognizedItem[]
   /** "음식 아님"으로 뺀 품목 수. 화면 맨 아래에 개수만 보여 준다 */
   non_food_count: number
+  /** LLM이 실패해서 규칙으로 만든 예비 결과인지. 확인 화면의 [다시 시도]가 또 실패했는지 볼 때 쓴다 (#282) */
+  fallback: boolean
 }
 
 /**

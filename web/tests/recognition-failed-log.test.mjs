@@ -102,6 +102,7 @@ test("예비 결과는 실패로 남기지 않고, 받은 그대로 저장해 �
   const { route, events, saved } = setup({ ai: { ok: true, body } })
   const response = await route.POST(post({ image_path: PATH, source_type: "receipt", flow_id: FLOW }))
   assert.equal(response.status, 200)
+  assert.equal((await response.json()).fallback, true)
   assert.deepEqual(events, [])
   // 예비 결과 비율은 ai_result의 fallback으로 센다 (설계 문서 6-6)
   assert.deepEqual(saved.map((row) => row.ai_result), [body])

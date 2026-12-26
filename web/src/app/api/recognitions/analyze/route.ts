@@ -213,7 +213,7 @@ export async function POST(request: Request) {
   // 음식 품목이 없으면 실패로 돌려준다. 인식 기록은 저장해 둔다 (인식 실패 비율을 볼 수 있게)
   if (items.length === 0) return failRecognition("no_food", recognitionId)
 
-  // 6. 인식 기록 번호와 바꾼 결과만 넘긴다. AI 원본은 넘기지 않는다
+  // 6. 인식 기록 번호, 바꾼 결과, 예비 결과인지만 넘긴다. AI 원본은 넘기지 않는다
   const body: AnalyzeSuccess = {
     ok: true,
     recognition_id: recognitionId,
@@ -222,6 +222,7 @@ export async function POST(request: Request) {
     purchased_at: result.purchased_at,
     items,
     non_food_count,
+    fallback: result.fallback,
   }
   return Response.json(body)
 }

@@ -160,7 +160,8 @@ export function ReviewForm({
   }
 
   // 같은 사진으로 다시 분석한다. 오늘 인식 횟수를 하나 더 쓴다.
-  // 성공하면 새 인식 기록의 확인 화면으로 바꾸고, 실패하면 지금 목록을 그대로 둔다
+  // 성공하면 새 인식 기록의 확인 화면으로 바꾸고, 실패하면 지금 목록을 그대로 둔다.
+  // LLM이 또 실패해 다시 예비 결과가 온 것도 실패다. 같은 목록으로 바꾸면 고친 내용만 사라진다
   async function retry() {
     if (photoPath === null || locked) return;
     const visit = visitRef.current;
@@ -172,6 +173,11 @@ export function ReviewForm({
     const result = await requestAnalyze(photoPath, sourceType, undefined, flowId);
     if (visit !== visitRef.current) return;
 
+    if (result.ok && result.fallback) {
+      setRetrying(false);
+      setRetryError({ message: ANALYZE_FAIL_TITLES.error });
+      return;
+    }
     // 분석은 됐는데 사전만 못 읽은 것도 새 확인 화면이 다시 읽는다 (photo-uploader.tsx와 같다)
     if (result.ok || (result.reason === "error" && result.recognition_id !== undefined)) {
       const nextId = result.recognition_id as number;
