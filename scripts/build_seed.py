@@ -83,6 +83,7 @@ def main():
     exclusions = read_csv("recipe-recommendation-exclusions.csv", ["source_id", "title", "reason"])
     reviewed = json.loads((DATA / "all-recipe-ingredients.json").read_text(encoding="utf-8"))
     recipe_map = read_csv("recipe-ingredient-map.csv", ["recipe_name", "ingredient_name"])
+    unmatched_seasonings = read_csv("recipe-ingredient-unmatched-seasonings.csv", ["recipe_name", "is_seasoning"])
     with args.decisions.open(encoding="utf-8-sig", newline="") as source:
         reader = csv.DictReader(source)
         if reader.fieldnames != ["recipe_name", "decision", "ingredient_name", "decision_source"]:
@@ -101,6 +102,7 @@ def main():
     excluded_source_ids = {row["source_id"] for row in exclusions}
     unique(reviewed, lambda row: str(row["source_id"]), "all-recipe-ingredients.json")
     unique(recipe_map, lambda row: row["recipe_name"], "recipe-ingredient-map.csv")
+    unique(unmatched_seasonings, lambda row: row["recipe_name"], "recipe-ingredient-unmatched-seasonings.csv")
     unique(decisions, lambda row: row["recipe_name"], "embedding decisions")
 
     names = {row["name"] for row in ingredients}
@@ -122,6 +124,11 @@ def main():
     if set(by_recipe_id) != {str(row["source_id"]) for row in recipes}:
         raise ValueError("recipe metadata and reviewed ingredients have different IDs")
     recipe_names = {item["ingredient_name"] for items in by_recipe_id.values() for item in items}
+    if {row["recipe_name"] for row in unmatched_seasonings} - recipe_names:
+        raise ValueError("seasoning classification contains names absent from reviewed ingredients")
+    if any(row["is_seasoning"] != "true" for row in unmatched_seasonings):
+        raise ValueError("seasoning classification accepts only reviewed true values")
+    seasoning_names = {row["recipe_name"] for row in unmatched_seasonings}
     if set(mapping) - recipe_names:
         raise ValueError("recipe map contains names absent from reviewed ingredients")
     if {row["recipe_name"] for row in decisions} - recipe_names:
@@ -194,11 +201,14 @@ def main():
             item_standard_name = standard_name(item["ingredient_name"])
             ingredient_ref = (ref("ingredients", "name", item_standard_name)
                               if item_standard_name in names else "null")
+            if ingredient_ref != "null" and item["ingredient_name"] in seasoning_names:
+                raise ValueError(f"seasoning classification is already linked: {item['ingredient_name']}")
             sql.append(
                 "insert into public.recipe_ingredients "
-                "(recipe_id, ingredient_id, raw_text, quantity, unit, is_optional)\n"
+                "(recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning)\n"
                 f"values ({recipe_ref}, {ingredient_ref}, {literal(item['raw_text'])}, "
-                f"{number(item['quantity'])}, {literal(item['unit'])}, {literal(item['is_optional'])});"
+                f"{number(item['quantity'])}, {literal(item['unit'])}, {literal(item['is_optional'])}, "
+                f"{literal(item['ingredient_name'])}, {literal(item['ingredient_name'] in seasoning_names)});"
             )
 
     sql.extend([

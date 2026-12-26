@@ -23,6 +23,8 @@ export type RecommendationInput = {
     ingredients: readonly {
       ingredient_id: number | null;
       is_optional: boolean;
+      recipe_name?: string | null;
+      is_unmatched_seasoning?: boolean;
     }[];
   }[];
   ingredient_names: Readonly<Record<number, string>>;
@@ -33,6 +35,7 @@ export type RecommendedRecipe = {
   score: number;
   coverage: number;
   missing_ingredient_ids: number[];
+  missing_unmatched_names: string[];
   uses_expiring_ids: number[];
   reason: string;
 };
@@ -63,20 +66,29 @@ export function recommendRecipes(
 
   const recipes: RecommendedRecipe[] = [];
   for (const recipe of input.recipes) {
+    if (recipe.ingredients.some((ingredient) => ingredient.ingredient_id === null
+      && !ingredient.is_optional && !ingredient.is_unmatched_seasoning && !ingredient.recipe_name?.trim())) {
+      console.warn(`레시피 ${recipe.recipe_id} 건너뜀: 미연결 재료 이름이 없다`);
+      continue;
+    }
     const linkedIds = recipe.ingredients
       .map((ingredient) => ingredient.ingredient_id)
       .filter((id): id is number => id !== null);
     if (linkedIds.some((id) => excluded.has(id))) continue;
 
-    // 같은 재료가 여러 행에 있어도 한 번만 센다. 사전에 연결되지 않은 재료는 비교하지 않는다.
+    // 같은 재료가 여러 행에 있어도 한 번만 센다.
     const required = [...new Set(recipe.ingredients
       .filter((ingredient) => !ingredient.is_optional && ingredient.ingredient_id !== null)
       .map((ingredient) => ingredient.ingredient_id as number))];
     const core = required.filter((id) => !scoreSeasonings.has(id));
-    if (core.length === 0) continue;
+    const unmatched = [...new Set(recipe.ingredients
+      .filter((ingredient) => !ingredient.is_optional && ingredient.ingredient_id === null
+        && !ingredient.is_unmatched_seasoning && ingredient.recipe_name?.trim())
+      .map((ingredient) => ingredient.recipe_name!.trim()))];
+    if (core.length + unmatched.length === 0) continue;
 
     const owned = core.filter((id) => available.has(id));
-    const coverage = owned.length / core.length;
+    const coverage = owned.length / (core.length + unmatched.length);
     if (coverage < MIN_COVERAGE) continue;
 
     const missingCore = core.filter((id) => !available.has(id));
@@ -86,7 +98,8 @@ export function recommendRecipes(
     const missing_ingredient_ids = [...missingCore, ...missingSeasonings];
     const uses_expiring_ids = owned.filter((id) => expiring.has(id));
     // 감점은 0.1 미만으로 제한해, 같은 가진 비율에서는 임박 재료 1개의 가점이 항상 더 크다.
-    const missingPenalty = MISSING_WEIGHT * missingCore.length / (missingCore.length + 1);
+    const missingCount = missingCore.length + unmatched.length;
+    const missingPenalty = MISSING_WEIGHT * missingCount / (missingCount + 1);
     const score = coverage * COVERAGE_WEIGHT
       + (uses_expiring_ids.length > 0 ? EXPIRING_WEIGHT : 0)
       - missingPenalty;
@@ -98,15 +111,17 @@ export function recommendRecipes(
       continue;
     }
     const missingNames = missingCore.map((id) => input.ingredient_names[id]);
-    const names = missingNames.length > 0 ? `(${missingNames.join(", ")})` : "";
+    const allMissingNames = [...missingNames, ...unmatched];
+    const names = allMissingNames.length > 0 ? `(${allMissingNames.join(", ")})` : "";
 
     recipes.push({
       recipe_id: recipe.recipe_id,
       score: Math.round(score * 100) / 100,
       coverage: Math.round(coverage * 100) / 100,
       missing_ingredient_ids,
+      missing_unmatched_names: unmatched,
       uses_expiring_ids,
-      reason: `임박 재료 ${uses_expiring_ids.length}개 활용 · 부족 재료 ${missingCore.length}개${names}`,
+      reason: `임박 재료 ${uses_expiring_ids.length}개 활용 · 부족 재료 ${missingCount}개${names}`,
     });
   }
 
@@ -117,5 +132,6 @@ export function recommendRecipes(
 }
 
 function countCoreMissing(recipe: RecommendedRecipe, basicSeasonings: Set<number>): number {
-  return recipe.missing_ingredient_ids.filter((id) => !basicSeasonings.has(id)).length;
+  return recipe.missing_ingredient_ids.filter((id) => !basicSeasonings.has(id)).length
+    + recipe.missing_unmatched_names.length;
 }
