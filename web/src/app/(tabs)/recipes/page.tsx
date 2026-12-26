@@ -229,7 +229,7 @@ function RecipeListSkeleton() {
   return (
     <div role="status" className="flex flex-col gap-2.5 px-5 pt-2 pb-5">
       <span className="sr-only">불러오는 중</span>
-      {/* 출처 필터(source-filter.tsx) 자리 */}
+      {/* 출처 필터(source-filter.tsx) 자리. 검색 결과와 빈 냉장고에는 필터가 없어서 이만큼 올라간다 */}
       <div aria-hidden className="mb-1.5 h-11 w-34 rounded-sm bg-ink/5 motion-safe:animate-pulse" />
       {[0, 1, 2, 3].map((index) => (
         <RecipeCardSkeleton key={index} />
