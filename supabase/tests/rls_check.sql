@@ -520,6 +520,8 @@ begin
     c_rows := c_rows || array['글자 없는 이름', 'error 22023', pg_temp.value_as(a, format(c_add, '123 !'))];
     c_rows := c_rows || array['31자 이름', 'error 22023', pg_temp.value_as(a, format(c_add, repeat('가', 31)))];
     c_rows := c_rows || array['보이지 않는 문자가 든 이름', 'error 22023', pg_temp.value_as(a, format(c_add, '인' || chr(8203) || '삼'))];
+    c_rows := c_rows || array['빈칸으로 보이는 한글 채움 문자', 'error 22023', pg_temp.value_as(a, format(c_add, chr(12644)))];
+    c_rows := c_rows || array['안 보이는 하이픈이 든 이름', 'error 22023', pg_temp.value_as(a, format(c_add, '인' || chr(173) || '삼'))];
     c_rows := c_rows || array['없는 분류', 'error 22023', pg_temp.value_as(a,
       $q$select public.add_custom_ingredient('__rls_test__분류', 'x', '개', 'room')::text$q$)];
     c_rows := c_rows || array['비어 있는 단위', 'error 22023', pg_temp.value_as(a,

@@ -118,6 +118,8 @@ function EntryFields({
   const id = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const [selected, setSelected] = useState<DictionaryRow | null>(null);
+  // 방금 새로 추가한 재료. 누른 [추가]가 사라지므로 [변경]으로 포커스를 옮긴다
+  const [addedId, setAddedId] = useState<number | null>(null);
   const [quantity, setQuantity] = useState("1");
   const [unit, setUnit] = useState<Unit>("개");
   const [storageType, setStorageType] = useState<StorageType>("fridge");
@@ -213,7 +215,8 @@ function EntryFields({
               <Button
                 type="button"
                 variant="ghost"
-                aria-label="재료 변경"
+                autoFocus={selected.id === addedId}
+                aria-label={`${selected.name}, 재료 변경`}
                 onClick={() => selectIngredient(null)}
                 className="h-11 rounded-sm px-3 text-ink-sub font-semibold active:bg-ink/5"
               >
@@ -233,6 +236,7 @@ function EntryFields({
               onSelect={selectIngredient}
               onAdded={(row) => {
                 onAdded(row);
+                setAddedId(row.id);
                 selectIngredient(row);
               }}
             />

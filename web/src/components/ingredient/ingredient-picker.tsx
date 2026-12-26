@@ -56,6 +56,8 @@ export function IngredientPicker({
       trailing={trailing}
       // 추가하다 그만두면 친 이름이 칸에 남아 있어 고쳐 칠 수 있다
       defaultQuery={query}
+      // 이름이 남아 있으면 추가하다 [취소]를 누른 것이다. 누른 버튼이 사라지므로 검색 칸으로 포커스를 옮긴다
+      autoFocus={query !== ""}
       onSelect={({ id }) => {
         const row = ingredients.find((item) => item.id === id);
         if (row) onSelect(row);
@@ -82,6 +84,7 @@ function NewIngredientFields({
   const id = useId();
   const pathname = usePathname();
   const nameRef = useRef<HTMLParagraphElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
   const [category, setCategory] = useState("");
   const [defaultUnit, setDefaultUnit] = useState<string>("개");
   const [storageType, setStorageType] = useState<string>("fridge");
@@ -91,6 +94,10 @@ function NewIngredientFields({
 
   // 눌렀던 [추가] 버튼이 사라져 포커스를 잃으니, 추가할 이름으로 옮겨 화면 읽기 프로그램이 이어 읽게 한다
   useEffect(() => nameRef.current?.focus(), []);
+  // 기다리는 동안 칸을 잠그면 [추가]가 포커스를 잃는다. 실패하면 다시 누를 수 있게 돌려놓는다
+  useEffect(() => {
+    if (failure && !pending) submitRef.current?.focus();
+  }, [failure, pending]);
 
   function handleAdd() {
     setFailure(null);
@@ -112,7 +119,17 @@ function NewIngredientFields({
 
   return (
     // 직접 입력은 이 칸이 보이는 동안 자주 넣는 재료를 숨긴다
-    <fieldset data-new-ingredient disabled={pending} className="flex min-w-0 flex-col gap-5">
+    <fieldset
+      data-new-ingredient
+      disabled={pending}
+      // 직접 입력에서는 바깥 폼 안에 있다. 칸에서 Enter를 누르면 바깥 폼이 제출되지 않고 여기서 추가한다
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" || !(event.target instanceof HTMLInputElement)) return;
+        event.preventDefault();
+        handleAdd();
+      }}
+      className="flex min-w-0 flex-col gap-5"
+    >
       <div className="flex flex-col gap-2">
         <span className={LABEL}>새 재료</span>
         <div className="flex min-h-11 items-center justify-between gap-3">
@@ -173,7 +190,7 @@ function NewIngredientFields({
             )}
           </div>
         )}
-        <Button type="button" variant={submitVariant} size="cta" onClick={handleAdd}>
+        <Button ref={submitRef} type="button" variant={submitVariant} size="cta" onClick={handleAdd}>
           {pending ? "추가 중" : "추가"}
         </Button>
       </div>

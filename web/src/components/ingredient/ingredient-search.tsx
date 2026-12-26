@@ -43,6 +43,8 @@ export type IngredientSearchProps = {
   trailing?: ReactNode;
   /** 처음에 칸에 넣어 둘 글자 */
   defaultQuery?: string;
+  /** 나타나자마자 칸에 포커스를 둘지 */
+  autoFocus?: boolean;
   /**
    * 사전에 없는 이름을 새로 추가할 때. 넘기면 똑같은 이름이 없을 때 [추가] 버튼을 보여 준다.
    * 비슷한 이름이 나와도 보여 준다. 결과가 하나도 없을 때만 보여 주면 "닭다리"가 있어서 "닭"을 추가할 수 없다.
@@ -64,6 +66,7 @@ export function IngredientSearch({
   clearOnSelect = false,
   trailing,
   defaultQuery = "",
+  autoFocus,
   onCreate,
 }: IngredientSearchProps) {
   const inputId = useId();
@@ -78,6 +81,7 @@ export function IngredientSearch({
   const input = (
     <ComboboxInput
       id={inputId}
+      autoFocus={autoFocus}
       showTrigger={false}
       autoComplete="off"
       enterKeyHint="search"

@@ -34,8 +34,12 @@ export function withAdded<T extends { id: number }>(ingredients: readonly T[], a
   return [...ingredients, ...added.filter(({ id }) => !ids.has(id))];
 }
 
+// 눈에 보이지 않거나 빈칸으로 보이는 문자. 한글 채움 문자(U+3164)는 글자로 세어서 따로 막아야 한다
+const INVISIBLE = /[\p{Cc}\p{Default_Ignorable_Code_Point}\u2800\ufff9-\ufffb]/u;
+
 /** 이름에 문제가 있으면 화면에 보여 줄 이유, 없으면 null. DB도 같은 것을 다시 본다 */
 export function nameProblem(name: string): string | null {
   if ([...name.trim()].length > MAX_NAME_LENGTH) return `이름은 ${MAX_NAME_LENGTH}자까지`;
+  if (INVISIBLE.test(name.trim().replace(/\s+/g, " "))) return "추가할 수 없는 이름";
   return /\p{L}/u.test(name) ? null : "이름에 글자 없음";
 }

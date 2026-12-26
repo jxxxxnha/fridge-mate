@@ -106,6 +106,8 @@ function SheetBody({
   const id = useId();
   const [draft, setDraft] = useState(initial);
   const [searching, setSearching] = useState(initial.ingredient_id === null);
+  // 방금 새로 추가한 재료. 누른 [추가]가 사라지므로 [변경]으로 포커스를 옮긴다
+  const [addedId, setAddedId] = useState<number | null>(null);
   const [quantityText, setQuantityText] = useState(initial.quantity === null ? "" : String(initial.quantity));
   const [expiresText, setExpiresText] = useState(initial.expires_at ?? "");
   const [purchaseText, setPurchaseText] = useState(initial.purchased_at);
@@ -188,6 +190,7 @@ function SheetBody({
               onSelect={handleSelect}
               onAdded={(row) => {
                 onAdded(row);
+                setAddedId(row.id);
                 handleSelect(row);
               }}
               // [변경]으로 연 검색이면 [변경]이 있던 자리에 [취소]를 둔다. 처음부터 재료가 없던 품목은 돌아갈 재료가 없다
@@ -216,7 +219,8 @@ function SheetBody({
                 <Button
                   type="button"
                   variant="ghost"
-                  aria-label="재료 변경"
+                  autoFocus={draft.ingredient_id !== null && draft.ingredient_id === addedId}
+                  aria-label={`${draft.name}, 재료 변경`}
                   onClick={() => setSearching(true)}
                   className="h-11 rounded-sm px-3 font-semibold text-ink-sub active:bg-ink/5"
                 >

@@ -241,7 +241,7 @@ function SceneItem({ item, order, pourDelay, newOrder }: SceneItemProps) {
                   className="absolute inset-0 flex items-center justify-center rounded-full bg-main-tint font-extrabold text-scene-initial shadow-item"
                   style={{ fontSize: ss(22) }}
                 >
-                  {item.name.slice(0, 1)}
+                  {Array.from(item.name)[0]}
                 </span>
               </>
             )}

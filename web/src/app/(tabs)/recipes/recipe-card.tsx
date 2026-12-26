@@ -119,7 +119,7 @@ function ExpiringIngredients({ items }: { items: DisplayRecipe["expiring_ingredi
               // 그림이 없는 재료는 이름 첫 글자 (냉장고 안 장면과 같다)
               <>
                 <span aria-hidden className="text-[13px] font-extrabold text-scene-initial">
-                  {name.slice(0, 1)}
+                  {Array.from(name)[0]}
                 </span>
                 <span className="sr-only">{name}</span>
               </>

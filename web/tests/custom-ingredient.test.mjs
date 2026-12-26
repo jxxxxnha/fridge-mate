@@ -71,6 +71,9 @@ test("이름은 글자가 있고 30자까지다", () => {
   assert.equal(nameProblem("가".repeat(30)), null);
   assert.equal(nameProblem("가".repeat(31)), "이름은 30자까지");
   assert.equal(nameProblem(" 12 "), "이름에 글자 없음");
+  // 빈칸으로 보이는 한글 채움 문자, 안 보이는 하이픈과 빈칸
+  for (const name of ["\u3164", "인\u00ad삼", "인\u200b삼"]) assert.equal(nameProblem(name), "추가할 수 없는 이름");
+  assert.equal(nameProblem("인\t삼"), null);
 });
 
 test("화면의 분류, 단위, 이름 길이가 DB 조건과 같다", () => {

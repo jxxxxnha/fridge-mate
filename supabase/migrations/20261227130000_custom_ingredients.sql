@@ -156,9 +156,10 @@ begin
   v_name := btrim(regexp_replace(
     normalize(p_name, nfc), '[\s\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+', ' ', 'g'
   ));
-  -- 글자가 하나도 없는 이름과, 눈에 보이지 않거나 글 방향을 바꾸는 문자가 든 이름은 받지 않는다. 알림 문구에도 들어간다
+  -- 글자가 하나도 없는 이름과, 눈에 보이지 않거나 글 방향을 바꾸는 문자가 든 이름은 받지 않는다. 알림 문구에도 들어간다.
+  -- 한글 채움 문자(u3164)처럼 글자로 세지만 빈칸으로 보이는 것도 막는다. web/src/lib/custom-ingredient.ts와 같은 목록이다
   if v_name is null or char_length(v_name) > 30 or v_name !~ '[[:alpha:]]'
-    or v_name ~ '[\u0001-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]' then
+    or v_name ~ '[\u0001-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u202a-\u202e\u2060-\u206f\u2800\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff0-\ufffb\U0001bca0-\U0001bca3\U0001d173-\U0001d17a\U000e0000-\U000e0fff]' then
     raise exception 'invalid_input' using errcode = '22023';
   end if;
   v_key := public.ingredient_name_key(v_name);
