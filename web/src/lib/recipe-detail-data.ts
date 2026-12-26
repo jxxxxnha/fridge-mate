@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getExpiryStatus, getTodayKST } from "@/lib/expiry";
+import { toRecipeSnsDetail, type RecipeSnsDetail } from "@/lib/recipe-social";
 import { convertToBase, type UnitConversion } from "@/lib/units";
 import { createClient } from "@/lib/supabase/server";
 
@@ -17,6 +18,8 @@ export type DetailIngredient = {
 export type RecipeDetail = {
   title: string;
   imageUrl: string | null;
+  /** SNS 레시피의 채널명과 원본 영상 링크. 식약처 레시피는 null이다 */
+  sns: RecipeSnsDetail | null;
   servings: number | null;
   steps: string[];
   have: DetailIngredient[];
@@ -51,7 +54,9 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
 
   // 재료 사전과 환산표는 이 레시피에 쓰인 재료만 함께 읽는다. 표 전체를 읽으면 1000행에서 잘린다.
   const [recipeResult, rowsResult, inventoryResult, prefsResult] = await Promise.all([
-    supabase.from("recipes").select("title, image_url, servings, steps").eq("id", id).maybeSingle(),
+    supabase.from("recipes")
+      .select("title, image_url, servings, steps, source, source_id, social:recipe_social_metadata(video_url, channel_name, is_video_active)")
+      .eq("id", id).maybeSingle(),
     supabase.from("recipe_ingredients")
       .select("id, ingredient_id, raw_text, quantity, unit, is_optional, ingredient:ingredients(id, name, category, is_basic_seasoning, is_always_available, ingredient_unit_conversions(ingredient_id, unit, amount, base_unit))")
       .eq("recipe_id", id).order("id"),
@@ -146,6 +151,7 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
   return {
     title: recipe.title,
     imageUrl: recipe.image_url,
+    sns: toRecipeSnsDetail(recipe, recipe.social),
     servings: recipe.servings,
     steps: Array.isArray(recipe.steps) ? recipe.steps.filter((step): step is string => typeof step === "string") : [],
     have, missing, unknown,

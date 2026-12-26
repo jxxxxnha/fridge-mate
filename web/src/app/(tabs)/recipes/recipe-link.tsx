@@ -14,7 +14,7 @@ export function RecipeLink({
   children,
 }: {
   recipeId: number;
-  /** 알림으로 연 추천 목록이면 notification */
+  /** 누른 목록을 연 곳 */
   entry: RecipeEntry;
   className: string;
   children: ReactNode;

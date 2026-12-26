@@ -39,18 +39,85 @@ export type RecommendedRecipe = {
 
 export type RecommendationResult = { recipes: RecommendedRecipe[] };
 
+/** 레시피를 추천 조건(필수 재료를 절반 이상 보유)으로 나눈 두 묶음. 제외 재료가 든 레시피는 어느 쪽에도 없다 */
+export type GroupedRecipes = {
+  /** 조건을 통과한 레시피. recommendRecipes()의 결과와 같다 */
+  recommended: RecommendedRecipe[];
+  /** 조건을 통과하지 못한 레시피. 부족한 재료가 적은 순서다 */
+  needs_more: RecommendedRecipe[];
+};
+
+/** 레시피 하나를 냉장고와 비교한 값. 추천 조건을 통과했는지는 따지지 않는다 */
+export type ComparedRecipe = {
+  recipe: RecommendedRecipe;
+  /** 반올림하지 않은 보유 비율. 추천 조건은 이 값으로 본다 */
+  coverage: number;
+  /** 양념을 뺀 부족한 필수 재료 수. 점수와 추천 이유의 "부족 재료 n개"와 같다 */
+  missing_core_count: number;
+  /** 양념을 뺀 필수 재료 수. 0이면 비교할 재료가 없는 레시피라 추천에서 뺀다 */
+  core_count: number;
+};
+
+type RecipeInput = RecommendationInput["recipes"][number];
+
 /** DB 조회 없이 받은 값만으로 추천한다. today는 같은 입력을 재현할 때 지정한다. */
 export function recommendRecipes(
   input: RecommendationInput,
   today: string = getTodayKST(),
 ): RecommendationResult {
   if (input.inventory.length === 0) return { recipes: [] };
+  return { recipes: groupRecipes(input, today).recommended };
+}
 
-  const basicSeasonings = new Set(input.basic_seasoning_ids);
-  const recipeSeasonings = new Set(input.recipe_seasoning_ids ?? []);
-  const scoreSeasonings = new Set([...basicSeasonings, ...recipeSeasonings]);
-  const staples = new Set(input.staple_ids);
+/** 추천할 레시피와 재료가 더 필요한 레시피를 나눠 돌려준다. */
+export function groupRecipes(
+  input: RecommendationInput,
+  today: string = getTodayKST(),
+): GroupedRecipes {
   const excluded = new Set(input.excluded_ids);
+  const compare = createRecipeComparer(input, today);
+  const recommended: ComparedRecipe[] = [];
+  const needsMore: ComparedRecipe[] = [];
+
+  for (const recipe of input.recipes) {
+    if (recipe.ingredients.some(({ ingredient_id }) => ingredient_id !== null && excluded.has(ingredient_id))) continue;
+    const compared = compare(recipe);
+    if (!compared || compared.core_count === 0) continue;
+    (compared.coverage >= MIN_COVERAGE ? recommended : needsMore).push(compared);
+  }
+
+  recommended.sort((a, b) => b.recipe.score - a.recipe.score
+    || a.missing_core_count - b.missing_core_count
+    || a.recipe.recipe_id - b.recipe.recipe_id);
+  needsMore.sort(byFewestMissing);
+  return {
+    recommended: recommended.map(({ recipe }) => recipe),
+    needs_more: needsMore.map(({ recipe }) => recipe),
+  };
+}
+
+/**
+ * 부족한 재료가 적은 순서. 재료가 더 필요한 레시피와 검색 결과에 쓴다.
+ * 부족한 필수 재료 수가 같으면 카드에 보이는 부족한 재료(양념 포함)가 적은 것부터 놓는다.
+ */
+export function byFewestMissing(a: ComparedRecipe, b: ComparedRecipe): number {
+  return a.missing_core_count - b.missing_core_count
+    || a.recipe.missing_ingredient_ids.length - b.recipe.missing_ingredient_ids.length
+    || b.recipe.score - a.recipe.score
+    || a.recipe.recipe_id - b.recipe.recipe_id;
+}
+
+/**
+ * 레시피를 냉장고와 비교해 부족한 재료와 점수를 구하는 함수를 만든다.
+ * 제외 재료와 추천 조건은 보지 않는다. 그 둘은 부르는 쪽에서 정한다.
+ * 부족한 재료의 이름을 모르는 레시피는 null이다.
+ */
+export function createRecipeComparer(
+  input: Omit<RecommendationInput, "excluded_ids" | "recipes">,
+  today: string = getTodayKST(),
+): (recipe: RecipeInput) => ComparedRecipe | null {
+  const scoreSeasonings = new Set([...input.basic_seasoning_ids, ...(input.recipe_seasoning_ids ?? [])]);
+  const staples = new Set(input.staple_ids);
   const available = new Set<number>();
   const expiring = new Set<number>();
 
@@ -61,24 +128,15 @@ export function recommendRecipes(
     if (status === "expiring") expiring.add(item.ingredient_id);
   }
 
-  const recipes: RecommendedRecipe[] = [];
-  for (const recipe of input.recipes) {
-    const linkedIds = recipe.ingredients
-      .map((ingredient) => ingredient.ingredient_id)
-      .filter((id): id is number => id !== null);
-    if (linkedIds.some((id) => excluded.has(id))) continue;
-
+  return (recipe) => {
     // 같은 재료가 여러 행에 있어도 한 번만 센다. 사전에 연결되지 않은 재료는 비교하지 않는다.
     const required = [...new Set(recipe.ingredients
       .filter((ingredient) => !ingredient.is_optional && ingredient.ingredient_id !== null)
       .map((ingredient) => ingredient.ingredient_id as number))];
     const core = required.filter((id) => !scoreSeasonings.has(id));
-    if (core.length === 0) continue;
 
     const owned = core.filter((id) => available.has(id));
-    const coverage = owned.length / core.length;
-    if (coverage < MIN_COVERAGE) continue;
-
+    const coverage = core.length > 0 ? owned.length / core.length : 0;
     const missingCore = core.filter((id) => !available.has(id));
     // 체크하지 않았어도 냉장고에 넣어 둔 양념은 있는 것으로 본다 (레시피 상세와 같은 기준).
     const missingSeasonings = required.filter((id) =>
@@ -95,27 +153,23 @@ export function recommendRecipes(
     const unnamed = missing_ingredient_ids.filter((id) => !input.ingredient_names[id]);
     if (unnamed.length > 0) {
       console.warn(`레시피 ${recipe.recipe_id} 건너뜀: 재료 ${unnamed.join(", ")}의 이름이 없다`);
-      continue;
+      return null;
     }
     const missingNames = missingCore.map((id) => input.ingredient_names[id]);
     const names = missingNames.length > 0 ? `(${missingNames.join(", ")})` : "";
 
-    recipes.push({
-      recipe_id: recipe.recipe_id,
-      score: Math.round(score * 100) / 100,
-      coverage: Math.round(coverage * 100) / 100,
-      missing_ingredient_ids,
-      uses_expiring_ids,
-      reason: `임박 재료 ${uses_expiring_ids.length}개 활용 · 부족 재료 ${missingCore.length}개${names}`,
-    });
-  }
-
-  recipes.sort((a, b) => b.score - a.score
-    || countCoreMissing(a, scoreSeasonings) - countCoreMissing(b, scoreSeasonings)
-    || a.recipe_id - b.recipe_id);
-  return { recipes };
-}
-
-function countCoreMissing(recipe: RecommendedRecipe, basicSeasonings: Set<number>): number {
-  return recipe.missing_ingredient_ids.filter((id) => !basicSeasonings.has(id)).length;
+    return {
+      recipe: {
+        recipe_id: recipe.recipe_id,
+        score: Math.round(score * 100) / 100,
+        coverage: Math.round(coverage * 100) / 100,
+        missing_ingredient_ids,
+        uses_expiring_ids,
+        reason: `임박 재료 ${uses_expiring_ids.length}개 활용 · 부족 재료 ${missingCore.length}개${names}`,
+      },
+      coverage,
+      missing_core_count: missingCore.length,
+      core_count: core.length,
+    };
+  };
 }
