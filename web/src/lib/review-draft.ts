@@ -121,19 +121,30 @@ function keepsExpiry(draft: ReviewDraft): boolean {
   return draft.expires_source === "package" || draft.expires_source === "user"
 }
 
+const unitsWithWeight = (ingredient: ReviewIngredient) =>
+  ingredient.ingredient_unit_conversions.map((row) => row.unit)
+
 /**
  * 재료를 고르거나 바꿀 때. 사전의 권장 보관 위치를 넣고, 정확한 날짜가 아니면 소비기한을 다시 계산한다.
  * 단위가 비었거나 단위 목록 밖이면 이 재료에 맞는 단위(initialUnit)를 넣는다. 수량은 사용자가 넣은 값을 둔다.
- * 사용자가 추가한 재료는 단위도 앞에서 고른 재료를 따라 채운 값이라, 새 재료에 흔하지 않은 단위면 다시 채운다
- * (양배추를 당근으로 바꾸면 통 → 개). AI가 읽은 단위는 영수증에 적힌 값이라 그대로 둔다.
+ * 사용자가 추가한 재료의 단위가 앞에서 고른 재료(previous)를 따라 채운 값이고 새 재료에 흔하지 않으면 다시 채운다
+ * (양배추를 당근으로 바꾸면 통 → 개). 사용자가 따로 고른 단위와 AI가 읽은 단위는 그대로 둔다.
  */
-export function selectIngredient(draft: ReviewDraft, ingredient: ReviewIngredient): ReviewDraft {
+export function selectIngredient(
+  draft: ReviewDraft,
+  ingredient: ReviewIngredient,
+  previous?: ReviewIngredient,
+): ReviewDraft {
   const storageType = isStorageType(ingredient.storage_type) ? ingredient.storage_type : "fridge"
-  const conversionUnits = ingredient.ingredient_unit_conversions.map((row) => row.unit)
+  const conversionUnits = unitsWithWeight(ingredient)
+  const filledFromPrevious =
+    draft.ai_index === null &&
+    previous !== undefined &&
+    draft.unit === initialUnit(previous.default_unit, unitsWithWeight(previous))
   const keepsUnit =
     draft.unit !== null &&
     isUnit(draft.unit) &&
-    (draft.ai_index !== null || suggestedUnits(ingredient.default_unit, conversionUnits).includes(draft.unit))
+    (!filledFromPrevious || suggestedUnits(ingredient.default_unit, conversionUnits).includes(draft.unit))
   const unit = keepsUnit ? draft.unit : initialUnit(ingredient.default_unit, conversionUnits)
   return {
     ...draft,

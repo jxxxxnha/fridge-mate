@@ -168,7 +168,7 @@ function SheetBody({
               onSelect={({ id: ingredientId }) => {
                 const row = ingredients.find((item) => item.id === ingredientId);
                 if (!row) return;
-                const next = selectIngredient(draft, row);
+                const next = selectIngredient(draft, row, ingredient);
                 setDraft(next);
                 setExpiresText(next.expires_source === "user" ? expiresText : (next.expires_at ?? ""));
                 setSearching(false);
@@ -246,11 +246,11 @@ function SheetBody({
           <UnitField
             key={draft.ingredient_id}
             name={`${id}-unit`}
-            // AI가 읽은 단위도 먼저 보여 준다. 재료를 고르기 전에는 사전 기본 단위를 몰라 개와 g만 나온다
+            // AI가 읽은 단위도 먼저 보여 준다. 사용자가 추가한 재료는 앞에서 고른 재료의 단위라 넣지 않는다. 재료를 고르기 전에는 사전 기본 단위를 몰라 개와 g만 나온다
             units={suggestedUnits(
               ingredient?.default_unit ?? "개",
               unitWeights.map((row) => row.unit),
-              initial.unit,
+              initial.ai_index !== null ? initial.unit : null,
             )}
             value={unit}
             onChange={(value) => {

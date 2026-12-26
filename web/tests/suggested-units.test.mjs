@@ -134,7 +134,14 @@ test("확인 화면에서 재료를 고르면 맞는 단위를 채우고, AI가 
   const added = selectIngredient(blankDraft(1, "2026-12-26"), reviewIngredient("양배추", 1));
   assert.equal(added.unit, "통");
   // 재료를 바꾸면 앞 재료의 통이 남지 않는다
-  assert.equal(selectIngredient(added, reviewIngredient("당근", 2)).unit, "개");
+  assert.equal(selectIngredient(added, reviewIngredient("당근", 2), reviewIngredient("양배추", 1)).unit, "개");
+  // 재료보다 먼저 고른 단위와 재료를 고른 뒤 바꾼 단위는 사용자가 고른 것이라 둔다
+  const typed = { ...blankDraft(1, "2026-12-26"), unit: "팩" };
+  assert.equal(selectIngredient(typed, reviewIngredient("돼지고기", 3)).unit, "팩");
+  assert.equal(
+    selectIngredient({ ...added, unit: "봉" }, reviewIngredient("당근", 2), reviewIngredient("양배추", 1)).unit,
+    "봉",
+  );
   const recognized = { ...blankDraft(1, "2026-12-26"), ai_index: 0, unit: "봉", quantity: 1 };
   assert.equal(selectIngredient(recognized, reviewIngredient("양배추", 1)).unit, "봉");
   assert.equal(selectIngredient({ ...recognized, unit: "판" }, reviewIngredient("양배추", 1)).unit, "통");
