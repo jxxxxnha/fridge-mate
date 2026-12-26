@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
 import { after } from "next/server";
+import { afterRegisterPath } from "@/lib/after-register";
 import { flowIdOrNew, recordEvent } from "@/lib/event-log";
 import { getTodayKST } from "@/lib/expiry";
 import { createClient } from "@/lib/supabase/server";
@@ -110,8 +111,8 @@ export async function saveManualEntry(
   );
 
   // "저장하고 끝내기"는 냉장고로 간다. 폼 화면 기록을 냉장고로 바꿔서, 뒤로 가기로 폼에 다시 오지 않게 한다.
-  // ?added=1: 냉장고 안이 방금 넣은 재료가 있는 장을 펴서 튀어나오게 한다 (fridge/page.tsx)
-  if (text("intent") === "done") redirect("/fridge?added=1", RedirectType.replace);
+  // "저장하고 하나 더"로 여러 개를 넣었어도 마지막에 저장한 재료만 보고, 실온이면 실온 칸으로 간다
+  if (text("intent") === "done") redirect(afterRegisterPath([result.draft.storage_type]), RedirectType.replace);
 
   return { status: "saved", name: ingredient.name, savedAt: Date.now() };
 }

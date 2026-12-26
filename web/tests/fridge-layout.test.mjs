@@ -6,10 +6,16 @@ import { fileURLToPath } from "node:url";
 import { createLoader } from "./load-module.mjs";
 
 // 냉장고 안 장면에 재료를 놓는 규칙 (DESIGN-4 시안 02). 시안의 fridge-layout.js와 같은 칸에 놓는지 본다
-const { layoutFridge, pourTiming, recentItemIds, FREEZER_SLOTS, FRIDGE_SLOTS } = createLoader()("lib/fridge-layout");
+const load = createLoader();
+const { layoutFridge, layoutRoom, pourTiming, recentItemIds, FREEZER_SLOTS, FRIDGE_SLOTS, ROOM_SLOTS } = load("lib/fridge-layout");
+const { afterRegisterPath } = load("lib/after-register");
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const demo = createRequire(import.meta.url)(path.join(here, "../../docs/design/fridge-recipe/motion-demo/fridge-layout.js"));
+// 칸 자리와 움직임은 시안 그대로이고, 채우는 순서만 다르다. 시안은 눈높이 가운데 칸(A2)부터, 앱은 왼쪽 칸(A1)부터 채운다
+demo.SLOTS.fridge.sort((a, b) => a.id.localeCompare(b.id));
+// 대파는 시안(1.6배, 45도)과 달리 잎이 오른쪽 위를 향하게 세운다
+Object.assign(demo.CATALOG.green_onion, { scale: 1.4, rotate: 10 });
 
 const TODAY = "2026-12-16";
 const day = (offset) => new Date(Date.UTC(2026, 11, 16 + offset)).toISOString().slice(0, 10);
@@ -64,12 +70,12 @@ test("털 재료가 없으면 기다리지 않는다", () => {
   assert.deepEqual(pourTiming([]), { delays: [], endAt: 0 });
 });
 
-test("꼬리표는 냉장고 목록과 같은 3일 기준(지남 포함)이고, 그 재료가 눈높이 가운데 칸부터 앉는다. 지난 재료는 따로 표시한다", () => {
+test("꼬리표는 냉장고 목록과 같은 3일 기준(지남 포함)이고, 급한 순서대로 눈높이 왼쪽 칸부터 앉는다. 지난 재료는 따로 표시한다", () => {
   const layout = layoutFridge([row(1, "fridge", 10), row(2, "fridge", 3), row(3, "fridge", -2), row(4, "fridge", null), row(5, "fridge", 0)], TODAY);
   assert.deepEqual(layout.pages[0].map((item) => [item.id, item.slot.id, item.urgent, item.expired, item.daysLeft]), [
-    [3, "A2", true, true, -2],
-    [5, "A3", true, false, 0],
-    [2, "A1", true, false, 3],
+    [3, "A1", true, true, -2],
+    [5, "A2", true, false, 0],
+    [2, "A3", true, false, 3],
     [1, "A4", false, false, 10],
     [4, "B1", false, false, null],
   ]);
@@ -90,7 +96,7 @@ test("실온 재료는 장면에 없고, 한 장보다 많은 재료는 다음 �
   assert.deepEqual(ids(layout.pages[0]).slice(0, 3), [[100, "F1"], [101, "F2"], [102, "F3"]]);
   assert.equal(layout.pages[0].length, 3 + 11);
   // 둘째 장: 남은 냉동 2개와 냉장 4개가 첫 장과 같은 칸 순서로 앉는다
-  assert.deepEqual(ids(layout.pages[1]), [[103, "F1"], [104, "F2"], [211, "A2"], [212, "A3"], [213, "A1"], [214, "A4"]]);
+  assert.deepEqual(ids(layout.pages[1]), [[103, "F1"], [104, "F2"], [211, "A1"], [212, "A2"], [213, "A3"], [214, "A4"]]);
   assert.ok(layout.pages.flat().every((item) => item.storageType !== "room"));
 });
 
@@ -114,6 +120,49 @@ test("재료가 없거나 실온 재료만 있으면 빈 장 하나", () => {
 test("남은 날이 같으면 받은 순서(냉장고 목록 순서)를 지킨다", () => {
   const layout = layoutFridge([row(5, "fridge", 7), row(2, "fridge", 7), row(9, "fridge", 7)], TODAY);
   assert.deepEqual(layout.pages[0].map((item) => item.id), [5, 2, 9]);
+});
+
+test("실온 칸: 실온 재료만, 급한 재료부터 맨 위 선반 왼쪽에서 차례로 놓고, 16개가 넘으면 다음 장에 잇는다", () => {
+  assert.deepEqual(layoutRoom([row(1, "fridge", 1), row(2, "freezer", 1)], TODAY), [[]]);
+  const few = layoutRoom([row(1, "room", null), row(2, "room", 9), row(3, "room", 2), row(4, "fridge", 0), row(5, "room", -1)], TODAY);
+  assert.deepEqual(few.map((page) => page.map((item) => [item.id, item.slot.id, item.urgent, item.expired])), [
+    [[5, "A1", true, true], [3, "A2", true, false], [2, "A3", false, false], [1, "A4", false, false]],
+  ]);
+  const many = layoutRoom(Array.from({ length: 18 }, (_, i) => row(100 + i, "room", 10 + i)), TODAY);
+  assert.deepEqual(many.map((page) => page.length), [16, 2]);
+  assert.deepEqual(many[1].map((item) => [item.id, item.slot.id]), [[116, "A1"], [117, "A2"]]);
+});
+
+test("실온 칸 자리: 선반 4개 × 4칸을 위에서 아래로, 왼쪽에서 오른쪽으로 채운다", () => {
+  assert.equal(ROOM_SLOTS.length, 16);
+  for (const [i, slot] of ROOM_SLOTS.entries()) {
+    const next = ROOM_SLOTS[i + 1];
+    if (next) assert.ok(next.floor > slot.floor || (next.floor === slot.floor && next.cx > slot.cx), `${slot.id} 다음 ${next.id}`);
+  }
+  // 털면 가장 급한 넷이 맨 앞줄에 왼쪽부터 순서대로 온다
+  const front = ROOM_SLOTS.slice(0, 4);
+  assert.ok(ROOM_SLOTS.slice(4).every((slot) => front.every((f) => f.z > slot.z && f.floor + f.ty > slot.floor + slot.ty)));
+  const landed = front.map(({ cx, tx }) => cx + tx);
+  assert.deepEqual(landed, [...landed].sort((a, b) => a - b));
+  // 아래 선반의 재료부터 하나씩 떨어진다
+  assert.deepEqual(ROOM_SLOTS.map(({ k }) => k).sort((a, b) => a - b), Array.from({ length: 16 }, (_, i) => i));
+  const byOrder = [...ROOM_SLOTS].sort((a, b) => a.k - b.k).map(({ floor }) => floor);
+  assert.deepEqual(byOrder, [...byOrder].sort((a, b) => b - a));
+  // 떨어진 자리는 화면 안이고 맨 아래 선반보다 내려가지 않는다. 시간은 시안과 같은 계산이다
+  for (const { id, cx, floor, tx, ty, du } of ROOM_SLOTS) {
+    assert.ok(cx + tx >= 36 && cx + tx <= 354, `${id} 가로`);
+    assert.ok(floor + ty <= 651, `${id} 세로`);
+    assert.equal(du, Math.round(700 + Math.abs(ty) / 2), `${id} 시간`);
+  }
+});
+
+test("등록을 마치면 넣은 재료가 모두 실온일 때만 실온 칸으로 간다", () => {
+  assert.equal(afterRegisterPath(["room"]), "/fridge/room?added=1");
+  assert.equal(afterRegisterPath(["room", "room"]), "/fridge/room?added=1");
+  assert.equal(afterRegisterPath(["room", "fridge"]), "/fridge?added=1");
+  assert.equal(afterRegisterPath(["freezer", "room"]), "/fridge?added=1");
+  assert.equal(afterRegisterPath([]), "/fridge?added=1");
+  assert.equal(afterRegisterPath([null]), "/fridge?added=1");
 });
 
 test("방금 등록한 재료는 넣은 지 10분 안인 재료만 고른다", () => {

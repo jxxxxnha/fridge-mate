@@ -17,7 +17,7 @@ const DIALOG_CLOSE_MS = 450;
 
 type Phase = "returning" | "pour" | "done" | "settle";
 
-// 냉장고 안 장면의 [냉장고 털기]와 털기 완료 창 (DESIGN-4 시안 02, 움직임은 DESIGN-5).
+// 냉장고 안과 실온 칸 장면의 [냉장고 털기]와 털기 완료 창 (DESIGN-4 시안 02, 움직임은 DESIGN-5).
 // 누르면: 아래 버튼 줄·장 표시 점·+ 버튼이 사라지고, 둘째 장 이후였으면 0.35초 동안 첫 장으로 돌아간 뒤
 // 냉장고가 흔들리며 첫 장의 재료가 아래 칸부터 떨어진다 (pour). 다 떨어지면 어두워지며 완료 창이 뜨고
 // 임박 재료만 그 위에서 "먼저 쓰기"로 빛나며 흔들린다 (done). 창을 닫으면 재료가 차례로 제자리에 튀어나온다 (settle).
@@ -35,6 +35,7 @@ export function ShakeButton({
 }: {
   /** 장면에 놓인 재료가 없으면 누를 수 없다 */
   disabled: boolean;
+  /** 이 화면(냉장고 안이나 실온 칸)의 임박 재료 수. 털고 나서 빛나는 재료와 같은 기준이다 */
   urgentCount: number;
   /** 추천을 거를 재료 번호 (summarizeHome의 expiringIngredientIds). 비면 전체 추천이다 */
   ingredientIds: number[];

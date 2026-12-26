@@ -16,7 +16,7 @@ import {
 const STATUS_LABELS = { consumed: "다 먹음", discarded: "버림" } as const;
 
 /**
- * 냉장고 안에서 알림을 띄우는 높이. 장면의 개수 줄과 같은 바닥이다 (fridge/page.tsx: [냉장고 털기] 위 8px).
+ * 냉장고 안과 실온 칸에서 알림을 띄우는 높이. 장면의 개수 줄과 같은 바닥이다 (fridge/scene-items.tsx: [냉장고 털기] 위 8px).
  * 알림 꺼짐 안내(push-prompt.tsx)도 같은 자리에 띄운다
  */
 export const TOAST_ABOVE_SHAKE = "bottom-[calc(143px+env(safe-area-inset-bottom))]";
@@ -30,7 +30,7 @@ type RestoreFailure = { key: number; message: string; needsLogin: boolean; notFo
 /**
  * 냉장고 목록과 홈 아래의 되돌리기 알림. 상세 화면에서 다 먹음·버림을 누르고 돌아오면 5초 동안 보인다.
  * 탭 바 바로 위, 오른쪽 + 버튼과 같은 줄에 둔다. + 버튼을 가리지 않게 오른쪽을 비운다.
- * 냉장고 안(aboveShake)은 그 줄에 [냉장고 털기]가 있어서, 털기 바로 위 개수 줄 자리에 띄운다 (5초 동안 개수 줄을 가린다).
+ * 냉장고 안과 실온 칸(aboveShake)은 그 줄에 [냉장고 털기]가 있어서, 털기 바로 위 개수 줄 자리에 띄운다 (5초 동안 개수 줄을 가린다).
  * 양옆은 아래 줄의 [냉장고 털기] 왼쪽 끝, + 버튼 오른쪽 끝에 맞춘다.
  * [되돌리기]를 누르면 재료가 있음으로 돌아오고, 목록이 다시 그려져 원래 자리(정렬 순서)에 나타난다.
  */
