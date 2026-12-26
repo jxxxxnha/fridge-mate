@@ -17,7 +17,8 @@ import {
   type SaveItemInput,
 } from "@/lib/recognition-save"
 import type { RecognizedItem } from "@/lib/recognition-transform"
-import type { Unit } from "@/lib/units"
+import { initialUnit, suggestedUnits } from "@/lib/suggested-units"
+import type { Unit, UnitWeight } from "@/lib/units"
 
 /** 확인 화면의 제목. 서버(page.tsx)와 화면(review-form.tsx)이 같이 쓴다 */
 export const REVIEW_TITLE = "인식 결과 확인"
@@ -60,6 +61,8 @@ export type ReviewIngredient = ShelfLife & {
   name: string
   default_unit: string
   storage_type: string
+  /** 이 재료의 환산표. 먼저 보여 줄 단위와 통·포기의 어림 무게에 쓴다 */
+  ingredient_unit_conversions: readonly UnitWeight[]
 }
 
 export function fromRecognized(items: readonly RecognizedItem[]): ReviewDraft[] {
@@ -120,16 +123,18 @@ function keepsExpiry(draft: ReviewDraft): boolean {
 
 /**
  * 재료를 고르거나 바꿀 때. 사전의 권장 보관 위치를 넣고, 정확한 날짜가 아니면 소비기한을 다시 계산한다.
- * 단위가 비었거나 단위 목록 밖이면 사전 기본 단위를 넣는다. 수량은 사용자가 넣은 값을 둔다.
+ * 단위가 비었거나 단위 목록 밖이면 이 재료에 맞는 단위(initialUnit)를 넣는다. 수량은 사용자가 넣은 값을 둔다.
+ * 사용자가 추가한 재료는 단위도 앞에서 고른 재료를 따라 채운 값이라, 새 재료에 흔하지 않은 단위면 다시 채운다
+ * (양배추를 당근으로 바꾸면 통 → 개). AI가 읽은 단위는 영수증에 적힌 값이라 그대로 둔다.
  */
 export function selectIngredient(draft: ReviewDraft, ingredient: ReviewIngredient): ReviewDraft {
   const storageType = isStorageType(ingredient.storage_type) ? ingredient.storage_type : "fridge"
-  const unit =
-    draft.unit !== null && isUnit(draft.unit)
-      ? draft.unit
-      : isUnit(ingredient.default_unit)
-        ? ingredient.default_unit
-        : draft.unit
+  const conversionUnits = ingredient.ingredient_unit_conversions.map((row) => row.unit)
+  const keepsUnit =
+    draft.unit !== null &&
+    isUnit(draft.unit) &&
+    (draft.ai_index !== null || suggestedUnits(ingredient.default_unit, conversionUnits).includes(draft.unit))
+  const unit = keepsUnit ? draft.unit : initialUnit(ingredient.default_unit, conversionUnits)
   return {
     ...draft,
     ingredient_id: ingredient.id,

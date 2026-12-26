@@ -100,7 +100,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   // 먼저 보여 줄 흔한 단위: 사전 기본 단위 + 환산표 단위 + 지금 단위 (suggested-units.ts)
   const { data: conversions, error: conversionError } = await supabase
     .from("ingredient_unit_conversions")
-    .select("unit")
+    .select("unit, amount, base_unit")
     .eq("ingredient_id", row.ingredient_id);
   if (conversionError) {
     console.error("재료 상세: 환산표 읽기 실패", conversionError);
@@ -134,6 +134,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
       }}
       shelfLife={shelfLife}
       units={units}
+      unitWeights={conversions}
       source={row.source}
       rawName={row.recognition_items?.raw_name ?? null}
     />

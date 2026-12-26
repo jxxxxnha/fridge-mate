@@ -4,7 +4,7 @@
 import { calcExpiryDate, getTodayKST, isStorageType, type ShelfLife, type StorageType } from "@/lib/expiry"
 import { isUnit, MAX_QUANTITY, toStoredAmount } from "@/lib/manual-entry"
 import { isStorableDate } from "@/lib/recognition-save"
-import type { Unit } from "@/lib/units"
+import type { Unit, UnitWeight } from "@/lib/units"
 
 export type ExpiresSource = "package" | "estimated" | "user"
 
@@ -85,18 +85,33 @@ const SAME_GROUP_FACTOR: Record<string, { group: string; factor: number }> = {
   L: { group: "ml", factor: 1000 },
 }
 
+/** 한 단위가 g이나 ml로 얼마인지. 고정 단위가 아니면 그 재료의 환산표에서 찾는다 */
+function baseFactor(unit: string, weights: readonly UnitWeight[]): { group: string; factor: number } | null {
+  if (unit in SAME_GROUP_FACTOR) return SAME_GROUP_FACTOR[unit]
+  const match = weights.find((row) => row.unit === unit)
+  return match && Number.isFinite(match.amount) && match.amount > 0
+    ? { group: match.base_unit, factor: match.amount }
+    : null
+}
+
 /**
- * 단위 버튼을 바꿀 때 수량 칸에 넣을 글자. g↔kg, ml↔L처럼 같은 묶음이면 양이 그대로가 되게 숫자를 바꾼다.
+ * 단위 버튼을 바꿀 때 수량 칸에 넣을 글자. g으로 바꿀 수 있는 단위끼리면 양이 그대로가 되게 숫자를 바꾼다.
  * 2000g에서 [kg]을 누르면 "2"가 된다. 숫자만 두면 2000kg(2,000,000g)으로 저장된다.
- * 다른 묶음(g → 개)이거나 칸이 숫자가 아니면 글자를 그대로 둔다.
+ * weights는 이 재료의 환산표다. 1통이 2500g인 양배추 1통에서 [g]을 누르면 "2500"이 된다.
+ * 바꿀 수 없는 단위(환산값이 없는 팩 등)이거나 칸이 숫자가 아니면 글자를 그대로 둔다.
  */
-export function convertQuantityText(text: string, from: string, to: string): string {
-  const source = SAME_GROUP_FACTOR[from]
-  const target = SAME_GROUP_FACTOR[to]
+export function convertQuantityText(
+  text: string,
+  from: string,
+  to: string,
+  weights: readonly UnitWeight[] = [],
+): string {
+  const source = baseFactor(from, weights)
+  const target = baseFactor(to, weights)
   if (!source || !target || source.group !== target.group || source.factor === target.factor) return text
   const trimmed = text.trim()
   if (!QUANTITY_PATTERN.test(trimmed)) return text
-  // 저장할 때 g·ml은 소수 셋째 자리까지라서, kg·L로 바꿀 때는 여섯째 자리까지 남긴다 (0.5g → 0.0005kg).
+  // 저장할 때 g·ml은 소수 셋째 자리까지라서, 더 큰 단위로 바꿀 때는 여섯째 자리까지 남긴다 (0.5g → 0.0005kg).
   // 1.1 × 1000 = 1100.0000000000002 같은 소수 오차도 반올림으로 없앤다
   const value = (Number(trimmed) * source.factor) / target.factor
   const rounded = Math.round(value * 1e6) / 1e6
