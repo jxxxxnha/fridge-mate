@@ -4,6 +4,7 @@
 
 - 번호: 새 규칙을 넣기 전의 코드(6e6a467)가 줄마다 남기던 글자 수를 privacy_shapes_baseline.txt에 적어 두었다.
   한 줄이라도 그보다 숫자나 이름이 더 남으면 실패한다. 파일은 줄 하나에 글자 하나다 (0-9, a-z, 36 이상은 z).
+- 깨진 번호: 영수증이 가운데를 가린 카드번호와 현금영수증 번호가 깨져 읽힌 모양이다. 숫자가 하나라도 남으면 실패한다.
 - 가게 이름: 인식 결과(store_name)에 쓰니 가려지면 실패한다.
 
 이름과 번호는 모두 지어낸 값이다. 아래 목록이나 STEP을 바꾸면 기준 파일도 같은 순서로 다시 만들어야 한다.
@@ -70,6 +71,27 @@ def left_over(masked: str) -> int:
     return len(re.findall(r"\d|[가나다라]", re.sub(r"\[[가-힣]+\]", "", masked)))
 
 
+CARD_LABELS = ["신용카드 ", "체크카드  ", "카드번호: ", "4DA체크카드  "]
+CARD_HEADS = ["5678-12", "5678-1234", "567-12"]
+CARD_FILLS = ["#--", "--", "-*-", "-  _", "**-****-", "  __  -", "##-####-", "~**", "_ _", "-#*-*"]
+CARD_TAILS = ["3456", "567*", "567*8", "567* 70", "345678", "567※ 89"]
+CASH_LABELS = ["현금(소득공제): ", "현금소득공제):", "현금영수증(소득공제)  : ", "식별번호: ", "식별정보:[자진발급]  "]
+CASH_NUMBERS = ["0101234", "01012345", "010123", "010*1234", "010#1234", "010-**-1234", "1234567", "1234**5678"]
+
+
+def broken_numbers() -> Iterator[str]:
+    """가운데를 가린 번호가 깨져 읽힌 모양."""
+    for label, head, fill, tail in itertools.product(CARD_LABELS, CARD_HEADS, CARD_FILLS, CARD_TAILS):
+        yield label + head + fill + tail
+    # 카드라는 말이 없으면 앞 네 자리가 다 있을 때만 본다
+    for head, fill, tail in itertools.product(CARD_HEADS[:2], CARD_FILLS, CARD_TAILS):
+        yield "다  " + head + fill + tail
+    for label, number in itertools.product(["[카드번호]", "[카드번호]  ", "[카드 번호] : "], ["567812", "56781234", "5678-12", "5678-1234"]):
+        yield label + number
+    for label, number in itertools.product(CASH_LABELS, CASH_NUMBERS):
+        yield label + number
+
+
 STORES = [
     "이마트", "강남점", "노원점", "신촌점", "홈플러스", "노브랜드", "코스트코", "다이소", "하나로마트", "한살림", "초록마을",
     "가나마트", "가나마켓", "가나유통", "가나상회", "다라정육점", "다라베이커리", "다라식자재", "다라생협", "가나반찬", "가나떡집",
@@ -108,6 +130,12 @@ class PrivacyShapesTest(unittest.TestCase):
             if left_over(masked) > CODES.index(code):
                 worse.append(f"{line!r} -> {masked!r}")
         self.assertEqual(worse[:10], [], f"전보다 더 남는 줄 {len(worse)}개")
+
+    def test_leaves_nothing_of_broken_numbers(self):
+        for text in broken_numbers():
+            with self.subTest(text=text):
+                masked = re.sub(r"\[[가-힣 ]+\]|^4DA", "", mask_personal_info(text))
+                self.assertNotRegex(masked, r"\d")
 
     def test_keeps_store_names(self):
         for store, line in itertools.product(STORES, STORE_LINES):
