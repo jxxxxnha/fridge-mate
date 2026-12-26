@@ -14,7 +14,7 @@ function IngredientList({ items }: { items: DetailIngredient[] }) {
       {items.map((item) => (
         <li key={item.id} className="break-words py-3 text-base">
           <div className="font-medium">
-            {item.name}{item.optional && <span className="ml-1 font-normal text-muted-foreground">(선택)</span>}
+            {item.rawText}{item.optional && <span className="ml-1 font-normal text-muted-foreground">(선택)</span>}
           </div>
           {item.state === "staple" ? <p className="text-muted-foreground">보유</p> :
             item.state === "water" ? item.needed && <p className="text-muted-foreground">필요 {item.needed}</p> :

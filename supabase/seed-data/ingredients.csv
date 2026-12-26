@@ -1,7 +1,9 @@
 name,category,default_unit,storage_type,shelf_life_fridge_days,shelf_life_freezer_days,shelf_life_room_days,shelf_life_source,is_basic_seasoning,is_always_available
 가다랑어포,seafood,g,room,,,90,일본 농림수산성 건조 어패류 보관 안내 (건조품·보수적 3개월),false,false
+가자미,seafood,g,fridge,1,180,,USDA FoodKeeper #144 Flounder,false,false
 가지,vegetable,개,fridge,4,180,1,USDA FoodKeeper #284,false,false
 간장,sauce,ml,room,,,180,식약처 어린이 급식관리지침서 표 2-16,true,false
+갈치,seafood,g,fridge,1,180,,USDA FoodKeeper #144 흰살생선 유사품목,false,false
 감자,vegetable,개,room,7,,30,USDA FoodKeeper #297,false,false
 감자전분,grain_noodle,g,room,,,540,USDA FoodKeeper #220 옥수수전분 유사품목,false,false
 강력분,grain_noodle,g,room,,,180,USDA FoodKeeper #222 밀가루 보관기간,false,false
@@ -11,6 +13,7 @@ name,category,default_unit,storage_type,shelf_life_fridge_days,shelf_life_freeze
 건포도,fruit,g,room,,,180,USDA FoodKeeper #379 건과일,false,false
 건표고버섯,vegetable,g,room,,,365,USDA FoodKeeper #385 건버섯,false,false
 검은콩,tofu_bean,g,room,,,365,USDA FoodKeeper #333,false,false
+검정깨묵,processed,g,fridge,1,,,팀 추정,false,false
 게맛살,processed,g,fridge,5,270,,팀 추정; 냉동: USDA FoodKeeper #149 Surimi seafood,false,false
 겨자가루,sauce,g,room,,,180,USDA FoodKeeper #684,false,false
 견과류,etc,g,room,,,365,유타주립대 식품보관표 표 5,false,false
@@ -24,7 +27,9 @@ name,category,default_unit,storage_type,shelf_life_fridge_days,shelf_life_freeze
 고추장,sauce,g,room,,,30,식약처 어린이 급식관리지침서 표 2-16,true,false
 고춧가루,sauce,g,room,,,90,식약처 어린이 급식관리지침서 표 2-16,true,false
 곤약,processed,g,fridge,7,,,팀 추정,false,false
+골뱅이,seafood,g,fridge,1,60,,"#157 조개류 유사품목, 생물 기준",false,false
 관자,seafood,g,fridge,1,180,,USDA FoodKeeper #150 가리비 관자,false,false
+광어,seafood,g,fridge,1,180,,USDA FoodKeeper #144 Halibut,false,false
 굴,seafood,g,fridge,1,60,,USDA FoodKeeper #157,false,false
 굴소스,sauce,ml,fridge,90,,,USDA FoodKeeper #434 개봉 후 냉장 3~6개월 중 하한,false,false
 귀리,grain_noodle,g,room,,240,120,USDA FoodKeeper #585 통귀리,false,false
@@ -33,10 +38,15 @@ name,category,default_unit,storage_type,shelf_life_fridge_days,shelf_life_freeze
 김치,processed,g,fridge,180,,,USDA FoodKeeper #493,false,false
 깨,sauce,g,room,,,365,USDA FoodKeeper #613 기반 보수값,false,false
 깻잎,vegetable,g,fridge,7,30,,USDA FoodKeeper #288,false,false
+꼬막,seafood,g,fridge,1,60,,USDA FoodKeeper #157 살아 있는 조개 유사품목,false,false
+꽁치,seafood,g,fridge,1,60,,USDA FoodKeeper #146 지방 많은 생선 유사품목,false,false
 꽃게,seafood,g,fridge,1,60,,USDA FoodKeeper #157 살아 있는 조개·홍합·게·굴,false,false
 꽈리고추,vegetable,개,fridge,7,,,USDA FoodKeeper #548 고추 유사품목,false,false
 꿀,sauce,g,room,,,365,식약처 어린이 급식관리지침서 표 2-16,false,false
 낙지,seafood,g,fridge,1,180,,식약처 어린이 급식관리지침서 표 2-18; 냉동: USDA FoodKeeper #152 Squid,false,false
+날치알,seafood,g,fridge,7,,,"#147 캐비어 유사품목, 미개봉",false,false
+낫토,tofu_bean,g,fridge,7,,,팀 추정,false,false
+노루궁뎅이버섯,vegetable,g,fridge,3,300,,USDA FoodKeeper #292 생버섯 유사품목,false,false
 느타리버섯,vegetable,g,fridge,3,300,,USDA FoodKeeper #292,false,false
 다시마,seafood,g,room,,,90,일본 농림수산성 건조 다시마 보관 안내 (건조품·보수적 3개월),false,false
 단호박,vegetable,개,room,30,300,14,USDA FoodKeeper #303,false,false
@@ -46,14 +56,19 @@ name,category,default_unit,storage_type,shelf_life_fridge_days,shelf_life_freeze
 닭가슴살,meat,g,fridge,1,270,,USDA FoodKeeper #117,false,false
 닭고기,meat,g,fridge,1,270,,USDA FoodKeeper #113·#116~118 보수값,false,false
 닭다리살,meat,g,fridge,2,270,,식약처 어린이 급식관리지침서 표 2-18; 냉동: USDA FoodKeeper #118 Chicken legs or thighs,false,false
+닭육수,sauce,ml,fridge,3,60,,USDA FoodKeeper #486 시판 닭육수 개봉 후 냉장·냉동,false,false
 당근,vegetable,개,fridge,14,300,,USDA FoodKeeper #279,false,false
 당면,grain_noodle,g,room,,,120,식약처 어린이 급식관리지침서 표 2-14 건면 유사품목,false,false
 대구살,seafood,g,fridge,1,180,,USDA FoodKeeper #144 대구,false,false
 대추,fruit,개,fridge,7,,,농촌진흥청 농사로 농민신문 생대추 냉장 1~2주,false,false
 대파,vegetable,개,fridge,7,300,30,USDA FoodKeeper #295,false,false
+도미,seafood,g,fridge,1,180,,USDA FoodKeeper #144 흰살생선 유사품목,false,false
 돼지고기,meat,g,fridge,2,90,,식약처 어린이 급식관리지침서 표 2-18; 냉동: USDA FoodKeeper #73 Ground pork,false,false
+돼지머리,meat,g,fridge,1,90,,USDA FoodKeeper #77 내장·부속육 유사품목,false,false
 된장,sauce,g,room,,,30,식약처 어린이 급식관리지침서 표 2-16,true,false
+두반장,sauce,g,room,,,540,"USDA FoodKeeper #433 검은콩 소스 유사품목, 미개봉",false,false
 두부,tofu_bean,g,fridge,1,150,,식약처 어린이 급식관리지침서 표 2-18; 냉동: USDA FoodKeeper #168 Tofu,false,false
+두부면,tofu_bean,g,fridge,7,150,,USDA FoodKeeper #168 두부 유사품목,false,false
 두유,beverage,ml,room,,,30,팀 추정,false,false
 들기름,sauce,ml,room,,,15,식약처 어린이 급식관리지침서 표 2-17,false,false
 들깨,sauce,g,room,,,30,팀 추정,false,false
@@ -61,7 +76,9 @@ name,category,default_unit,storage_type,shelf_life_fridge_days,shelf_life_freeze
 디존 머스타드,sauce,g,fridge,365,,,USDA FoodKeeper #351 개봉 후 냉장 1년,false,false
 딸기,fruit,g,fridge,2,,,USDA FoodKeeper #481,false,false
 땅콩,tofu_bean,g,room,360,720,28,USDA FoodKeeper #442,false,false
+땅콩버터,sauce,g,room,365,,180,"#488 안정제 함유 시판 제품, 미개봉",false,false
 떡볶이떡,grain_noodle,g,fridge,30,,,농촌진흥청 떡볶이떡 상온유통 기술 보도자료 기존 냉장 1개월,false,false
+또띠아,grain_noodle,개,room,,180,90,USDA FoodKeeper #196 밀가루 토르티야,false,false
 라면,grain_noodle,개,room,,,90,식약처 어린이 급식관리지침서 표 2-14,false,false
 레드와인,beverage,ml,fridge,1,,,USDA FoodKeeper #462 개봉 후 냉장 1~3일 중 하한,false,false
 레몬,fruit,개,fridge,10,,10,USDA FoodKeeper #256,false,false
@@ -72,22 +89,33 @@ name,category,default_unit,storage_type,shelf_life_fridge_days,shelf_life_freeze
 마늘가루,sauce,g,room,,,1095,USDA FoodKeeper #474,false,false
 마요네즈,sauce,g,fridge,60,,,USDA FoodKeeper #350,false,false
 만가닥버섯,vegetable,g,fridge,3,300,,USDA FoodKeeper #292,false,false
+만두피,grain_noodle,g,fridge,3,360,,USDA FoodKeeper #309 시판 생반죽 유사품목,false,false
 망고,fruit,개,fridge,7,,3,USDA FoodKeeper #265,false,false
 매생이,seafood,g,fridge,2,,,팀 추정,false,false
 매실액,sauce,ml,room,,,365,캔자스주립대 식품보관표 시럽,false,false
 머스터드,sauce,g,fridge,365,,,USDA FoodKeeper #351 개봉 후 냉장 1년,false,false
+먹물파스타,grain_noodle,g,room,,,365,USDA FoodKeeper #335 건파스타 유사품목 (개봉 후 실온),false,false
+멍게,seafood,g,fridge,1,60,,"#157 조개류 유사품목, 생물 기준",false,false
+메밀가루,grain_noodle,g,room,,,30,USDA FoodKeeper #580 메밀 분말,false,false
 메밀국수,grain_noodle,g,room,,,90,일본 농림수산성 건면 보관 안내 (건조품·보수적 3개월),false,false
+메밀묵,processed,g,fridge,1,,,팀 추정,false,false
 메추리알,egg_dairy,개,fridge,7,,,식약처 어린이 급식관리지침서 표 2-18 달걀 유사품목,false,false
 멸치,seafood,g,freezer,,90,,유타주립대 식품보관표 표 5 (냉동 생선류),false,false
+멸치육수,sauce,ml,fridge,3,60,,USDA FoodKeeper #484 직접 만든 육수 유사품목,false,false
+명란젓,processed,g,fridge,7,,,"#147 캐비어 유사품목, 미개봉",false,false
+명태,seafood,g,fridge,1,120,,USDA FoodKeeper #145 Pollock,false,false
 모시조개,seafood,g,fridge,1,60,,USDA FoodKeeper #157 조개류,false,false
 모짜렐라치즈,egg_dairy,g,fridge,7,180,,USDA FoodKeeper #7 연질치즈 보수기준,false,false
+목이버섯,vegetable,g,fridge,3,300,,USDA FoodKeeper #292 생버섯 유사품목; 건목이버섯은 별도 검토,false,false
 무,vegetable,개,fridge,7,,,유타주립대 식품보관표 표 3 (기타 생채소),false,false
 무염버터,egg_dairy,g,fridge,30,180,,USDA FoodKeeper #1 버터 제품군,false,false
+묵,processed,g,fridge,1,,,팀 추정,false,false
 문어,seafood,g,fridge,1,180,,USDA FoodKeeper #152 오징어 유사품목,false,false
 물,beverage,ml,room,,,,USDA FoodKeeper #413 생수 보관 무기한,true,true
 물엿,sauce,g,room,,,365,캔자스주립대 식품보관표 시럽,false,false
 미나리,vegetable,g,fridge,7,,,USDA FoodKeeper #288 신선 허브 유사품목 보수값; aT 미나리 냉장 보관,false,false
 미림,sauce,ml,room,,,60,팀 추정,false,false
+미숫가루,grain_noodle,g,room,,,30,팀 추정,false,false
 미역,seafood,g,room,,,90,일본 농림수산성 건조 미역 보관 안내 (건조품·보수적 3개월),false,false
 민트,vegetable,g,fridge,7,30,,USDA FoodKeeper #288 신선 허브,false,false
 밀가루,grain_noodle,g,room,,,90,식약처 어린이 급식관리지침서 표 2-14,false,false
@@ -95,29 +123,39 @@ name,category,default_unit,storage_type,shelf_life_fridge_days,shelf_life_freeze
 바지락,seafood,g,fridge,1,60,,식약처 어린이 급식관리지침서 표 2-18; 냉동: USDA FoodKeeper #157 Live clams·mussels·oysters,false,false
 바질,vegetable,g,fridge,10,,5,USDA FoodKeeper #509,false,false
 바질가루,sauce,g,room,,,365,USDA FoodKeeper #236 건조 허브,false,false
+바질페스토,sauce,g,fridge,3,30,,USDA FoodKeeper #354 병 제품 개봉 후 냉장,false,false
 박력분,grain_noodle,g,room,,,180,USDA FoodKeeper #222 밀가루 보관기간,false,false
 발사믹식초,sauce,ml,room,,,1095,USDA FoodKeeper #669,false,false
 발사믹크림,sauce,ml,room,,,60,팀 추정,false,false
+밤,etc,g,fridge,7,,,팀 추정,false,false
 밥,grain_noodle,g,fridge,4,180,,USDA FoodKeeper #178,false,false
 방울토마토,fruit,g,fridge,5,,10,USDA FoodKeeper #600,false,false
 배,fruit,개,fridge,3,60,,USDA FoodKeeper #266,false,false
 배추,vegetable,개,fridge,7,300,,USDA FoodKeeper #278,false,false
 백김치,processed,g,fridge,180,,,USDA FoodKeeper #493 김치 유사품목,false,false
+버섯마늘소금,sauce,g,room,,,365,USDA FoodKeeper #233 건조 혼합양념 유사품목,false,false
 버터,egg_dairy,g,fridge,30,180,,USDA FoodKeeper #1,false,false
 베이컨,processed,g,fridge,5,30,,식품안전나라 냉장보관 기간; 냉동: USDA FoodKeeper #79 Bacon,false,false
 베이킹파우더,grain_noodle,g,room,,,180,USDA FoodKeeper #212,false,false
+복숭아,fruit,개,fridge,3,,,USDA FoodKeeper #266 잘 익은 복숭아,false,false
 부추,vegetable,g,fridge,14,,7,USDA FoodKeeper #512,false,false
 부침가루,grain_noodle,g,room,,,240,유타주립대 식품보관표 표 4 (혼합분말),false,false
+분유,egg_dairy,g,room,,,90,USDA FoodKeeper #465 분유 개봉 후 보관,false,false
 브로콜리,vegetable,개,fridge,3,300,,USDA FoodKeeper #276,false,false
 블루베리,fruit,g,fridge,7,,,USDA FoodKeeper #254,false,false
 비트,vegetable,개,fridge,7,180,1,USDA FoodKeeper #274,false,false
+빵,grain_noodle,g,room,,90,14,USDA FoodKeeper #195 시판 빵,false,false
 빵가루,grain_noodle,g,room,,,180,USDA FoodKeeper #643,false,false
+사골육수,sauce,ml,fridge,3,60,,USDA FoodKeeper #484 직접 만든 육수 유사품목,false,false
 사과,fruit,개,fridge,28,,21,USDA FoodKeeper #248,false,false
 사과식초,sauce,ml,room,,,,USDA FoodKeeper #557 무기한,false,false
+사워크림,egg_dairy,g,fridge,14,,,유타주립대 식품보관표 표 6 Cream sour,false,false
+살사소스,sauce,g,fridge,4,,,USDA FoodKeeper #572 신선한 살사소스,false,false
 삼치,seafood,g,fridge,1,60,,USDA FoodKeeper #146 지방 많은 생선 유사품목,false,false
 상추,vegetable,g,fridge,3,,,USDA FoodKeeper #291,false,false
 새송이버섯,vegetable,g,fridge,3,300,,USDA FoodKeeper #292,false,false
 새우,seafood,g,fridge,1,180,,식약처 어린이 급식관리지침서 표 2-18; 냉동: USDA FoodKeeper #151 Shrimp·crayfish,false,false
+새우젓,processed,g,fridge,3,,,팀 추정,false,false
 샐러리,vegetable,g,fridge,7,300,,USDA FoodKeeper #281,false,false
 생강,vegetable,g,fridge,14,180,2,USDA FoodKeeper #286,false,false
 생강가루,sauce,g,room,,,730,USDA FoodKeeper #238 분말향신료,false,false
@@ -126,6 +164,7 @@ name,category,default_unit,storage_type,shelf_life_fridge_days,shelf_life_freeze
 설탕,sauce,g,room,,,365,식약처 어린이 급식관리지침서 표 2-16,true,false
 소고기,meat,g,fridge,3,90,,식약처 어린이 급식관리지침서 표 2-18; 냉동: USDA FoodKeeper #43 Ground beef,false,false
 소금,sauce,g,room,,,,식약처 어린이 급식관리지침서 표 2-16 소금 보관 무기한,true,false
+소라,seafood,g,fridge,1,60,,"#157 조개류 유사품목, 생물 기준",false,false
 소면,grain_noodle,g,room,,,120,식약처 어린이 급식관리지침서 표 2-14 건면,false,false
 소시지,processed,g,fridge,7,30,,USDA FoodKeeper #103,false,false
 숙주,vegetable,g,fridge,5,,,USDA FoodKeeper #549,false,false
@@ -140,70 +179,104 @@ name,category,default_unit,storage_type,shelf_life_fridge_days,shelf_life_freeze
 쌀가루,grain_noodle,g,room,,,180,USDA FoodKeeper #222 밀가루 유사품목,false,false
 쌀국수,grain_noodle,g,room,,,90,일본 농림수산성 건면 보관 안내 (건조품·보수적 3개월),false,false
 쌀뜨물,beverage,ml,fridge,1,,,팀 추정,false,false
+쌈장,sauce,g,fridge,365,,,"USDA FoodKeeper #169 된장 유사품목, 제품별 차이 큼",false,false
 쑥갓,vegetable,g,fridge,1,300,,USDA FoodKeeper #287,false,false
+아귀,seafood,g,fridge,1,180,,USDA FoodKeeper #144 흰살생선 유사품목,false,false
 아몬드,etc,g,room,240,300,120,USDA FoodKeeper #438,false,false
+아몬드우유,beverage,ml,fridge,7,,,USDA FoodKeeper #427 시판 제품 개봉 후 냉장,false,false
 아보카도,fruit,개,fridge,3,,,USDA FoodKeeper #250,false,false
 아스파라거스,vegetable,g,fridge,3,150,,USDA FoodKeeper #271,false,false
 아욱,vegetable,g,fridge,1,300,,USDA FoodKeeper #287,false,false
+아이스크림,processed,g,freezer,,180,,USDA FoodKeeper #317 Ice cream,false,false
 애플민트,vegetable,g,fridge,14,,7,USDA FoodKeeper #507,false,false
 애호박,vegetable,개,fridge,7,300,,USDA FoodKeeper #547,false,false
+액젓,sauce,ml,room,,,30,팀 추정,false,false
+앤초비,processed,g,fridge,3,60,,USDA FoodKeeper #673 통조림 개봉 후 냉장·냉동,false,false
+양고기,meat,g,fridge,1,90,,USDA FoodKeeper #50 다진 양고기 보수값,false,false
 양배추,vegetable,개,fridge,7,300,,USDA FoodKeeper #278,false,false
 양상추,vegetable,g,fridge,7,,,USDA FoodKeeper #290,false,false
 양송이버섯,vegetable,g,fridge,3,300,,USDA FoodKeeper #292,false,false
 양파,vegetable,개,room,60,300,30,USDA FoodKeeper #294,false,false
+어간장,sauce,ml,fridge,30,,,팀 추정,false,false
 어린잎,vegetable,g,fridge,3,,,USDA FoodKeeper #291 잎채소,false,false
+어묵,processed,g,fridge,2,15,,식약처 어린이 급식관리지침서 표 2-18,false,false
 연근,vegetable,g,fridge,10,,,농촌진흥청 농사로 연근 보관 영상 냉장 10일,false,false
 연두부,tofu_bean,g,fridge,7,150,,USDA FoodKeeper #168 두부 보관기간,false,false
 연어,seafood,g,fridge,1,60,,USDA FoodKeeper #146,false,false
+연유,egg_dairy,ml,room,,,360,USDA FoodKeeper #383 시판 농축·연유 미개봉,false,false
 오렌지,fruit,개,fridge,10,,10,USDA FoodKeeper #256,false,false
 오리고기,meat,g,fridge,1,180,,USDA FoodKeeper #123,false,false
 오이,vegetable,개,fridge,4,,,USDA FoodKeeper #283,false,false
 오징어,seafood,g,fridge,1,180,,USDA FoodKeeper #152,false,false
+오징어먹물,seafood,g,fridge,1,,,팀 추정,false,false
 옥수수,vegetable,개,fridge,1,240,,USDA FoodKeeper #282,false,false
 올리고당,sauce,g,room,,,365,캔자스주립대 식품보관표 시럽,false,false
 올리브오일,sauce,ml,room,,,180,USDA FoodKeeper #227,false,false
 완두콩,vegetable,g,fridge,3,240,,USDA FoodKeeper #273,false,false
 요거트,egg_dairy,g,fridge,7,,,USDA FoodKeeper #33,false,false
+우동면,grain_noodle,g,fridge,1,60,,USDA FoodKeeper #332 생면 기준 유사품목,false,false
+우렁이,seafood,g,fridge,1,60,,"#157 조개류 유사품목, 생물 기준",false,false
+우스터소스,sauce,ml,room,,,365,USDA FoodKeeper #362 Worcestershire sauce,false,false
 우엉,vegetable,g,fridge,2,,,식약처 어린이 급식관리지침서 표 2-15,false,false
 우유,egg_dairy,ml,fridge,7,90,,식약처 어린이 급식관리지침서 표 2-19; 냉동: USDA FoodKeeper #27 Milk,false,false
 워터크레스,vegetable,g,fridge,1,300,,USDA FoodKeeper #287,false,false
 월계수잎,sauce,g,room,,,365,USDA FoodKeeper #236 건조 허브,false,false
+유부,tofu_bean,g,fridge,7,150,,USDA FoodKeeper #168 두부 유사품목,false,false
 유자청,sauce,g,fridge,180,,,USDA FoodKeeper #347 (과일청 개봉 후),false,false
+육수,sauce,ml,fridge,3,60,,USDA FoodKeeper #484 직접 만든 육수,false,false
+은행,etc,g,fridge,7,,,팀 추정,false,false
 이스트,processed,g,room,,,730,USDA FoodKeeper #561 포장 효모,false,false
 잣,etc,g,freezer,90,270,14,USDA FoodKeeper #653,false,false
+장어,seafood,g,fridge,1,60,,USDA FoodKeeper #146 지방 많은 생선 유사품목,false,false
 전복,seafood,g,fridge,1,60,,USDA FoodKeeper #157 조개류 유사품목,false,false
 전분,grain_noodle,g,room,,,540,USDA FoodKeeper #220 옥수수전분 대용 기준 (미개봉·18개월),false,false
+젓갈,processed,g,fridge,3,,,팀 추정,false,false
+조개,seafood,g,fridge,3,90,,USDA FoodKeeper #153 손질한 조개살 기준,false,false
 조기,seafood,개,fridge,1,180,,식약처 어린이 급식관리지침서 표 2-18; 냉동: USDA FoodKeeper #144 Lean fish,false,false
 조랭이떡,grain_noodle,g,fridge,5,,,팀 추정,false,false
+족발,meat,g,fridge,3,60,,USDA FoodKeeper #173 조리된 고기 유사품목,false,false
 주꾸미,seafood,g,fridge,1,180,,USDA FoodKeeper #152 오징어 유사품목,false,false
 중력분,grain_noodle,g,room,,,180,USDA FoodKeeper #222 밀가루,false,false
 진미채,seafood,g,fridge,14,,,팀 추정,false,false
 쪽파,vegetable,g,fridge,7,300,30,USDA FoodKeeper #295,false,false
+쫄면,grain_noodle,g,fridge,1,60,,USDA FoodKeeper #332 생면 유사품목,false,false
+쯔유,sauce,ml,fridge,30,,,팀 추정,false,false
 참기름,sauce,ml,room,,,180,식약처 어린이 급식관리지침서 표 2-17,true,false
 참나물,vegetable,g,fridge,7,,,USDA FoodKeeper #288 신선 허브 유사품목 보수값,false,false
 참치,seafood,g,fridge,1,60,,식약처 어린이 급식관리지침서 표 2-18; 냉동: USDA FoodKeeper #146 Fatty fish,false,false
 찹쌀,grain_noodle,g,room,,,90,식약처 어린이 급식관리지침서 표 2-14 쌀 보관기간 적용,false,false
 찹쌀가루,grain_noodle,g,room,,,180,캔자스주립대 식품보관표 밀가루 유사품목,false,false
 청경채,vegetable,g,fridge,2,300,,USDA FoodKeeper #275,false,false
+청국장,tofu_bean,g,fridge,3,,,팀 추정,false,false
 청양고추,vegetable,개,fridge,7,270,,USDA FoodKeeper #548,false,false
 체리,fruit,g,fridge,2,,,USDA FoodKeeper #483,false,false
+초콜릿,processed,g,room,,,365,USDA FoodKeeper #216 다크·무가당 고형 초콜릿,false,false
+춘권피,grain_noodle,g,fridge,3,360,,USDA FoodKeeper #309 시판 생반죽 유사품목,false,false
 취나물,vegetable,g,fridge,1,300,,USDA FoodKeeper #287,false,false
 치즈,egg_dairy,g,fridge,7,180,,USDA FoodKeeper #7 (연질치즈 보수기준),false,false
 치커리,vegetable,g,fridge,3,,,USDA FoodKeeper #291 잎채소 유사품목,false,false
 카레가루,sauce,g,room,,,365,USDA FoodKeeper #233,false,false
+카스텔라,processed,g,room,,180,3,USDA FoodKeeper #197 시판 케이크 유사품목,false,false
 칵테일새우,seafood,g,fridge,3,30,,USDA FoodKeeper #162 익힌 조개류 유사품목,false,false
+칼국수면,grain_noodle,g,fridge,1,60,,USDA FoodKeeper #332 생면 기준 유사품목,false,false
 캐슈넛,etc,g,room,180,360,14,USDA FoodKeeper #439 껍질 없는 캐슈넛,false,false
 케일,vegetable,g,fridge,3,240,,USDA FoodKeeper #423,false,false
 케첩,sauce,g,room,,,365,USDA FoodKeeper #348,false,false
 콜리플라워,vegetable,개,fridge,3,300,,USDA FoodKeeper #280,false,false
+콩,tofu_bean,g,room,,,365,USDA FoodKeeper #333 마른 콩,false,false
 콩가루,tofu_bean,g,room,180,,60,USDA FoodKeeper #170 대두분 유사품목,false,false
+콩고기,tofu_bean,g,room,,,730,USDA FoodKeeper #171 건조 콩단백 제품 기준,false,false
 콩기름,sauce,ml,room,,,180,USDA FoodKeeper #227 식물성 기름,false,false
 콩나물,vegetable,g,fridge,5,,,USDA FoodKeeper #549,false,false
+콩비지,tofu_bean,g,fridge,3,30,,USDA FoodKeeper #174 조리된 채소·곡물 유사품목,false,false
+쿠스쿠스,grain_noodle,g,room,,,730,USDA FoodKeeper #335 건파스타 유사품목,false,false
 크랜베리,fruit,g,fridge,60,,,USDA FoodKeeper #259,false,false
+크림소스,sauce,g,fridge,3,,,팀 추정,false,false
 크림치즈,egg_dairy,g,fridge,14,,,USDA FoodKeeper #10,false,false
 키위,fruit,개,fridge,3,,,USDA FoodKeeper #263 익은 과일 기준,false,false
 타임,vegetable,g,fridge,7,30,,USDA FoodKeeper #288 신선 허브,false,false
 토마토,fruit,개,room,,60,7,USDA FoodKeeper #306 (실온은 익은 뒤 7일·보관 팁 기준),false,false
+토마토소스,sauce,g,fridge,3,,,USDA FoodKeeper #599 시판 제품 개봉 후 냉장,false,false
 토마토페이스트,sauce,g,fridge,5,,,USDA FoodKeeper #501 개봉 후 냉장 5일,false,false
 톳나물,seafood,g,fridge,7,,,샘표 우리맛연구 톳 (생톳·미세척),false,false
 통후추,sauce,g,room,,,1095,USDA FoodKeeper #237 통향신료,false,false
@@ -222,12 +295,16 @@ name,category,default_unit,storage_type,shelf_life_fridge_days,shelf_life_freeze
 피망,vegetable,개,fridge,4,180,,USDA FoodKeeper #296,false,false
 피클링스파이스,sauce,g,room,,,180,식약처 어린이 급식관리지침서 표 2-16 향신료 유사품목,false,false
 함초가루,sauce,g,room,,,180,캔자스주립대 식품보관표 분말향신료,false,false
+해물육수,sauce,ml,fridge,3,60,,USDA FoodKeeper #484 직접 만든 육수 유사품목,false,false
 햄,processed,g,fridge,5,30,,식품안전나라 냉장보관 기간; 냉동: USDA FoodKeeper #515 Ham deli meat,false,false
 현미,grain_noodle,g,room,,,365,USDA FoodKeeper #339,false,false
 호두,etc,g,fridge,270,720,14,USDA FoodKeeper #446,false,false
 호박씨,etc,g,room,,,180,USDA FoodKeeper #604 껍질 없는 생 호박씨,false,false
 홍합,seafood,g,fridge,1,60,,식약처 어린이 급식관리지침서 표 2-18; 냉동: USDA FoodKeeper #157 Live clams·mussels·oysters,false,false
+화이트 초콜릿,processed,g,room,,,365,"#216 초콜릿 유사품목, 성분 차이",false,false
 화이트와인,beverage,ml,fridge,1,,,USDA FoodKeeper #463 개봉 후 냉장 1~3일 중 하한,false,false
+황태,seafood,g,room,,,90,팀 추정,false,false
 후춧가루,sauce,g,room,,,730,USDA FoodKeeper #469,true,false
 흑임자,sauce,g,room,,,365,USDA FoodKeeper #613 참깨 기반 보수값,false,false
+흰살생선,seafood,g,fridge,1,180,,USDA FoodKeeper #144 Lean fish,false,false
 흰후추,sauce,g,room,,,730,USDA FoodKeeper #238 분말향신료,false,false

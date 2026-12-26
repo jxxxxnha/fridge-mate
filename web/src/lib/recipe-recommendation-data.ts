@@ -21,6 +21,9 @@ export type DisplayRecommendationResult = {
 
 export class RecommendationUnauthorizedError extends Error {}
 
+// 기본 양념 체크 목록에는 넣지 않고, 추천의 보유 비율에서만 제외한다.
+const RECIPE_SEASONING_NAMES = new Set(["우스터소스", "쌈장", "두반장", "육수", "버섯마늘소금"]);
+
 export async function getRecipeRecommendations(options: { ingredientIds?: number[] } = {}): Promise<DisplayRecommendationResult> {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
@@ -67,6 +70,7 @@ export async function getRecipeRecommendations(options: { ingredientIds?: number
   const input: RecommendationInput = {
     inventory: inventoryResult.data,
     basic_seasoning_ids: ingredients.filter((item) => item.is_basic_seasoning).map((item) => item.id),
+    recipe_seasoning_ids: ingredients.filter((item) => RECIPE_SEASONING_NAMES.has(item.name)).map((item) => item.id),
     staple_ids: prefsResult.data.filter((item) => item.kind === "staple").map((item) => item.ingredient_id),
     excluded_ids: prefsResult.data.filter((item) => item.kind === "excluded").map((item) => item.ingredient_id),
     water_ingredient_id: water.id,
