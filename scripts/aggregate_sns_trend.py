@@ -16,6 +16,8 @@ from datetime import date, timedelta
 from pathlib import Path
 from statistics import median
 
+from sns_youtube import id_from_url, read_csv
+
 
 MENUS = Path(__file__).with_name("sns_trend_menus.json")
 AD_LABEL = "광고·먹방 등 표기"
@@ -56,6 +58,12 @@ def read_xlsx(path):
             sheets[sheet.get("name")] = [
                 {name: cells.get(column) or None for column, name in header.items()} for cells in rows[1:]]
         return sheets
+
+
+def read_sample_csv(path):
+    """collect_sns_candidates.py가 만든 sample.csv를 '전체 표본' 시트처럼 읽는다."""
+    rows = read_csv(path, ("원본행", "분류", "주소", "제목", "채널", "채널ID", "게시일_KST", "조회수", "좋아요", "댓글"))
+    return {"전체 표본": [{**row, "영상ID": id_from_url(row["주소"])} for row in rows]}
 
 
 def to_int(value):
@@ -259,14 +267,15 @@ def report(sheets, config, base, with_compare=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("xlsx", type=Path, help="'전체 표본' 시트가 있는 수집표")
+    parser.add_argument("xlsx", type=Path, help="'전체 표본' 시트가 있는 수집표나 새 수집의 sample.csv")
     parser.add_argument("--base-date", type=date.fromisoformat, required=True, help="기간의 마지막 날 (YYYY-MM-DD)")
     parser.add_argument("--menus", type=Path, default=MENUS, help="메뉴를 묶는 설정 파일")
     parser.add_argument("--compare", action="store_true", help="'선정 10', '근거 영상' 시트의 기존 집계와 비교")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     config = json.loads(args.menus.read_text(encoding="utf-8"))
-    print(report(read_xlsx(args.xlsx), config, args.base_date, args.compare))
+    sheets = read_sample_csv(args.xlsx) if args.xlsx.suffix.lower() == ".csv" else read_xlsx(args.xlsx)
+    print(report(sheets, config, args.base_date, args.compare))
 
 
 if __name__ == "__main__":
