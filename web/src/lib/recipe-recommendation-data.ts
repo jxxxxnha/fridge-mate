@@ -51,10 +51,10 @@ type RecipeIngredientRow = {
 const RECIPE_SEASONING_NAMES = new Set(["우스터소스", "쌈장", "두반장", "육수", "버섯마늘소금"]);
 
 /**
- * 추천과 검색이 같이 쓰는 자료를 읽는다. 로그인한 사용자의 냉장고와 재료 설정, 사전, 추천 대상 레시피다.
+ * 레시피 추천, 검색과 장보기 추천이 같이 쓰는 자료를 읽는다. 로그인한 사용자의 냉장고와 재료 설정, 사전, 추천 대상 레시피다.
  * 별명은 검색할 때만 읽는다.
  */
-async function loadRecipeData({ forSearch }: { forSearch: boolean }) {
+export async function loadRecipeData({ forSearch }: { forSearch: boolean }) {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   // 인증 서버의 5xx나 네트워크 장애는 로그인 문제가 아니라 잠깐의 장애다 (냉장고 목록, 분석 요청과 같은 기준).
@@ -64,11 +64,15 @@ async function loadRecipeData({ forSearch }: { forSearch: boolean }) {
 
   // 사용자별 행은 RLS에 더해 user_id로 한 번 더 제한한다. 캐시하지 않아 상태 변경을 즉시 반영한다.
   const [inventoryResult, prefsResult, ingredientsResult, recipesResult, recipeIngredientsResult, linksResult, aliasesResult] = await Promise.all([
-    supabase.from("inventory").select("ingredient_id, quantity, unit, expires_at").eq("user_id", user.id).eq("status", "active"),
-    supabase.from("user_ingredient_prefs").select("ingredient_id, kind").eq("user_id", user.id),
+    fetchAllRows((from, to) => supabase.from("inventory")
+      .select("ingredient_id, quantity, unit, expires_at", { count: "exact" })
+      .eq("user_id", user.id).eq("status", "active").order("id").range(from, to)),
+    fetchAllRows((from, to) => supabase.from("user_ingredient_prefs")
+      .select("ingredient_id, kind", { count: "exact" })
+      .eq("user_id", user.id).order("id").range(from, to)),
     // 사전·레시피 표는 1000행을 넘을 수 있어 나눠 읽는다.
     fetchAllRows((from, to) => supabase.from("ingredients")
-      .select("id, name, is_basic_seasoning, is_always_available", { count: "exact" }).order("id").range(from, to)),
+      .select("id, name, category, owner_id, is_basic_seasoning, is_always_available", { count: "exact" }).order("id").range(from, to)),
     fetchAllRows((from, to) => supabase.from("recipes")
       // SNS 정보는 같은 요청에서 붙여 읽는다. 행이 없는 레시피도 빠지지 않고 null로 온다
       .select("id, title, image_url, source, social:recipe_social_metadata(is_trending, is_recommendable)", { count: "exact" })
