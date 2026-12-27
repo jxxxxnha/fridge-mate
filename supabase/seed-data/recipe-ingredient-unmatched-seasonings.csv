@@ -15,21 +15,16 @@ recipe_name,is_seasoning
 고기완자양념 생강즙,true
 고수,true
 귤 즙,true
-기름,true
 넉맥,true
 넛맥,true
 넛맥가루,true
 녹차소금,true
 누룩소금,true
 다시마 국물,true
-다시마 육수,true
 다시마가루,true
 다시마국물,true
-다시마물,true
-다시마육수,true
 다시물,true
 데리야키소스,true
-돈가스소스,true
 딜,true
 라임주스,true
 라임즙,true
@@ -47,7 +42,6 @@ recipe_name,is_seasoning
 마른고추,true
 말린 홍고추,true
 맛소금,true
-맛술,true
 매실농축액,true
 매실식초,true
 매실엑기스,true
@@ -83,7 +77,6 @@ recipe_name,is_seasoning
 야채국물,true
 야채육수,true
 양파가루,true
-연겨자,true
 오레가노,true
 오레가노 다진것,true
 오레가노가루,true
@@ -110,8 +103,6 @@ recipe_name,is_seasoning
 채소국물,true
 천연다시다,true
 천연조미료,true
-청주,true
-칠리소스,true
 카엔패퍼,true
 카엔페퍼,true
 카옌 페퍼,true
@@ -133,7 +124,6 @@ recipe_name,is_seasoning
 통계피,true
 파인애플청,true
 팔각,true
-페페론치노,true
 포도식초,true
 포도주,true
 핑크 페퍼,true

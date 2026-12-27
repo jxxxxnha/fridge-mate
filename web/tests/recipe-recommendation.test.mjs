@@ -198,7 +198,7 @@ test("실제 섭산삼 재료에서 꿀과 찹쌀가루가 있으면 더덕을 �
   assert.match(mapping, /^젖은 찹쌀가루,찹쌀가루$/m);
   assert.match(mapping, /^다진 생강,생강$/m);
   assert.match(mapping, /^황파프리카,파프리카$/m);
-  assert.match(seasonings, /^맛술,true$/m);
+  assert.match(seasonings, /^정종,true$/m);
   assert.match(seasonings, /^가루녹차,true$/m);
   assert.match(seasonings, /^현미유,true$/m);
   assert.doesNotMatch(seasonings, /^무가당 코코아가루,true$/m);
