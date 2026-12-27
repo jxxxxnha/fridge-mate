@@ -66,7 +66,7 @@ async function RecipeDetailContent({ params }: { params: Promise<{ id: string }>
           <IngredientList items={detail.missing} />
         </section>
         {detail.unknown.length > 0 && <section>
-          <h2 className="text-lg font-semibold">확인 불가</h2>
+          <h2 className="text-lg font-semibold">기타 재료</h2>
           <IngredientList items={detail.unknown} />
         </section>}
         <section>
