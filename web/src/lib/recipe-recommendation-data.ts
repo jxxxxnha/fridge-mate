@@ -17,7 +17,7 @@ import { createClient } from "@/lib/supabase/server";
 export type DisplayRecipe = RecommendedRecipe & {
   title: string;
   image_url: string | null;
-  missing_ingredients: { ingredient_id: number; name: string }[];
+  missing_ingredients: { ingredient_id: number | null; name: string }[];
   /** 이 레시피에 쓰는 임박 재료. 순서는 uses_expiring_ids와 같다 */
   expiring_ingredients: { ingredient_id: number; name: string }[];
   /** SNS 레시피의 출처와 인기 여부. 식약처 레시피는 null이다 */
@@ -40,8 +40,9 @@ type RecipeIngredientRow = {
   recipe_id: number;
   ingredient_id: number | null;
   is_optional: boolean;
-  /** 재료 원문. 검색할 때만 읽는다 */
-  raw_text?: string;
+  recipe_name: string | null;
+  raw_text: string;
+  is_unmatched_seasoning: boolean | null;
 };
 
 // 기본 양념 체크 목록에는 넣지 않고, 추천의 보유 비율에서만 제외한다.
@@ -49,7 +50,7 @@ const RECIPE_SEASONING_NAMES = new Set(["우스터소스", "쌈장", "두반장"
 
 /**
  * 추천과 검색이 같이 쓰는 자료를 읽는다. 로그인한 사용자의 냉장고와 재료 설정, 사전, 추천 대상 레시피다.
- * 별명과 재료 원문은 검색할 때만 읽는다. 레시피 재료가 1만 줄이 넘어 원문까지 읽으면 받는 양이 는다.
+ * 별명은 검색할 때만 읽는다.
  */
 async function loadRecipeData({ forSearch }: { forSearch: boolean }) {
   const supabase = await createClient();
@@ -70,11 +71,8 @@ async function loadRecipeData({ forSearch }: { forSearch: boolean }) {
       // SNS 정보는 같은 요청에서 붙여 읽는다. 행이 없는 레시피도 빠지지 않고 null로 온다
       .select("id, title, image_url, source, social:recipe_social_metadata(is_trending, is_recommendable)", { count: "exact" })
       .eq("is_recommendable", true).order("id").range(from, to)),
-    fetchAllRows<RecipeIngredientRow>((from, to) => forSearch
-      ? supabase.from("recipe_ingredients")
-        .select("recipe_id, ingredient_id, is_optional, raw_text", { count: "exact" }).order("id").range(from, to)
-      : supabase.from("recipe_ingredients")
-        .select("recipe_id, ingredient_id, is_optional", { count: "exact" }).order("id").range(from, to)),
+    fetchAllRows((from, to) => supabase.from("recipe_ingredients")
+      .select("recipe_id, ingredient_id, is_optional, recipe_name, raw_text, is_unmatched_seasoning", { count: "exact" }).order("id").range(from, to)),
     forSearch
       ? fetchAllRows((from, to) => supabase.from("ingredient_aliases")
         .select("ingredient_id, alias", { count: "exact" }).order("id").range(from, to))
@@ -125,11 +123,11 @@ async function loadRecipeData({ forSearch }: { forSearch: boolean }) {
       title: recipe.title,
       image_url: recipe.image_url,
       sns: toRecipeSns(recipe.source, recipe.social),
-      missing_ingredients: result.missing_ingredient_ids.map((ingredient_id) => {
+      missing_ingredients: [...result.missing_ingredient_ids.map((ingredient_id) => {
         const name = ingredient_names[ingredient_id];
         if (!name) throw new Error(`재료 ${ingredient_id}의 이름이 없다`);
         return { ingredient_id, name };
-      }),
+      }), ...result.missing_unmatched_names.map((name) => ({ ingredient_id: null, name }))],
       // 냉장고 재료와 사전을 같이 읽어서, 그 사이에 사전에 새로 들어온 재료는 이름이 없을 수 있다.
       // 카드의 그림에만 쓰는 값이라 그 재료만 빼고 추천은 그대로 보여 준다
       expiring_ingredients: result.uses_expiring_ids.flatMap((ingredient_id) => {
@@ -179,7 +177,7 @@ export async function searchRecipes(query: string): Promise<DisplayRecipe[]> {
     recipes: recipes.map(({ id, title }) => ({
       id,
       title,
-      ingredients: (recipeIngredientsById.get(id) ?? []).map(({ ingredient_id, raw_text = "" }) => ({ ingredient_id, raw_text })),
+      ingredients: (recipeIngredientsById.get(id) ?? []).map(({ ingredient_id, raw_text }) => ({ ingredient_id, raw_text })),
     })),
     ingredients,
     aliases,
