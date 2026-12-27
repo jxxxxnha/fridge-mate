@@ -81,6 +81,8 @@ def main():
     aliases = read_csv("aliases.csv", ["alias", "ingredient_name"])
     conversions = read_csv("unit_conversions.csv", ["ingredient_name", "unit", "amount", "base_unit"])
     recipes = json.loads((DATA / "all-recipes.json").read_text(encoding="utf-8"))
+    team_path = DATA / "team-recipes.json"
+    team_recipes = json.loads(team_path.read_text(encoding="utf-8")) if team_path.is_file() else []
     exclusions = read_csv("recipe-recommendation-exclusions.csv", ["source_id", "title", "reason"])
     reviewed = json.loads((DATA / "all-recipe-ingredients.json").read_text(encoding="utf-8"))
     role_rows = read_csv("recipe-ingredient-role-proposals.csv", [
@@ -176,6 +178,30 @@ def main():
         raise ValueError("embedding decisions contain names absent from reviewed ingredients")
     for recipe in recipes:
         recipe["ingredients"] = by_recipe_id[str(recipe["source_id"])]
+    unique(recipes + team_recipes, lambda row: (row["source"], str(row["source_id"])), "combined recipes")
+    if team_recipes:
+        import sns_import
+
+        sns_dictionary = sns_import.load_dictionary()
+    for recipe in team_recipes:
+        if recipe.get("source") != "team" or not str(recipe.get("source_id", "")).strip():
+            raise ValueError(f"team-recipes.json: invalid source/source_id: {recipe.get('title')}")
+        if not recipe.get("title") or not isinstance(recipe.get("steps"), list) or not recipe["steps"]:
+            raise ValueError(f"team-recipes.json: missing title or steps: {recipe}")
+        if not recipe.get("ingredients"):
+            raise ValueError(f"team-recipes.json: empty ingredients: {recipe['source_id']}")
+        for item in recipe["ingredients"]:
+            if item.get("ingredient_name") not in names:
+                raise ValueError(
+                    f"team-recipes.json ({recipe['source_id']}): unknown ingredient_name {item.get('ingredient_name')!r}"
+                )
+        # SNS 레시피는 단위를 비교할 수 없어도 참고로만 알리지만, 팀 레시피는 직접 쓴 것이라 고칠 수 있어서 막는다
+        _, issues, notes = sns_import.check_items(recipe["ingredients"], sns_dictionary)
+        if issues or notes:
+            raise ValueError(
+                f"team-recipes.json ({recipe['source_id']}): unit validation failed: {'; '.join(issues + notes)}"
+            )
+    all_recipes = recipes + team_recipes
     normalized_names = {"".join(name.split()).casefold(): name for name in names}
     for row in aliases:
         alias = row["alias"]
@@ -206,7 +232,7 @@ def main():
         if missing:
             raise ValueError(f"{filename}: missing ingredient names: {missing}")
     missing_recipe_names = Counter(
-        item["ingredient_name"] for recipe in recipes for item in recipe["ingredients"]
+        item["ingredient_name"] for recipe in all_recipes for item in recipe["ingredients"]
         if standard_name(item["ingredient_name"]) not in names
     )
 
@@ -234,7 +260,7 @@ def main():
 
     recipe_columns = ["title", "description", "steps", "recipe_type", "cook_method", "servings",
                       "cook_time_min", "image_url", "source", "source_id", "is_recommendable"]
-    for recipe in recipes:
+    for recipe in all_recipes:
         values = [
             literal(json.dumps(recipe[col], ensure_ascii=False)) + "::jsonb" if col == "steps"
             else number(recipe[col]) if col in ("servings", "cook_time_min")
@@ -244,10 +270,14 @@ def main():
         ]
         sql.append(upsert("recipes", recipe_columns, values, ["source", "source_id"]))
 
-    for recipe in recipes:
+    for recipe in all_recipes:
         recipe_ref = f"(select id from public.recipes where source = {literal(recipe['source'])} and source_id = {literal(recipe['source_id'])})"
         sql.append(f"delete from public.recipe_ingredients where recipe_id = {recipe_ref};")
         for row_number, item in enumerate(recipe["ingredients"], 1):
+            # 팀 레시피의 역할은 아직 검토하지 않았다. 미검토(null)로 둔다 (설계 문서 5장 ingredient_role)
+            role, group, group_minimum = (
+                (None, None, None) if recipe["source"] == "team" else roles[(str(recipe["source_id"]), row_number)]
+            )
             item_standard_name = standard_name(item["ingredient_name"])
             item_ref = ingredient_ref(item_standard_name) if item_standard_name in names else "null"
             if item_ref != "null" and item["ingredient_name"] in uncounted_names:
@@ -258,9 +288,7 @@ def main():
                 f"values ({recipe_ref}, {item_ref}, {literal(item['raw_text'])}, "
                 f"{number(item['quantity'])}, {literal(item['unit'])}, {literal(item['is_optional'])}, "
                 f"{literal(item['ingredient_name'])}, {literal(True if item['ingredient_name'] in uncounted_names else None)}, "
-                f"{literal(roles[(str(recipe['source_id']), row_number)][0])}, "
-                f"{literal(roles[(str(recipe['source_id']), row_number)][1])}, "
-                f"{literal(roles[(str(recipe['source_id']), row_number)][2])});"
+                f"{literal(role)}, {literal(group)}, {literal(group_minimum)});"
             )
 
     sql.extend([
@@ -277,8 +305,8 @@ def main():
     OUTPUT.write_text("\n\n".join(sql) + "\n", encoding="utf-8", newline="\n")
     print(f"Wrote {OUTPUT.relative_to(ROOT)}")
     for label, count in (("ingredients", len(ingredients)), ("ingredient_aliases", len(aliases)),
-                         ("ingredient_unit_conversions", len(conversions)), ("recipes", len(recipes)),
-                         ("recipe_ingredients", sum(len(recipe["ingredients"]) for recipe in recipes))):
+                         ("ingredient_unit_conversions", len(conversions)), ("recipes", len(all_recipes)),
+                         ("recipe_ingredients", sum(len(recipe["ingredients"]) for recipe in all_recipes))):
         print(f"{label}: {count}")
     print(f"Unmatched recipe ingredients: {sum(missing_recipe_names.values())}")
     print(f"Unmatched distinct names: {len(missing_recipe_names)}")
