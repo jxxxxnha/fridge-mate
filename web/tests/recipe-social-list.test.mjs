@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createLoader } from "./load-module.mjs";
 
+const { pickTrending } = createLoader()("lib/recipe-social");
+
 // 추천 목록과 검색에 SNS 정보를 붙인 뒤에도 순서, 점수, 부족한 재료가 그대로인지 본다 (#292)
 
 const TOTAL = 1203;
@@ -38,8 +40,12 @@ function tablesWith(socialById) {
   };
 }
 
-function load(socialById) {
+/** optional: 선택 재료로 바꿀 [레시피 번호, 재료 번호] */
+function load(socialById, { optional = [] } = {}) {
   const tables = tablesWith(socialById);
+  for (const row of tables.recipe_ingredients) {
+    row.is_optional = optional.some(([recipeId, ingredientId]) => row.recipe_id === recipeId && row.ingredient_id === ingredientId);
+  }
   const calls = [];
   const from = (table) => {
     calls.push(table);
@@ -59,7 +65,10 @@ function load(socialById) {
     return query;
   };
   const client = { auth: { getUser: async () => ({ data: { user: { id: "a" } }, error: null }) }, from };
-  return { calls, ...createLoader({ "@/lib/supabase/server": { createClient: async () => client } })("lib/recipe-recommendation-data") };
+  const loadModule = createLoader({
+    "@/lib/supabase/server": { createClient: async () => client }, "next/server": { connection: async () => {} },
+  });
+  return { calls, loadModule, ...loadModule("lib/recipe-recommendation-data") };
 }
 
 const withoutSns = (recipes) => recipes.map((recipe) => Object.fromEntries(Object.entries(recipe).filter(([key]) => key !== "sns")));
@@ -111,4 +120,49 @@ test("추천을 멈춘 레시피는 두 묶음과 검색에서 모두 빠진다"
   assert.equal(off.needs_more_recipes.length, on.needs_more_recipes.length - 1);
   const found = async ({ searchRecipes }) => (await searchRecipes("요리")).map(({ recipe_id }) => recipe_id);
   assert.deepEqual((await found(stopped)).toSorted((a, b) => a - b), (await found(load({}))).filter((id) => !(id in stop)).toSorted((a, b) => a - b));
+});
+
+const idsOf = (recipes) => recipes.map(({ recipe_id }) => recipe_id);
+
+test("SNS 필터는 추천 결과에서 SNS 레시피만 점수와 순서 그대로 남긴다", async () => {
+  const { getRecipeRecommendations } = load(SOCIAL);
+  for (const args of [{}, { ingredientIds: [3] }, { ingredientIds: [3], includeNeedsMore: true }]) {
+    const all = await getRecipeRecommendations(args);
+    const filtered = await getRecipeRecommendations({ ...args, source: "sns" });
+    assert.deepEqual(filtered.recipes, all.recipes.filter(({ sns }) => sns));
+    assert.deepEqual(filtered.needs_more_recipes, all.needs_more_recipes?.filter(({ sns }) => sns));
+    assert.deepEqual(filtered.filtered_ingredients, all.filtered_ingredients);
+    assert.ok(filtered.recipes.length < all.recipes.length);
+  }
+  // 두부(3)가 든 SNS 레시피만 남는다. 1201은 두부가 없다
+  assert.deepEqual(idsOf((await getRecipeRecommendations({ ingredientIds: [3], source: "sns" })).recipes), [6, 1200]);
+});
+
+test("요즘 인기는 추천 조건을 통과한 레시피에서만 고르고, 인기를 끄면 추천과 SNS 목록에는 남는다", async () => {
+  const on = social({ is_trending: true });
+  // 66은 제외 재료(새우)만 아니면 조건을 통과하고, 15는 재료 셋 중 하나만 있어 추천 조건을 통과하지 못한다
+  const trending = await load({ 5: social(), 6: on, 15: on, 66: on }).getRecipeRecommendations({ ingredientIds: [3], includeNeedsMore: true });
+  assert.deepEqual(idsOf(pickTrending(trending.recipes)), [6]);
+  assert.ok(idsOf(trending.needs_more_recipes).includes(15));
+
+  const { getRecipeRecommendations } = load({ 5: social(), 6: social(), 66: on });
+  const ended = await getRecipeRecommendations();
+  assert.deepEqual(pickTrending(ended.recipes), []);
+  assert.ok(idsOf(ended.recipes).includes(6));
+  assert.deepEqual(idsOf((await getRecipeRecommendations({ source: "sns" })).recipes).toSorted((a, b) => a - b), [5, 6]);
+});
+
+test("선택 재료로만 든 레시피는 SNS 필터와 같이 걸러도 나오지 않는다", async () => {
+  const { getRecipeRecommendations } = load({ 6: social({ is_trending: true }) }, { optional: [[6, 3]] });
+  assert.deepEqual((await getRecipeRecommendations({ ingredientIds: [3], source: "sns" })).recipes, []);
+  assert.deepEqual(idsOf((await getRecipeRecommendations({ source: "sns" })).recipes), [6]);
+});
+
+test("추천 API도 주소의 SNS 조건을 화면과 같게 쓰고 모르는 값은 무시한다", async () => {
+  const { GET } = load(SOCIAL).loadModule("app/api/recipes/recommend/route");
+  const recipes = async (search) => (await (await GET(new Request(`http://a.invalid/api/recipes/recommend${search}`))).json()).recipes;
+  const all = await recipes("");
+  assert.deepEqual(await recipes("?source=sns"), all.filter(({ sns }) => sns));
+  assert.deepEqual(idsOf(await recipes("?ingredients=3&source=sns")), [6, 1200]);
+  assert.deepEqual(await recipes("?source=youtube"), all);
 });
