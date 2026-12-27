@@ -13,7 +13,8 @@ export type DetailIngredient = {
   optional: boolean;
   needed: string | null;
   held: string | null;
-  state: "enough" | "short" | "present" | "staple" | "water" | "missing" | "unknown";
+  /** unlisted는 사전에 없는 부족한 재료, unknown은 추천 카드가 세지 않는 재료(맛술)다 */
+  state: "enough" | "short" | "present" | "staple" | "water" | "missing" | "unlisted" | "unknown";
 };
 
 export type RecipeDetail = {
@@ -138,7 +139,7 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
       .select("title, image_url, servings, steps, source, source_id, social:recipe_social_metadata(video_url, channel_name, is_video_active)")
       .eq("id", id).maybeSingle(),
     supabase.from("recipe_ingredients")
-      .select("id, ingredient_id, raw_text, quantity, unit, is_optional, ingredient:ingredients(id, name, category, is_basic_seasoning, is_always_available, ingredient_unit_conversions(ingredient_id, unit, amount, base_unit))")
+      .select("id, ingredient_id, raw_text, quantity, unit, is_optional, is_unmatched_seasoning, ingredient:ingredients(id, name, category, is_basic_seasoning, is_always_available, ingredient_unit_conversions(ingredient_id, unit, amount, base_unit))")
       .eq("recipe_id", id).order("id"),
     // 사전에 없는 재료 가운데 내가 추가한 재료와 이름이 같은 것 (#303)
     supabase.from("my_recipe_ingredient_links").select("recipe_ingredient_id, ingredient_id, name, category").eq("recipe_id", id),
@@ -178,8 +179,11 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
   for (const row of rows) {
     const ingredient = row.ingredient;
     const base = { id: row.id, name: ingredient?.name ?? row.raw_text, rawText: row.raw_text, optional: row.is_optional, needed: amount(row.quantity, row.unit), held: null };
+    // 추천 카드와 같은 기준이다. 사전에 없는 재료는 부족한 재료로 보고, 카드가 세지 않는 재료(맛술)만 따로 둔다
+    const uncounted = row.is_unmatched_seasoning === true;
     if (!ingredient) {
-      unknown.push({ ...base, state: "unknown" });
+      if (uncounted) unknown.push({ ...base, state: "unknown" });
+      else missing.push({ ...base, state: "unlisted" });
       continue;
     }
     if (ingredient.is_always_available) {
@@ -193,7 +197,9 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
     }
     const stock = inventory.filter((item) => item.ingredient_id === ingredient.id);
     if (stock.length === 0) {
-      missing.push({ ...base, state: "missing" });
+      // 직접 추가한 맛술이 냉장고에 없을 때도 카드에는 부족으로 나오지 않는다
+      if (uncounted) unknown.push({ ...base, state: "unknown" });
+      else missing.push({ ...base, state: "missing" });
       continue;
     }
     if (!row.is_optional && ingredient.category !== "sauce") {

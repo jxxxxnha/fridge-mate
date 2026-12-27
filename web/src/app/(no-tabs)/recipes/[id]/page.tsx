@@ -107,7 +107,7 @@ function IngredientSection({ title, items }: { title: string; items: readonly De
           const line = amountLine(item);
           return (
             <li key={item.id} className="flex min-h-14 items-center gap-3 border-b border-line py-2">
-              <IngredientThumb name={item.state === "unknown" ? null : item.name} />
+              <IngredientThumb name={item.state === "unknown" || item.state === "unlisted" ? null : item.name} />
               <span className="flex min-w-0 flex-1 flex-col gap-px">
                 <span className="text-[15px] font-semibold">
                   {/* 레시피에 적힌 원문 (설계 문서 6장). 사진과 보유 판정은 사전 이름과 번호를 쓴다 */}
@@ -116,7 +116,7 @@ function IngredientSection({ title, items }: { title: string; items: readonly De
                 </span>
                 {line && <span className="text-xs text-ink-sub tabular-nums">{line}</span>}
               </span>
-              {item.state === "unknown" ? null : item.state === "short" || item.state === "missing" ? (
+              {item.state === "unknown" ? null : item.state === "short" || item.state === "missing" || item.state === "unlisted" ? (
                 <span className="shrink-0 text-xs font-bold text-warn">부족</span>
               ) : (
                 <span className="shrink-0 text-xs font-bold text-main">보유</span>
