@@ -11,8 +11,13 @@ import { isAndroid, isInstalledApp, isIos } from "@/lib/device";
 import {
   formatNotifyDaysBefore,
   formatNotifyHour,
+  MEAL_HOURS,
+  MEALS,
   NOTIFY_DAYS_BEFORE,
   NOTIFY_HOURS,
+  type Meal,
+  type NotificationPrefs,
+  type NotifySwitch,
 } from "@/lib/notification-settings";
 import {
   getPushState,
@@ -23,18 +28,25 @@ import {
   turnOnPush,
   type PushState,
 } from "@/lib/push/browser";
-import { saveNotifyDaysBefore, saveNotifyHour, type SaveResult } from "./actions";
+import { saveMealHour, saveNotifyDaysBefore, saveNotifyHour, saveNotifySwitch, type SaveResult } from "./actions";
 
 const HOUR_OPTIONS = NOTIFY_HOURS.map((value) => ({ value, label: formatNotifyHour(value) }));
 const DAYS_OPTIONS = NOTIFY_DAYS_BEFORE.map((value) => ({ value, label: formatNotifyDaysBefore(value) }));
+const MEAL_OPTIONS = Object.fromEntries(
+  MEALS.map(({ meal }) => [meal, MEAL_HOURS[meal].map((value) => ({ value, label: formatNotifyHour(value) }))]),
+) as Record<Meal, { value: number; label: string }[]>;
+const SAVE_FAILED: SaveError = { status: "error", message: "저장 실패" };
 
-// 스위치는 이 기기에 알림이 오는지를 보여 준다. 다른 기기도 켜져 있으면 끌 때 그 기기도 끌지 묻는다.
-// 시간과 시작 일수는 계정에 하나라서, 이 기기가 꺼져 있어도 다른 기기가 켜져 있으면 보여 준다.
-export function NotificationSettings({ hour, daysBefore }: { hour: number; daysBefore: number }) {
+type SaveError = Extract<SaveResult, { status: "error" }>;
+
+// 맨 위 스위치는 이 기기에 알림이 오는지를 보여 준다. 다른 기기도 켜져 있으면 끌 때 그 기기도 끌지 묻는다.
+// 그 아래 소비기한 알림과 레시피 추천 알림은 계정에 하나라서, 이 기기가 꺼져 있거나 차단돼 있어도 다른 기기가 켜져 있으면 보여 준다.
+// 묶음 스위치를 끄면 그 아래 줄은 회색이 되고 누를 수 없다. 고른 값은 그대로 남는다.
+export function NotificationSettings({ prefs }: { prefs: NotificationPrefs }) {
   const hintId = useId();
   /** 이 기기의 상태. 브라우저만 알아서 화면이 뜬 뒤에 읽는다. 읽기 전에는 null */
   const [state, setState] = useState<PushState | null>(null);
-  /** 알림을 켠 다른 기기가 있는지. 이 기기가 꺼져 있을 때만 화면에 쓴다 */
+  /** 알림을 켠 다른 기기가 있는지. 이 기기가 켜져 있지 않을 때만 화면에 쓴다 */
   const [others, setOthers] = useState(false);
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -54,7 +66,7 @@ export function NotificationSettings({ hour, daysBefore }: { hour: number; daysB
       const next = await getPushState();
       // 확인하지 못하면 없는 것으로 본다. 스위치는 그대로 쓸 수 있다
       const found =
-        next === "off" &&
+        next !== "on" &&
         (await hasOtherDevices().catch((error) => {
           console.error("알림 설정: 다른 기기 확인 실패", error);
           return false;
@@ -138,8 +150,9 @@ export function NotificationSettings({ hour, daysBefore }: { hour: number; daysB
   }
 
   const canSwitch = state === "on" || state === "off";
-  const onElsewhere = state === "off" && others;
-  const hint = onElsewhere ? "다른 기기에 켜져 있음" : getHint(state);
+  const onElsewhere = state !== null && state !== "on" && others;
+  // 차단된 기기에서는 푸는 곳과, 아래 설정이 보이는 까닭을 두 줄로 같이 보여 준다
+  const hints = [getHint(state), onElsewhere ? "다른 기기에 켜져 있음" : null].filter((hint) => hint !== null);
 
   return (
     <div className="flex flex-col pt-2">
@@ -151,22 +164,24 @@ export function NotificationSettings({ hour, daysBefore }: { hour: number; daysB
             : "flex h-12 items-center justify-between gap-4 px-4"
         }
       >
-        소비기한 알림
+        알림 받기
         {/* 상태를 읽기 전에는 자리만 비워 둔다. 꺼짐으로 보였다가 켜짐으로 바뀌지 않게 한다 */}
         {state !== null && (
           <Switch
             checked={state === "on"}
             onCheckedChange={(checked) => void (checked ? turnOn() : askOrTurnOff())}
             disabled={!canSwitch || pending}
-            aria-describedby={hint ? hintId : undefined}
+            aria-describedby={hints.length > 0 ? hintId : undefined}
           />
         )}
       </label>
 
-      {hint && (
-        <p id={hintId} className="px-4 pb-2 text-base text-muted-foreground">
-          {hint}
-        </p>
+      {hints.length > 0 && (
+        <div id={hintId} className="px-4 pb-2 text-base text-muted-foreground">
+          {hints.map((hint) => (
+            <p key={hint}>{hint}</p>
+          ))}
+        </div>
       )}
       {state === "needs-install" && (
         <Link href="/my/install" className="flex h-12 items-center justify-between gap-4 px-4 active:bg-muted">
@@ -182,13 +197,7 @@ export function NotificationSettings({ hour, daysBefore }: { hour: number; daysB
 
       {/* 껐다 켜도 고른 값이 남게, 지우지 않고 숨긴다 */}
       <div hidden={state !== "on" && !onElsewhere}>
-        <SettingSelect label="알림 시간" saved={hour} options={HOUR_OPTIONS} save={saveNotifyHour} />
-        <SettingSelect
-          label="알림 시작"
-          saved={daysBefore}
-          options={DAYS_OPTIONS}
-          save={saveNotifyDaysBefore}
-        />
+        <KindSettings prefs={prefs} />
       </div>
 
       <Drawer open={asking} onOpenChange={setAsking}>
@@ -246,26 +255,64 @@ function getHint(state: PushState | null): string | null {
   }
 }
 
-// 고르면 바로 저장하는 한 줄. 줄 전체를 덮은 투명한 select가 눌려서 휴대폰의 기본 고르기 창이 뜬다.
-function SettingSelect({
-  label,
-  saved,
-  options,
-  save,
-}: {
-  label: string;
-  saved: number;
-  options: { value: number; label: string }[];
-  save: (value: number) => Promise<SaveResult>;
-}) {
-  const errorId = useId();
+// 소비기한 알림과 레시피 추천 알림. 묶음마다 스위치 한 줄과 그 아래 줄들이고, 묶음 사이는 줄로 나눈다.
+function KindSettings({ prefs }: { prefs: NotificationPrefs }) {
+  const expiry = useSavedValue(prefs.expiry_notify_enabled, (on) => saveNotifySwitch("expiry_notify_enabled", on));
+  const recipe = useSavedValue(prefs.recipe_notify_enabled, (on) => saveNotifySwitch("recipe_notify_enabled", on));
+
+  return (
+    <>
+      <section className="mt-2 border-t border-border pt-2">
+        <SwitchRow label="소비기한 알림" saved={expiry} />
+        <SettingSelect
+          label="알림 시간"
+          saved={prefs.notify_hour}
+          options={HOUR_OPTIONS}
+          save={saveNotifyHour}
+          disabled={!expiry.value}
+        />
+        <SettingSelect
+          label="알림 시작"
+          saved={prefs.notify_days_before}
+          options={DAYS_OPTIONS}
+          save={saveNotifyDaysBefore}
+          disabled={!expiry.value}
+        />
+      </section>
+      <section className="mt-2 border-t border-border pt-2">
+        <SwitchRow label="레시피 추천 알림" saved={recipe} />
+        {MEALS.map(({ meal, label }) => (
+          <MealRow
+            key={meal}
+            meal={meal}
+            label={label}
+            on={prefs[`${meal}_notify_enabled`]}
+            hour={prefs[`${meal}_notify_hour`]}
+            disabled={!recipe.value}
+          />
+        ))}
+      </section>
+    </>
+  );
+}
+
+type SavedValue<T> = {
+  value: T;
+  change: (next: T) => Promise<void>;
+  error: SaveError | null;
+};
+
+/**
+ * 고르면 바로 화면에 보이고 저장한다. 실패하면 마지막으로 저장한 값으로 돌아가고 이유를 남긴다.
+ * 저장을 기다리는 사이 또 고르면 마지막에 고른 쪽의 결과를 따른다.
+ */
+function useSavedValue<T>(saved: T, save: (value: T) => Promise<SaveResult>): SavedValue<T> {
   const [value, setValue] = useState(saved);
-  const [error, setError] = useState<Extract<SaveResult, { status: "error" }> | null>(null);
-  /** 마지막으로 저장에 성공한 값. 실패하면 이 값으로 돌아간다 */
+  const [error, setError] = useState<SaveError | null>(null);
   const lastSaved = useRef(saved);
   const latestSave = useRef(0);
 
-  async function change(next: number) {
+  async function change(next: T) {
     const current = ++latestSave.current;
     setValue(next);
     setError(null);
@@ -275,54 +322,199 @@ function SettingSelect({
     } catch (cause) {
       // 서버에 닿지 못함 (인터넷 끊김 등)
       console.error("알림 설정: 저장 요청 실패", cause);
-      result = { status: "error", message: "저장 실패" };
+      result = SAVE_FAILED;
     }
     if (result.status === "saved") {
       lastSaved.current = next;
     } else if (current === latestSave.current) {
-      // 그 사이 다른 값을 또 골랐으면 그쪽 결과를 따른다
       setValue(lastSaved.current);
       setError(result);
     }
   }
 
+  return { value, change, error };
+}
+
+// 묶음을 켜고 끄는 한 줄. 줄 전체를 눌러도 스위치가 바뀐다
+function SwitchRow({ label, saved }: { label: string; saved: SavedValue<boolean> }) {
+  const errorId = useId();
   return (
     <div>
-      <div className="relative flex h-12 items-center justify-between gap-4 px-4 active:bg-muted has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-focus-visible:ring-inset">
+      <label className="flex h-12 items-center justify-between gap-4 px-4 font-semibold active:bg-muted">
+        {label}
+        <Switch
+          checked={saved.value}
+          onCheckedChange={(checked) => void saved.change(checked)}
+          aria-invalid={saved.error ? true : undefined}
+          aria-describedby={saved.error ? errorId : undefined}
+        />
+      </label>
+      <SaveErrorLine id={errorId} error={saved.error} />
+    </div>
+  );
+}
+
+// 고르면 바로 저장하는 한 줄. 줄 전체를 덮은 투명한 select가 눌려서 휴대폰의 기본 고르기 창이 뜬다.
+function SettingSelect({
+  label,
+  saved,
+  options,
+  save,
+  disabled,
+}: {
+  label: string;
+  saved: number;
+  options: { value: number; label: string }[];
+  save: (value: number) => Promise<SaveResult>;
+  disabled: boolean;
+}) {
+  const errorId = useId();
+  const setting = useSavedValue(saved, save);
+
+  return (
+    <div>
+      <div
+        className={
+          disabled
+            ? "relative flex h-12 items-center justify-between gap-4 px-4 text-muted-foreground"
+            : "relative flex h-12 items-center justify-between gap-4 px-4 active:bg-muted has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-focus-visible:ring-inset"
+        }
+      >
         <span aria-hidden>{label}</span>
-        <span aria-hidden className="flex items-center gap-1 tabular-nums">
-          {options.find((option) => option.value === value)?.label}
-          <ChevronDown className="size-5 text-muted-foreground" />
-        </span>
-        <select
-          aria-label={label}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? errorId : undefined}
-          value={value}
-          onChange={(event) => void change(Number(event.target.value))}
-          className="absolute inset-0 size-full cursor-pointer appearance-none bg-background text-base text-foreground opacity-0"
-        >
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+        <SelectedLabel options={options} value={setting.value} />
+        <HiddenSelect
+          label={label}
+          options={options}
+          setting={setting}
+          errorId={errorId}
+          disabled={disabled}
+          className="absolute inset-0 size-full"
+        />
       </div>
-      {error && (
-        <div className="flex items-center justify-between gap-3 px-4 pb-2">
-          <p id={errorId} role="alert" className="text-base text-destructive">
-            {error.message}
-          </p>
-          {error.needsLogin && (
-            <Link
-              href={`/login?${new URLSearchParams({ next: "/my/notifications" })}`}
-              className="flex h-11 shrink-0 items-center rounded-lg border border-border px-4 text-base active:bg-muted"
-            >
-              로그인
-            </Link>
-          )}
+      <SaveErrorLine id={errorId} error={setting.error} />
+    </div>
+  );
+}
+
+// 끼니 한 줄: 이름, 시각, 스위치. 시각 자리만 눌러서 고르고 스위치는 따로 누른다.
+// 레시피 추천 알림 전체가 꺼지면 줄 전체가, 이 끼니만 꺼지면 시각이 회색이 되고 누를 수 없다.
+function MealRow({
+  meal,
+  label,
+  on,
+  hour,
+  disabled,
+}: {
+  meal: Meal;
+  label: string;
+  on: boolean;
+  hour: number;
+  disabled: boolean;
+}) {
+  const errorId = useId();
+  const enabled = useSavedValue(on, (next) => saveNotifySwitch(`${meal}_notify_enabled` satisfies NotifySwitch, next));
+  const time = useSavedValue(hour, (next) => saveMealHour(meal, next));
+  const timeLocked = disabled || !enabled.value;
+  const error = enabled.error ?? time.error;
+
+  return (
+    <div>
+      <div
+        className={
+          disabled
+            ? "flex h-12 items-center gap-2 px-4 text-muted-foreground"
+            : "flex h-12 items-center gap-2 px-4"
+        }
+      >
+        <span className="flex-1">{label}</span>
+        <div
+          className={
+            timeLocked
+              ? "relative flex h-12 items-center px-2 text-muted-foreground"
+              : "relative flex h-12 items-center rounded-sm px-2 active:bg-muted has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-focus-visible:ring-inset"
+          }
+        >
+          <SelectedLabel options={MEAL_OPTIONS[meal]} value={time.value} />
+          <HiddenSelect
+            label={`${label} 알림 시간`}
+            options={MEAL_OPTIONS[meal]}
+            setting={time}
+            errorId={errorId}
+            disabled={timeLocked}
+            className="absolute inset-0 size-full"
+          />
         </div>
+        <Switch
+          checked={enabled.value}
+          onCheckedChange={(checked) => void enabled.change(checked)}
+          disabled={disabled}
+          aria-label={`${label} 알림`}
+          aria-invalid={enabled.error ? true : undefined}
+          aria-describedby={enabled.error ? errorId : undefined}
+        />
+      </div>
+      <SaveErrorLine id={errorId} error={error} />
+    </div>
+  );
+}
+
+function SelectedLabel({ options, value }: { options: { value: number; label: string }[]; value: number }) {
+  return (
+    <span aria-hidden className="flex items-center gap-1 tabular-nums">
+      {options.find((option) => option.value === value)?.label}
+      <ChevronDown className="size-5 text-muted-foreground" />
+    </span>
+  );
+}
+
+function HiddenSelect({
+  label,
+  options,
+  setting,
+  errorId,
+  disabled,
+  className,
+}: {
+  label: string;
+  options: { value: number; label: string }[];
+  setting: SavedValue<number>;
+  errorId: string;
+  disabled: boolean;
+  className: string;
+}) {
+  return (
+    <select
+      aria-label={label}
+      aria-invalid={setting.error ? true : undefined}
+      aria-describedby={setting.error ? errorId : undefined}
+      value={setting.value}
+      disabled={disabled}
+      onChange={(event) => void setting.change(Number(event.target.value))}
+      className={`${className} cursor-pointer appearance-none bg-background text-base text-foreground opacity-0 disabled:cursor-default`}
+    >
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function SaveErrorLine({ id, error }: { id: string; error: SaveError | null }) {
+  if (!error) return null;
+  return (
+    <div className="flex items-center justify-between gap-3 px-4 pb-2">
+      <p id={id} role="alert" className="text-base text-destructive">
+        {error.message}
+      </p>
+      {error.needsLogin && (
+        <Link
+          href={`/login?${new URLSearchParams({ next: "/my/notifications" })}`}
+          className="flex h-11 shrink-0 items-center rounded-lg border border-border px-4 text-base active:bg-muted"
+        >
+          로그인
+        </Link>
       )}
     </div>
   );
