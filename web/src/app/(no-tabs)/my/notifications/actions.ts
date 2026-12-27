@@ -2,11 +2,20 @@
 
 import { revalidatePath } from "next/cache";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
-import { NOTIFY_DAYS_BEFORE, NOTIFY_HOURS } from "@/lib/notification-settings";
+import {
+  MEAL_HOURS,
+  NOTIFY_DAYS_BEFORE,
+  NOTIFY_HOURS,
+  NOTIFY_SWITCHES,
+  type Meal,
+  type NotifySwitch,
+} from "@/lib/notification-settings";
+import type { TablesUpdate } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 
-// 알림 시각과 시작 일수 저장 (MY-2). 설정 화면에서 값을 고를 때마다 부른다.
-// 켜기와 끄기는 기기마다 달라서 여기서 하지 않고 /api/push-subscriptions가 한다 (NOTI-3).
+// 알림 시각, 시작 일수, 알림 종류별 켜기·끄기 저장 (MY-2). 설정 화면에서 값을 고를 때마다 부른다.
+// 이 기기에서 알림을 받는지는 기기마다 달라서 여기서 하지 않고 /api/push-subscriptions가 한다 (NOTI-3).
+// 여기서 저장하는 값은 모두 계정에 하나라 모든 기기에 같이 적용된다.
 
 export type SaveResult =
   | { status: "saved" }
@@ -29,10 +38,24 @@ export async function saveNotifyDaysBefore(days: number): Promise<SaveResult> {
   return save({ notify_days_before: days });
 }
 
+/** 소비기한 알림, 레시피 추천 알림 전체, 끼니별 레시피 알림의 켜기·끄기 */
+export async function saveNotifySwitch(name: NotifySwitch, on: boolean): Promise<SaveResult> {
+  if (!NOTIFY_SWITCHES.includes(name) || typeof on !== "boolean") return SAVE_FAILED;
+  return save({ [name]: on } as ProfileUpdate);
+}
+
+/** 끼니별 레시피 추천 알림 시각 */
+export async function saveMealHour(meal: Meal, hour: number): Promise<SaveResult> {
+  // 화면에서 온 값이라 끼니 이름도 확인한다 (MEAL_HOURS에 없는 이름이면 범위가 없다)
+  const hours = Object.hasOwn(MEAL_HOURS, meal) ? MEAL_HOURS[meal] : undefined;
+  if (!hours?.includes(hour)) return SAVE_FAILED;
+  return save({ [`${meal}_notify_hour`]: hour } as ProfileUpdate);
+}
+
 // 고른 칸 하나만 고친다. 다른 기기에서 바꾼 나머지 칸을 옛 값으로 덮어쓰지 않기 위해서다
-async function save(
-  values: { notify_hour: number } | { notify_days_before: number },
-): Promise<SaveResult> {
+type ProfileUpdate = TablesUpdate<"profiles">;
+
+async function save(values: ProfileUpdate): Promise<SaveResult> {
   const supabase = await createClient();
   const { data, error: authError } = await supabase.auth.getUser();
   // 인증 서버의 잠깐 장애는 로그인 문제가 아니다 (재료 수정과 같은 기준)

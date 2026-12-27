@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
 import { after } from "next/server";
+import { afterRegisterPath } from "@/lib/after-register";
 import { flowIdOrNew, recordEvent } from "@/lib/event-log";
 import { getTodayKST } from "@/lib/expiry";
 import { createClient } from "@/lib/supabase/server";
@@ -82,16 +83,13 @@ export async function saveManualEntry(
   );
   if (!result.ok) return { status: "error", errors: result.errors };
 
-  const { error: insertError } = await supabase.from("inventory").insert({
-    ...result.draft,
-    user_id: user.id,
-    ingredient_id: ingredientId,
-    source: "manual",
-    status: "active",
-    recognition_item_id: null,
+  // 같은 곳·같은 재료·같은 단위에 소비기한까지 같은 묶음이 있으면 새 줄 대신 그 묶음에 양을 더한다 (같은 재료 묶음 규칙 5-2).
+  // 직접 입력은 소비기한을 다 넣으므로 묻는 창을 띄우지 않는다. 기한이 지난 묶음에는 더하지 않는다 (DB 함수 save_manual_entry)
+  const { error: saveError } = await supabase.rpc("save_manual_entry", {
+    p_entry: { ...result.draft, ingredient_id: ingredientId },
   });
-  if (insertError) {
-    console.error("직접 입력: 저장 실패", insertError);
+  if (saveError) {
+    console.error("직접 입력: 저장 실패", saveError);
     return { status: "error", errors: {}, message: "저장 실패" };
   }
 
@@ -110,8 +108,8 @@ export async function saveManualEntry(
   );
 
   // "저장하고 끝내기"는 냉장고로 간다. 폼 화면 기록을 냉장고로 바꿔서, 뒤로 가기로 폼에 다시 오지 않게 한다.
-  // ?added=1: 냉장고 안이 방금 넣은 재료가 있는 장을 펴서 튀어나오게 한다 (fridge/page.tsx)
-  if (text("intent") === "done") redirect("/fridge?added=1", RedirectType.replace);
+  // "저장하고 하나 더"로 여러 개를 넣었어도 마지막에 저장한 재료만 보고, 실온이면 실온 칸으로 간다
+  if (text("intent") === "done") redirect(afterRegisterPath([result.draft.storage_type]), RedirectType.replace);
 
   return { status: "saved", name: ingredient.name, savedAt: Date.now() };
 }

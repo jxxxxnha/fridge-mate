@@ -79,6 +79,7 @@
   --color-line-strong: var(--line-strong);
   --color-warn: var(--warn);
   --color-warn-tint: var(--warn-tint);
+  --color-expired: var(--expired);
   --color-main: var(--main);
   --color-main-foreground: var(--main-foreground);
   --color-main-tint: var(--main-tint);
@@ -93,6 +94,7 @@
   --color-scene-count: var(--scene-count);
   --color-scene-initial: var(--scene-initial);
   --color-scene-bg: var(--scene-bg);
+  --color-scene-room-bg: var(--scene-room-bg);
   --color-record-eaten: var(--record-eaten);
   --color-record-cooked: var(--record-cooked);
   --color-record-discarded: var(--record-discarded);
@@ -124,8 +126,8 @@
   --drop-shadow-magnet: 0 4px 4px rgb(0 0 0 / 24%);
   --drop-shadow-shot: 0 14px 16px rgb(0 0 0 / 30%); /* 분석 중 화면의 찍은 사진 */
   --shadow-scan: 0 0 14px 4px rgb(70 124 26 / 45%); /* 분석 중 화면의 초록 스캔 선 */
-  /* 홈의 [냉장고 열기] (DESIGN-4 시안) */
-  --shadow-door: 0 8px 18px rgb(0 0 0 / 18%);
+  /* 홈의 [냉장고 열기] (시안 v7. 초록 버튼의 윗면 빛과 초록 그늘) */
+  --shadow-door: inset 0 1px 0 rgb(255 255 255 / 22%), 0 10px 20px -8px rgb(40 80 20 / 55%);
   /* 냉장고 안 장면의 재료 그림, 그림 없는 재료의 원, [요리하러 가기] (DESIGN-4 시안 02) */
   --drop-shadow-item: 0 6px 6px rgb(0 0 0 / 18%);
   --shadow-item: 0 6px 8px rgb(0 0 0 / 12%);
@@ -138,8 +140,9 @@
   --shadow-cook: 0 10px 20px rgb(181 80 26 / 28%);
   --shadow-main-raised: inset 0 1px 0 rgb(255 255 255 / 18%); /* [냉장고 털기] 위끝의 밝은 줄 */
   --shadow-dialog: 0 22px 44px rgb(0 0 0 / 30%); /* 털기 완료 창 */
-  --shadow-switch: 0 2px 6px rgb(26 31 30 / 10%); /* [냉장고 | 목록] */
+  --shadow-switch: 0 2px 6px rgb(26 31 30 / 10%); /* [냉장고 | 실온 | 목록] */
   --color-scene-dim: rgb(12 18 17 / 58%); /* 털기 완료 창 뒤를 어둡게 */
+  --color-dialog-dim: rgb(26 31 30 / 42%); /* "이미 있는 재료" 창 뒤를 어둡게 (시안 07-2). 어두운 모드에서도 같은 색이다 */
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -192,7 +195,8 @@
   --line: #dce4e3; /* 구분선 */
   --line-strong: #b9c5c3; /* 입력 칸과 흰 버튼 테두리. 밝은 배경에서 흰 칸이 구분되게 시안의 --line보다 진하게 했다 */
   --warn: #a84817; /* 지남, 오늘까지, 오류. 화면 배경(--screen) 아래쪽 회색에서도 읽히게 시안(#b5501a)보다 조금 진하다 */
-  --warn-tint: #fbede4; /* 지남, 오늘까지의 옅은 바탕 (재료 상세) */
+  --warn-tint: #fbede4; /* 오늘까지의 옅은 바탕 (재료 상세), 0~3일 남음 칩 바탕 (묶음 목록 창) */
+  --expired: #6a7372; /* "N일 지남" 칩 바탕. 글씨는 흰색 (4.8:1). 지난 재료는 서둘러 쓸 대상이 아니라 주황과 나눈다 */
   --main: #467c1a; /* 메인 그린 */
   --main-foreground: #ffffff; /* 메인 그린 바탕 위 글자 */
   --main-tint: #eef6dc; /* 고른 칸의 옅은 바탕 */
@@ -220,9 +224,10 @@
     글자는 --door-ink, 임박 꼬리표는 --door-warn을 같이 쓴다. 시안의 칸 이름(#4e5f66), 냉장 수(#467c1a)는
     그림의 회색 위에서 대비가 3:1 안팎이라 진하게 바꿨다
   */
-  --scene-count: #2f5511; /* 개수 줄의 냉장 수 (그림 위에서 4.8:1) */
+  --scene-count: #2f5511; /* 개수 줄에서 그 화면에 놓인 재료의 수 (냉장고 안 그림 위에서 5.0:1) */
   --scene-initial: #3b6512; /* 그림 없는 재료의 첫 글자 (연두 원 --main-tint 위) */
-  --scene-bg: #e7e3e0; /* 그림 아래끝 색. 짧은 화면에서 그림이 바닥까지 닿지 않을 때 보인다 */
+  --scene-bg: #eeeae6; /* 그림 아래끝 색. 짧은 화면에서 그림이 바닥까지 닿지 않을 때 보인다 */
+  --scene-room-bg: #ece4dc; /* 실온 칸 그림 아래끝 색 */
   /*
     마이페이지 소비 기록 캘린더 (시안 04). 직접 소비·레시피 사용·폐기 점과 개수 줄.
     시안 값(#7fa843, #cf8f55, #b5b2ac)은 화면 배경(--screen) 위에서 대비가 1.8~2.8:1이라, 같은 색조로 진하게 해 3:1을 넘겼다.
@@ -347,7 +352,7 @@
   - done: 어두워지고 완료 창이 뜬다. 임박 재료만 어둠 위로 나와 주황빛으로 흔들린다
   - settle: 완료 창을 닫아 재료가 차례로 통통 튀며 제자리로 돌아온다
   재료 하나는 3겹이다 (.fm-item 가로 이동 / .fm-y 세로 이동 / .fm-r 회전·크기). 하나로 합치면 포물선이 안 나온다.
-  재료마다 털기 값(--tx --ty --hop --sp --sc --du --dl), 돌아올 때 지연(--pd), 새 재료 지연(--nd)은 page.tsx가 넣는다.
+  재료마다 털기 값(--tx --ty --hop --sp --sc --du --dl), 돌아올 때 지연(--pd), 새 재료 지연(--nd)은 scene-item.tsx가 넣는다.
   털기는 첫 장만 움직인다. 누르면 늘 첫 장으로 돌아간 뒤 턴다
 */
 @keyframes fm-pop {

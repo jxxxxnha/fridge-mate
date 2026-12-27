@@ -6,6 +6,7 @@
 
 import type { RegistrationSource } from "@/lib/event-log"
 import { sendEvent } from "@/lib/send-event"
+import { isSourceType } from "@/lib/source-type"
 
 type Flow = {
   flowId: string
@@ -29,7 +30,7 @@ function isFlow(value: unknown): value is Flow {
   const v = value as Record<string, unknown>
   return (
     typeof v.flowId === "string" &&
-    (v.source === "receipt" || v.source === "photo" || v.source === "manual") &&
+    (isSourceType(v.source) || v.source === "manual") &&
     (v.recognitionId === null || typeof v.recognitionId === "number") &&
     (v.recognitionWaitMs === null || typeof v.recognitionWaitMs === "number") &&
     typeof v.submitted === "boolean"

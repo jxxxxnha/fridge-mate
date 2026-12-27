@@ -23,7 +23,7 @@ export type DictionaryAlias = {
 export type RecognizedItem = {
   /** AI 원본 items 안에서의 순서 (0부터). 저장(ADD-6)에서 AI 원본과 짝을 맞출 때 쓴다 */
   ai_index: number
-  /** 영수증이나 포장지에 적힌 글자 그대로. 화면에서 이름 아래 작게 보여 준다 */
+  /** 영수증, 포장지, 주문내역에 적힌 글자 그대로. 화면에서 이름 아래 작게 보여 준다 */
   raw_name: string
   /** 사전 번호. 미등록이면 null */
   ingredient_id: number | null
@@ -38,7 +38,7 @@ export type RecognizedItem = {
   unit: string | null
   /** 사전의 권장 보관 위치. 미등록이면 null */
   storage_type: StorageType | null
-  /** 산 날. 영수증 구매일, 없으면 오늘 */
+  /** 산 날. 영수증 구매일이나 주문한 날, 없으면 오늘 */
   purchased_at: string
   expires_at: string | null
   /** 포장지 package, 추정 estimated. 날짜를 모르면 null */
@@ -54,12 +54,14 @@ export type AnalyzeSuccess = {
   ok: true
   recognition_id: number
   source_type: SourceType
-  /** 영수증만. 사진이면 null */
+  /** 영수증의 가게 이름, 주문내역의 쇼핑앱 이름. 사진이면 null */
   store_name: string | null
   purchased_at: string | null
   items: RecognizedItem[]
   /** "음식 아님"으로 뺀 품목 수. 화면 맨 아래에 개수만 보여 준다 */
   non_food_count: number
+  /** LLM이 실패해서 규칙으로 만든 예비 결과인지. 확인 화면의 [다시 시도]가 또 실패했는지 볼 때 쓴다 (#282) */
+  fallback: boolean
 }
 
 /**

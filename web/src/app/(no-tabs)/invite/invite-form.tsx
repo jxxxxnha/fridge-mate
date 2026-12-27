@@ -25,7 +25,7 @@ export function InviteForm({ next, broken }: { next: string; broken: boolean }) 
     setResult(null);
     startChecking(async () => {
       try {
-        // 통과하면 서버가 온보딩이나 next로 보내므로 돌아오는 값이 없다. 실패했을 때만 이유가 온다
+        // 통과하면 서버가 다음 화면으로 보내므로 돌아오는 값이 없다. 실패했을 때만 이유가 온다
         const failed = await redeemInviteCode(code, next);
         if (failed?.status === "error") setResult(failed);
       } catch (error) {

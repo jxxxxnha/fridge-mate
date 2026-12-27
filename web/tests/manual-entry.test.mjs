@@ -112,14 +112,25 @@ test("kg·L 말고는 받은 단위 그대로 둔다", () => {
   });
 });
 
-test("수량이 비었거나 숫자가 아니거나 0 이하면 저장하지 않고 이유를 준다", () => {
-  assert.deepEqual(buildInventoryDraft(input({ quantity: "" }), greenOnion, TODAY), {
-    ok: false,
-    errors: { quantity: "수량 없음" },
+test("수량을 비우면 null로 저장하고 단위는 남긴다", () => {
+  assert.deepEqual(pick(buildInventoryDraft(input({ quantity: "", unit: "g" }), greenOnion, TODAY)), {
+    quantity: null,
+    unit: "g",
   });
-  assert.deepEqual(buildInventoryDraft(input({ quantity: "  " }), greenOnion, TODAY).errors, {
-    quantity: "수량 없음",
+  assert.equal(buildInventoryDraft(input({ quantity: "  " }), greenOnion, TODAY).draft.quantity, null);
+  // kg·L는 수량이 없어도 g·ml로 바꿔 저장한다
+  assert.deepEqual(pick(buildInventoryDraft(input({ quantity: "", unit: "kg" }), greenOnion, TODAY)), {
+    quantity: null,
+    unit: "g",
   });
+  // 단위와 보관 위치는 수량이 없어도 꼭 넣는다
+  assert.deepEqual(buildInventoryDraft(input({ quantity: "", unit: "", storageType: "" }), greenOnion, TODAY).errors, {
+    unit: "단위 목록에 없음",
+    storageType: "보관 위치 오류",
+  });
+});
+
+test("수량이 숫자가 아니거나 0 이하면 저장하지 않고 이유를 준다", () => {
   assert.deepEqual(buildInventoryDraft(input({ quantity: "abc" }), greenOnion, TODAY).errors, {
     quantity: "숫자가 아님",
   });

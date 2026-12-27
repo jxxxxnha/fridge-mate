@@ -206,7 +206,7 @@ test("알림을 켜면 본인 것으로 저장하고 확인용 알림을 한 통
   const sent = [];
   assert.equal((await callApi(DEVICES, "POST", SUBSCRIPTION, { rows, userId: "A", sent })).status, 200);
   assert.deepEqual(rows, [{ user_id: "A", endpoint: ENDPOINT, ...KEYS }]);
-  assert.deepEqual(sent.map(({ payload }) => payload.title), ["소비기한 알림 켜짐"]);
+  assert.deepEqual(sent.map(({ payload }) => payload.title), ["알림 받기 켜짐"]);
 });
 
 test("같은 기기를 다시 저장하면 한 줄로 남고, 마지막에 켠 사람 것이 된다", async () => {

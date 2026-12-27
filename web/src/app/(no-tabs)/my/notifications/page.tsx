@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { NotificationSettings } from "./notification-settings";
 
 // 알림 설정 (MY-2): /my/notifications. 마이페이지의 [알림 설정]에서 온다.
-// 켜기와 끄기는 기기마다 다르고, 알림 시각과 시작 일수는 계정에 하나라 모든 기기에 같이 적용된다.
+// 이 기기에서 받는지는 기기마다 다르고, 알림 종류별 켜기·끄기와 시각, 시작 일수는 계정에 하나라 모든 기기에 같이 적용된다.
 export default function NotificationSettingsPage() {
   return (
     <div className="flex flex-1 flex-col">
@@ -35,7 +35,10 @@ async function Settings() {
 
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("notify_hour, notify_days_before")
+    // 칸 이름을 한 문자열로 써야 타입이 칸마다 맞춰진다
+    .select(
+      "notify_hour, notify_days_before, expiry_notify_enabled, recipe_notify_enabled, breakfast_notify_enabled, breakfast_notify_hour, lunch_notify_enabled, lunch_notify_hour, dinner_notify_enabled, dinner_notify_hour",
+    )
     .eq("id", userId)
     .maybeSingle();
 
@@ -50,5 +53,5 @@ async function Settings() {
     );
   }
 
-  return <NotificationSettings hour={profile.notify_hour} daysBefore={profile.notify_days_before} />;
+  return <NotificationSettings prefs={profile} />;
 }

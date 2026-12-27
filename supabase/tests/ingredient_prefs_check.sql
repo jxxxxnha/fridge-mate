@@ -15,7 +15,8 @@
 -- 'saved': 함수가 돌려준 status
 -- 'error 22023' 등: 함수가 오류를 냈다 (그 호출이 한 일은 모두 되돌려진다)
 -- 'denied': 부를 권한이 없다
-create or replace function pg_temp.ip_call(who text, staples bigint[], excluded bigint[])
+-- groups를 넘기지 않으면 묶음(#285)을 모르는 화면처럼 값 두 개로 부른다
+create or replace function pg_temp.ip_call(who text, staples bigint[], excluded bigint[], groups jsonb default null)
 returns text
 language plpgsql
 as $$
@@ -33,7 +34,11 @@ begin
       perform set_config('request.jwt.claims', json_build_object('sub', who, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
     end if;
-    result := public.update_ingredient_prefs(staples, excluded);
+    if groups is null then
+      result := public.update_ingredient_prefs(staples, excluded);
+    else
+      result := public.update_ingredient_prefs(staples, excluded, groups);
+    end if;
     perform set_config('role', prev_role, true);
     return result ->> 'status';
   exception
@@ -54,6 +59,15 @@ as $$
   from public.user_ingredient_prefs where user_id = who;
 $$;
 
+-- 한 사용자가 고른 묶음과 끈 재료를 'dairy{} seafood{3,5}' 같은 글자로 돌려준다
+create or replace function pg_temp.ip_groups(who uuid)
+returns text
+language sql
+as $$
+  select coalesce(string_agg(group_key || off_ingredient_ids::text, ' ' order by group_key), '없음')
+  from public.user_excluded_groups where user_id = who;
+$$;
+
 create temp table ip_result (
   no serial,
   test text,
@@ -70,6 +84,7 @@ declare
   made_b boolean := false;
   -- 시험 전 설정. 끝나면 되돌린다
   orig_prefs jsonb;
+  orig_groups jsonb;
   s1 bigint;
   s2 bigint;
   food bigint;
@@ -90,6 +105,8 @@ begin
   made_b := found;
   select coalesce(jsonb_agg(jsonb_build_object('user_id', user_id, 'ingredient_id', ingredient_id, 'kind', kind)), '[]')
     into orig_prefs from public.user_ingredient_prefs where user_id in (a, b);
+  select coalesce(jsonb_agg(to_jsonb(g)), '[]') into orig_groups from public.user_excluded_groups g where user_id in (a, b);
+  delete from public.user_excluded_groups where user_id in (a, b);
 
   select id into s1 from public.ingredients where is_basic_seasoning and name <> '물' order by id limit 1;
   select id into s2 from public.ingredients where is_basic_seasoning and name <> '물' and id > s1 order by id limit 1;
@@ -147,7 +164,41 @@ begin
     ('다른 사용자의 설정은 끝까지 그대로', format('staple:%s', s2), pg_temp.ip_prefs(b)),
     ('로그인 안 하면 못 부름', 'denied', pg_temp.ip_call('anon', array[]::bigint[], array[]::bigint[]));
 
+  -- 5. 못 먹는 재료 묶음 (#285)
+  insert into public.user_excluded_groups (user_id, group_key) values (b, 'meat');
+  insert into ip_result (test, expected, actual) values
+    ('묶음 두 개를 골라 저장', 'saved', pg_temp.ip_call(a::text, array[]::bigint[], array[food],
+      jsonb_build_array(jsonb_build_object('group_key', 'seafood', 'off_ingredient_ids', jsonb_build_array(food, food)),
+        jsonb_build_object('group_key', 'dairy', 'off_ingredient_ids', '[]'::jsonb))));
+  insert into ip_result (test, expected, actual) values
+    ('고른 묶음과 끈 재료가 저장됨', format('dairy{} seafood{%s}', food), pg_temp.ip_groups(a)),
+    ('묶음에 든 재료는 설정에 들어가지 않음', format('excluded:%s', food), pg_temp.ip_prefs(a));
+  insert into ip_result (test, expected, actual) values
+    ('묶음을 모르는 화면이 저장', 'saved', pg_temp.ip_call(a::text, array[s1], array[]::bigint[]));
+  insert into ip_result (test, expected, actual) values
+    ('묶음을 모르는 화면이 저장해도 묶음은 남음', format('dairy{} seafood{%s}', food), pg_temp.ip_groups(a));
+  insert into ip_result (test, expected, actual) values
+    ('모르는 묶음 코드는 거절', 'error 23514', pg_temp.ip_call(a::text, array[]::bigint[], array[]::bigint[], '[{"group_key": "__ip_test__"}]')),
+    ('같은 묶음을 두 번 보내면 거절', 'error 22023', pg_temp.ip_call(a::text, array[]::bigint[], array[]::bigint[], '[{"group_key": "egg"}, {"group_key": "egg"}]')),
+    ('묶음 목록이 배열이 아니면 거절', 'error 22023', pg_temp.ip_call(a::text, array[]::bigint[], array[]::bigint[], '{"group_key": "egg"}')),
+    ('묶음 코드가 없으면 거절', 'error 22023', pg_temp.ip_call(a::text, array[]::bigint[], array[]::bigint[], '[{}]')),
+    ('끈 재료가 번호가 아니면 거절', 'error 22023', pg_temp.ip_call(a::text, array[]::bigint[], array[]::bigint[], '[{"group_key": "egg", "off_ingredient_ids": ["1", 1.5]}]'));
+  insert into ip_result (test, expected, actual) values
+    ('거절된 뒤 설정과 묶음 그대로', format('staple:%s dairy{} seafood{%s}', s1, food), pg_temp.ip_prefs(a) || ' ' || pg_temp.ip_groups(a));
+  insert into ip_result (test, expected, actual) values
+    ('묶음을 바꿔 저장', 'saved', pg_temp.ip_call(a::text, array[]::bigint[], array[]::bigint[], '[{"group_key": "seafood"}, {"group_key": "egg"}]'));
+  insert into ip_result (test, expected, actual) values
+    ('보낸 묶음과 같아짐', 'egg{} seafood{}', pg_temp.ip_groups(a));
+  insert into ip_result (test, expected, actual) values
+    ('묶음을 모두 풀고 저장', 'saved', pg_temp.ip_call(a::text, array[]::bigint[], array[]::bigint[], '[]'));
+  insert into ip_result (test, expected, actual) values
+    ('모두 푼 뒤 묶음 없음', '없음', pg_temp.ip_groups(a)),
+    ('다른 사용자의 묶음은 그대로', 'meat{}', pg_temp.ip_groups(b)),
+    ('로그인 안 하면 묶음도 저장 못 함', 'denied', pg_temp.ip_call('anon', array[]::bigint[], array[]::bigint[], '[]'));
+
   -- 정리: 두 사용자를 시험 전 상태로 되돌린다
+  delete from public.user_excluded_groups where user_id in (a, b);
+  insert into public.user_excluded_groups select * from jsonb_populate_recordset(null::public.user_excluded_groups, orig_groups);
   delete from public.user_ingredient_prefs where user_id in (a, b);
   insert into public.user_ingredient_prefs (user_id, ingredient_id, kind)
   select (p ->> 'user_id')::uuid, (p ->> 'ingredient_id')::bigint, p ->> 'kind' from jsonb_array_elements(orig_prefs) as p;

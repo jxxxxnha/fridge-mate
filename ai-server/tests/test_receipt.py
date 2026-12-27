@@ -366,7 +366,8 @@ class ReceiptApiTest(ReceiptCase):
         self.assertEqual(body["response_format"]["schema"], ANSWER_SCHEMA)
         sent = json.dumps(body, ensure_ascii=False)
         self.assertIn("서울우유 1L  2,900  2  5,800", sent)
-        self.assertIn("가다랑어포, 가지, 간장", sent)  # 식재료 사전
+        self.assertIn("명태", sent)
+        self.assertIn("어묵", sent)
         for secret in (*PRIVATE, TOKEN, API_KEY):
             self.assertNotIn(secret, sent)
 

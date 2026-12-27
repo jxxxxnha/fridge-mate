@@ -89,7 +89,7 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
   const [recognition, savedItems] = await Promise.all([
     supabase
       .from("recognitions")
-      .select("source_type, ai_result, created_at")
+      .select("source_type, image_path, ai_result, created_at")
       .eq("id", recognitionId)
       .maybeSingle(),
     supabase.from("recognition_items").select("id").eq("recognition_id", recognitionId).limit(1),
@@ -129,7 +129,7 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
     supabase
       .from("ingredients")
       .select(
-        "id, name, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days",
+        "id, name, default_unit, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, owner_id, ingredient_unit_conversions(unit, amount, base_unit)",
       )
       .order("name"),
     supabase.from("ingredient_aliases").select("ingredient_id, alias"),
@@ -145,7 +145,8 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
   const recognitionDate = recognitionDateKST(createdAt) ?? getTodayKST();
   const { items } = transformRecognition(
     parsed.result,
-    ingredients.data,
+    // 사용자가 추가한 재료는 자동으로 고르지 않는다. 검색해서 고를 수는 있다 (#303)
+    ingredients.data.filter((ing) => ing.owner_id === null),
     aliases.data,
     recognitionDate,
   );
@@ -170,6 +171,9 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
       purchasedAt={parsed.result.purchased_at}
       defaultPurchasedAt={parsed.result.purchased_at ?? recognitionDate}
       items={items}
+      fallback={parsed.result.fallback}
+      // [다시 시도]가 같은 사진으로 다시 분석할 때만 쓴다
+      photoPath={parsed.result.fallback ? recognition.data.image_path : null}
       // 음식인데 "음식 아님"으로 잘못 빠졌는지 볼 수 있게 이름을 넘긴다. AI 원본 나머지는 넘기지 않는다
       nonFoodNames={parsed.result.items.filter((item) => !item.is_food).map((item) => item.raw_name)}
       ingredients={ingredients.data}

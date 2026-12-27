@@ -4,7 +4,7 @@
 //
 // 받는 본문: { image_path, source_type, flow_id?, mock_scenario? }
 // - image_path: ADD-3이 올린 사진의 보관함 안 경로 ({user_id}/{YYYY-MM-DD}/{UUID}.jpg)
-// - source_type: receipt 또는 photo
+// - source_type: receipt, photo, order_capture (lib/source-type.ts)
 // - flow_id: 등록 한 번을 잇는 번호 (LOG-3). 인식 실패 기록(recognition_failed)에만 쓴다. 없거나 틀리면 null로 남긴다
 // - mock_scenario: 가짜 응답 시험용. 베타(Production)에서는 무시한다
 //
@@ -191,11 +191,13 @@ export async function POST(request: Request) {
   }
   const recognitionId = saved.data.id
 
-  // 5. 확인 화면용으로 바꾸기. 사전은 Layer 1 기준 100개 남짓이라 한 번에 읽는다
+  // 5. 확인 화면용으로 바꾸기. 사전은 Layer 1 기준 100개 남짓이라 한 번에 읽는다.
+  // 사용자가 추가한 재료는 인식 결과에 자동으로 고르지 않아서 공식 재료만 읽는다 (#303)
   const [ingredients, aliases] = await Promise.all([
     supabase
       .from("ingredients")
-      .select("id, name, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days"),
+      .select("id, name, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days")
+      .is("owner_id", null),
     supabase.from("ingredient_aliases").select("ingredient_id, alias"),
   ])
   if (ingredients.error || aliases.error) {
@@ -213,7 +215,7 @@ export async function POST(request: Request) {
   // 음식 품목이 없으면 실패로 돌려준다. 인식 기록은 저장해 둔다 (인식 실패 비율을 볼 수 있게)
   if (items.length === 0) return failRecognition("no_food", recognitionId)
 
-  // 6. 인식 기록 번호와 바꾼 결과만 넘긴다. AI 원본은 넘기지 않는다
+  // 6. 인식 기록 번호, 바꾼 결과, 예비 결과인지만 넘긴다. AI 원본은 넘기지 않는다
   const body: AnalyzeSuccess = {
     ok: true,
     recognition_id: recognitionId,
@@ -222,6 +224,7 @@ export async function POST(request: Request) {
     purchased_at: result.purchased_at,
     items,
     non_food_count,
+    fallback: result.fallback,
   }
   return Response.json(body)
 }

@@ -23,7 +23,7 @@ function load(name) {
 }
 
 const { calculateNotification } = load("notifications/calculate");
-const profile = { id: "user-a", notify_hour: 17, notify_days_before: 5 };
+const profile = { id: "user-a", notify_hour: 17, notify_days_before: 5, expiry_notify_enabled: true };
 const now = new Date("2026-12-19T08:00:00Z"); // 한국 12월 19일 17시
 const item = (id, days, overrides = {}) => ({
   id, user_id: "user-a", ingredient_id: id, name: `재료${id}`,
@@ -148,6 +148,10 @@ test("DB 조회는 구독이 있는 계정만 고르고 재고 조회를 계정�
     [["user_id", "user-a"], ["status", "active"]],
     [["user_id", "user-b"], ["status", "active"]],
   ]);
+  // 소비기한 알림을 끈 계정은 고르지 않는다
+  rows.profiles[1].expiry_notify_enabled = false;
+  assert.deepEqual((await mod.exports.getDueNotifications(now)).map((entry) => entry.userId), ["user-a"]);
+  rows.profiles[1].expiry_notify_enabled = true;
   rows.profiles[0].last_notified_on = "2026-12-19";
   assert.deepEqual((await mod.exports.getDueNotifications(now)).map((entry) => entry.userId), ["user-b"]);
   rows.profiles[0].notify_hour = 18;

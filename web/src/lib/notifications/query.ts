@@ -14,6 +14,8 @@ export async function getDueNotifications(now: Date = new Date()): Promise<DueNo
   const today = getTodayKST(now);
   const profiles = await fetchAllRows((from, to) => supabase.from("profiles")
     .select("id, notify_hour, notify_days_before", { count: "exact" })
+    // 소비기한 알림을 끈 계정은 고르지 않는다 (알림 설정의 소비기한 알림 스위치)
+    .eq("expiry_notify_enabled", true)
     .eq("notify_hour", hour).or(`last_notified_on.is.null,last_notified_on.neq.${today}`)
     .order("id").range(from, to));
   if (profiles.error) throw profiles.error;

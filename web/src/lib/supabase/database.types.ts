@@ -118,6 +118,8 @@ export type Database = {
           is_always_available: boolean
           is_basic_seasoning: boolean
           name: string
+          name_key: string
+          owner_id: string | null
           shelf_life_freezer_days: number | null
           shelf_life_fridge_days: number | null
           shelf_life_room_days: number | null
@@ -132,6 +134,8 @@ export type Database = {
           is_always_available?: boolean
           is_basic_seasoning?: boolean
           name: string
+          name_key?: never
+          owner_id?: string | null
           shelf_life_freezer_days?: number | null
           shelf_life_fridge_days?: number | null
           shelf_life_room_days?: number | null
@@ -145,13 +149,23 @@ export type Database = {
           is_always_available?: boolean
           is_basic_seasoning?: boolean
           name?: string
+          name_key?: never
+          owner_id?: string | null
           shelf_life_freezer_days?: number | null
           shelf_life_fridge_days?: number | null
           shelf_life_room_days?: number | null
           shelf_life_source?: string | null
           storage_type?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "ingredients_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       inventory: {
         Row: {
@@ -162,7 +176,7 @@ export type Database = {
           id: number
           ingredient_id: number
           purchased_at: string | null
-          quantity: number
+          quantity: number | null
           recognition_item_id: number | null
           source: string
           status: string
@@ -180,7 +194,7 @@ export type Database = {
           id?: never
           ingredient_id: number
           purchased_at?: string | null
-          quantity: number
+          quantity?: number | null
           recognition_item_id?: number | null
           source: string
           status?: string
@@ -197,7 +211,7 @@ export type Database = {
           id?: never
           ingredient_id?: number
           purchased_at?: string | null
-          quantity?: number
+          quantity?: number | null
           recognition_item_id?: number | null
           source?: string
           status?: string
@@ -290,44 +304,65 @@ export type Database = {
       }
       profiles: {
         Row: {
+          breakfast_notify_enabled: boolean
+          breakfast_notify_hour: number
           created_at: string
+          dinner_notify_enabled: boolean
+          dinner_notify_hour: number
+          expiry_notify_enabled: boolean
           id: string
           image_consent_at: string | null
           invite_code_id: number | null
           invited_at: string | null
           last_notified_on: string | null
+          lunch_notify_enabled: boolean
+          lunch_notify_hour: number
           nickname: string | null
           notify_days_before: number
-          notify_enabled: boolean
           notify_hour: number
           onboarded_at: string | null
+          recipe_notify_enabled: boolean
         }
         ComputedFields: never
         Insert: {
+          breakfast_notify_enabled?: boolean
+          breakfast_notify_hour?: number
           created_at?: string
+          dinner_notify_enabled?: boolean
+          dinner_notify_hour?: number
+          expiry_notify_enabled?: boolean
           id: string
           image_consent_at?: string | null
           invite_code_id?: number | null
           invited_at?: string | null
           last_notified_on?: string | null
+          lunch_notify_enabled?: boolean
+          lunch_notify_hour?: number
           nickname?: string | null
           notify_days_before?: number
-          notify_enabled?: boolean
           notify_hour?: number
           onboarded_at?: string | null
+          recipe_notify_enabled?: boolean
         }
         Update: {
+          breakfast_notify_enabled?: boolean
+          breakfast_notify_hour?: number
           created_at?: string
+          dinner_notify_enabled?: boolean
+          dinner_notify_hour?: number
+          expiry_notify_enabled?: boolean
           id?: string
           image_consent_at?: string | null
           invite_code_id?: number | null
           invited_at?: string | null
           last_notified_on?: string | null
+          lunch_notify_enabled?: boolean
+          lunch_notify_hour?: number
           nickname?: string | null
           notify_days_before?: number
-          notify_enabled?: boolean
           notify_hour?: number
           onboarded_at?: string | null
+          recipe_notify_enabled?: boolean
         }
         Relationships: [
           {
@@ -377,31 +412,49 @@ export type Database = {
       }
       recipe_ingredients: {
         Row: {
+          alternative_group: string | null
+          alternative_group_minimum: number | null
           id: number
           ingredient_id: number | null
+          ingredient_role: string | null
           is_optional: boolean
+          is_unmatched_seasoning: boolean | null
           quantity: number | null
           raw_text: string
           recipe_id: number
+          recipe_name: string | null
+          recipe_name_key: string | null
           unit: string | null
         }
         ComputedFields: never
         Insert: {
+          alternative_group?: string | null
+          alternative_group_minimum?: number | null
           id?: never
           ingredient_id?: number | null
+          ingredient_role?: string | null
           is_optional?: boolean
+          is_unmatched_seasoning?: boolean | null
           quantity?: number | null
           raw_text: string
           recipe_id: number
+          recipe_name?: string | null
+          recipe_name_key?: never
           unit?: string | null
         }
         Update: {
+          alternative_group?: string | null
+          alternative_group_minimum?: number | null
           id?: never
           ingredient_id?: number | null
+          ingredient_role?: string | null
           is_optional?: boolean
+          is_unmatched_seasoning?: boolean | null
           quantity?: number | null
           raw_text?: string
           recipe_id?: number
+          recipe_name?: string | null
+          recipe_name_key?: never
           unit?: string | null
         }
         Relationships: [
@@ -421,6 +474,51 @@ export type Database = {
           },
         ]
       }
+      recipe_social_metadata: {
+        Row: {
+          channel_name: string
+          is_recommendable: boolean
+          is_trending: boolean
+          is_video_active: boolean
+          published_at: string | null
+          recipe_id: number
+          reviewed_at: string
+          video_title: string
+          video_url: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel_name: string
+          is_recommendable?: boolean
+          is_trending?: boolean
+          is_video_active: boolean
+          published_at?: string | null
+          recipe_id: number
+          reviewed_at: string
+          video_title: string
+          video_url: string
+        }
+        Update: {
+          channel_name?: string
+          is_recommendable?: boolean
+          is_trending?: boolean
+          is_video_active?: boolean
+          published_at?: string | null
+          recipe_id?: number
+          reviewed_at?: string
+          video_title?: string
+          video_url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recipe_social_metadata_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: true
+            referencedRelation: "recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       recipes: {
         Row: {
           cook_method: string | null
@@ -428,6 +526,7 @@ export type Database = {
           description: string | null
           id: number
           image_url: string | null
+          is_recommendable: boolean
           recipe_type: string | null
           servings: number | null
           source: string | null
@@ -442,6 +541,7 @@ export type Database = {
           description?: string | null
           id?: never
           image_url?: string | null
+          is_recommendable?: boolean
           recipe_type?: string | null
           servings?: number | null
           source?: string | null
@@ -455,6 +555,7 @@ export type Database = {
           description?: string | null
           id?: never
           image_url?: string | null
+          is_recommendable?: boolean
           recipe_type?: string | null
           servings?: number | null
           source?: string | null
@@ -603,6 +704,33 @@ export type Database = {
           },
         ]
       }
+      user_excluded_groups: {
+        Row: {
+          group_key: string
+          off_ingredient_ids: number[]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          group_key: string
+          off_ingredient_ids?: number[]
+          user_id: string
+        }
+        Update: {
+          group_key?: string
+          off_ingredient_ids?: number[]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_excluded_groups_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_ingredient_prefs: {
         Row: {
           id: number
@@ -661,18 +789,53 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      my_recipe_ingredient_links: {
+        Row: {
+          category: string | null
+          ingredient_id: number | null
+          name: string | null
+          recipe_id: number | null
+          recipe_ingredient_id: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recipe_ingredients_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
+      add_custom_ingredient: {
+        Args: {
+          p_category: string
+          p_default_unit: string
+          p_name: string
+          p_storage_type: string
+        }
+        Returns: Json
+      }
       complete_cooking: {
         Args: { p_ingredients: Json; p_recipe_id: number; p_request_id: string }
         Returns: Json
       }
       complete_onboarding: {
-        Args: { p_excluded_ids: number[]; p_staple_ids: number[] }
+        Args: {
+          p_excluded_groups?: Json
+          p_excluded_ids: number[]
+          p_ingredient_ids?: number[]
+          p_removed_excluded_ids?: number[]
+          p_removed_group_keys?: string[]
+          p_removed_staple_ids?: number[]
+          p_staple_ids: number[]
+        }
         Returns: Json
       }
       consumption_calendar: { Args: { p_month: string }; Returns: Json }
+      cooking_ticket: { Args: { p_request_id: string }; Returns: Json }
       cooking_unit_factor: {
         Args: { p_ingredient_id: number; p_unit: string }
         Returns: {
@@ -680,16 +843,29 @@ export type Database = {
           factor: number
         }[]
       }
-      cooking_ticket: { Args: { p_request_id: string }; Returns: Json }
       give_image_consent: { Args: Record<PropertyKey, never>; Returns: Json }
+      ingredient_name_key: { Args: { p_name: string }; Returns: string }
       mark_beta_invited: { Args: { p_user_id: string }; Returns: undefined }
+      merge_custom_ingredients: { Args: Record<PropertyKey, never>; Returns: number }
+      read_excluded_groups: {
+        Args: { p_groups: Json }
+        Returns: {
+          group_key: string
+          off_ingredient_ids: number[]
+        }[]
+      }
       redeem_invite_code: { Args: { p_code: string }; Returns: Json }
+      save_manual_entry: { Args: { p_entry: Json }; Returns: Json }
       save_recognition: {
         Args: { p_inventory: Json; p_items: Json; p_recognition_id: number }
         Returns: Json
       }
       update_ingredient_prefs: {
-        Args: { p_excluded_ids: number[]; p_staple_ids: number[] }
+        Args: {
+          p_excluded_groups?: Json
+          p_excluded_ids: number[]
+          p_staple_ids: number[]
+        }
         Returns: Json
       }
       use_recognition_quota: { Args: { p_limit: number }; Returns: boolean }
