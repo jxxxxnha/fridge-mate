@@ -9,21 +9,27 @@ import { parseRecipeIngredientIds } from "@/lib/recipe-ingredient-filter";
 import {
   getRecipeRecommendations,
   RecommendationUnauthorizedError,
+  searchRecipes,
+  type DisplayRecipe,
   type DisplayRecommendationResult,
 } from "@/lib/recipe-recommendation-data";
+import { recipeSearchQuery } from "@/lib/recipe-search";
 import { notificationIdFromParams, recipesFromParam, recipesPath } from "@/lib/recipes-path";
 import { NotificationClickLog } from "./notification-click-log";
 import { RecipeCard, RecipeCardSkeleton } from "./recipe-card";
 import { RecipeGroup } from "./recipe-group";
+import { RecipeSearch, RecipeSearchFallback } from "./recipe-search";
 
-// 양파처럼 흔한 재료는 레시피 500개쯤에 들어간다. 재료가 더 필요한 레시피는 이만큼씩 나눠 보여 준다
-const NEEDS_MORE_PAGE_SIZE = 20;
+// 양파처럼 흔한 재료는 레시피 500개쯤에 들어간다. 재료가 더 필요한 레시피와 검색 결과는 이만큼씩 나눠 보여 준다
+const GROUP_PAGE_SIZE = 20;
 
 // 추천 목록 (RECIPE-3, 시안 03). 내 냉장고 재료로 만들 수 있는 레시피를 추천 순서대로 보여 준다.
 // 추천 계산(RECIPE-2)을 같은 서버 안에서 바로 부른다. /api/recipes/recommend와 같은 결과다.
 // 재료 상세에서 열면(from=ingredient) 재료가 더 필요한 레시피도 같이 받는다. 이 묶음은 API에 없다 (설계 문서 6-5).
+// 검색어(q)가 있으면 추천 대신 검색 결과를 보여 준다. 이때 ingredients와 from은 쓰지 않는다.
 // 재료를 바꾸고 돌아왔을 때 바로 반영되도록 캐시하지 않고 요청마다 계산한다.
 type RecipesSearchParams = Promise<{
+  q?: string | string[];
   ingredients?: string | string[];
   from?: string | string[];
   nid?: string | string[];
@@ -37,19 +43,24 @@ export default function RecipesPage({ searchParams }: { searchParams: RecipesSea
       <header className="flex h-15 items-center px-5">
         <h1 className="text-[22px] font-extrabold">레시피</h1>
       </header>
+      <Suspense fallback={<RecipeSearchFallback />}>
+        <RecipeSearch />
+      </Suspense>
       {/* 로그인 쿠키로 DB를 읽어서 Suspense로 감싼다 (Cache Components). 제목은 먼저 뜬다 */}
       <Suspense fallback={<RecipeListSkeleton />}>
-        <Recommendations searchParams={searchParams} />
+        <Recipes searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function Recommendations({ searchParams }: { searchParams: RecipesSearchParams }) {
+async function Recipes({ searchParams }: { searchParams: RecipesSearchParams }) {
   // 추천 계산이 오늘 날짜(임박 판단)를 읽는다. 미리 그려 두지 말고 요청이 올 때 계산하게 한다
   // (/api/recipes/recommend와 같은 처리)
   await connection();
   const params = await searchParams;
+  const query = recipeSearchQuery(params.q);
+  if (query) return <SearchResults query={query} />;
   const ingredientIds = parseRecipeIngredientIds(params.ingredients);
   const from = recipesFromParam(params.from);
   // 알림 한 통의 번호 (발송 서버가 붙인다). 모양이 틀리면 번호 없이 기록한다
@@ -70,10 +81,7 @@ async function Recommendations({ searchParams }: { searchParams: RecipesSearchPa
     return (
       <>
         {clickLog}
-        <div className="flex items-center justify-between gap-3 px-5">
-          <p role="status">불러오지 못함</p>
-          <RetryButton />
-        </div>
+        <LoadFailed />
       </>
     );
   }
@@ -127,7 +135,7 @@ async function Recommendations({ searchParams }: { searchParams: RecipesSearchPa
             title="재료가 더 필요한 레시피"
             recipes={needsMore}
             entry={entry}
-            pageSize={NEEDS_MORE_PAGE_SIZE}
+            pageSize={GROUP_PAGE_SIZE}
           />
         )}
       </>
@@ -147,6 +155,44 @@ async function Recommendations({ searchParams }: { searchParams: RecipesSearchPa
         ))}
       </ul>
     </>
+  );
+}
+
+// 레시피 검색 결과 (#301). 냉장고가 비었거나 재료가 부족해도 나온다
+async function SearchResults({ query }: { query: string }) {
+  let recipes: DisplayRecipe[];
+  try {
+    recipes = await searchRecipes(query);
+  } catch (error) {
+    unstable_rethrow(error);
+    if (error instanceof RecommendationUnauthorizedError) {
+      redirect(`/login?${new URLSearchParams({ next: recipesPath({ query }) })}`);
+    }
+    // 검색어는 기록에 남기지 않는다
+    console.error("레시피 검색: 조회 실패", error);
+    return <LoadFailed />;
+  }
+
+  if (recipes.length === 0) {
+    return (
+      <div className="flex flex-col items-center gap-4 px-5 py-16">
+        <p role="status" className="text-ink-sub">맞는 레시피 없음</p>
+        <Link href={recipesPath()} className={cn(buttonVariants({ variant: "main", size: "cta" }), "h-11")}>
+          검색어 지우기
+        </Link>
+      </div>
+    );
+  }
+  // 검색어가 바뀌면 새로 그려서, 앞 검색에서 [더 보기]로 연 개수를 이어받지 않게 한다
+  return <RecipeGroup key={query} title="검색 결과" recipes={recipes} entry="search" pageSize={GROUP_PAGE_SIZE} />;
+}
+
+function LoadFailed() {
+  return (
+    <div className="flex items-center justify-between gap-3 px-5">
+      <p role="status">불러오지 못함</p>
+      <RetryButton />
+    </div>
   );
 }
 

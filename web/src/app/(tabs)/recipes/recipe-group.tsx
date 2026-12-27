@@ -8,7 +8,7 @@ import type { RecipeEntry } from "@/lib/event-log";
 import type { DisplayRecipe } from "@/lib/recipe-recommendation-data";
 import { RecipeCard } from "./recipe-card";
 
-// 재료 상세에서 연 목록의 묶음 하나 (추천 레시피, 재료가 더 필요한 레시피).
+// 이름이 있는 묶음 하나. 재료 상세에서 연 목록의 두 묶음(추천 레시피, 재료가 더 필요한 레시피)과 검색 결과에 쓴다.
 // pageSize를 주면 그만큼만 먼저 보여 주고 [더 보기]를 누를 때마다 그만큼 더 연다.
 // 연 개수는 방문 기록(history.state)에 적는다. 뒤로 오면 그대로이고, 목록을 새로 열면 처음 개수부터 보인다.
 // Next.js가 화면을 숨겨 두고 상태를 남기므로(Activity) useState만 쓰면 새로 열어도 전에 연 개수가 남는다

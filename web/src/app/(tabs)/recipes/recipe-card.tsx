@@ -18,6 +18,7 @@ const CARD_CLASS = "block overflow-hidden rounded-sm border border-line bg-backg
 // - 부족: 기본 양념까지 포함한 목록. 없으면 줄을 뺀다.
 //   목록은 재료가 있는지만 보고 상세는 양과 선택 재료까지 보여 줘서(설계 문서 6-2 표),
 //   "부족한 재료 없음"이라고 적으면 상세의 부족한 재료와 어긋날 수 있다
+// - 제외 재료: 검색 결과에만 있다. 추천과 달리 못 먹는 재료가 든 레시피도 나오므로 빼놓지 않고 모두 쓴다
 // 이름과 부족한 재료는 말줄임하지 않고 줄을 넘긴다. 카드가 그만큼 아래로 길어진다
 export function RecipeCard({ recipe, entry }: { recipe: DisplayRecipe; entry: RecipeEntry }) {
   const expiringCount = recipe.uses_expiring_ids.length;
@@ -42,6 +43,9 @@ export function RecipeCard({ recipe, entry }: { recipe: DisplayRecipe; entry: Re
       <div className="flex items-center justify-between gap-3 px-3 pt-2.5 pb-3">
         <div className="min-w-0">
           <p className="text-[17px] font-extrabold break-words break-keep">{recipe.title}</p>
+          {recipe.excluded_ingredients && recipe.excluded_ingredients.length > 0 && (
+            <ExcludedIngredients items={recipe.excluded_ingredients} />
+          )}
           {recipe.missing_ingredients.length > 0 && <MissingIngredients items={recipe.missing_ingredients} />}
         </div>
         <ChevronRight aria-hidden className="size-4.5 shrink-0 text-ink-muted" strokeWidth={1.8} />
@@ -68,6 +72,25 @@ function MissingIngredients({ items }: { items: DisplayRecipe["missing_ingredien
           </li>
         ))}
         {rest > 0 && <li className="pl-1 leading-5 text-ink-sub">외 {rest}개</li>}
+      </ul>
+    </div>
+  );
+}
+
+// 이 레시피에 든 제외 재료 칩. 모양은 부족한 재료 칩과 같고 색만 경고색이다. 못 먹는 재료라 개수를 줄이지 않는다
+function ExcludedIngredients({ items }: { items: { ingredient_id: number; name: string }[] }) {
+  return (
+    <div className="mt-1.5 flex items-start gap-2 text-xs">
+      <span className="shrink-0 leading-5 font-bold text-warn">제외 재료</span>
+      <ul className="flex min-w-0 flex-wrap gap-1">
+        {items.map(({ ingredient_id, name }) => (
+          <li
+            key={ingredient_id}
+            className="rounded-sm border border-warn/30 bg-warn-tint px-2 py-0.25 font-bold text-warn wrap-anywhere break-keep"
+          >
+            {name}
+          </li>
+        ))}
       </ul>
     </div>
   );
