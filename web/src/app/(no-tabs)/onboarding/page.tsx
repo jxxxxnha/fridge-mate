@@ -7,8 +7,8 @@ import { createClient } from "@/lib/supabase/server";
 import { OnboardingFlow } from "./onboarding-flow";
 
 // 온보딩 (AUTH-3). 마치거나 건너뛸 때까지 보인다. 로그인할 때(auth/callback)와 냉장고를 열 때(fridge/layout.tsx) 여기로 보낸다.
-// 사진 보관 동의(PRIV-2, 아직 동의하지 않았을 때만), 집에 있는 기본 양념, 못 먹는 재료 순서다.
-// 동의는 누르는 즉시 저장하고, 양념과 못 먹는 재료는 마치거나 건너뛸 때 한 번에 저장하고 ?next= 주소로 간다.
+// 사진 보관 동의(PRIV-2, 아직 동의하지 않았을 때만), 집에 있는 식재료, 집에 있는 기본 양념, 못 먹는 재료 순서다.
+// 동의는 누르는 즉시 저장하고, 고른 재료는 마치거나 건너뛸 때 한 번에 저장하고 ?next= 주소로 간다.
 // ?next=는 로그인 전에 가려던 화면이다 (공유받은 레시피 등). 없으면 냉장고로 간다.
 export default function OnboardingPage({
   searchParams,
@@ -39,9 +39,11 @@ async function Onboarding({
   if (!userId) redirect(`/login?${new URLSearchParams({ next })}`);
 
   // 사전은 수백 개라 모두 받아 화면에서 거른다 (UI-2 재료 검색 부품의 방식)
-  const [profile, { ingredients, aliases }] = await Promise.all([
+  const [profile, { ingredients, aliases }, custom] = await Promise.all([
     supabase.from("profiles").select("onboarded_at, image_consent_at").eq("id", userId).maybeSingle(),
     getIngredientDictionary(supabase),
+    // 직접 추가한 재료 (#303). 온보딩 전에도 직접 입력에서 추가할 수 있다. 한 사람이 100개까지라 한 번에 읽는다
+    supabase.from("ingredients").select("id").eq("owner_id", userId),
   ]);
 
   // 이미 마쳤으면 다시 보여 주지 않는다 (주소를 직접 치거나 뒤로 가기로 온 경우)
@@ -51,8 +53,8 @@ async function Onboarding({
   // 행은 가입할 때 자동으로 만들고(DB-5), 콜백도 행이 없으면 여기로 보내지 않아서, 주소를 직접 쳤을 때만 생긴다
   if (!profile.error && !profile.data) redirect(next);
 
-  if (profile.error || ingredients.error || aliases.error) {
-    console.error("온보딩: 읽기 실패", profile.error ?? ingredients.error ?? aliases.error);
+  if (profile.error || ingredients.error || aliases.error || custom.error) {
+    console.error("온보딩: 읽기 실패", profile.error ?? ingredients.error ?? aliases.error ?? custom.error);
     // 오류는 원인 + 다음 행동 (DESIGN.md 2장)
     return (
       <div className="flex-1 bg-screen p-4 text-ink">
@@ -64,11 +66,16 @@ async function Onboarding({
     );
   }
 
-  // 항상 있는 재료(물)는 기본 양념 체크 목록과 못 먹는 재료 검색에서 뺀다.
+  // 항상 있는 재료(물)는 모든 단계에서 뺀다.
   const choosable = ingredients.data.filter((item) => !item.is_always_available);
+  // 집에 있는 식재료에서는 다음 단계에서 고르는 기본 양념과 직접 추가한 재료도 뺀다. DB 함수가 같은 기준으로 거절한다
+  const customIds = new Set(custom.data.map((item) => item.id));
 
   return (
     <OnboardingFlow
+      foods={choosable
+        .filter((item) => !item.is_basic_seasoning && !customIds.has(item.id))
+        .map(({ id, name }) => ({ id, name }))}
       seasonings={choosable
         .filter((item) => item.is_basic_seasoning)
         .map(({ id, name }) => ({ id, name }))}
