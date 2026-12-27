@@ -7,8 +7,13 @@ export function withoutHidden<Card extends { recipe_id: number }>(
   cards: readonly Card[],
   index: number,
   hiddenIds: readonly number[],
+  alternativeIngredients?: Record<number, string[]>,
 ): { cards: Card[]; index: number } {
   const hidden = new Set(hiddenIds);
   const isShown = (card: Card) => !hidden.has(card.recipe_id);
-  return { cards: cards.filter(isShown), index: cards.slice(0, index).filter(isShown).length };
+  const visible = cards.filter(isShown).map((card) => {
+    const ingredients = alternativeIngredients?.[card.recipe_id];
+    return ingredients ? { ...card, ingredients } : card;
+  });
+  return { cards: visible, index: cards.slice(0, index).filter(isShown).length };
 }

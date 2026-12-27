@@ -72,7 +72,9 @@ test("냉장고가 비어도 10개씩, 끝까지 겹치지 않게 준다", async
   } while (page.has_more)
   assert.deepEqual(sizes, [10, 10, 10, 5])
   assert.deepEqual([...seen].sort((a, b) => a - b), recipes.map(({ id }) => id))
-  assert.deepEqual(await discover({ recipes }, seen), { recipes: [], has_more: false, hidden_ids: [], needs_onboarding: true })
+  assert.deepEqual(await discover({ recipes }, seen), {
+    recipes: [], has_more: false, hidden_ids: [], alternative_ingredients: {}, needs_onboarding: true,
+  })
 })
 
 test("남은 레시피가 딱 10개면 더 없다고 알린다", async () => {
@@ -138,6 +140,29 @@ test("보는 사이 못 먹는 재료를 고르면 그 뒤로 그 재료가 든 
   const shrimp = recipes.map(({ id }) => id).filter((id) => id % 3 === 0)
   assert.deepEqual(page.hidden_ids, shrimp)
   assert.deepEqual((await discover({ recipes, excluded: [5] })).hidden_ids, shrimp)
+})
+
+test("해산물을 고르거나 풀면 새 카드와 이미 본 카드 모두 대체 재료를 다시 표시한다", async () => {
+  const { withoutHidden } = createLoader()("lib/discover-cards")
+  const data = tables({ recipes: [{
+    id: 1,
+    items: [{ ingredient_id: 5, alternative_group: "protein" }, { ingredient_id: 6, alternative_group: "protein" }],
+  }] })
+  const { getDiscoverRecipes } = loadData(fakeClient(data))
+  const first = await getDiscoverRecipes()
+  assert.deepEqual(first.recipes[0].ingredients, ["새우", "두부"])
+
+  data.user_excluded_groups = [{ user_id: "a", group_key: "seafood", off_ingredient_ids: [] }]
+  const filtered = await getDiscoverRecipes()
+  assert.deepEqual(filtered.recipes[0].ingredients, ["두부"])
+  const next = await getDiscoverRecipes([1])
+  assert.deepEqual(next.recipes, [])
+  const restored = withoutHidden(first.recipes, 0, next.hidden_ids, next.alternative_ingredients)
+  assert.deepEqual(restored.cards, filtered.recipes)
+
+  data.user_excluded_groups = []
+  const reset = await getDiscoverRecipes([1])
+  assert.deepEqual(withoutHidden(restored.cards, 0, reset.hidden_ids, reset.alternative_ingredients).cards, first.recipes)
 })
 
 test("이미 본 카드에서 못 먹는 재료가 든 것을 빼고 보던 자리를 지킨다", () => {
