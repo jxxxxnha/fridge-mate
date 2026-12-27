@@ -10,6 +10,7 @@ import {
   type SelectedIngredient,
 } from "@/components/ingredient/ingredient-search";
 import { cn } from "@/lib/utils";
+import { emptySearchText } from "./empty-search-text";
 
 // 온보딩에서 사전의 재료를 여러 개 고르는 단계: 검색 칸, 고른 재료 칩, 사진 표 (시안 14).
 // 집에 있는 식재료(ingredients-step.tsx)와 못 먹는 재료(excluded-step.tsx)가 같이 쓴다.
@@ -24,6 +25,7 @@ export function PickStep({
   searchPlaceholder,
   chips,
   showCount = false,
+  nextStep = [],
   disabled,
 }: {
   /** 고를 수 있는 사전 전체 */
@@ -40,6 +42,8 @@ export function PickStep({
   chips: "all" | "outside-grid";
   /** 표 이름 옆에 고른 개수를 보여 줄지 */
   showCount?: boolean;
+  /** 이 단계에는 없고 다음 단계에서 고르는 재료. 검색하면 그렇게 알려 준다 */
+  nextStep?: readonly SelectedIngredient[];
   disabled: boolean;
 }) {
   const grid = useMemo(
@@ -73,6 +77,7 @@ export function PickStep({
           placeholder={searchPlaceholder}
           clearOnSelect
           onSelect={add}
+          emptyText={(query) => emptySearchText(query, { picked, nextStep, aliases })}
         />
       </fieldset>
       {/* 검색 부품은 결과가 없을 때도 아래에 8px 빈칸이 있다. 칩과 표 제목의 간격은 그만큼 줄여 시안과 맞춘다 */}

@@ -14,6 +14,8 @@ export function IngredientsStep(props: {
   aliases: readonly DictionaryAlias[];
   picked: readonly SelectedIngredient[];
   onChange: (picked: readonly SelectedIngredient[]) => void;
+  /** 다음 단계에서 고르는 기본 양념 */
+  nextStep: readonly SelectedIngredient[];
   disabled: boolean;
 }) {
   return (

@@ -202,6 +202,7 @@ export function OnboardingFlow({
               aliases={aliases}
               picked={owned}
               onChange={setOwned}
+              nextStep={seasonings}
               disabled={busy}
             />
           ) : step === "staples" ? (
