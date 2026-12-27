@@ -83,16 +83,13 @@ export async function saveManualEntry(
   );
   if (!result.ok) return { status: "error", errors: result.errors };
 
-  const { error: insertError } = await supabase.from("inventory").insert({
-    ...result.draft,
-    user_id: user.id,
-    ingredient_id: ingredientId,
-    source: "manual",
-    status: "active",
-    recognition_item_id: null,
+  // 같은 곳·같은 재료·같은 단위에 소비기한까지 같은 묶음이 있으면 새 줄 대신 그 묶음에 양을 더한다 (같은 재료 묶음 규칙 5-2).
+  // 직접 입력은 소비기한을 다 넣으므로 묻는 창을 띄우지 않는다. 기한이 지난 묶음에는 더하지 않는다 (DB 함수 save_manual_entry)
+  const { error: saveError } = await supabase.rpc("save_manual_entry", {
+    p_entry: { ...result.draft, ingredient_id: ingredientId },
   });
-  if (insertError) {
-    console.error("직접 입력: 저장 실패", insertError);
+  if (saveError) {
+    console.error("직접 입력: 저장 실패", saveError);
     return { status: "error", errors: {}, message: "저장 실패" };
   }
 

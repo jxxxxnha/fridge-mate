@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight, X } from "lucide-react";
 import { cn } from "cn";
-import { formatQuantity } from "@/components/ingredient/format";
+import { formatQuantity, formatUntil } from "@/components/ingredient/format";
 import { Drawer, DrawerClose, DrawerContent, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
 import { formatDaysLeft, getDaysLeft, getExpiryStatus } from "@/lib/expiry";
 
@@ -123,13 +123,6 @@ export function GroupSheet({ name, photo, expired, kinds, batches, today, classN
       </DrawerContent>
     </Drawer>
   );
-}
-
-/** "2026-12-28" → "12/28까지". 모르면 "소비기한 미등록" (재료 카드와 같은 말) */
-function formatUntil(expiresAt: string | null): string {
-  if (expiresAt === null) return formatDaysLeft(null);
-  const [, month, day] = expiresAt.split("-").map(Number);
-  return `${month}/${day}까지`;
 }
 
 // 칩 색: 지남은 회색 바탕에 흰 글씨, 0~3일 남음은 연주황 바탕에 주황 글씨, 그 뒤는 연회색 바탕. 소비기한을 모르면 칩이 없다

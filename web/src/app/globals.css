@@ -142,6 +142,7 @@
   --shadow-dialog: 0 22px 44px rgb(0 0 0 / 30%); /* 털기 완료 창 */
   --shadow-switch: 0 2px 6px rgb(26 31 30 / 10%); /* [냉장고 | 실온 | 목록] */
   --color-scene-dim: rgb(12 18 17 / 58%); /* 털기 완료 창 뒤를 어둡게 */
+  --color-dialog-dim: rgb(26 31 30 / 42%); /* "이미 있는 재료" 창 뒤를 어둡게 (시안 07-2). 어두운 모드에서도 같은 색이다 */
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);

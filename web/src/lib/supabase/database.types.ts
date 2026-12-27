@@ -855,6 +855,7 @@ export type Database = {
         }[]
       }
       redeem_invite_code: { Args: { p_code: string }; Returns: Json }
+      save_manual_entry: { Args: { p_entry: Json }; Returns: Json }
       save_recognition: {
         Args: { p_inventory: Json; p_items: Json; p_recognition_id: number }
         Returns: Json

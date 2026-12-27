@@ -9,6 +9,7 @@ import { FlowScreen } from "@/components/flow-screen";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { afterRegisterPath } from "@/lib/after-register";
+import type { ExistingMatch, MergeChoice } from "@/lib/batch-merge";
 import { withAdded } from "@/lib/custom-ingredient";
 import { getTodayKST } from "@/lib/expiry";
 import { consentPath } from "@/lib/image-consent";
@@ -30,6 +31,7 @@ import {
 import { RETAKE_LABELS, SOURCE_TYPE_LABELS, type SourceType } from "@/lib/source-type";
 import { cn } from "@/lib/utils";
 import { ANALYZE_FAIL_TITLES, RETRYABLE } from "../../photo/analyze-failed-view";
+import { ExistingDialog } from "./existing-dialog";
 import { ReviewItemRow } from "./review-item-row";
 import { ReviewItemSheet } from "./review-item-sheet";
 
@@ -43,6 +45,9 @@ type OpenSheet =
   | null;
 
 type SaveError = { message: string; needsLogin?: boolean };
+
+/** "이미 있는 재료" 창으로 물을 것. drafts는 저장 요청에 보낸 재료 그대로이고, 고른 뒤 같은 재료를 다시 보낸다 */
+type Asking = { seq: number; drafts: ReviewDraft[]; matches: ExistingMatch[] };
 
 /** 저장 서버가 한 번에 받는 개수를 넘을 때. 저장할 때와 지운 재료를 되돌릴 때 같이 쓴다 */
 const LIMIT_MESSAGE = `${MAX_SAVE_ITEMS}개까지 저장 가능`;
@@ -100,8 +105,10 @@ export function ReviewForm({
   // 고친 내용이 사라지는 것을 먼저 알릴 동작
   const [asking, setAsking] = useState<"retake" | "retry">("retake");
   const [askOpen, setAskOpen] = useState(false);
-  // 저장하거나 다시 분석하는 동안에는 고치지 못하게 잠근다. 기다리는 사이 고친 값은 남지 않기 때문이다
-  const locked = saving || retrying;
+  const [existing, setExisting] = useState<Asking | null>(null);
+  // 저장하거나 다시 분석하는 동안에는 고치지 못하게 잠근다. 기다리는 사이 고친 값은 남지 않기 때문이다.
+  // "이미 있는 재료" 창이 떠 있는 동안도 잠근다. 고른 뒤 물은 때와 같은 재료를 다시 보내야 해서다
+  const locked = saving || retrying || existing !== null;
   // 화면을 떠날 때마다 1씩 늘린다. 떠나기 전에 시작한 다시 분석의 결과로 화면을 옮기지 않는다
   const visitRef = useRef(0);
   const nextSeq = useRef(1);
@@ -224,6 +231,12 @@ export function ReviewForm({
       return;
     }
 
+    await save(live, today, null);
+  }
+
+  // 저장 요청. choices가 없으면 서버가 냉장고에 더할 수 있는 묶음을 찾아 needs_choice로 먼저 묻고,
+  // "이미 있는 재료" 창에서 고른 것(choices)을 붙여 같은 재료를 다시 보낸다 (lib/batch-merge.ts)
+  async function save(live: ReviewDraft[], today: string, choices: MergeChoice[] | null) {
     setSaving(true);
     setSaveError(null);
     try {
@@ -233,10 +246,17 @@ export function ReviewForm({
         body: JSON.stringify({
           recognition_id: recognitionId,
           items: toSaveItems(live, today),
+          choices,
           ...recognitionFlow(recognitionId),
         }),
       });
       const result = (await response.json()) as SaveResponse;
+      if (result.ok && result.status === "needs_choice") {
+        // 고른 사이 냉장고가 바뀌었으면(다른 기기에서 다 먹음 등) 서버가 다시 묻는다. 창을 처음부터 다시 띄운다
+        setExisting((prev) => ({ seq: (prev?.seq ?? 0) + 1, drafts: live, matches: result.matches }));
+        setSaving(false);
+        return;
+      }
       if (result.ok) {
         // 이미 저장돼 있던 경우(두 번 누름, 다시 보냄)도 저장된 것이라 똑같이 냉장고로 간다.
         // 기록을 바꿔서 뒤로 가기로 확인 화면에 다시 오지 않게 한다.
@@ -393,6 +413,20 @@ export function ReviewForm({
           {saving ? "넣는 중" : liveCount > 0 ? `음식 ${liveCount}개 냉장고에 넣기` : "냉장고에 넣기"}
         </Button>
       </div>
+
+      {existing && (
+        <ExistingDialog
+          key={existing.seq}
+          matches={existing.matches}
+          drafts={existing.drafts}
+          onDone={(choices) => {
+            setExisting(null);
+            // 물은 때의 "오늘"이 지났어도 같은 재료를 보낸다. 서버가 오늘로 다시 보고, 바뀌었으면 다시 묻는다
+            void save(existing.drafts, getTodayKST(), choices);
+          }}
+          onCancel={() => setExisting(null)}
+        />
+      )}
 
       <ReviewItemSheet
         key={sheet?.kind === "add" ? sheet.draft.key : (sheet?.key ?? "closed")}
