@@ -36,6 +36,14 @@ I1020은 원재료와 가공품을 같은 이름으로 기록한 행이 있다. 
 토마토페이스트, 톳나물, 통후추, 튀김가루, 파마산치즈, 파슬리, 파슬리가루, 파인애플, 파프리카가루, 판젤라틴, 포도, 피망, 피클링스파이스, 함초가루, 햄,
 현미, 호두, 호박씨, 홍합, 화이트와인, 후춧가루, 흰후추.
 
+## 레시피 재료 역할 제안
+
+`alternative_group`이 같으면 같은 레시피의 대체 재료다. `alternative_group_minimum`이 비어 있으면 하나, 숫자가 있으면 그 종류 수만큼 필요하다. [직접 읽고 판정한 레시피](recipe-ingredient-reviewed-roles.csv)의 결과가 자동 규칙보다 우선한다. 처음 검토한 10개 레시피의 [별도 검토표](recipe-role-pilot-10-review.csv)도 보존한다.
+
+`recipe-ingredient-role-proposals.csv`는 전체 레시피 재료의 필수(`core`)·보조(`support`) 제안과 근거를 담는다. 빈 `proposed_role`은 원본 누락·불일치나 표현 불가능한 대체 조건 때문에 판정을 보류한 행이다. 행의 `reason`을 확인한다. `python3 scripts/propose_recipe_ingredient_roles.py`로 다시 만든다. 재료 원문이나 순서가 바뀌면 이 파일을 다시 만들고 검토한다. 초기 마이그레이션 SQL은 `python3 scripts/build_recipe_ingredient_roles_migration.py`로 이 파일에서 만든다. 이미 적용한 마이그레이션은 다시 만들지 않는다.
+
+`recipe-ingredient-role-sample-100.csv`는 서로 다른 레시피에서 뽑은 100행의 사람 검토용 표본이다. `ai_role`을 확인하고 `review_role`, `review_note`를 채운다. 이 표본에는 필수 55행, 보조 35행, 보류 10행이 포함된다. 표본에서 수정한 값은 전체 판정 파일에 자동 반영되지 않는다.
+
 # DATA-2 레시피 50개
 
 `recipes.json`은 식품안전나라 원본 `scripts/output/recipes/`에서 고른 50개다. 각 항목의 레시피 칸은 `recipes` 표와 같은 이름을 쓰고, `ingredients` 배열의 칸은 `recipe_ingredients` 표의 `raw_text`, `quantity`, `unit`, `is_optional`을 따른다. `ingredient_name`은 DATA-3 사전을 만들기 전 연결용 표준 이름이며 DB 칸이 아니다. DATA-6에서 사전 이름을 `ingredient_id`로 연결해야 한다. 원문에 양이 없으면 수량과 단위는 `null`이다.

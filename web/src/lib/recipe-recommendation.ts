@@ -28,6 +28,8 @@ export type RecommendationInput = {
       /** recipe_name이 비었을 때 부족한 재료의 이름으로 쓰는 원문 */
       raw_text?: string | null;
       is_unmatched_seasoning?: boolean | null;
+      alternative_group?: string | null;
+      alternative_group_minimum?: number | null;
     }[];
   }[];
   ingredient_names: Readonly<Record<number, string>>;
@@ -39,6 +41,7 @@ export type RecommendedRecipe = {
   coverage: number;
   missing_ingredient_ids: number[];
   missing_unmatched_names: string[];
+  missing_alternative_names?: string[];
   uses_expiring_ids: number[];
   reason: string;
 };
@@ -81,12 +84,24 @@ export function groupRecipes(
   today: string = getTodayKST(),
 ): GroupedRecipes {
   const excluded = new Set(input.excluded_ids);
-  const compare = createRecipeComparer(input, today);
+  const compare = createRecipeComparer(input, today, input.excluded_ids);
   const recommended: ComparedRecipe[] = [];
   const needsMore: ComparedRecipe[] = [];
 
   for (const recipe of input.recipes) {
-    if (recipe.ingredients.some(({ ingredient_id }) => ingredient_id !== null && excluded.has(ingredient_id))) continue;
+    if (recipe.ingredients.some(({ ingredient_id, alternative_group }) =>
+      !alternative_group && ingredient_id !== null && excluded.has(ingredient_id))) continue;
+    const groups = new Map<string, typeof recipe.ingredients[number][]>();
+    for (const row of recipe.ingredients) {
+      if (!row.alternative_group || row.is_optional) continue;
+      const members = groups.get(row.alternative_group) ?? [];
+      members.push(row);
+      groups.set(row.alternative_group, members);
+    }
+    if ([...groups.values()].some((members) =>
+      new Set(members.filter((row) => row.ingredient_id === null || !excluded.has(row.ingredient_id))
+        .map((row) => row.ingredient_id ?? row.recipe_name ?? row.raw_text)).size
+      < (members[0].alternative_group_minimum ?? 1))) continue;
     const compared = compare(recipe);
     if (!compared || compared.core_count === 0) continue;
     (compared.coverage >= MIN_COVERAGE ? recommended : needsMore).push(compared);
@@ -104,7 +119,8 @@ export function groupRecipes(
 
 /** 카드에 보이는 부족한 재료 수. 양념과 사전에 연결되지 않은 재료도 센다 */
 function countMissing(recipe: RecommendedRecipe): number {
-  return recipe.missing_ingredient_ids.length + recipe.missing_unmatched_names.length;
+  return recipe.missing_ingredient_ids.length + recipe.missing_unmatched_names.length
+    + (recipe.missing_alternative_names?.length ?? 0);
 }
 
 /**
@@ -120,27 +136,33 @@ export function byFewestMissing(a: ComparedRecipe, b: ComparedRecipe): number {
 
 /**
  * 레시피를 냉장고와 비교해 부족한 재료와 점수를 구하는 함수를 만든다.
- * 제외 재료와 추천 조건은 보지 않는다. 그 둘은 부르는 쪽에서 정한다.
+ * 제외 재료는 냉장고에 있어도 없는 것으로 보고, 대체 그룹에서는 후보에서 뺀다 (레시피 상세와 같은 기준).
+ * 제외 재료가 든 레시피를 뺄지와 추천 조건은 부르는 쪽에서 정한다.
  * 부족한 재료의 이름을 모르는 레시피는 null이다.
  */
 export function createRecipeComparer(
   input: Omit<RecommendationInput, "excluded_ids" | "recipes">,
   today: string = getTodayKST(),
+  excludedIds: readonly number[] = [],
 ): (recipe: RecipeInput) => ComparedRecipe | null {
   const scoreSeasonings = new Set([...input.basic_seasoning_ids, ...(input.recipe_seasoning_ids ?? [])]);
   const staples = new Set(input.staple_ids);
+  const excluded = new Set(excludedIds);
   const available = new Set<number>();
   const expiring = new Set<number>();
 
   for (const item of input.inventory) {
     const status = getExpiryStatus(item.expires_at, today);
-    if (status === "expired") continue;
+    if (status === "expired" || excluded.has(item.ingredient_id)) continue;
     available.add(item.ingredient_id);
     if (status === "expiring") expiring.add(item.ingredient_id);
   }
 
   const unmatchedName = (ingredient: RecipeInput["ingredients"][number]) =>
     ingredient.recipe_name?.trim() || ingredient.raw_text?.trim();
+  const isExcludedAlternative = (ingredient: RecipeInput["ingredients"][number]) =>
+    Boolean(ingredient.alternative_group?.trim()) && ingredient.ingredient_id !== null
+      && excluded.has(ingredient.ingredient_id);
 
   return (recipe) => {
     if (recipe.ingredients.some((ingredient) => ingredient.ingredient_id === null
@@ -148,30 +170,58 @@ export function createRecipeComparer(
       console.warn(`레시피 ${recipe.recipe_id} 건너뜀: 미연결 재료 이름이 없다`);
       return null;
     }
-
     // 같은 재료가 여러 행에 있어도 한 번만 센다.
     // 계산에서 빼기로 한 재료(맛술)는 사용자가 직접 추가해 번호가 이어졌어도 빼고 센다 (#303).
     const required = [...new Set(recipe.ingredients
       .filter((ingredient) => !ingredient.is_optional && ingredient.ingredient_id !== null
-        && ingredient.is_unmatched_seasoning !== true)
+        && ingredient.is_unmatched_seasoning !== true && !isExcludedAlternative(ingredient))
       .map((ingredient) => ingredient.ingredient_id as number))];
-    const core = required.filter((id) => !scoreSeasonings.has(id));
-    const unmatched = [...new Set(recipe.ingredients
-      .filter((ingredient) => !ingredient.is_optional && ingredient.ingredient_id === null
-        && ingredient.is_unmatched_seasoning !== true)
-      .map((ingredient) => unmatchedName(ingredient)!))];
-    const core_count = core.length + unmatched.length;
+    const coreUnits = new Map<string, { ids: number[]; names: string[]; group: boolean; minimum: number }>();
+    for (const ingredient of recipe.ingredients) {
+      if (ingredient.is_optional || ingredient.is_unmatched_seasoning === true
+        || (ingredient.ingredient_id !== null && scoreSeasonings.has(ingredient.ingredient_id))
+        || isExcludedAlternative(ingredient)) continue;
+      const group = ingredient.alternative_group?.trim();
+      const key = group ? `group:${group}` : ingredient.ingredient_id !== null
+        ? `id:${ingredient.ingredient_id}` : `name:${unmatchedName(ingredient)}`;
+      const unit = coreUnits.get(key) ?? { ids: [], names: [], group: Boolean(group), minimum: group ? (ingredient.alternative_group_minimum ?? 1) : 1 };
+      if (ingredient.ingredient_id !== null) {
+        if (!unit.ids.includes(ingredient.ingredient_id)) {
+          unit.ids.push(ingredient.ingredient_id);
+          unit.names.push(input.ingredient_names[ingredient.ingredient_id] ?? "");
+        }
+      } else {
+        const name = unmatchedName(ingredient)!;
+        if (!unit.names.includes(name)) unit.names.push(name);
+      }
+      coreUnits.set(key, unit);
+    }
+    const units = [...coreUnits.values()];
+    if (units.some((unit) => unit.group &&
+      (unit.names.length === 0 || unit.names.some((name) => !name)))) {
+      console.warn(`레시피 ${recipe.recipe_id} 건너뜀: 대체 재료 이름이 없다`);
+      return null;
+    }
+    const ownedCount = (unit: typeof units[number]) => Math.min(unit.minimum, unit.ids.filter((id) => available.has(id)).length);
+    const owned = units.filter((unit) => ownedCount(unit) > 0);
+    const requiredCount = units.reduce((sum, unit) => sum + unit.minimum, 0);
+    const coveredCount = units.reduce((sum, unit) => sum + ownedCount(unit), 0);
+    const coverage = requiredCount > 0 ? coveredCount / requiredCount : 0;
+    const core_count = requiredCount;
 
-    const owned = core.filter((id) => available.has(id));
-    const coverage = core_count > 0 ? owned.length / core_count : 0;
-    const missingCore = core.filter((id) => !available.has(id));
+    const missingUnits = units.filter((unit) => ownedCount(unit) < unit.minimum);
+    const missingCore = missingUnits.filter((unit) => !unit.group).flatMap((unit) => unit.ids);
+    const unmatched = missingUnits.filter((unit) => !unit.group && unit.ids.length === 0)
+      .flatMap((unit) => unit.names);
+    const missingAlternatives = missingUnits.filter((unit) => unit.group)
+      .map((unit) => unit.minimum === 1 ? unit.names.join(" 또는 ") : `${unit.names.join("·")} 중 ${unit.minimum}개`);
     // 체크하지 않았어도 냉장고에 넣어 둔 양념은 있는 것으로 본다 (레시피 상세와 같은 기준).
     const missingSeasonings = required.filter((id) =>
       scoreSeasonings.has(id) && id !== input.water_ingredient_id && !staples.has(id) && !available.has(id));
     const missing_ingredient_ids = [...missingCore, ...missingSeasonings];
-    const uses_expiring_ids = owned.filter((id) => expiring.has(id));
+    const uses_expiring_ids = [...new Set(owned.flatMap((unit) => unit.ids.filter((id) => expiring.has(id))))];
     // 감점은 0.1 미만으로 제한해, 같은 가진 비율에서는 임박 재료 1개의 가점이 항상 더 크다.
-    const missingCount = missingCore.length + unmatched.length;
+    const missingCount = missingUnits.reduce((sum, unit) => sum + unit.minimum - ownedCount(unit), 0);
     const missingPenalty = MISSING_WEIGHT * missingCount / (missingCount + 1);
     const score = coverage * COVERAGE_WEIGHT
       + (uses_expiring_ids.length > 0 ? EXPIRING_WEIGHT : 0)
@@ -184,7 +234,7 @@ export function createRecipeComparer(
       return null;
     }
     const missingNames = missingCore.map((id) => input.ingredient_names[id]);
-    const allMissingNames = [...missingNames, ...unmatched];
+    const allMissingNames = [...missingNames, ...unmatched, ...missingAlternatives];
     const names = allMissingNames.length > 0 ? `(${allMissingNames.join(", ")})` : "";
 
     return {
@@ -194,6 +244,7 @@ export function createRecipeComparer(
         coverage: Math.round(coverage * 100) / 100,
         missing_ingredient_ids,
         missing_unmatched_names: unmatched,
+        ...(missingAlternatives.length > 0 ? { missing_alternative_names: missingAlternatives } : {}),
         uses_expiring_ids,
         reason: `임박 재료 ${uses_expiring_ids.length}개 활용 · 부족 재료 ${missingCount}개${names}`,
       },

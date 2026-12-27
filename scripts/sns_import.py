@@ -191,7 +191,7 @@ def check_metadata(meta):
         issues.append("is_active가 true가 아님")
     review = meta.get("inventory_review")
     if review != []:
-        issues.append("재고 비교 검토가 남음 ("
+        issues.append("확인할 것이 남음 ("
                       + (", ".join(map(str, review)) if isinstance(review, list) else repr(review)) + ")")
     if not video_url_matches(meta["source"], meta["source_id"], meta.get("video_url")):
         issues.append("video_url이 이 영상의 https 주소가 아님")
@@ -206,8 +206,12 @@ def check_metadata(meta):
 
 
 def check_items(items, dictionary):
-    """재료를 사전 이름으로 바꾸고, 차감할 재료는 냉장고 단위와 비교할 수 있는지 본다."""
-    issues, mapped = [], []
+    """재료를 사전 이름으로 바꾸고 형식을 검사한다.
+
+    차감할 재료의 분량을 냉장고 단위와 비교할 수 없어도 막지 않고 참고로만 알린다.
+    식약처 레시피처럼 앱이 있는지만 보고, 요리 완료 때는 다 썼는지만 묻는다.
+    """
+    issues, notes, mapped = [], [], []
     ingredients = dictionary["ingredients"]
     for item in items:
         original = item.get("ingredient_name")
@@ -234,18 +238,18 @@ def check_items(items, dictionary):
         if item["is_optional"] or info["category"] == "sauce" or info["is_always_available"] == "true":
             continue
         if quantity is None:
-            issues.append(f"{name}: 차감할 재료인데 분량이 없음")
+            notes.append(f"참고: 있는지만 봄 ({name}: 분량이 없음)")
             continue
         needed = base_unit(name, unit, dictionary)
         if needed is None or needed != base_unit(name, info["default_unit"], dictionary):
-            issues.append(f"{name}: 레시피 단위({unit})와 사전 단위({info['default_unit']})를 비교할 수 없음")
+            notes.append(f"참고: 있는지만 봄 ({name}: 레시피 단위 {unit}, 사전 단위 {info['default_unit']}를 비교할 수 없음)")
     if not any(item.get("is_optional") is False for item in items):
         issues.append("필수 재료 없음")
-    return mapped, issues
+    return mapped, issues, notes
 
 
 def audit(batch, dictionary, excluded):
-    """레시피마다 (레시피, 사전에 연결한 재료, 영상 정보, 판정, 이유)를 돌려준다."""
+    """레시피마다 (레시피, 사전에 연결한 재료, 영상 정보, 판정, 이유와 참고)를 돌려준다. 참고는 판정에 영향이 없다."""
     def is_ai(meta):
         return (meta["source"], meta["source_id"]) in excluded or meta.get("ai_disclosed") is True
 
@@ -254,12 +258,12 @@ def audit(batch, dictionary, excluded):
     repeated = {title for title, count in titles.items() if count > 1}
     results = []
     for recipe, items, meta in batch:
-        mapped, issues = check_items(items, dictionary)
+        mapped, issues, notes = check_items(items, dictionary)
         if is_ai(meta):
             results.append((recipe, mapped, meta, "제외", ["AI 제작 표시가 있음"]))
             continue
         issues = check_metadata(meta) + check_recipe(recipe, repeated) + issues
-        results.append((recipe, mapped, meta, "보류" if issues else "승인", issues))
+        results.append((recipe, mapped, meta, "보류" if issues else "승인", issues + notes))
     return results
 
 
