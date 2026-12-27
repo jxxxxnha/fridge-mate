@@ -29,7 +29,12 @@ test("정수와 짧은 소수는 그대로 둔다", () => {
   assert.equal(formatCookingAmount(0.25), "0.25");
 });
 
-test("둘째 자리에서 0이 되는 아주 작은 양은 처음 나오는 숫자 하나를 남긴다", () => {
+test("0.1보다 작은 양은 처음 나오는 숫자부터 두 자리를 남긴다", () => {
+  // 1통이 2500g인 양배추 35g, 15g, 150g
+  assert.equal(formatCookingAmount(35 / 2500), "0.014");
+  assert.equal(formatCookingAmount(15 / 2500), "0.006");
+  assert.equal(formatCookingAmount(150 / 2500), "0.06");
+  assert.equal(formatCookingAmount(0.0999), "0.1");
   assert.equal(formatCookingAmount(2 / 500), "0.004");
   assert.equal(formatCookingAmount(0.0001), "0.0001");
   // 지수 표기(1e-7)가 되지 않는다
@@ -50,6 +55,16 @@ test("세는 단위는 ¼, ½, ¾로 딱 떨어질 때만 분수로 쓴다", () 
   assert.equal(formatAmount(3, "마리"), "3마리");
   assert.equal(formatAmount(1 / 3, "개"), "0.33개");
   assert.equal(formatAmount(0, "개"), "0개");
+});
+
+test("통과 포기도 세는 단위라 분수로 쓰고, 아주 적은 양은 0으로 보이지 않는다", () => {
+  assert.equal(formatAmount(0.5, "통"), "½통");
+  assert.equal(formatAmount(1.25, "포기"), "1¼포기");
+  assert.equal(formatAmount(35 / 2500, "통"), "0.014통");
+  assert.deepEqual(["통", "포기"].map((unit) => cookingStep(1, unit)), [0.5, 0.5]);
+  // 화면에 보인 양이 그대로 저장된다
+  assert.deepEqual(completionItem({ ingredientId: 3, mode: "quantity", held: 1, unit: "통" }, 0.014),
+    { ingredient_id: 3, mode: "quantity", quantity: 0.014, unit: "통" });
 });
 
 test("무게와 부피는 분수로 쓰지 않는다", () => {
