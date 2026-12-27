@@ -41,7 +41,7 @@ export type DiscoverRecipe = {
   recipe_id: number;
   title: string;
   image_url: string;
-  /** 양념을 뺀 재료 이름. 못 먹는 재료를 알아볼 수 있게 선택 재료도 넣고, 개수를 줄이지 않는다 */
+  /** 양념과 제외 재료를 뺀 재료 이름. 선택 재료도 넣고, 개수를 줄이지 않는다 */
   ingredients: string[];
 };
 
@@ -51,6 +51,8 @@ export type DiscoverResult = {
   has_more: boolean;
   /** 지금은 보여 주지 않는 레시피의 번호 (못 먹는 재료가 든 것 등). 화면이 이미 본 카드에서도 뺀다 */
   hidden_ids: number[];
+  /** 대체 재료가 있는 레시피의 현재 재료 목록. 설정을 바꾸고 돌아오면 이미 본 카드에도 반영한다 */
+  alternative_ingredients: Record<number, string[]>;
   /** 온보딩을 마치지 않은 사람인지. 화면이 온보딩과 재료 설정으로 가는 버튼을 보여 준다 */
   needs_onboarding: boolean;
 };
@@ -278,19 +280,30 @@ export async function getDiscoverRecipes(seenIds: readonly number[] = []): Promi
   const seen = new Set(seenIds);
   const recipeById = new Map(recipes.map((recipe) => [recipe.id, recipe]));
   const seasonings = new Set([...input.basic_seasoning_ids, ...(input.recipe_seasoning_ids ?? [])]);
+  const excluded = new Set(input.excluded_ids);
 
   const { recommended, needs_more } = groupRecipes(input);
   const allowed = new Set([...recommended, ...needs_more].map(({ recipe_id }) => recipe_id));
-  const unseen = [...recommended, ...shuffle(needs_more)].flatMap(({ recipe_id }): DiscoverRecipe[] => {
+  const alternative_ingredients: Record<number, string[]> = {};
+  const unseen: DiscoverRecipe[] = [];
+  for (const { recipe_id } of [...recommended, ...shuffle(needs_more)]) {
     const recipe = recipeById.get(recipe_id);
-    if (!recipe?.image_url || seen.has(recipe_id)) return [];
-    const names = (recipeIngredientsById.get(recipe_id) ?? []).flatMap((item) => {
+    if (!recipe?.image_url) continue;
+    const rows = recipeIngredientsById.get(recipe_id) ?? [];
+    const hasAlternatives = rows.some((item) => item.alternative_group);
+    // 다음 페이지가 있는지 확인할 한 장까지 만든다. 대체 재료는 이미 본 카드에도 필요하다.
+    const onPage = !seen.has(recipe_id) && unseen.length <= DISCOVER_PAGE_SIZE;
+    if (!hasAlternatives && !onPage) continue;
+    const names = rows.flatMap((item) => {
       if (item.is_unmatched_seasoning === true) return [];
       if (item.ingredient_id === null) return item.recipe_name?.trim() || item.raw_text?.trim() || [];
-      return seasonings.has(item.ingredient_id) ? [] : input.ingredient_names[item.ingredient_id] ?? [];
+      if (excluded.has(item.ingredient_id) || seasonings.has(item.ingredient_id)) return [];
+      return input.ingredient_names[item.ingredient_id] ?? [];
     });
-    return [{ recipe_id, title: recipe.title, image_url: recipe.image_url, ingredients: [...new Set(names)] }];
-  });
+    const ingredients = [...new Set(names)];
+    if (hasAlternatives) alternative_ingredients[recipe_id] = ingredients;
+    if (onPage) unseen.push({ recipe_id, title: recipe.title, image_url: recipe.image_url, ingredients });
+  }
 
   const { data: profile, error } = await supabase.from("profiles").select("onboarded_at").eq("id", userId).maybeSingle();
   // 확인하지 못해도 레시피는 보여 준다. 버튼만 빠지고 다음에 읽을 때 다시 확인한다 (onboarding-gate.tsx와 같은 기준)
@@ -300,6 +313,7 @@ export async function getDiscoverRecipes(seenIds: readonly number[] = []): Promi
     recipes: unseen.slice(0, DISCOVER_PAGE_SIZE),
     has_more: unseen.length > DISCOVER_PAGE_SIZE,
     hidden_ids: recipes.flatMap(({ id }) => (allowed.has(id) ? [] : [id])),
+    alternative_ingredients,
     needs_onboarding: profile?.onboarded_at === null,
   };
 }
