@@ -1181,56 +1181,64 @@
         "ingredient_name": "달걀",
         "quantity": 2,
         "unit": "개",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "core"
       },
       {
         "raw_text": "대파 0.5대",
         "ingredient_name": "대파",
         "quantity": 0.5,
         "unit": "대",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "멸치 15g",
         "ingredient_name": "멸치",
         "quantity": 15,
         "unit": "g",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "다시마 5g",
         "ingredient_name": "다시마",
         "quantity": 5,
         "unit": "g",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "간장 1작은술",
         "ingredient_name": "간장",
         "quantity": 1,
         "unit": "작은술",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "소금 약간",
         "ingredient_name": "소금",
         "quantity": null,
         "unit": null,
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "후춧가루 약간",
         "ingredient_name": "후춧가루",
         "quantity": null,
         "unit": null,
-        "is_optional": true
+        "is_optional": true,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "물 600ml",
         "ingredient_name": "물",
         "quantity": 600,
         "unit": "ml",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       }
     ]
   },
@@ -2671,49 +2679,56 @@
         "ingredient_name": "감자",
         "quantity": 2,
         "unit": "개",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "core"
       },
       {
         "raw_text": "당근 0.2개",
         "ingredient_name": "당근",
         "quantity": 0.2,
         "unit": "개",
-        "is_optional": true
+        "is_optional": true,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "양파 0.5개",
         "ingredient_name": "양파",
         "quantity": 0.5,
         "unit": "개",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "식용유 1.5큰술",
         "ingredient_name": "식용유",
         "quantity": 1.5,
         "unit": "큰술",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "소금 0.5작은술",
         "ingredient_name": "소금",
         "quantity": 0.5,
         "unit": "작은술",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "후춧가루 약간",
         "ingredient_name": "후춧가루",
         "quantity": null,
         "unit": null,
-        "is_optional": true
+        "is_optional": true,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "깨 0.5큰술",
         "ingredient_name": "깨",
         "quantity": 0.5,
         "unit": "큰술",
-        "is_optional": true
+        "is_optional": true,
+        "ingredient_role": "support"
       }
     ]
   },
@@ -3690,84 +3705,96 @@
         "ingredient_name": "두부",
         "quantity": 1,
         "unit": "모",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "core"
       },
       {
         "raw_text": "양파 0.5개",
         "ingredient_name": "양파",
         "quantity": 0.5,
         "unit": "개",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "대파 0.5대",
         "ingredient_name": "대파",
         "quantity": 0.5,
         "unit": "대",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "고춧가루 1큰술",
         "ingredient_name": "고춧가루",
         "quantity": 1,
         "unit": "큰술",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "간장 3큰술",
         "ingredient_name": "간장",
         "quantity": 3,
         "unit": "큰술",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "올리고당 1큰술",
         "ingredient_name": "올리고당",
         "quantity": 1,
         "unit": "큰술",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "설탕 0.5큰술",
         "ingredient_name": "설탕",
         "quantity": 0.5,
         "unit": "큰술",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
         "quantity": 8,
         "unit": "g",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "참기름 0.5큰술",
         "ingredient_name": "참기름",
         "quantity": 0.5,
         "unit": "큰술",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "식용유 1.5큰술",
         "ingredient_name": "식용유",
         "quantity": 1.5,
         "unit": "큰술",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "물 100ml",
         "ingredient_name": "물",
         "quantity": 100,
         "unit": "ml",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "깨 0.5큰술",
         "ingredient_name": "깨",
         "quantity": 0.5,
         "unit": "큰술",
-        "is_optional": true
+        "is_optional": true,
+        "ingredient_role": "support"
       }
     ]
   },
@@ -5330,35 +5357,40 @@
         "ingredient_name": "달걀",
         "quantity": 4,
         "unit": "개",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "core"
       },
       {
         "raw_text": "대파 0.3대",
         "ingredient_name": "대파",
         "quantity": 0.3,
         "unit": "대",
-        "is_optional": true
+        "is_optional": true,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "당근 0.15개",
         "ingredient_name": "당근",
         "quantity": 0.15,
         "unit": "개",
-        "is_optional": true
+        "is_optional": true,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "소금 0.5작은술",
         "ingredient_name": "소금",
         "quantity": 0.5,
         "unit": "작은술",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "식용유 1큰술",
         "ingredient_name": "식용유",
         "quantity": 1,
         "unit": "큰술",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       }
     ]
   },
@@ -5483,42 +5515,48 @@
         "ingredient_name": "달걀",
         "quantity": 4,
         "unit": "개",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "core"
       },
       {
         "raw_text": "물 200ml",
         "ingredient_name": "물",
         "quantity": 200,
         "unit": "ml",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "대파 0.3대",
         "ingredient_name": "대파",
         "quantity": 0.3,
         "unit": "대",
-        "is_optional": true
+        "is_optional": true,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "소금 0.5작은술",
         "ingredient_name": "소금",
         "quantity": 0.5,
         "unit": "작은술",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "참기름 0.5작은술",
         "ingredient_name": "참기름",
         "quantity": 0.5,
         "unit": "작은술",
-        "is_optional": true
+        "is_optional": true,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "깨 약간",
         "ingredient_name": "깨",
         "quantity": null,
         "unit": null,
-        "is_optional": true
+        "is_optional": true,
+        "ingredient_role": "support"
       }
     ]
   },
@@ -5684,49 +5722,56 @@
         "ingredient_name": "두부",
         "quantity": 1,
         "unit": "모",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "core"
       },
       {
         "raw_text": "들기름 2큰술",
         "ingredient_name": "들기름",
         "quantity": 2,
         "unit": "큰술",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "소금 약간",
         "ingredient_name": "소금",
         "quantity": null,
         "unit": null,
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "간장 1.5큰술",
         "ingredient_name": "간장",
         "quantity": 1.5,
         "unit": "큰술",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "고춧가루 0.5작은술",
         "ingredient_name": "고춧가루",
         "quantity": 0.5,
         "unit": "작은술",
-        "is_optional": true
+        "is_optional": true,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "대파 0.3대",
         "ingredient_name": "대파",
         "quantity": 0.3,
         "unit": "대",
-        "is_optional": true
+        "is_optional": true,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "깨 0.5큰술",
         "ingredient_name": "깨",
         "quantity": 0.5,
         "unit": "큰술",
-        "is_optional": true
+        "is_optional": true,
+        "ingredient_role": "support"
       }
     ]
   },
@@ -6138,77 +6183,88 @@
         "ingredient_name": "밥",
         "quantity": 210,
         "unit": "g",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "core"
       },
       {
         "raw_text": "김치 120g",
         "ingredient_name": "김치",
         "quantity": 120,
         "unit": "g",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "core"
       },
       {
         "raw_text": "햄 80g",
         "ingredient_name": "햄",
         "quantity": 80,
         "unit": "g",
-        "is_optional": true
+        "is_optional": true,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "달걀 1개",
         "ingredient_name": "달걀",
         "quantity": 1,
         "unit": "개",
-        "is_optional": true
+        "is_optional": true,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "대파 0.3대",
         "ingredient_name": "대파",
         "quantity": 0.3,
         "unit": "대",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "간장 1큰술",
         "ingredient_name": "간장",
         "quantity": 1,
         "unit": "큰술",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "설탕 0.5작은술",
         "ingredient_name": "설탕",
         "quantity": 0.5,
         "unit": "작은술",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "참기름 0.5큰술",
         "ingredient_name": "참기름",
         "quantity": 0.5,
         "unit": "큰술",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "식용유 1.5큰술",
         "ingredient_name": "식용유",
         "quantity": 1.5,
         "unit": "큰술",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "김 3g",
         "ingredient_name": "김",
         "quantity": 3,
         "unit": "g",
-        "is_optional": true
+        "is_optional": true,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "깨 약간",
         "ingredient_name": "깨",
         "quantity": null,
         "unit": null,
-        "is_optional": true
+        "is_optional": true,
+        "ingredient_role": "support"
       }
     ]
   },
@@ -6405,63 +6461,72 @@
         "ingredient_name": "밥",
         "quantity": 210,
         "unit": "g",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "core"
       },
       {
         "raw_text": "달걀 2개",
         "ingredient_name": "달걀",
         "quantity": 2,
         "unit": "개",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "core"
       },
       {
         "raw_text": "대파 0.5대",
         "ingredient_name": "대파",
         "quantity": 0.5,
         "unit": "대",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "간장 0.5큰술",
         "ingredient_name": "간장",
         "quantity": 0.5,
         "unit": "큰술",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "굴소스 0.5큰술",
         "ingredient_name": "굴소스",
         "quantity": 0.5,
         "unit": "큰술",
-        "is_optional": true
+        "is_optional": true,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "소금 약간",
         "ingredient_name": "소금",
         "quantity": null,
         "unit": null,
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "후춧가루 약간",
         "ingredient_name": "후춧가루",
         "quantity": null,
         "unit": null,
-        "is_optional": true
+        "is_optional": true,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "식용유 1.5큰술",
         "ingredient_name": "식용유",
         "quantity": 1.5,
         "unit": "큰술",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "참기름 0.5작은술",
         "ingredient_name": "참기름",
         "quantity": 0.5,
         "unit": "작은술",
-        "is_optional": true
+        "is_optional": true,
+        "ingredient_role": "support"
       }
     ]
   },
@@ -7056,63 +7121,72 @@
         "ingredient_name": "밥",
         "quantity": 210,
         "unit": "g",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "core"
       },
       {
         "raw_text": "참치 100g",
         "ingredient_name": "참치",
         "quantity": 100,
         "unit": "g",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "core"
       },
       {
         "raw_text": "달걀 1개",
         "ingredient_name": "달걀",
         "quantity": 1,
         "unit": "개",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "양파 0.3개",
         "ingredient_name": "양파",
         "quantity": 0.3,
         "unit": "개",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "김 3g",
         "ingredient_name": "김",
         "quantity": 3,
         "unit": "g",
-        "is_optional": true
+        "is_optional": true,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "마요네즈 2큰술",
         "ingredient_name": "마요네즈",
         "quantity": 2,
         "unit": "큰술",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "core"
       },
       {
         "raw_text": "간장 1.5큰술",
         "ingredient_name": "간장",
         "quantity": 1.5,
         "unit": "큰술",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "설탕 0.5큰술",
         "ingredient_name": "설탕",
         "quantity": 0.5,
         "unit": "큰술",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "식용유 0.5큰술",
         "ingredient_name": "식용유",
         "quantity": 0.5,
         "unit": "큰술",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       }
     ]
   },
@@ -16127,42 +16201,48 @@
         "ingredient_name": "달걀",
         "quantity": 1,
         "unit": "개",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "core"
       },
       {
         "raw_text": "밥 200g",
         "ingredient_name": "밥",
         "quantity": 200,
         "unit": "g",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "core"
       },
       {
         "raw_text": "대파 10g",
         "ingredient_name": "대파",
         "quantity": 10,
         "unit": "g",
-        "is_optional": true
+        "is_optional": true,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "간장 10ml",
         "ingredient_name": "간장",
         "quantity": 10,
         "unit": "ml",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "core"
       },
       {
         "raw_text": "참기름 5ml",
         "ingredient_name": "참기름",
         "quantity": 5,
         "unit": "ml",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       },
       {
         "raw_text": "식용유 5ml",
         "ingredient_name": "식용유",
         "quantity": 5,
         "unit": "ml",
-        "is_optional": false
+        "is_optional": false,
+        "ingredient_role": "support"
       }
     ]
   },

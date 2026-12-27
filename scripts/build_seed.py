@@ -69,6 +69,17 @@ def upsert(table, columns, values, conflict, where=""):
     )
 
 
+def team_roles(recipe):
+    """팀 레시피 재료의 역할(core·support). 아직 검토하지 않은 레시피는 모두 None이다 (설계 문서 5장 ingredient_role)."""
+    roles = [item.get("ingredient_role") for item in recipe["ingredients"]]
+    if any(role not in (None, "core", "support") for role in roles):
+        raise ValueError(f"team-recipes.json ({recipe['source_id']}): invalid ingredient_role")
+    # 일부만 적으면 빠뜨린 재료가 필수로 세어진다
+    if any(roles) and (None in roles or "core" not in roles):
+        raise ValueError(f"team-recipes.json ({recipe['source_id']}): every ingredient needs a role and one must be core")
+    return roles
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--decisions", type=Path, default=DATA / "recipe-ingredient-embedding-decisions.csv")
@@ -195,6 +206,7 @@ def main():
                 raise ValueError(
                     f"team-recipes.json ({recipe['source_id']}): unknown ingredient_name {item.get('ingredient_name')!r}"
                 )
+        team_roles(recipe)
         # SNS 레시피는 단위를 비교할 수 없어도 참고로만 알리지만, 팀 레시피는 직접 쓴 것이라 고칠 수 있어서 막는다
         _, issues, notes = sns_import.check_items(recipe["ingredients"], sns_dictionary)
         if issues or notes:
@@ -273,10 +285,11 @@ def main():
     for recipe in all_recipes:
         recipe_ref = f"(select id from public.recipes where source = {literal(recipe['source'])} and source_id = {literal(recipe['source_id'])})"
         sql.append(f"delete from public.recipe_ingredients where recipe_id = {recipe_ref};")
+        team_role_list = team_roles(recipe) if recipe["source"] == "team" else None
         for row_number, item in enumerate(recipe["ingredients"], 1):
-            # 팀 레시피의 역할은 아직 검토하지 않았다. 미검토(null)로 둔다 (설계 문서 5장 ingredient_role)
             role, group, group_minimum = (
-                (None, None, None) if recipe["source"] == "team" else roles[(str(recipe["source_id"]), row_number)]
+                (team_role_list[row_number - 1], None, None) if team_role_list
+                else roles[(str(recipe["source_id"]), row_number)]
             )
             item_standard_name = standard_name(item["ingredient_name"])
             item_ref = ingredient_ref(item_standard_name) if item_standard_name in names else "null"
