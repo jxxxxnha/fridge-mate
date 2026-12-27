@@ -40,10 +40,11 @@ const row = (id, ingredient, quantity, unit) => ({
 const RECIPE = { title: "양파달걀볶음", image_url: null, servings: 1, source: "식품안전나라", steps: ["볶는다"] };
 const ROWS = [row(1, onion, 0.5, "개"), row(2, egg, 2, "개"), row(3, milk, 0.3, "L")];
 
-function clientFor(inventory, { recipe = RECIPE, rows = ROWS } = {}) {
+function clientFor(inventory, { recipe = RECIPE, rows = ROWS, links = [] } = {}) {
   const tables = {
     recipes: recipe,
     recipe_ingredients: rows,
+    my_recipe_ingredient_links: links,
     inventory,
     user_ingredient_prefs: [],
   };
@@ -164,4 +165,44 @@ test("양념은 사용량에 넣지 않고 있다는 것만 알린다", async ()
   const detail = await detailWith([stock(9, 100, "ml")], { rows });
   assert.deepEqual([detail.cookingIngredients, detail.hasSeasoning], [[], true]);
   assert.equal((await detailWith([])).hasSeasoning, false);
+});
+
+test("추천 카드가 부족으로 세는 재료는 상세에서도 부족한 재료다", async () => {
+  const unlinked = (id, raw_text, is_unmatched_seasoning) =>
+    ({ id, ingredient_id: null, raw_text, quantity: 10, unit: "g", is_optional: false, is_unmatched_seasoning, ingredient: null });
+  const rows = [unlinked(1, "한천 10g", false), unlinked(2, "치자 10g", null), unlinked(3, "맛술 10g", true)];
+  const split = ({ missing, unknown }) => [missing.map((item) => item.rawText), unknown.map((item) => item.rawText)];
+  assert.deepEqual(split(await detailWith([], { rows })), [["한천 10g", "치자 10g"], ["맛술 10g"]]);
+
+  // 직접 추가한 맛술은 냉장고에 있으면 보유, 없으면 부족이 아니라 기타 재료다
+  const links = [{ recipe_ingredient_id: 3, ingredient_id: 901, name: "맛술", category: "sauce" }];
+  assert.deepEqual(split(await detailWith([], { rows, links })), [["한천 10g", "치자 10g"], ["맛술 10g"]]);
+  const held = await detailWith([stock(901, 100, "ml")], { rows, links });
+  assert.deepEqual([held.have.map((item) => item.rawText), held.unknown], [["맛술 10g"], []]);
+});
+
+test("사전에 없는 재료를 이름이 같은 내 재료와 이어 보여 준다 (#303)", async () => {
+  const unlinked = (id, raw_text, quantity, unit) => ({ id, ingredient_id: null, raw_text, quantity, unit, is_optional: false, ingredient: null });
+  const rows = [row(1, egg, 1, "개"), unlinked(2, "인삼(50g)", 50, "g"), unlinked(3, "수삼 10g", 10, "g"), unlinked(4, "인삼(2뿌리)", 2, "뿌리")];
+  const link = (recipe_ingredient_id) => ({ recipe_ingredient_id, ingredient_id: 900, name: "인삼", category: "vegetable" });
+
+  const grams = await detailWith([stock(900, 100, "g")], { rows: rows.slice(0, 3), links: [link(2)] });
+  const ginseng = grams.have.find((item) => item.name === "인삼");
+  assert.deepEqual([ginseng.rawText, ginseng.needed, ginseng.held, ginseng.state], ["인삼(50g)", "50g", "100g", "enough"]);
+  const fresh = grams.missing.find((item) => item.rawText === "수삼 10g");
+  assert.deepEqual([fresh.state, fresh.needed, grams.unknown], ["unlisted", "10g", []]);
+  assert.deepEqual(grams.cookingIngredients, [{
+    ingredientId: 900, name: "인삼", mode: "quantity", unit: "g", quantity: 50, held: 100, stocks: [100], recipeAmount: "50g",
+  }]);
+
+  // 뿌리는 환산할 수 없어 "다 썼다"로만 처리한다
+  const roots = await detailWith([stock(900, 100, "g")], { rows: [rows[3]], links: [link(4)] });
+  assert.equal(roots.have[0].state, "present");
+  assert.deepEqual(roots.cookingIngredients, [{
+    ingredientId: 900, name: "인삼", mode: "all", recipeAmount: "2뿌리", heldAmount: "100g", stockCount: 1,
+  }]);
+
+  // 공식 재료와 이어진 행은 건드리지 않는다
+  const official = await detailWith([stock(1, 2, "개")], { rows: [rows[0]], links: [link(1)] });
+  assert.equal(official.have[0].name, "달걀");
 });

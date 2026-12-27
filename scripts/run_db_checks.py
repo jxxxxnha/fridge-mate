@@ -18,7 +18,7 @@ from apply_seed import target_matches
 
 ROOT = Path(__file__).resolve().parents[1]
 TESTS = ROOT / "supabase/tests"
-CHECKS = ["rls_check", "storage_check", "onboarding_check", "ingredient_prefs_check"]
+CHECKS = ["rls_check", "storage_check", "onboarding_check", "ingredient_prefs_check", "cooking_check"]
 TEST_EMAILS = ["test-a@example.com", "test-b@example.com"]
 
 SETUP_SQL = """begin;

@@ -129,6 +129,23 @@ test("미연결 필수 재료는 부족으로 세고 미연결 양념은 계산�
   assert.match(result.recipes[1].reason, /부족 재료 1개\(더덕\)/);
 });
 
+test("계산에서 빼는 양념은 직접 추가한 재료와 이어져도 세지 않는다 (#303)", () => {
+  const recipe = (ingredient_id) => ({ recipe_id: 1, ingredients: [
+    { ingredient_id: 1, is_optional: false },
+    { ingredient_id: 2, is_optional: false },
+    { ingredient_id, recipe_name: "맛술", is_unmatched_seasoning: true, is_optional: false },
+  ] });
+  const run = (ingredient_id, inventory) => recommendRecipes(input({
+    inventory, recipes: [recipe(ingredient_id)], ingredient_names: { 1: "달걀", 2: "양파", 900: "맛술" },
+  }), TODAY).recipes[0];
+
+  const before = run(null, [item(1)]);
+  assert.equal(before.coverage, 0.5);
+  // 맛술을 추가만 했을 때도, 냉장고에 넣었을 때도 추가하기 전과 같다
+  assert.deepEqual(run(900, [item(1)]), before);
+  assert.deepEqual(run(900, [item(1), item(900)]), before);
+});
+
 test("미연결 재료 때문에 가진 비율이 절반 미만이면 추천에서 뺀다", () => {
   const result = recommendRecipes(input({
     inventory: [item(1)],
@@ -297,6 +314,6 @@ test("견과류와 캔참치는 못 먹는 재료로 거를 수 있게 시드에
   ]) {
     const rows = seed.split("\n").filter((line) => line.includes(`, '${raw}', `));
     assert.ok(rows.length > 0, raw);
-    for (const row of rows) assert.ok(row.includes(`from public.ingredients where name = '${name}')`), row);
+    for (const row of rows) assert.ok(row.includes(`from public.ingredients where name = '${name}' and owner_id is null)`), row);
   }
 });

@@ -1,0 +1,47 @@
+{
+  "menus": [
+    {"name": "양배추 치즈전", "label": "양배추 치즈전", "search": "양배추.*치즈(계란|달걀)?전(?!자)|치즈양배추전"},
+    {"name": "집코바 닭다리살 볶음", "label": "집코바 닭다리살 볶음", "search": "집코바|지코바"},
+    {"name": "원팬 알리오올리오", "label": "원팬 알리오올리오", "search": "원팬.*(알리오|굴리오)올리오|알리오올리오.*원팬"},
+    {"name": "알배추 된장무침", "label": "알배추 된장무침", "search": "(?<!양)배추[^#]*된장무침"},
+    {"name": "햄 달걀말이밥", "label": "햄 달걀말이밥", "search": "(계란|달걀)말이밥|접어밥"},
+    {"name": "배추 굴찜", "label": "배추 굴찜", "search": "배추.*굴.*찜|굴.*배추.*찜"},
+    {"name": "고추기름 배추라면", "label": "고추기름 배추라면", "search": "(?<!양)배추라면"},
+    {"name": "두부 달걀찜", "label": "두부 달걀찜", "search": "(?<!순)두부(계란|달걀)찜"},
+    {"name": "바삭한 알배추전", "label": "바삭한 알배추전", "search": "(?<!양)배추전"},
+    {"name": "느타리 양송이 크림파스타", "label": "느타리 양송이 크림파스타", "search": "(버섯|양송이|머쉬룸).*크림.*파스타|크림버섯파스타"},
+    {
+      "name": "고추장 닭다리살 주물럭",
+      "label": "고추장 닭다리살 주물럭",
+      "include": ["EPV94ewozd8"],
+      "search": "주물럭|닭다리|닭갈비|닭.*고추장|고추장.*닭",
+      "exclude": {"UyTY3OWShN8": "치즈 닭갈비. 치즈가 들어가는 다른 요리"}
+    },
+    {
+      "name": "전자레인지 두부칩",
+      "label": "전자레인지 두부칩",
+      "include": ["NdR28feqF8U"],
+      "search": "두부(칩|과자|스낵|크래커)"
+    },
+    {
+      "name": "두부 양배추 토마토 카레",
+      "label": "두부 양배추 토마토 카레",
+      "include": ["py1p4V9pQjw"],
+      "search": "토마토.*카레|두부.*카레|양배추.*카레",
+      "exclude": {"-SgNHEyVn4U": "토마토 치킨 카레. 주재료가 닭고기"}
+    },
+    {
+      "name": "두유 양송이 크림파스타",
+      "label": "두유 양송이 크림파스타",
+      "include": ["Q_hQn3-wTU0"],
+      "search": "(두유|콩물).*파스타"
+    }
+  ],
+  "candidates": [
+    {"name": "고추장 닭다리살 주물럭", "menu": "고추장 닭다리살 주물럭", "source_id": "EPV94ewozd8", "video_checked": true},
+    {"name": "전자레인지 두부칩", "menu": "전자레인지 두부칩", "source_id": "NdR28feqF8U", "video_checked": true},
+    {"name": "두부 양배추 토마토 카레", "menu": "두부 양배추 토마토 카레", "source_id": "py1p4V9pQjw", "video_checked": true},
+    {"name": "두유 양송이 크림파스타", "menu": "두유 양송이 크림파스타", "source_id": "Q_hQn3-wTU0", "video_checked": true},
+    {"name": "미림 배추굴찜", "menu": "배추 굴찜", "source_id": null, "video_checked": false, "note": "대표 릴스의 링크가 없어 영상과 AI 제작 표시를 확인하지 못함"}
+  ]
+}

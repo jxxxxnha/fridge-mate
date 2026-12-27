@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { FridgeList, type FridgeItem } from "../fridge-list";
 import { FridgePrompt } from "../fridge-prompt";
 import { FridgeScreen } from "../fridge-screen";
+import { ShoppingSuggestions } from "./shopping-suggestions";
 
 // 내 냉장고 목록 (FRIDGE-1, DESIGN-3 시안 02-1). 냉장고 안과 실온 칸 장면의 [냉장고 | 실온 | 목록]과 홈의 메모에서 온다.
 // 상태가 있음(active)인 내 재료만 소비기한 가까운 순으로 보여 준다. 냉장·냉동·실온 재료를 한 번에 본다.
@@ -68,7 +69,7 @@ async function Inventory({ searchParams }: Pick<PageProps<"/fridge/list">, "sear
     supabase
       .from("inventory")
       .select(
-        "id, quantity, unit, expires_at, expires_source, storage_type, ingredients (name, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, ingredient_aliases (alias))",
+        "id, ingredient_id, quantity, unit, expires_at, expires_source, storage_type, ingredients (name, owner_id, category, is_basic_seasoning, is_always_available, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, ingredient_aliases (alias))",
         { count: "exact" },
       )
       .eq("user_id", user.id)
@@ -100,9 +101,15 @@ async function Inventory({ searchParams }: Pick<PageProps<"/fridge/list">, "sear
   });
 
   // 오늘은 서버에서 한 번 정해 넘긴다. 화면에서 다시 구하면 자정 무렵 서버와 하루 차이가 날 수 있다
+  const today = getTodayKST();
   return (
     <>
-      <FridgeList items={items} today={getTodayKST()} />
+      <FridgeList items={items} today={today} />
+      {items.length > 0 && (
+        <Suspense fallback={null}>
+          <ShoppingSuggestions inventory={result.data} today={today} />
+        </Suspense>
+      )}
       {/* 홈 화면에 추가할지(NOTI-6), 알림을 켤지(NOTI-3) 묻는다 */}
       <FridgePrompt hasItems={items.length > 0} />
     </>

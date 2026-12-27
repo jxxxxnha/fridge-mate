@@ -7,6 +7,7 @@ import { FlowScreen } from "@/components/flow-screen";
 import { IngredientThumb } from "@/components/ingredient/ingredient-thumb";
 import { getRecipeDetail, RecipeDetailUnauthorizedError, type DetailIngredient } from "@/lib/recipe-detail-data";
 import { CookingConfirmation } from "./cooking-confirmation";
+import { RecipeSource } from "./recipe-source";
 
 // 레시피 상세 (시안 09): 사진, 보유 재료, 부족한 재료, 조리 순서, 아래에 [요리 완료].
 
@@ -44,7 +45,8 @@ async function RecipeDetailContent({ params }: { params: Promise<{ id: string }>
 
   const facts = [
     detail.servings !== null && `${detail.servings}인분`,
-    detail.source && `레시피 출처 ${detail.source}`,
+    // SNS 레시피의 출처는 아래 RecipeSource가 채널명과 같이 보여 준다
+    !detail.sns && detail.source && `레시피 출처 ${detail.source}`,
   ].filter(Boolean);
 
   return (
@@ -62,6 +64,7 @@ async function RecipeDetailContent({ params }: { params: Promise<{ id: string }>
           <h1 className="text-2xl font-extrabold">{detail.title}</h1>
           {facts.length > 0 && <p className="mt-1 text-[13px] text-ink-sub">{facts.join(" · ")}</p>}
         </header>
+        {detail.sns && <RecipeSource sns={detail.sns} />}
         <IngredientSection title="보유 재료" items={detail.have} />
         <IngredientSection title="부족한 재료" items={detail.missing} />
         <IngredientSection title="기타 재료" items={detail.unknown} />
@@ -104,7 +107,7 @@ function IngredientSection({ title, items }: { title: string; items: readonly De
           const line = amountLine(item);
           return (
             <li key={item.id} className="flex min-h-14 items-center gap-3 border-b border-line py-2">
-              <IngredientThumb name={item.state === "unknown" ? null : item.name} />
+              <IngredientThumb name={item.state === "unknown" || item.state === "unlisted" ? null : item.name} />
               <span className="flex min-w-0 flex-1 flex-col gap-px">
                 <span className="text-[15px] font-semibold">
                   {/* 레시피에 적힌 원문 (설계 문서 6장). 사진과 보유 판정은 사전 이름과 번호를 쓴다 */}
@@ -113,7 +116,7 @@ function IngredientSection({ title, items }: { title: string; items: readonly De
                 </span>
                 {line && <span className="text-xs text-ink-sub tabular-nums">{line}</span>}
               </span>
-              {item.state === "unknown" ? null : item.state === "short" || item.state === "missing" ? (
+              {item.state === "unknown" ? null : item.state === "short" || item.state === "missing" || item.state === "unlisted" ? (
                 <span className="shrink-0 text-xs font-bold text-warn">부족</span>
               ) : (
                 <span className="shrink-0 text-xs font-bold text-main">보유</span>

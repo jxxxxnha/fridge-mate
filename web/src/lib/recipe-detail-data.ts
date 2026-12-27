@@ -2,6 +2,7 @@ import "server-only";
 
 import { formatAmount, roundAmount } from "@/lib/cooking-amount";
 import { getExpiryStatus, getTodayKST } from "@/lib/expiry";
+import { toRecipeSnsDetail, type RecipeSnsDetail } from "@/lib/recipe-social";
 import { convertToBase, type UnitConversion } from "@/lib/units";
 import { createClient } from "@/lib/supabase/server";
 
@@ -12,12 +13,15 @@ export type DetailIngredient = {
   optional: boolean;
   needed: string | null;
   held: string | null;
-  state: "enough" | "short" | "present" | "staple" | "water" | "missing" | "unknown";
+  /** unlisted는 사전에 없는 부족한 재료, unknown은 추천 카드가 세지 않는 재료(맛술)다 */
+  state: "enough" | "short" | "present" | "staple" | "water" | "missing" | "unlisted" | "unknown";
 };
 
 export type RecipeDetail = {
   title: string;
   imageUrl: string | null;
+  /** SNS 레시피의 채널명과 원본 영상 링크. 식약처 레시피는 null이다 */
+  sns: RecipeSnsDetail | null;
   servings: number | null;
   source: string | null;
   steps: string[];
@@ -130,22 +134,36 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
   if (!user) throw new RecipeDetailUnauthorizedError("로그인 필요");
 
   // 재료 사전과 환산표는 이 레시피에 쓰인 재료만 함께 읽는다. 표 전체를 읽으면 1000행에서 잘린다.
-  const [recipeResult, rowsResult, inventoryResult, prefsResult] = await Promise.all([
-    supabase.from("recipes").select("title, image_url, servings, source, steps").eq("id", id).maybeSingle(),
+  const [recipeResult, rowsResult, linksResult, inventoryResult, prefsResult] = await Promise.all([
+    supabase.from("recipes")
+      .select("title, image_url, servings, steps, source, source_id, social:recipe_social_metadata(video_url, channel_name, is_video_active)")
+      .eq("id", id).maybeSingle(),
     supabase.from("recipe_ingredients")
-      .select("id, ingredient_id, raw_text, quantity, unit, is_optional, alternative_group, alternative_group_minimum, ingredient:ingredients(id, name, category, is_basic_seasoning, is_always_available, ingredient_unit_conversions(ingredient_id, unit, amount, base_unit))")
+      .select("id, ingredient_id, raw_text, quantity, unit, is_optional, is_unmatched_seasoning, alternative_group, alternative_group_minimum, ingredient:ingredients(id, name, category, is_basic_seasoning, is_always_available, ingredient_unit_conversions(ingredient_id, unit, amount, base_unit))")
       .eq("recipe_id", id).order("id"),
+    // 사전에 없는 재료 가운데 내가 추가한 재료와 이름이 같은 것 (#303)
+    supabase.from("my_recipe_ingredient_links").select("recipe_ingredient_id, ingredient_id, name, category").eq("recipe_id", id),
     // 요리 완료(complete_cooking)가 재고를 빼는 순서로 읽는다
     supabase.from("inventory").select("id, ingredient_id, quantity, unit, expires_at").eq("user_id", user.id).eq("status", "active")
       .order("expires_at", { ascending: true, nullsFirst: false }).order("id"),
     supabase.from("user_ingredient_prefs").select("ingredient_id, kind").eq("user_id", user.id),
   ]);
-  const error = recipeResult.error ?? rowsResult.error ?? inventoryResult.error ?? prefsResult.error;
+  const error = recipeResult.error ?? rowsResult.error ?? linksResult.error ?? inventoryResult.error ?? prefsResult.error;
   if (error) throw new Error("레시피 상세 조회 실패", { cause: error });
   const recipe = recipeResult.data;
   if (!recipe) return null;
 
-  const rows = rowsResult.data ?? [];
+  const links = new Map((linksResult.data ?? []).map((link) => [link.recipe_ingredient_id, link]));
+  const rows = (rowsResult.data ?? []).map((row) => {
+    const link = row.ingredient_id === null ? links.get(row.id) : undefined;
+    if (!link || link.ingredient_id === null || link.name === null || link.category === null) return row;
+    // 추가한 재료는 기본 양념이 될 수 없고 환산표도 없다
+    const ingredient = {
+      id: link.ingredient_id, name: link.name, category: link.category,
+      is_basic_seasoning: false, is_always_available: false, ingredient_unit_conversions: [],
+    };
+    return { ...row, ingredient_id: link.ingredient_id, ingredient };
+  });
   const staples = new Set((prefsResult.data ?? []).filter((item) => item.kind === "staple").map((item) => item.ingredient_id));
   const conversions = rows.flatMap((row) => row.ingredient?.ingredient_unit_conversions ?? []) as UnitConversion[];
   const today = getTodayKST();
@@ -161,8 +179,11 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
   for (const row of rows) {
     const ingredient = row.ingredient;
     const base = { id: row.id, name: ingredient?.name ?? row.raw_text, rawText: row.raw_text, optional: row.is_optional, needed: amount(row.quantity, row.unit), held: null };
-    if (!ingredient || row.ingredient_id == null) {
-      unknown.push({ ...base, state: "unknown" });
+    // 추천 카드와 같은 기준이다. 사전에 없는 재료는 부족한 재료로 보고, 카드가 세지 않는 재료(맛술)만 따로 둔다
+    const uncounted = row.is_unmatched_seasoning === true;
+    if (!ingredient) {
+      if (uncounted) unknown.push({ ...base, state: "unknown" });
+      else missing.push({ ...base, state: "unlisted" });
       continue;
     }
     if (ingredient.is_always_available) {
@@ -176,7 +197,9 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
     }
     const stock = inventory.filter((item) => item.ingredient_id === ingredient.id);
     if (stock.length === 0) {
-      missing.push({ ...base, state: "missing" });
+      // 직접 추가한 맛술이 냉장고에 없을 때도 카드에는 부족으로 나오지 않는다
+      if (uncounted) unknown.push({ ...base, state: "unknown" });
+      else missing.push({ ...base, state: "missing" });
       continue;
     }
     if (!row.is_optional && ingredient.category !== "sauce") {
@@ -248,6 +271,7 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
   return {
     title: recipe.title,
     imageUrl: recipe.image_url,
+    sns: toRecipeSnsDetail(recipe, recipe.social),
     servings: recipe.servings,
     source: recipe.source?.trim() || null,
     steps: Array.isArray(recipe.steps) ? recipe.steps.filter((step): step is string => typeof step === "string").map(cleanStep) : [],

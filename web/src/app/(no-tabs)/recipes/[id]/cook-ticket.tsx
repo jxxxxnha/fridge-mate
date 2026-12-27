@@ -214,7 +214,7 @@ function UsedIngredient({ name, expiring }: { name: string; expiring: boolean })
         {photo ? (
           <Image src={photo} alt="" width={32} height={32} unoptimized className="size-8 object-contain" />
         ) : (
-          <span aria-hidden="true" className="text-base font-bold text-scene-initial">{name.slice(0, 1)}</span>
+          <span aria-hidden="true" className="text-base font-bold text-scene-initial">{Array.from(name)[0]}</span>
         )}
         {expiring && (
           <span className="absolute -top-1.5 -right-2 rounded-sm bg-door-warn px-1 py-px text-[9px] font-bold text-white">
