@@ -1,4 +1,5 @@
 import "server-only";
+import { APP_NAME } from "@/lib/app-info";
 
 import { formatAmount, roundAmount } from "@/lib/cooking-amount";
 import { getExpiryStatus, getTodayKST } from "@/lib/expiry";
@@ -23,6 +24,7 @@ export type RecipeDetail = {
   /** SNS 레시피의 채널명과 원본 영상 링크. 식약처 레시피는 null이다 */
   sns: RecipeSnsDetail | null;
   servings: number | null;
+  /** 화면에 보여 줄 출처 이름. 팀이 직접 쓴 레시피는 DB에 `team`으로 있어서 앱 이름으로 바꾼다 */
   source: string | null;
   steps: string[];
   have: DetailIngredient[];
@@ -304,7 +306,7 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
     imageUrl: recipe.image_url,
     sns: toRecipeSnsDetail(recipe, recipe.social),
     servings: recipe.servings,
-    source: recipe.source?.trim() || null,
+    source: recipe.source === "team" ? APP_NAME : recipe.source?.trim() || null,
     steps: Array.isArray(recipe.steps) ? recipe.steps.filter((step): step is string => typeof step === "string").map(cleanStep) : [],
     have: [...have.filter((item) => !groupedIds.has(item.id)), ...groupHave],
     missing: [...missing.filter((item) => !groupedIds.has(item.id)), ...groupMissing],

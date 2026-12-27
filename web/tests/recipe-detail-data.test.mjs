@@ -186,6 +186,12 @@ test("출처를 넘기고, 조리 순서의 마침표 뒤 각주 글자는 뺀�
   assert.deepEqual(detail.steps, ["노릇하게 볶는다.", "약한 불에 졸인다.", "170℃에서 굽는다.", "비타민 C를 넣는다"]);
 });
 
+test("팀이 쓴 레시피의 출처는 DB 값(team) 대신 앱 이름으로 넘긴다", async () => {
+  const detail = await detailWith([], { recipe: { ...RECIPE, source: "team", source_id: "pork-kimchi-jjigae" } });
+  assert.equal(detail.source, "냉마카세");
+  assert.equal(detail.sns, null);
+});
+
 test("사용량은 재고 단위로 채우고 보유량과 재고 줄별 양을 같이 넘긴다", async () => {
   const detail = await detailWith([stock(2, 1, "개", today), stock(2, 2, "개")]);
   assert.deepEqual(detail.cookingIngredients, [{
