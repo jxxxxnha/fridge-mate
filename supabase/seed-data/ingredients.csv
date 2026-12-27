@@ -308,3 +308,41 @@ name,category,default_unit,storage_type,shelf_life_fridge_days,shelf_life_freeze
 흑임자,sauce,g,room,,,365,USDA FoodKeeper #613 참깨 기반 보수값,false,false
 흰살생선,seafood,g,fridge,1,180,,USDA FoodKeeper #144 Lean fish,false,false
 흰후추,sauce,g,room,,,730,USDA FoodKeeper #238 분말향신료,false,false
+치킨스톡,sauce,g,room,,,365,SNS100 임시 추가,false,false
+우삼겹,meat,g,fridge,3,120,,SNS100 임시 추가 (소고기 유사),false,false
+청주,sauce,ml,room,,,365,SNS100 임시 추가,false,false
+돈가스소스,sauce,ml,fridge,180,,,SNS100 임시 추가,false,false
+고형카레,sauce,g,room,,,365,SNS100 임시 추가,false,false
+떡볶이양념소스,sauce,g,fridge,60,,,SNS100 임시 추가,false,false
+스위트콘,processed,g,room,5,,730,SNS100 임시 추가 (통조림 유사),false,false
+스테이크소스,sauce,ml,fridge,180,,,SNS100 임시 추가,false,false
+파스타면,grain_noodle,g,room,,,730,SNS100 임시 추가 (건면 유사),false,false
+콜라,beverage,ml,room,,,180,SNS100 임시 추가,false,false
+잎채소,vegetable,g,fridge,4,,,SNS100 임시 추가 (상추 유사),false,false
+메밀면,grain_noodle,g,room,,,365,SNS100 임시 추가,false,false
+페페론치노,sauce,g,room,,,365,SNS100 임시 추가 (건고추 유사),false,false
+칠리소스,sauce,ml,fridge,180,,,SNS100 임시 추가,false,false
+쇠고기등심,meat,g,fridge,3,120,,SNS100 임시 추가 (소고기 유사),false,false
+비트즙,vegetable,ml,fridge,7,90,,SNS100 임시 추가,false,false
+홀그레인머스타드,sauce,g,fridge,180,,,SNS100 임시 추가,false,false
+라임,fruit,개,fridge,14,,7,SNS100 임시 추가 (레몬 유사),false,false
+크루통,processed,g,room,,,90,SNS100 임시 추가,false,false
+휘핑크림,egg_dairy,ml,fridge,14,,,SNS100 임시 추가 (생크림 유사),false,false
+딸기잼,sauce,g,fridge,180,,,SNS100 임시 추가,false,false
+허니머스타드,sauce,g,fridge,180,,,SNS100 임시 추가,false,false
+핫소스,sauce,ml,room,,,365,SNS100 임시 추가,false,false
+마늘쫑,vegetable,g,fridge,7,90,,SNS100 임시 추가,false,false
+명란김,processed,g,room,,,90,SNS100 임시 추가,false,false
+사골곰탕,processed,g,room,3,180,365,SNS100 임시 추가 (레토르트),false,false
+미박앞다리살,meat,g,fridge,3,120,,SNS100 임시 추가 (돼지고기 유사),false,false
+쌍화탕,beverage,ml,room,,,365,SNS100 임시 추가,false,false
+수제비,grain_noodle,g,fridge,5,90,,SNS100 임시 추가,false,false
+열무김치,processed,g,fridge,30,,,SNS100 임시 추가 (김치 유사),false,false
+참소스,sauce,ml,fridge,180,,,SNS100 임시 추가,false,false
+매운갈비양념,sauce,g,fridge,180,,,SNS100 임시 추가,false,false
+후리가케,sauce,g,room,,,180,SNS100 임시 추가,false,false
+단무지,processed,g,fridge,30,,,SNS100 임시 추가,false,false
+만두,processed,g,freezer,3,180,,SNS100 임시 추가,false,false
+무순,vegetable,g,fridge,3,,,SNS100 임시 추가,false,false
+바게트,grain_noodle,g,room,,,3,SNS100 임시 추가,false,false
+짜장가루,sauce,g,room,,,365,SNS100 임시 추가,false,false
