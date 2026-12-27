@@ -118,6 +118,24 @@ exception
 end;
 $$;
 
+-- 관리자 권한으로 SQL 한 줄을 실행하고 'ok' 또는 오류 코드를 준다. 표의 제약에 걸리는지 볼 때 쓴다 (#289).
+-- 한 일은 항상 되돌린다
+create or replace function pg_temp.admin_try(q text)
+returns text
+language plpgsql
+as $$
+begin
+  execute q;
+  raise exception using errcode = 'P0001', message = '__admin_try_done__';
+exception
+  when others then
+    if sqlerrm = '__admin_try_done__' then
+      return 'ok';
+    end if;
+    return 'error ' || sqlstate;
+end;
+$$;
+
 create temp table rls_result (
   no serial,
   test text,
@@ -171,6 +189,12 @@ declare
   q_update text;
   q_delete text;
   q_error text;
+  s_rec bigint;
+  s_plain bigint;
+  s_col text;
+  s_before jsonb;
+  s_after jsonb;
+  s_recipe jsonb;
 begin
   select id::text into a from auth.users where email = 'test-a@example.com';
   select id::text into b from auth.users where email = 'test-b@example.com';
@@ -527,6 +551,84 @@ begin
     ('로그인 사용자가 레시피 고치기', 'denied', pg_temp.rls_try(a,
       $q$update public.recipes set title = 'x' where source = '__rls_test__'$q$));
 
+  -- SNS 레시피의 원본 영상 정보 (#289). 누구나 읽고, 추가·수정·삭제는 관리자만 한다.
+  -- s_rec은 영상 정보가 있는 레시피, s_plain은 없는 레시피다.
+  -- 두 레시피의 source_id가 '1'로 같아도 source가 달라서 들어간다
+  select id into s_plain from public.recipes where source = '__rls_test__';
+  insert into public.recipes (title, source, source_id) values ('__rls_test__두부칩', '__rls_test_sns__', '1')
+    returning id into s_rec;
+  insert into public.recipe_social_metadata (recipe_id, video_url, video_title, channel_name, reviewed_at, is_video_active)
+    values (s_rec, 'https://example.com/__rls_test__', '__rls_test__영상', '__rls_test__채널', '2026-12-26', true);
+
+  insert into rls_result (test, expected, actual)
+  select '영상 정보 기본값: 인기 꺼짐, 추천 켜짐, 게시일 빈칸', 'false,true,true',
+    concat_ws(',', m.is_trending::text, m.is_recommendable::text, (m.published_at is null)::text)
+  from public.recipe_social_metadata m where m.recipe_id = s_rec;
+  insert into rls_result (test, expected, actual) values
+    ('로그인 안 해도 영상 정보 읽힘', 'ok 1', pg_temp.rls_try('anon', format(
+      $q$select * from public.recipe_social_metadata where recipe_id = %s$q$, s_rec))),
+    ('로그인 사용자가 영상 정보 읽기', 'ok 1', pg_temp.rls_try(a, format(
+      $q$select * from public.recipe_social_metadata where recipe_id = %s$q$, s_rec))),
+    ('영상 정보가 없는 레시피도 같이 읽힘', 'ok 1', pg_temp.rls_try(a, format(
+      $q$select * from public.recipes r left join public.recipe_social_metadata m on m.recipe_id = r.id
+         where r.id = %s and m.recipe_id is null$q$, s_plain))),
+    -- 관리자는 똑같은 SQL이 되는데 사용자만 막히는지 같이 본다
+    ('관리자는 영상 정보 추가됨', 'ok', pg_temp.admin_try(format(
+      $q$insert into public.recipe_social_metadata (recipe_id, video_url, video_title, channel_name, reviewed_at, is_video_active)
+         values (%s, 'https://example.com/x', 'x', 'x', '2026-12-26', true)$q$, s_plain))),
+    ('로그인 사용자가 영상 정보 추가', 'denied', pg_temp.rls_try(a, format(
+      $q$insert into public.recipe_social_metadata (recipe_id, video_url, video_title, channel_name, reviewed_at, is_video_active)
+         values (%s, 'https://example.com/x', 'x', 'x', '2026-12-26', true)$q$, s_plain))),
+    ('로그인 사용자가 영상 정보 고치기', 'denied', pg_temp.rls_try(a, format(
+      $q$update public.recipe_social_metadata set is_trending = true where recipe_id = %s$q$, s_rec))),
+    ('로그인 사용자가 영상 정보 지우기', 'denied', pg_temp.rls_try(a, format(
+      $q$delete from public.recipe_social_metadata where recipe_id = %s$q$, s_rec))),
+    ('로그인 안 하면 영상 정보 추가 못 함', 'denied', pg_temp.rls_try('anon', format(
+      $q$insert into public.recipe_social_metadata (recipe_id, video_url, video_title, channel_name, reviewed_at, is_video_active)
+         values (%s, 'https://example.com/x', 'x', 'x', '2026-12-26', true)$q$, s_plain))),
+    ('로그인 안 하면 영상 정보 못 고침', 'denied', pg_temp.rls_try('anon', format(
+      $q$update public.recipe_social_metadata set is_trending = true where recipe_id = %s$q$, s_rec))),
+    ('로그인 안 하면 영상 정보 못 지움', 'denied', pg_temp.rls_try('anon', format(
+      $q$delete from public.recipe_social_metadata where recipe_id = %s$q$, s_rec))),
+    ('서버(service_role)는 영상 정보를 읽고 넣고 고치고 지움', 'true', (
+      has_table_privilege('service_role', 'public.recipe_social_metadata', 'select')
+      and has_table_privilege('service_role', 'public.recipe_social_metadata', 'insert')
+      and has_table_privilege('service_role', 'public.recipe_social_metadata', 'update')
+      and has_table_privilege('service_role', 'public.recipe_social_metadata', 'delete'))::text),
+    ('영상 정보 표에 행 단위 보안이 켜져 있음', 'true', (
+      select c.relrowsecurity::text from pg_class c where c.oid = 'public.recipe_social_metadata'::regclass));
+
+  -- 23505: 중복, 23503: 가리키는 레시피가 없음, 23502: 꼭 넣을 칸이 빔, 23514: 값 규칙에 안 맞음
+  insert into rls_result (test, expected, actual) values
+    ('같은 recipe_id로 영상 정보 두 번', 'error 23505', pg_temp.admin_try(format(
+      $q$insert into public.recipe_social_metadata (recipe_id, video_url, video_title, channel_name, reviewed_at, is_video_active)
+         values (%s, 'https://example.com/x', 'x', 'x', '2026-12-26', true)$q$, s_rec))),
+    ('없는 recipe_id로 영상 정보', 'error 23503', pg_temp.admin_try(
+      $q$insert into public.recipe_social_metadata (recipe_id, video_url, video_title, channel_name, reviewed_at, is_video_active)
+         values (-1, 'https://example.com/x', 'x', 'x', '2026-12-26', true)$q$)),
+    ('영상 링크 표시 여부를 안 넣음 (기본값 없음)', 'error 23502', pg_temp.admin_try(format(
+      $q$insert into public.recipe_social_metadata (recipe_id, video_url, video_title, channel_name, reviewed_at)
+         values (%s, 'https://example.com/x', 'x', 'x', '2026-12-26')$q$, s_plain))),
+    ('https가 아닌 영상 주소', 'error 23514', pg_temp.admin_try(format(
+      $q$update public.recipe_social_metadata set video_url = 'http://example.com/x' where recipe_id = %s$q$, s_rec))),
+    ('같은 출처와 원본 ID로 레시피 두 번', 'error 23505', pg_temp.admin_try(
+      $q$insert into public.recipes (title, source, source_id) values ('__rls_test__중복', '__rls_test_sns__', '1')$q$));
+
+  -- 인기 해제, 링크 비활성화, 추천 중지를 하나씩 한다. 매번 셋 다 켠 상태에서 시작해서,
+  -- 바꾼 칸만 false가 되고 나머지 칸과 recipes 행(recipes.is_recommendable 포함)은 그대로인지 본다
+  select to_jsonb(r) into s_recipe from public.recipes r where r.id = s_rec;
+  foreach s_col in array array['is_trending', 'is_video_active', 'is_recommendable'] loop
+    update public.recipe_social_metadata set is_trending = true, is_video_active = true, is_recommendable = true
+      where recipe_id = s_rec;
+    select to_jsonb(m) into s_before from public.recipe_social_metadata m where m.recipe_id = s_rec;
+    execute format('update public.recipe_social_metadata set %I = false where recipe_id = %s', s_col, s_rec);
+    select to_jsonb(m) into s_after from public.recipe_social_metadata m where m.recipe_id = s_rec;
+    insert into rls_result (test, expected, actual)
+    select s_col || '만 끄면 다른 값은 그대로', 'true',
+      (s_after = s_before || jsonb_build_object(s_col, false) and to_jsonb(r) = s_recipe)::text
+    from public.recipes r where r.id = s_rec;
+  end loop;
+
   -- 규칙이 하나도 없는 표가 없다
   insert into rls_result (test, expected, actual)
   select '규칙 없는 표 없음', 'ok 0', 'ok ' || count(*)
@@ -540,7 +642,10 @@ begin
   delete from public.user_ingredient_prefs where ingredient_id = ing;
   delete from public.push_subscriptions where endpoint = 'https://__rls_test__';
   delete from public.event_logs where event_name = '__rls_test__' and user_id = a::uuid;
-  delete from public.recipes where source = '__rls_test__';
+  delete from public.recipes where source in ('__rls_test__', '__rls_test_sns__');
+  insert into rls_result (test, expected, actual)
+  select '레시피를 지우면 영상 정보도 지워짐', '0', count(*)::text
+  from public.recipe_social_metadata m where m.recipe_id = s_rec;
   delete from public.ingredients where id = ing;
   if made_a then delete from public.profiles where id = a::uuid; end if;
   if made_b then delete from public.profiles where id = b::uuid; end if;
