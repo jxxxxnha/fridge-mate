@@ -221,11 +221,16 @@ function Feed({
   }, [cards]);
 
   // 상세가 아닌 화면에서 저장하고 뒤로 와도 보던 카드로 돌아오게 적어 둔다.
-  // 화면을 떠날 때 useLayoutEffect가 먼저 정리돼서, 다음 화면의 방문 기록에 적는 일이 없다
+  // 뒤로 가기는 방문 기록이 먼저 바뀌고 화면이 나중에 바뀐다. 그 사이 다른 화면의 기록에 적지 않게 멈춘다
   useLayoutEffect(() => {
     const seen = cards.slice(0, current + 1);
     const timer = setTimeout(() => saveSeenCards(seen), SAVE_DELAY_MS);
-    return () => clearTimeout(timer);
+    const cancel = () => clearTimeout(timer);
+    window.addEventListener("popstate", cancel);
+    return () => {
+      cancel();
+      window.removeEventListener("popstate", cancel);
+    };
   }, [cards, current]);
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
