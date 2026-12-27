@@ -247,6 +247,6 @@ test("견과류와 캔참치는 못 먹는 재료로 거를 수 있게 시드에
   ]) {
     const rows = seed.split("\n").filter((line) => line.includes(`, '${raw}', `));
     assert.ok(rows.length > 0, raw);
-    for (const row of rows) assert.ok(row.includes(`from public.ingredients where name = '${name}')`), row);
+    for (const row of rows) assert.ok(row.includes(`from public.ingredients where name = '${name}' and owner_id is null)`), row);
   }
 });

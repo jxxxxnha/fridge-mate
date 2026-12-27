@@ -223,6 +223,8 @@ class SqlTest(unittest.TestCase):
         self.assertIn("on conflict (source, source_id) do nothing", sql)
         # 인기 표시는 끄고, 영상 링크와 추천은 켠다.
         self.assertIn("'2026-12-01'::date, '2026-12-26'::date, false, true, true", sql)
+        # 사용자가 추가한 같은 이름의 재료에 잇지 않는다 (#303).
+        self.assertIn("where name = wanted and owner_id is null;", sql)
 
     def test_text_is_escaped(self):
         sql = sql_for(audit([entry(recipe={"title": "엄마's 두부", "steps": ["'); drop table recipes; --"]},
