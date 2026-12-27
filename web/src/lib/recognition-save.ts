@@ -6,6 +6,7 @@ import { isUnit, isValidDate, MAX_QUANTITY, toStoredAmount } from "@/lib/manual-
 import type { RecognitionItem, RecognitionResult } from "@/lib/recognition-result"
 import type { DictionaryIngredient } from "@/lib/recognition-transform"
 import type { Unit } from "@/lib/units"
+import type { ExistingMatch, MergeChoice } from "@/lib/batch-merge"
 
 /** 확인 화면이 보내는 재료 하나. 사용자가 확정한 값이다 */
 export type SaveItemInput = {
@@ -21,10 +22,15 @@ export type SaveItemInput = {
   expires_source: "package" | "estimated" | "user" | null
 }
 
-/** 저장 요청 본문: { recognition_id, items } */
+/** 저장 요청 본문: { recognition_id, items, choices } */
 export type SaveRequest = {
   recognition_id: number
   items: SaveItemInput[]
+  /**
+   * "이미 있는 재료" 창에서 고른 것 (lib/batch-merge.ts). 처음 누를 때는 없다(null).
+   * 서버가 물을 재료를 찾아 needs_choice로 돌려주면, 화면이 창으로 묻고 고른 것을 붙여 다시 보낸다
+   */
+  choices: MergeChoice[] | null
 }
 
 /** 저장 서버(api/recognitions/save)가 화면에 돌려주는 값 */
@@ -35,6 +41,12 @@ export type SaveResponse =
       status: "saved" | "already_saved"
       /** 방금 냉장고에 넣은 재료 수. already_saved면 없다 */
       inventory_count?: number
+    }
+  | {
+      ok: true
+      /** 아직 저장하지 않음. 냉장고에 이미 있는 재료가 있어서 "이미 있는 재료" 창으로 물어야 한다 */
+      status: "needs_choice"
+      matches: ExistingMatch[]
     }
   | {
       ok: false
@@ -58,6 +70,8 @@ export type RecognitionItemRow = {
 
 /** save_recognition의 p_inventory 한 줄 */
 export type InventoryRow = {
+  /** 양을 더할 냉장고 묶음 번호. 사용자가 [기존 재료에 더하기]를 고른 재료만 있다 */
+  merge_into?: number
   ai_index: number | null
   ingredient_id: number
   quantity: number
@@ -94,7 +108,7 @@ const EXPIRES_SOURCES = ["package", "estimated", "user"] as const
  */
 export function parseSaveRequest(body: unknown, today: string): SaveRequest | null {
   if (typeof body !== "object" || body === null) return null
-  const { recognition_id, items } = body as Record<string, unknown>
+  const { recognition_id, items, choices } = body as Record<string, unknown>
   if (!isPositiveInt(recognition_id)) return null
   if (!Array.isArray(items) || items.length === 0 || items.length > MAX_SAVE_ITEMS) return null
 
@@ -110,7 +124,27 @@ export function parseSaveRequest(body: unknown, today: string): SaveRequest | nu
     }
     parsed.push(item)
   }
-  return { recognition_id, items: parsed }
+  const parsedChoices = parseChoices(choices, parsed.length)
+  if (parsedChoices === undefined) return null
+  return { recognition_id, items: parsed, choices: parsedChoices }
+}
+
+/** 없으면 null, 맞으면 그 값, 틀리면 undefined. 재료 순서는 items 안이고 한 번씩만 온다 */
+function parseChoices(value: unknown, itemCount: number): MergeChoice[] | null | undefined {
+  if (value === undefined || value === null) return null
+  if (!Array.isArray(value) || value.length > itemCount) return undefined
+  const seen = new Set<number>()
+  const parsed: MergeChoice[] = []
+  for (const raw of value) {
+    if (typeof raw !== "object" || raw === null) return undefined
+    const { index, merge_into } = raw as Record<string, unknown>
+    if (!Number.isInteger(index) || (index as number) < 0 || (index as number) >= itemCount) return undefined
+    if (seen.has(index as number)) return undefined
+    if (merge_into !== null && !isPositiveInt(merge_into)) return undefined
+    seen.add(index as number)
+    parsed.push({ index: index as number, merge_into: merge_into as number | null })
+  }
+  return parsed
 }
 
 function parseItem(value: unknown, today: string): SaveItemInput | null {

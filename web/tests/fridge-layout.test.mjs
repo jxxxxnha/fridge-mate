@@ -254,4 +254,17 @@ test("방금 등록한 재료는 넣은 지 10분 안인 재료만 고른다", (
   ];
   assert.deepEqual([...recentItemIds(rows, now)], [1, 2, 3]);
   assert.deepEqual([...recentItemIds([], now)], []);
+  // 이미 있는 묶음에 양을 더한 재료도 방금 등록한 것이다 (고친 때 updated_at)
+  assert.deepEqual(
+    [
+      ...recentItemIds(
+        [
+          { id: 6, created_at: at(60 * 24), updated_at: at(1) },
+          { id: 7, created_at: at(60 * 24), updated_at: at(30) },
+        ],
+        now,
+      ),
+    ],
+    [6],
+  );
 });

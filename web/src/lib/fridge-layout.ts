@@ -309,11 +309,15 @@ export function pourTiming(items: readonly PlacedItem[]): PourTiming {
  */
 export const NEW_ITEM_WINDOW_MS = 10 * 60 * 1000;
 
-/** 방금 등록한 재료의 번호. 넣은 때(created_at)가 now부터 NEW_ITEM_WINDOW_MS 안인 재료다. 장면에서 튀어나온다 */
-export function recentItemIds<T extends { id: number; created_at: string }>(
+/**
+ * 방금 등록한 재료의 번호. 넣은 때(created_at)나 고친 때(updated_at)가 now부터 NEW_ITEM_WINDOW_MS 안인 재료다. 장면에서 튀어나온다.
+ * 고친 때도 보는 것은 이미 있는 묶음에 양을 더한 재료도 방금 등록한 것이라서다 (save_manual_entry, save_recognition)
+ */
+export function recentItemIds<T extends { id: number; created_at: string; updated_at?: string }>(
   rows: readonly T[],
   now: Date = new Date(),
 ): Set<number> {
   const since = now.getTime() - NEW_ITEM_WINDOW_MS;
-  return new Set(rows.filter((row) => Date.parse(row.created_at) >= since).map((row) => row.id));
+  const touched = (row: T) => Math.max(Date.parse(row.created_at), row.updated_at ? Date.parse(row.updated_at) : 0);
+  return new Set(rows.filter((row) => touched(row) >= since).map((row) => row.id));
 }

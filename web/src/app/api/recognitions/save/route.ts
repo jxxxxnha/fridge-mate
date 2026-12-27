@@ -2,17 +2,22 @@
 // 확인 화면(ADD-5)에서 저장을 누르면 인식된 품목(recognition_items)과 냉장고 재료(inventory)를 한 번에 저장한다.
 // 영수증 등록 흐름(설계 문서 4장)의 9번이다. 실제 저장은 DB 함수 save_recognition이 트랜잭션 하나로 한다.
 //
-// 받는 본문: { recognition_id, items } (lib/recognition-save.ts의 SaveRequest)
+// 받는 본문: { recognition_id, items, choices } (lib/recognition-save.ts의 SaveRequest)
 //   + 기록용 { flow_id, recognition_wait_ms } (LOG-3). 없거나 틀려도 저장은 막지 않는다
 // 돌려주는 값: lib/recognition-save.ts의 SaveResponse
 //
 // recognition_items에는 화면이 보낸 값이 아니라 recognitions에 저장해 둔 AI 원본을 넣는다.
 // AI가 처음 준 결과와 사용자가 고친 결과(inventory)를 비교해 인식 정확도를 재기 위해서다 (설계 문서 5장).
+//
+// 같은 재료 묶음 (lib/batch-merge.ts): 저장하기 전에 넣을 재료마다 냉장고에 더할 수 있는 묶음이 있는지 찾는다.
+// 있는데 화면이 고른 것(choices)이 없거나 지금과 맞지 않으면, 저장하지 않고 needs_choice로 그 재료들을 돌려준다.
+// 화면은 "이미 있는 재료" 창으로 묻고 고른 것을 붙여 다시 보낸다
 
 import { revalidatePath } from "next/cache"
 import { after } from "next/server"
 import { isAuthRetryableFetchError } from "@supabase/supabase-js"
 
+import { findExistingMatches, resolveChoices, type ExistingMatch } from "@/lib/batch-merge"
 import { flowIdOrNew, recordEvent, waitMsOrNull } from "@/lib/event-log"
 import { getTodayKST } from "@/lib/expiry"
 import { parseRecognitionResult } from "@/lib/recognition-result"
@@ -20,6 +25,7 @@ import {
   buildInventoryRows,
   buildRecognitionItemRows,
   parseSaveRequest,
+  type InventoryRow,
   type SaveResponse,
 } from "@/lib/recognition-save"
 import { transformRecognition, type DictionaryIngredient } from "@/lib/recognition-transform"
@@ -51,6 +57,7 @@ const DB_ERROR_REASON: Record<string, FailureReason> = {
   // 표의 check 조건 위반 (수량, 보관 위치 등). 위에서 검사하므로 보통은 오지 않는다
   "23514": "bad_request",
   "23503": "bad_request",
+  // FM409 merge_target_changed는 아래에서 한 번 다시 정해 본다. 그래도 나면 오류다
 }
 
 export async function POST(request: Request) {
@@ -133,11 +140,46 @@ export async function POST(request: Request) {
     return fail("bad_request")
   }
 
-  const { data, error } = await supabase.rpc("save_recognition", {
-    p_recognition_id: input.recognition_id,
-    p_items: itemRows as unknown as Json,
-    p_inventory: inventory.rows as unknown as Json,
-  })
+  // 이미 저장한 기록이면 묻지 않는다 (저장은 됐는데 응답을 못 받고 다시 누른 경우). DB 함수가 already_saved를 돌려준다
+  const saved = await supabase
+    .from("recognition_items")
+    .select("id", { count: "exact", head: true })
+    .eq("recognition_id", input.recognition_id)
+  if (saved.error) {
+    console.error("저장: 인식 품목 읽기 실패", saved.error)
+    return fail("error")
+  }
+
+  // 더할 묶음을 정한다. 물어야 하는데 고른 것이 없거나 지금 냉장고와 맞지 않으면 저장하지 않고 묻는 응답을 돌려준다
+  const choices = input.choices
+  const planRows = async (): Promise<InventoryRow[] | Response> => {
+    if (saved.count) return inventory.rows
+    const matches = await existingMatches(supabase, user.id, inventory.rows, today)
+    if (!matches) return fail("error")
+    const merges = resolveChoices(matches, choices)
+    if (!merges) return needsChoice(matches)
+    return inventory.rows.map((row, index) => {
+      const target = merges.get(index)
+      return target === undefined ? row : { ...row, merge_into: target }
+    })
+  }
+  const saveRows = (rows: InventoryRow[]) =>
+    supabase.rpc("save_recognition", {
+      p_recognition_id: input.recognition_id,
+      p_items: itemRows as unknown as Json,
+      p_inventory: rows as unknown as Json,
+    })
+
+  let rows = await planRows()
+  if (rows instanceof Response) return rows
+  let { data, error } = await saveRows(rows)
+  if (error?.code === "FM409") {
+    // 고른 묶음이 그사이 바뀌었다 (다른 기기에서 다 먹음, 자정이 지나 기한이 지남 등). 아무것도 저장되지 않았다.
+    // 지금 냉장고로 한 번 더 정한다. 고른 것이 그대로 맞으면 바로 저장하고, 더할 묶음이 바뀌었으면 다시 묻는다
+    rows = await planRows()
+    if (rows instanceof Response) return rows
+    ;({ data, error } = await saveRows(rows))
+  }
   if (error) {
     const reason = DB_ERROR_REASON[error.code] ?? "error"
     console.error("저장: save_recognition 실패", error.code, error.message)
@@ -174,4 +216,30 @@ export async function POST(request: Request) {
     status: "saved",
     inventory_count: itemCount,
   } satisfies SaveResponse)
+}
+
+function needsChoice(matches: ExistingMatch[]) {
+  return Response.json({ ok: true, status: "needs_choice", matches } satisfies SaveResponse)
+}
+
+/** 넣을 재료 중 냉장고에 더할 수 있는 묶음이 있는 재료. 읽지 못하면 null */
+async function existingMatches(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  rows: readonly InventoryRow[],
+  today: string,
+): Promise<ExistingMatch[] | null> {
+  // 사용자별 행은 RLS에 더해 user_id로 한 번 더 제한한다. 영수증 한 장의 재료 종류라 한 번에 읽힌다
+  const { data, error } = await supabase
+    .from("inventory")
+    .select("id, ingredient_id, storage_type, unit, quantity, expires_at")
+    .eq("user_id", userId)
+    .eq("status", "active")
+    .in("ingredient_id", [...new Set(rows.map((row) => row.ingredient_id))])
+    .order("id")
+  if (error) {
+    console.error("저장: 냉장고 재료 읽기 실패", error)
+    return null
+  }
+  return findExistingMatches(rows, data, today)
 }

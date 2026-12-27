@@ -66,7 +66,7 @@ export async function SceneItems({ place, searchParams }: { place: ScenePlace; s
     supabase
       .from("inventory")
       .select(
-        "id, ingredient_id, expires_at, storage_type, quantity, unit, created_at, ingredients (name, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days)",
+        "id, ingredient_id, expires_at, storage_type, quantity, unit, created_at, updated_at, ingredients (name, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days)",
         { count: "exact" },
       )
       .eq("user_id", user.id)
