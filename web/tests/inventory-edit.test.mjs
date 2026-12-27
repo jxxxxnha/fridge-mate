@@ -5,7 +5,7 @@ import test from "node:test";
 import { createLoader } from "./load-module.mjs";
 
 const load = createLoader();
-const { buildInventoryUpdate, changeQuantityUnit } = load("lib/inventory-edit");
+const { buildInventoryUpdate, changeQuantityUnit, toQuantityText } = load("lib/inventory-edit");
 
 const shelfLife = { shelf_life_fridge_days: 7, shelf_life_freezer_days: 300, shelf_life_room_days: null };
 const current = {
@@ -40,6 +40,10 @@ test("수량에 0, 음수, 글자를 넣거나 단위를 틀리면 막는다", (
   assert.deepEqual(edit({ quantity: "0" }).errors, { quantity: "0보다 커야 함" });
   assert.deepEqual(edit({ quantity: "-1" }).errors, { quantity: "0보다 커야 함" });
   assert.deepEqual(edit({ quantity: "두 개" }).errors, { quantity: "숫자가 아님" });
+  // 화면은 친 글자를 이 함수로 거른 뒤 보낸다. 글자만 쳤는데 빈칸이 되면 원래 수량이 지워진 채 저장된다
+  for (const typed of ["조금", "두 개", "-", "."]) {
+    assert.deepEqual(edit({ quantity: toQuantityText(typed) }).errors, { quantity: "숫자가 아님" }, typed);
+  }
   assert.deepEqual(edit({ quantity: "0.0000004", unit: "kg" }).errors, { quantity: "너무 작음" });
   assert.deepEqual(edit({ unit: "근" }).errors, { unit: "단위 목록에 없음" });
 });
