@@ -4,8 +4,11 @@
 // 냉장고 안이 준비되면(markSceneReady, scene-pager.tsx) 연다. 데이터가 늦어도 1초 뒤에는 연다.
 // 움직임 줄이기를 켠 사용자에게는 문을 덮지 않고 바로 냉장고 안을 보여 준다
 
-/** 시안 그림(390 × 844)에서 위 문과 아래 문이 나뉘는 높이 (시안 fridge-motion.css의 .fm-door.top) */
-const DOOR_SPLIT = 326;
+/**
+ * 시안 그림(390 × 844)에서 위 문과 아래 문이 나뉘는 높이. 문 그림(door-closed.webp)의 문 틈 가운데다.
+ * 시안 v7 홈은 문 그림을 조금 키워 깔아서 문 틈이 326(시안 fridge-motion.css의 .fm-door.top)에서 344로 내려왔다
+ */
+const DOOR_SPLIT = 344;
 const PICTURE_WIDTH = 390;
 const PICTURE_HEIGHT = 844;
 /** 문이 닫힌 채 보이는 가장 짧은 시간 (시안 250ms) */

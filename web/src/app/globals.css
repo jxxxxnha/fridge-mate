@@ -126,8 +126,8 @@
   --drop-shadow-magnet: 0 4px 4px rgb(0 0 0 / 24%);
   --drop-shadow-shot: 0 14px 16px rgb(0 0 0 / 30%); /* 분석 중 화면의 찍은 사진 */
   --shadow-scan: 0 0 14px 4px rgb(70 124 26 / 45%); /* 분석 중 화면의 초록 스캔 선 */
-  /* 홈의 [냉장고 열기] (DESIGN-4 시안) */
-  --shadow-door: 0 8px 18px rgb(0 0 0 / 18%);
+  /* 홈의 [냉장고 열기] (시안 v7. 초록 버튼의 윗면 빛과 초록 그늘) */
+  --shadow-door: inset 0 1px 0 rgb(255 255 255 / 22%), 0 10px 20px -8px rgb(40 80 20 / 55%);
   /* 냉장고 안 장면의 재료 그림, 그림 없는 재료의 원, [요리하러 가기] (DESIGN-4 시안 02) */
   --drop-shadow-item: 0 6px 6px rgb(0 0 0 / 18%);
   --shadow-item: 0 6px 8px rgb(0 0 0 / 12%);
