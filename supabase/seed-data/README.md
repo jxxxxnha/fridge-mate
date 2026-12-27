@@ -4,11 +4,11 @@
 
 `all-recipes.json`은 `python3 scripts/prepare_all_recipe_seed.py`로 로컬 식약처 원본 `scripts/output/recipes/`에서 만든 전체 1,156개 레시피 메타데이터다. 재료는 DATA-7의 `all-recipe-ingredients.json`을 사용한다. 기존 50개 샘플 `recipes.json`은 보존한다.
 
-`python3 scripts/build_seed.py`는 DATA-8 식재료·연결표, DATA-9 별명, DATA-11 환산표와 DATA-10의 `recipe-ingredient-embedding-decisions.csv`를 합쳐 `supabase/seed.sql`을 만든다. Windows에서는 `python3` 대신 `python` 또는 `py`를 쓴다. 명시적 연결표를 먼저 적용하고, 그 밖에는 DATA-9 별명 사전의 이름(공백·영문 대소문자 무시)과 DATA-10에서 사람이 확정한 `connect` 결정만 연결한다. `pending`은 연결하지 않으며, 알 수 없는 재료의 `ingredient_id`는 `null`로 남긴다. 원문 `raw_text`는 변경하지 않는다.
+`python3 scripts/build_seed.py`는 DATA-8 식재료·연결표, DATA-9 별명, DATA-11 환산표와 DATA-10의 `recipe-ingredient-embedding-decisions.csv`를 합쳐 `supabase/seed.sql`을 만든다. Windows에서는 `python3` 대신 `python` 또는 `py`를 쓴다. 명시적 연결표를 먼저 적용하고, 그 밖에는 DATA-9 별명 사전의 이름(공백·영문 대소문자 무시)과 DATA-10에서 사람이 확정한 `connect` 결정만 연결한다. `pending`과 사람이 미연결로 확정한 `unmatched`는 연결하지 않으며, 알 수 없는 재료의 `ingredient_id`는 `null`로 남긴다. 원문 `raw_text`는 변경하지 않는다. 미연결 양념 판정은 `recipe-ingredient-unmatched-seasonings.csv`에 기록하고, 시드의 `recipe_name`과 `is_unmatched_seasoning`에 반영한다. 분류하지 않은 이름의 양념 여부는 `null`이다. 제목, 조리 도구, 깨진 글자처럼 재료가 아닌 줄은 `recipe-ingredient-non-ingredients.csv`에 이유와 함께 적고, 추천 계산에서 빠지도록 같은 `is_unmatched_seasoning` 칸을 `true`로 넣는다.
 
 SQL은 식재료 이름과 레시피 `(source, source_id)`로 upsert하므로 기존 번호를 유지한다. 레시피 재료 행은 해당 레시피 범위에서 다시 작성해 두 번 적용해도 행 수가 늘지 않는다. 개발용 DB 시험 데이터와 사용자 냉장고 행은 삭제하지 않는다.
 
-식약처 원본의 재료 칸이 빈 691·692·831번과 목록 기호만 있는 799번은 재료 행이 0개인 채 원본 레시피를 보존한다. 상세 화면의 재료 칸은 비어 보인다. 234번은 재료 4개 중 `통마늘`만 별명 사전으로 `마늘`에 연결되고 나머지 3개는 미연결이다. 미연결 재료는 현재 추천 계산에서 빠지므로 보유 비율이나 못 먹는 재료 필터를 실제보다 낙관적으로 만들 수 있다. 베타 전에 이 위험을 검토해야 한다.
+식약처 원본의 재료 칸이 빈 691·692·831번과 목록 기호만 있는 799번은 재료 행이 0개인 채 원본 레시피를 보존한다. 상세 화면의 재료 칸은 비어 보인다. 234번은 재료 4개 중 `통마늘`만 별명 사전으로 `마늘`에 연결되고 나머지 3개는 미연결이다. 미연결 필수 재료는 추천에서 항상 부족한 재료로 센다. 사전 번호가 없어 제외 재료 설정에서는 아직 판단할 수 없다.
 
 `aliases.csv`는 `alias,ingredient_name` 두 칸으로 된 별명 샘플이다. `ingredient_name`은 `ingredients.csv`의 `name`과 같은 표준 이름이며 DB 칸이 아니다. DATA-6에서 표준 이름으로 `ingredients.id`를 찾아 `ingredient_aliases.alias`와 `ingredient_aliases.ingredient_id`에 적재한다. `ingredient_aliases.id`는 DB가 만든다. 레시피 데이터에서 합의한 `파` → `대파`, 일반 `홍고추`·`청고추` → `고추`, `크래미` → `게맛살` 기준을 적용했다. 전체 별명 사전은 Layer 2에서 채운다.
 
@@ -35,6 +35,16 @@ I1020은 원재료와 가공품을 같은 이름으로 기록한 행이 있다. 
 체리, 취나물, 치즈, 치커리, 카레가루, 칵테일새우, 캐슈넛, 케일, 콩가루, 콩기름, 콩나물, 크림치즈, 키위, 타임, 토마토,
 토마토페이스트, 톳나물, 통후추, 튀김가루, 파마산치즈, 파슬리, 파슬리가루, 파인애플, 파프리카가루, 판젤라틴, 포도, 피망, 피클링스파이스, 함초가루, 햄,
 현미, 호두, 호박씨, 홍합, 화이트와인, 후춧가루, 흰후추.
+
+## 레시피 재료 역할 제안
+
+`alternative_group`이 같으면 같은 레시피의 대체 재료다. `alternative_group_minimum`이 비어 있으면 하나, 숫자가 있으면 그 종류 수만큼 필요하다. [직접 읽고 판정한 레시피](recipe-ingredient-reviewed-roles.csv)의 결과가 자동 규칙보다 우선한다. 처음 검토한 10개 레시피의 [별도 검토표](recipe-role-pilot-10-review.csv)도 보존한다.
+
+`recipe-ingredient-role-proposals.csv`는 전체 레시피 재료의 필수(`core`)·보조(`support`) 제안과 근거를 담는다. 빈 `proposed_role`은 원본 누락·불일치나 표현 불가능한 대체 조건 때문에 판정을 보류한 행이다. 행의 `reason`을 확인한다. `python3 scripts/propose_recipe_ingredient_roles.py`로 다시 만든다. 재료 원문이나 순서가 바뀌면 이 파일을 다시 만들고 검토한다. 초기 마이그레이션 SQL은 `python3 scripts/build_recipe_ingredient_roles_migration.py`로 이 파일에서 만든다. 이미 적용한 마이그레이션은 다시 만들지 않는다.
+
+팀 레시피의 역할은 위 CSV가 아니라 `team-recipes.json`의 재료마다 `ingredient_role`로 적는다. 한 레시피에 적기 시작하면 모든 재료에 적고, 필수가 하나 이상 있어야 한다. 아직 검토하지 않은 레시피는 이 칸을 넣지 않는다.
+
+`recipe-ingredient-role-sample-100.csv`는 서로 다른 레시피에서 뽑은 100행의 사람 검토용 표본이다. `ai_role`을 확인하고 `review_role`, `review_note`를 채운다. 이 표본에는 필수 55행, 보조 35행, 보류 10행이 포함된다. 표본에서 수정한 값은 전체 판정 파일에 자동 반영되지 않는다.
 
 # DATA-2 레시피 50개
 

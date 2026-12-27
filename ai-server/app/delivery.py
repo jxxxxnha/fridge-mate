@@ -203,13 +203,27 @@ def _is_order_capture(text: str) -> bool:
     return order > 2 * receipt
 
 
+def is_plain_receipt(text: str) -> bool:
+    """영수증에만 있는 말이 있고 주문내역에 나오는 말은 하나도 없는지.
+
+    영수증 규칙(app/receipt_rules/)을 써도 되는지 볼 때 쓴다 (#282). 규칙은 주문내역 캡처로 시험한 적이 없다.
+    _is_order_capture와 달리 헷갈리면 아니라고 한다. drop_delivery_info를 거치기 전 글자로 봐야 한다. 거치고 나면
+    주문내역에 나오는 말이 배송 정보 줄과 같이 빠진다.
+    """
+    return any(sign.search(text) for sign in _RECEIPT_SIGNS) and not any(sign.search(text) for sign in _ORDER_SIGNS)
+
+
 def _is_item(text: str) -> bool:
     return bool(_PRICE.search(text) or _UNIT.search(text) or _TAIL.search(text) or _BUNDLE.search(text))
 
 
 def _is_price_row(line: str) -> bool:
-    """윗줄이 상품 이름일 때 오는 줄 (1,500원 / 300g, 2개 / 수량 1개)."""
-    return bool(re.match(r"\W*(?:\d|수량|옵션|총|가격|판매가)", line)) and _is_item(line)
+    """윗줄이 상품 이름일 때 오는 줄 (1,500원 / 300g, 2개 / 수량 1개 / 총 2개  5,980원).
+
+    "총 결제금액 5,980원"은 상품 가격이 아니다. 그 윗줄은 이름이나 요청사항일 수 있다.
+    """
+    found = re.match(r"\W*(?:\d|수량|옵션|총\s?수량|총\s?\d+\s?[개건](?!\s*(?:상품|주문|결제))|가격|판매가)", line)
+    return bool(found) and _is_item(line)
 
 
 def _is_ingredient(line: str) -> bool:

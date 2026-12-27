@@ -13,12 +13,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "supabase/seed-data"
+# seed.sql에는 식약처·팀 큐레이션 레시피가 있다. sns_import.py로 넣은 SNS 레시피는 세지 않는다 (#290).
 COUNTS_SQL = (
-    "select (select count(*) from public.ingredients) ingredients, "
+    # 사용자가 추가한 재료(owner_id가 있는 행)는 세지 않는다.
+    "select (select count(*) from public.ingredients where owner_id is null) ingredients, "
     "(select count(*) from public.ingredient_aliases) ingredient_aliases, "
     "(select count(*) from public.ingredient_unit_conversions) ingredient_unit_conversions, "
-    "(select count(*) from public.recipes) recipes, "
-    "(select count(*) from public.recipe_ingredients) recipe_ingredients, "
+    "(select count(*) from public.recipes where source in ('식품안전나라', 'team')) recipes, "
+    "(select count(*) from public.recipe_ingredients ri join public.recipes r on r.id = ri.recipe_id "
+    "where r.source in ('식품안전나라', 'team')) recipe_ingredients, "
     "(select md5(coalesce(string_agg(id::text || ':' || ingredient_id::text, ',' order by id), '')) "
     "from public.inventory) inventory_fingerprint"
 )
@@ -60,12 +63,15 @@ def expected_counts():
             return sum(1 for _ in csv.DictReader(source))
 
     recipes = json.loads((DATA / "all-recipe-ingredients.json").read_text(encoding="utf-8"))
+    team_path = DATA / "team-recipes.json"
+    team_recipes = json.loads(team_path.read_text(encoding="utf-8")) if team_path.is_file() else []
+    all_recipes = recipes + team_recipes
     return {
         "ingredients": csv_count("ingredients.csv"),
         "ingredient_aliases": csv_count("aliases.csv"),
         "ingredient_unit_conversions": csv_count("unit_conversions.csv"),
-        "recipes": len(recipes),
-        "recipe_ingredients": sum(len(recipe["ingredients"]) for recipe in recipes),
+        "recipes": len(all_recipes),
+        "recipe_ingredients": sum(len(recipe["ingredients"]) for recipe in all_recipes),
     }
 
 

@@ -1,0 +1,58 @@
+[
+  {
+    "source": "YouTube",
+    "source_id": "py1p4V9pQjw",
+    "source_text": "두부 1모, 양배추 150g, 양파 1개, 토마토 3개, 카레 가루 2스푼, 엑스트라버진 올리브오일 적당량, 소금",
+    "ingredients": [
+      {
+        "raw_text": "두부 1모",
+        "ingredient_name": "두부",
+        "quantity": 1,
+        "unit": "모",
+        "is_optional": false
+      },
+      {
+        "raw_text": "양배추 150g",
+        "ingredient_name": "양배추",
+        "quantity": 150,
+        "unit": "g",
+        "is_optional": false
+      },
+      {
+        "raw_text": "양파 1개",
+        "ingredient_name": "양파",
+        "quantity": 1,
+        "unit": "개",
+        "is_optional": false
+      },
+      {
+        "raw_text": "토마토 3개",
+        "ingredient_name": "토마토",
+        "quantity": 3,
+        "unit": "개",
+        "is_optional": false
+      },
+      {
+        "raw_text": "카레 가루 2스푼",
+        "ingredient_name": "카레가루",
+        "quantity": 2,
+        "unit": "스푼",
+        "is_optional": false
+      },
+      {
+        "raw_text": "엑스트라버진 올리브오일 적당량",
+        "ingredient_name": "올리브오일",
+        "quantity": null,
+        "unit": null,
+        "is_optional": false
+      },
+      {
+        "raw_text": "소금",
+        "ingredient_name": "소금",
+        "quantity": 3,
+        "unit": "꼬집",
+        "is_optional": false
+      }
+    ]
+  }
+]

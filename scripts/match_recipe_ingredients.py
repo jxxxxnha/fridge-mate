@@ -86,11 +86,12 @@ def load_decisions(unresolved, names, mapped):
             raise ValueError(f"확정 파일에 중복된 이름: {name!r}")
         if action not in {"pending", "connect", "new", "unmatched"}:
             raise ValueError(f"잘못된 결정: {name!r} {action!r}")
-        # new 대상이 사전에 들어간 뒤에도 사람의 결정을 기록으로 남긴다.
-        # 레시피 이름 자체가 사전 이름이 되거나, 연결표가 그 새 이름을 가리킬 수 있다.
+        # new 대상이 사전에 들어간 뒤에도, connect 대상이 별명·연결표와 정확히 같아진 뒤에도 사람 결정을 보존한다.
+        # 레시피 이름 자체가 사전 이름이 되거나, 연결표·별명이 그 대상 이름을 가리킬 수 있다.
         if name not in unresolved and not (
-            action == "new" and target in names
-            and (name == target or mapped.get(name) == target)
+            (action == "new" and target in names
+             and (name == target or mapped.get(name) == target))
+            or (action == "connect" and target in names and mapped.get(name) == target)
         ):
             raise ValueError(f"더 이상 미연결이 아닌 이름: {name!r}")
         if action == "connect" and target not in names:

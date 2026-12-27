@@ -11,30 +11,47 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from app.delivery import drop_delivery_info, drop_order_delivery_info
+from app.delivery import drop_delivery_info, drop_order_delivery_info, is_plain_receipt
 from app.ocr import OcrError, read_receipt_lines
 from app.privacy import mask_personal_info
 
 
-async def read_masked_receipt(image: bytes, *, queue_timeout: float | None = None) -> str:
+class MaskedReceipt(str):
+    """개인정보를 가리고 배송 정보를 뺀 글자. 글자로 그대로 쓰면 된다.
+
+    is_plain은 영수증 규칙(app/receipt_rules/)을 써도 되는 마트 영수증인지다 (#282). "받는사람", "배송지" 줄을 빼고 나면
+    주문내역 캡처인지 알 수 없어서, 빼기 전 글자로 정해 같이 넘긴다.
+    """
+
+    is_plain: bool
+
+    def __new__(cls, text: str, *, is_plain: bool) -> MaskedReceipt:
+        receipt = super().__new__(cls, text)
+        receipt.is_plain = is_plain
+        return receipt
+
+
+async def read_masked_receipt(image: bytes, *, queue_timeout: float | None = None) -> MaskedReceipt:
     """영수증 사진을 읽어 개인정보를 가린 글자를 돌려준다. 못 읽거나 못 가리면 OcrError를 낸다.
 
     배송 정보가 적힌 줄은 빠진다. 영수증 한 줄이 글자 한 줄이고, 줄은 \\n으로 나눈다. 같은 줄의 칸은 빈칸 두 개로 나뉘어 있다.
     사진에 글자가 없으면 빈 글자("")다. queue_timeout은 앞 영수증을 기다리는 시간(초)이다.
     """
-    return await _read(image, queue_timeout, drop_delivery_info)
+    return await _read(image, queue_timeout, drop_delivery_info, check_plain=True)
 
 
-async def read_masked_order_capture(image: bytes, *, queue_timeout: float | None = None) -> str:
+async def read_masked_order_capture(image: bytes, *, queue_timeout: float | None = None) -> MaskedReceipt:
     """주문내역 캡처를 읽어 개인정보와 배송 정보를 뺀 글자를 돌려준다. 나머지는 read_masked_receipt와 같다.
 
     사용자가 주문내역이라고 고른 사진이라, 글자가 주문내역처럼 보이는지 따지지 않고 배송 정보를 뺀다.
     """
-    return await _read(image, queue_timeout, drop_order_delivery_info)
+    return await _read(image, queue_timeout, drop_order_delivery_info, check_plain=False)
 
 
-async def _read(image: bytes, queue_timeout: float | None, drop: Callable[[str], str]) -> str:
-    masked, problem = await _read_and_mask(image, queue_timeout, drop)
+async def _read(
+    image: bytes, queue_timeout: float | None, drop: Callable[[str], str], *, check_plain: bool
+) -> MaskedReceipt:
+    masked, problem = await _read_and_mask(image, queue_timeout, drop, check_plain=check_plain)
     # 예외는 except 블록 밖에서 낸다. 안에서 내면 원래 예외가 __context__에 남아 로그에 같이 찍힌다
     if masked is None:
         raise OcrError(problem)
@@ -42,8 +59,8 @@ async def _read(image: bytes, queue_timeout: float | None, drop: Callable[[str],
 
 
 async def _read_and_mask(
-    image: bytes, queue_timeout: float | None, drop: Callable[[str], str]
-) -> tuple[str | None, str]:
+    image: bytes, queue_timeout: float | None, drop: Callable[[str], str], *, check_plain: bool
+) -> tuple[MaskedReceipt | None, str]:
     """(가린 글자, 문제)를 돌려준다. 실패하면 가린 글자가 None이다.
 
     가리지 않은 글자는 이 함수의 지역 변수에만 둔다. 예외를 여기서 내면 예외 기록(traceback)이
@@ -51,7 +68,9 @@ async def _read_and_mask(
     """
     try:
         lines = await read_receipt_lines(image, queue_timeout=queue_timeout)
-        return drop(mask_personal_info("\n".join(lines))), ""
+        masked = mask_personal_info("\n".join(lines))
+        is_plain = is_plain_receipt(masked) if check_plain else False
+        return MaskedReceipt(drop(masked), is_plain=is_plain), ""
     except OcrError as error:
         # OcrError 문구에는 사진 내용이 없다 (app/ocr.py)
         return None, str(error)
