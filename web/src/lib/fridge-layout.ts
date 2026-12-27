@@ -122,7 +122,8 @@ export type SceneRow = {
   /** 보관 위치 코드 (설계 문서 6-3). "fridge", "freezer"는 냉장고 안, "room"은 실온 칸에 놓는다 */
   storageType: string;
   expiresAt: string | null;
-  quantity: number;
+  /** null이면 수량을 모르는 묶음이다 (#344) */
+  quantity: number | null;
   unit: string;
 };
 

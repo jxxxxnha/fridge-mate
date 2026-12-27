@@ -11,10 +11,11 @@ import { formatDaysLeft, getDaysLeft, getExpiryStatus } from "@/lib/expiry";
 
 // 같은 재료 묶음 목록 창 (시안 02-2 FridgeGroupSheet, RoomGroup). 냉장고 안과 실온 칸에서 묶음이 둘 이상인 아이콘을 누르면 아래에서 올라온다.
 // 윗줄: 재료 그림, 이름, "소비기한 N가지"(기한 지남 아이콘이면 "기한 지남"), 오른쪽에 총량.
+// 수량을 모르는 묶음은 줄에 양을 비운다(목록 카드와 같다). 그런 묶음이 하나라도 있으면 전체 양을 알 수 없어 총량을 숨긴다.
 // 목록: 소비기한 가까운 순. 한 줄이 묶음 하나이고, 누르면 그 묶음의 재료 수정 화면(/fridge/[id])으로 간다.
 // 닫기: 어두운 곳, X, 아래로 끌기. 0.26초에 올라오고, 움직임을 줄이는 설정이면 바로 뜬다
 
-export type SheetBatch = { id: number; expiresAt: string | null; quantity: number; unit: string };
+export type SheetBatch = { id: number; expiresAt: string | null; quantity: number | null; unit: string };
 
 type GroupSheetProps = {
   name: string;
@@ -34,6 +35,7 @@ type GroupSheetProps = {
 };
 
 export function GroupSheet({ name, photo, expired, kinds, batches, today, className, style, label, children }: GroupSheetProps) {
+  const total = formatTotal(batches);
   return (
     <Drawer>
       <DrawerTrigger className={className} style={style} aria-label={label}>
@@ -59,10 +61,12 @@ export function GroupSheet({ name, photo, expired, kinds, batches, today, classN
                 <span className="text-[13px] font-semibold text-ink-sub">{expired ? "기한 지남" : `소비기한 ${kinds}가지`}</span>
               )}
             </span>
-            <span className="flex flex-none flex-col items-end gap-px">
-              <span className="text-xs text-ink-sub">총</span>
-              <b className="text-2xl leading-none font-extrabold tabular-nums">{formatTotal(batches)}</b>
-            </span>
+            {total !== null && (
+              <span className="flex flex-none flex-col items-end gap-px">
+                <span className="text-xs text-ink-sub">총</span>
+                <b className="text-2xl leading-none font-extrabold tabular-nums">{total}</b>
+              </span>
+            )}
             <DrawerClose
               aria-label="닫기"
               className="-mr-2.5 flex size-11 flex-none items-center justify-center rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-70"
@@ -79,11 +83,17 @@ export function GroupSheet({ name, photo, expired, kinds, batches, today, classN
                 >
                   <b className="text-[15px] font-bold">{formatUntil(batch.expiresAt)}</b>
                   <DaysChip expiresAt={batch.expiresAt} today={today} />
-                  <b className="ml-auto text-base font-extrabold tabular-nums">
-                    {formatQuantity(batch.quantity)}
-                    {batch.unit}
-                  </b>
-                  <ChevronRight aria-hidden className="size-4 flex-none text-ink-sub" strokeWidth={2.2} />
+                  {batch.quantity !== null && (
+                    <b className="ml-auto text-base font-extrabold tabular-nums">
+                      {formatQuantity(batch.quantity)}
+                      {batch.unit}
+                    </b>
+                  )}
+                  <ChevronRight
+                    aria-hidden
+                    className={cn("size-4 flex-none text-ink-sub", batch.quantity === null && "ml-auto")}
+                    strokeWidth={2.2}
+                  />
                 </Link>
               </li>
             ))}
@@ -118,9 +128,15 @@ function DaysChip({ expiresAt, today }: { expiresAt: string | null; today: strin
   );
 }
 
-/** 총량. 단위가 같은 묶음끼리 더한다. 단위가 섞여 있으면 "500g + 1통"처럼 잇는다 (단위 순서는 가까운 묶음 순) */
-function formatTotal(batches: readonly SheetBatch[]): string {
+/**
+ * 총량. 단위가 같은 묶음끼리 더한다. 단위가 섞여 있으면 "500g + 1통"처럼 잇는다 (단위 순서는 가까운 묶음 순).
+ * 수량을 모르는 묶음이 하나라도 있으면 null(총량을 숨김). 아는 양만 더하면 실제보다 적어 보인다
+ */
+function formatTotal(batches: readonly SheetBatch[]): string | null {
   const sums = new Map<string, number>();
-  for (const { quantity, unit } of batches) sums.set(unit, (sums.get(unit) ?? 0) + quantity);
+  for (const { quantity, unit } of batches) {
+    if (quantity === null) return null;
+    sums.set(unit, (sums.get(unit) ?? 0) + quantity);
+  }
   return [...sums].map(([unit, quantity]) => `${formatQuantity(quantity)}${unit}`).join(" + ");
 }
