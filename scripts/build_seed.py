@@ -146,7 +146,7 @@ def main():
         raise ValueError("embedding decisions contain names absent from reviewed ingredients")
     for recipe in recipes:
         recipe["ingredients"] = by_recipe_id[str(recipe["source_id"])]
-    normalized_names = {"".join(name.split()).casefold() for name in names}
+    normalized_names = {"".join(name.split()).casefold(): name for name in names}
     for row in aliases:
         alias = row["alias"]
         if not alias or alias != alias.strip() or not row["ingredient_name"].strip():
@@ -163,7 +163,13 @@ def main():
         # A reviewed non-match must not silently reconnect through an alias added later.
         if name in unmatched_names:
             return None
-        return mapping.get(name, alias_map.get(name, normalized_alias_map.get("".join(name.split()).casefold(), name)))
+        if name in mapping:
+            return mapping[name]
+        if name in alias_map or name in names:
+            return alias_map.get(name, name)
+        # 공식 이름도 별명처럼 띄어쓰기와 영문 대소문자를 무시한다. 추가한 재료를 옮기는 SQL과 기준이 같아야 연결이 남는다
+        key = "".join(name.split()).casefold()
+        return normalized_alias_map.get(key, normalized_names.get(key, name))
 
     for filename, rows in (("aliases.csv", aliases), ("unit_conversions.csv", conversions)):
         missing = sorted({row["ingredient_name"] for row in rows} - names)

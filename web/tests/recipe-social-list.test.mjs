@@ -27,6 +27,7 @@ function tablesWith(socialById) {
       id: index + 1, name, is_basic_seasoning: name === "소금" || name === "물", is_always_available: name === "물",
     })),
     ingredient_aliases: [],
+    my_recipe_ingredient_links: [],
     recipes: recipeIds.map((id) => ({
       id, title: `요리${id}`, image_url: null, is_recommendable: id !== 1203,
       source: socialById[id] ? "YouTube" : "식품안전나라", social: socialById[id] ?? null,

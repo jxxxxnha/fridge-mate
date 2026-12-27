@@ -149,8 +149,10 @@ export function createRecipeComparer(
     }
 
     // 같은 재료가 여러 행에 있어도 한 번만 센다.
+    // 계산에서 빼기로 한 재료(맛술)는 사용자가 직접 추가해 번호가 이어졌어도 빼고 센다 (#303).
     const required = [...new Set(recipe.ingredients
-      .filter((ingredient) => !ingredient.is_optional && ingredient.ingredient_id !== null)
+      .filter((ingredient) => !ingredient.is_optional && ingredient.ingredient_id !== null
+        && ingredient.is_unmatched_seasoning !== true)
       .map((ingredient) => ingredient.ingredient_id as number))];
     const core = required.filter((id) => !scoreSeasonings.has(id));
     const unmatched = [...new Set(recipe.ingredients
