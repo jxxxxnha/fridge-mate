@@ -6835,7 +6835,7 @@ values ('참치 김치볶음밥', '고소한 참치와 마요네즈가 매콤한
 on conflict (source, source_id) do update set title = excluded.title, description = excluded.description, steps = excluded.steps, recipe_type = excluded.recipe_type, cook_method = excluded.cook_method, servings = excluded.servings, cook_time_min = excluded.cook_time_min, image_url = excluded.image_url, is_recommendable = excluded.is_recommendable;
 
 insert into public.recipes (title, description, steps, recipe_type, cook_method, servings, cook_time_min, image_url, source, source_id, is_recommendable)
-values ('달걀볶음밥', '파기름과 굴소스로 고슬고슬하게 볶은 기본 달걀볶음밥', '["대파는 송송 썰고 달걀은 볼에 풀어둔다.", "달군 팬에 식용유를 두르고 대파를 볶아 파기름을 낸다.", "달걀물을 붓고 반쯤 익었을 때 밥을 넣어 센불에서 빠르게 풀어 볶는다.", "굴소스, 간장, 소금, 후춧가루로 간을 맞추고 참기름을 살짝 둘러 완성한다."]'::jsonb, '밥', '볶기', 1, 10, null, 'team', 'egg-fried-rice', true)
+values ('계란볶음밥', '파기름과 굴소스로 고슬고슬하게 볶은 기본 달걀볶음밥', '["대파는 송송 썰고 달걀은 볼에 풀어둔다.", "달군 팬에 식용유를 두르고 대파를 볶아 파기름을 낸다.", "달걀물을 붓고 반쯤 익었을 때 밥을 넣어 센불에서 빠르게 풀어 볶는다.", "굴소스, 간장, 소금, 후춧가루로 간을 맞추고 참기름을 살짝 둘러 완성한다."]'::jsonb, '밥', '볶기', 1, 10, null, 'team', 'egg-fried-rice', true)
 on conflict (source, source_id) do update set title = excluded.title, description = excluded.description, steps = excluded.steps, recipe_type = excluded.recipe_type, cook_method = excluded.cook_method, servings = excluded.servings, cook_time_min = excluded.cook_time_min, image_url = excluded.image_url, is_recommendable = excluded.is_recommendable;
 
 insert into public.recipes (title, description, steps, recipe_type, cook_method, servings, cook_time_min, image_url, source, source_id, is_recommendable)
