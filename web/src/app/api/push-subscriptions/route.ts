@@ -31,7 +31,7 @@ export async function POST(request: Request) {
   }
 
   // 켜자마자 이 기기에서 알림이 오는지 알 수 있게 한 통 보낸다. 응답을 기다리게 하지 않는다
-  after(() => sendPush(target, { title: "소비기한 알림 켜짐", body: "", url: "/" }));
+  after(() => sendPush(target, { title: "알림 받기 켜짐", body: "", url: "/" }));
   return Response.json({ ok: true });
 }
 

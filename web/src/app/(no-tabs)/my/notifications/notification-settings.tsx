@@ -40,13 +40,13 @@ const SAVE_FAILED: SaveError = { status: "error", message: "저장 실패" };
 type SaveError = Extract<SaveResult, { status: "error" }>;
 
 // 맨 위 스위치는 이 기기에 알림이 오는지를 보여 준다. 다른 기기도 켜져 있으면 끌 때 그 기기도 끌지 묻는다.
-// 그 아래 소비기한 알림과 레시피 추천 알림은 계정에 하나라서, 이 기기가 꺼져 있어도 다른 기기가 켜져 있으면 보여 준다.
+// 그 아래 소비기한 알림과 레시피 추천 알림은 계정에 하나라서, 이 기기가 꺼져 있거나 차단돼 있어도 다른 기기가 켜져 있으면 보여 준다.
 // 묶음 스위치를 끄면 그 아래 줄은 회색이 되고 누를 수 없다. 고른 값은 그대로 남는다.
 export function NotificationSettings({ prefs }: { prefs: NotificationPrefs }) {
   const hintId = useId();
   /** 이 기기의 상태. 브라우저만 알아서 화면이 뜬 뒤에 읽는다. 읽기 전에는 null */
   const [state, setState] = useState<PushState | null>(null);
-  /** 알림을 켠 다른 기기가 있는지. 이 기기가 꺼져 있을 때만 화면에 쓴다 */
+  /** 알림을 켠 다른 기기가 있는지. 이 기기가 켜져 있지 않을 때만 화면에 쓴다 */
   const [others, setOthers] = useState(false);
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -66,7 +66,7 @@ export function NotificationSettings({ prefs }: { prefs: NotificationPrefs }) {
       const next = await getPushState();
       // 확인하지 못하면 없는 것으로 본다. 스위치는 그대로 쓸 수 있다
       const found =
-        next === "off" &&
+        next !== "on" &&
         (await hasOtherDevices().catch((error) => {
           console.error("알림 설정: 다른 기기 확인 실패", error);
           return false;
@@ -150,8 +150,9 @@ export function NotificationSettings({ prefs }: { prefs: NotificationPrefs }) {
   }
 
   const canSwitch = state === "on" || state === "off";
-  const onElsewhere = state === "off" && others;
-  const hint = onElsewhere ? "다른 기기에 켜져 있음" : getHint(state);
+  const onElsewhere = state !== null && state !== "on" && others;
+  // 차단된 기기에서는 푸는 곳과, 아래 설정이 보이는 까닭을 두 줄로 같이 보여 준다
+  const hints = [getHint(state), onElsewhere ? "다른 기기에 켜져 있음" : null].filter((hint) => hint !== null);
 
   return (
     <div className="flex flex-col pt-2">
@@ -170,15 +171,17 @@ export function NotificationSettings({ prefs }: { prefs: NotificationPrefs }) {
             checked={state === "on"}
             onCheckedChange={(checked) => void (checked ? turnOn() : askOrTurnOff())}
             disabled={!canSwitch || pending}
-            aria-describedby={hint ? hintId : undefined}
+            aria-describedby={hints.length > 0 ? hintId : undefined}
           />
         )}
       </label>
 
-      {hint && (
-        <p id={hintId} className="px-4 pb-2 text-base text-muted-foreground">
-          {hint}
-        </p>
+      {hints.length > 0 && (
+        <div id={hintId} className="px-4 pb-2 text-base text-muted-foreground">
+          {hints.map((hint) => (
+            <p key={hint}>{hint}</p>
+          ))}
+        </div>
       )}
       {state === "needs-install" && (
         <Link href="/my/install" className="flex h-12 items-center justify-between gap-4 px-4 active:bg-muted">
