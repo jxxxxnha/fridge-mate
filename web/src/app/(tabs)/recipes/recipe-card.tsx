@@ -61,7 +61,7 @@ function MissingIngredients({ items }: { items: DisplayRecipe["missing_ingredien
       <ul className="flex min-w-0 flex-wrap gap-1">
         {items.slice(0, MAX_MISSING_NAMES).map(({ ingredient_id, name }) => (
           <li
-            key={ingredient_id}
+            key={ingredient_id ?? `unmatched:${name}`}
             className="rounded-sm border border-line bg-ink/5 px-2 py-0.25 font-medium wrap-anywhere break-keep"
           >
             {name}

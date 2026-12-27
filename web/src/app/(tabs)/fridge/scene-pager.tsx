@@ -6,7 +6,7 @@ import { markSceneReady, takeDoorEntry } from "@/lib/door-opening";
 
 type ScenePagerProps = {
   pageCount: number;
-  /** 방금 등록한 재료가 있는 맨 앞 장. 등록을 마치고 들어올 때 이 장을 펴서 튀어나오는 것이 보이게 한다 (page.tsx) */
+  /** 방금 등록한 재료가 있는 맨 앞 장. 등록을 마치고 들어올 때 이 장을 펴서 튀어나오는 것이 보이게 한다 (scene-items.tsx) */
   startPage: number | null;
   /** 주소의 ?added=1을 지운다. 새로 고치거나 다른 화면에 다녀와도 다시 튀어나오지 않게 한다 */
   clearAdded: boolean;
