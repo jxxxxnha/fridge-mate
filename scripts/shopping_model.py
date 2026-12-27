@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "supabase/seed-data"
 # recipe-recommendation-data.ts에서 보유 비율 계산에서 빼는 추가 양념
 SEASONINGS = {"우스터소스", "쌈장", "두반장", "육수", "버섯마늘소금"}
+MIN_RECIPES = 3
 
 
 def rows(filename):
@@ -24,7 +25,7 @@ def normalize(name):
     return "".join(name.split()).casefold()
 
 
-def load_recipes():
+def load_recipes(min_recipes=MIN_RECIPES):
     # build_seed.py의 standard_name과 같은 우선순위. 사람이 미연결로 정한 것은 다시 잇지 않는다.
     ingredients = {r["name"]: r for r in rows("ingredients.csv")}
     names = {normalize(name): name for name in ingredients}
@@ -46,7 +47,7 @@ def load_recipes():
         recipes.append({mapping.get(n, names.get(normalize(n))) for n in required} & allowed)
 
     counts = Counter(n for recipe in recipes for n in recipe)
-    vocab = sorted(n for n, count in counts.items() if count >= 3)
+    vocab = sorted(n for n, count in counts.items() if count >= min_recipes)
     ids = {name: i for i, name in enumerate(vocab)}
     matrix = np.zeros((len(recipes), len(ids)), np.float32)
     for i, recipe in enumerate(recipes):
@@ -103,7 +104,8 @@ def train(matrix, seed, *, hidden=128, latent=32, drop=0.3, beta=0.5, epochs=80,
 
 @torch.no_grad()
 def predict(nets, inputs):
-    x = torch.tensor(inputs)
+    # 저장하는 가중치는 float32이지만 웹에서는 Number로 곱하고 더한다.
+    x = torch.as_tensor(inputs, dtype=torch.float64)
     return np.mean([torch.softmax(net(x)[0], 1).numpy() for net in nets], axis=0)
 
 # 입력 일부를 가리고 무관한 재료를 최대 3개 섞는다. 초기값이 다른 모델 3개의 확률을 평균 낸다.
@@ -112,7 +114,7 @@ ALPHA = 0.6
 
 
 def fit_ensemble(matrix, config):
-    return [train(matrix, seed, **config) for seed in range(3)]
+    return [train(matrix, seed, **config).double() for seed in range(3)]
 
 
 def fit_ease(matrix):
@@ -129,7 +131,12 @@ def corrections(matrix, ease):
 
 
 def scores(probabilities, inputs, penalty, ease):
-    return np.log(probabilities + 1e-12) - penalty + inputs @ ease
+    return np.log(probabilities + 1e-12) - penalty + inputs.astype(np.float64, copy=False) @ ease
+
+
+def top_five(result, inputs):
+    # 웹과 같이 동점은 모델의 재료 순서로 결정한다.
+    return np.argsort(-np.where(inputs > 0, -np.inf, result), axis=1, kind="stable")[:, :5]
 
 
 def export():
@@ -162,6 +169,8 @@ def export():
         ["오이", "파프리카", "토마토", "닭가슴살"],
         ["달걀"],
         ["달걀", "두부", "애호박", "감자", "사과", "우유", "소고기", "당근", "양파"],
+        # float32로 계산하면 5위 사과와 6위 양파가 동점이 된 사례.
+        ["고구마", "고추", "방울토마토", "연어", "우유", "치커리"],
     ]
     cases = []
     for items in examples:
@@ -169,7 +178,7 @@ def export():
         if not x.any():
             continue
         result = scores(predict(nets, x), x, penalty, ease)
-        order = np.argsort(-np.where(x > 0, -np.inf, result))[0, :5]
+        order = top_five(result, x)[0]
         cases.append(dict(items=items, expected=[vocab[i] for i in order]))
     (web / "tests/shopping-cases.json").write_text(
         json.dumps(cases, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

@@ -1,11 +1,13 @@
-"""장보기 후보 비교. 기본값은 #335의 분할과 문제, --seed 17은 다른 분할로 재검사한다."""
+"""장보기 후보 비교. 묶음마다 학습 레시피로만 재료를 선정한다."""
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 import torch
 
-from shopping_model import CONFIG, corrections, fit_ease, fit_ensemble, load_recipes, predict, scores
+from shopping_model import (
+    CONFIG, MIN_RECIPES, corrections, fit_ease, fit_ensemble, load_recipes, predict, scores, top_five,
+)
 
 # 탐색한 Mult-VAE 설정. 기본값은 은닉 128, 잠재 32, dropout 0.3, beta 0.5, 80회, 잡음 최대 5개.
 EXTRA = [
@@ -28,17 +30,27 @@ def cases(test, frequency, noise, seed):
     return inputs, owner, target
 
 
-def run(job):
-    seed, fold, sweep = job
-    torch.set_num_threads(1)
-    _, matrix = load_recipes()
+def split_recipes(matrix, seed, fold):
     _, group = np.unique(matrix, axis=0, return_inverse=True)
     folds = np.random.default_rng(seed).permutation(group.max() + 1)[group.ravel()] % 5
     train, test = matrix[folds != fold], matrix[folds == fold]
-    # 첫 실험과 같은 가짜 냉장고를 만들 때만 원래 방식(시험 묶음의 빈도)을 쓴다.
-    frequency = (train if seed else test).mean(0)
+    keep = train.sum(0) >= MIN_RECIPES
+    train, test = train[:, keep], test[:, keep]
+    train = train[train.any(1)]
+    # 드문 재료를 뺀 뒤에야 학습 레시피와 같아지는 시험 레시피도 제외한다.
+    known = {row.tobytes() for row in train}
     test = test[test.sum(1) >= 3]
-    common = np.argsort(-matrix.sum(0))[:10]
+    test = test[[row.tobytes() not in known for row in test]]
+    return train, test
+
+
+def run(job):
+    seed, fold, sweep = job
+    torch.set_num_threads(1)
+    _, matrix = load_recipes(min_recipes=1)
+    train, test = split_recipes(matrix, seed, fold)
+    frequency = train.mean(0)
+    common = np.argsort(-frequency, kind="stable")[:10]
     raw_ease = fit_ease(train)
     penalty, ease = corrections(train, raw_ease)
     baseline = fit_ensemble(train, {})
@@ -62,10 +74,8 @@ def run(job):
             methods[f"결합 {config}"] = scores(prob, x, penalty, ease)
         result = {}
         for name, score in methods.items():
-            ranked = np.where(x > 0, -np.inf, score)
-            top = np.argsort(-ranked, axis=1)[:, :5]
-            # 기존 실험과 같이 동점은 가장 낮은 순위로 센다.
-            hit = (ranked >= ranked[np.arange(len(x)), target, None]).sum(1) <= 5
+            top = top_five(score, x)
+            hit = (top == target[:, None]).any(1)
 
             def per_recipe(mask):
                 count = np.bincount(owner[mask])

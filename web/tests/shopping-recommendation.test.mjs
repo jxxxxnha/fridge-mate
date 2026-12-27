@@ -7,7 +7,7 @@ const json = (name) => JSON.parse(readFileSync(new URL(name, import.meta.url), "
 const model = json("../src/lib/shopping-model.json");
 const cases = json("shopping-cases.json");
 const load = createLoader({ "@/lib/shopping-model.json": { default: model } });
-const { recommendShopping } = load("lib/shopping-recommendation");
+const { hasShoppingInput, recommendShopping } = load("lib/shopping-recommendation");
 const { recommendRecipes } = load("lib/recipe-recommendation");
 const today = "2026-12-27";
 const ingredients = model.names.map((name, i) => ({
@@ -22,7 +22,7 @@ const inputFor = (names) => ({
 });
 
 test("DB 번호와 사전 순서가 달라도 Python에서 뽑은 상위 5개와 순서가 같다", () => {
-  assert.ok(cases.length >= 5);
+  assert.ok(cases.length >= 6);
   for (const { items, expected } of cases) {
     const result = recommendShopping(inputFor(items), ingredients, today);
     assert.deepEqual(result.map((row) => row.name), expected);
@@ -30,11 +30,43 @@ test("DB 번호와 사전 순서가 달라도 Python에서 뽑은 상위 5개와
   }
 });
 
+test("float32에서 5위와 6위가 동점이 되던 입력도 Python과 웹의 순서가 같다", () => {
+  const items = ["고구마", "고추", "방울토마토", "연어", "우유", "치커리"];
+  const example = cases.find((row) => row.items.join() === items.join());
+  assert.ok(example);
+  assert.equal(example.expected[4], "사과");
+  assert.deepEqual(recommendShopping(inputFor(items), ingredients, today).map((row) => row.name), example.expected);
+});
+
+test("점수가 같으면 DB 번호와 무관하게 모델의 재료 순서를 따른다", () => {
+  const zeros = Buffer.alloc(model.names.length ** 2 * 4).toString("base64");
+  const bias = model.names.map(() => 0);
+  const tied = { names: model.names, penalty: bias, ease: zeros, nets: [[{ weights: zeros, bias }]] };
+  const { recommendShopping: rank } = createLoader({
+    "@/lib/shopping-model.json": { default: tied },
+  })("lib/shopping-recommendation");
+  const result = rank(inputFor([model.names.at(-1)]), ingredients, today);
+  assert.deepEqual(result.map((row) => row.name), model.names.slice(0, 5));
+});
+
 test("빈 냉장고, 기한이 지난 재료, 미등록 재료와 사용자 동명 재료만 있으면 추천하지 않는다", () => {
   const custom = { id: 7, name: "두부", owner_id: "user", category: "other" };
   for (const inventory of [[], [stock(7)], [stock(8)], [stock(id("두부"), "2026-12-26")]]) {
     assert.deepEqual(recommendShopping({ ...inputFor([]), inventory }, [...ingredients, custom], today), []);
   }
+});
+
+test("목록에 사용 가능한 공식 재료가 있을 때만 레시피 조회가 필요하다", () => {
+  const tofu = { name: "두부", owner_id: null, category: "other", is_basic_seasoning: false, is_always_available: false };
+  const row = (props = {}, expiry = null) => ({ ...stock(id("두부"), expiry), ingredients: { ...tofu, ...props } });
+  const unavailable = [
+    row({ name: "사전 밖 재료" }), row({ owner_id: "me" }), row({ category: "sauce" }),
+    row({ is_basic_seasoning: true }), row({ is_always_available: true }), row({}, "2026-12-26"),
+  ];
+  assert.equal(hasShoppingInput([], today), false);
+  assert.equal(hasShoppingInput(unavailable, today), false);
+  assert.equal(hasShoppingInput([...unavailable, row({}, today)], today), true);
+  assert.equal(hasShoppingInput([row()], today), true);
 });
 
 test("보유·기한 지남·못 먹는 재료와 현재 사전에서 양념이 된 후보를 빼고 5개를 채운다", () => {
