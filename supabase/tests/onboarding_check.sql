@@ -18,7 +18,9 @@
 -- 'error 22023' 등: 함수가 오류를 냈다 (그 호출이 한 일은 모두 되돌려진다)
 -- 'denied': 부를 권한이 없다
 -- ings를 넘기지 않으면 식재료 단계가 없던 화면처럼 값 두 개로 부른다
-create or replace function pg_temp.ob_call(who text, staples bigint[], excluded bigint[], ings bigint[] default null)
+-- removed_staples, removed_excluded: 온보딩에서 직접 뺀 것
+create or replace function pg_temp.ob_call(who text, staples bigint[], excluded bigint[], ings bigint[] default null,
+  removed_staples bigint[] default '{}', removed_excluded bigint[] default '{}')
 returns text
 language plpgsql
 as $$
@@ -39,7 +41,8 @@ begin
     if ings is null then
       result := public.complete_onboarding(p_staple_ids => staples, p_excluded_ids => excluded);
     else
-      result := public.complete_onboarding(p_staple_ids => staples, p_excluded_ids => excluded, p_ingredient_ids => ings);
+      result := public.complete_onboarding(p_staple_ids => staples, p_excluded_ids => excluded, p_ingredient_ids => ings,
+        p_removed_staple_ids => removed_staples, p_removed_excluded_ids => removed_excluded);
     end if;
     perform set_config('role', prev_role, true);
     return result ->> 'status';
@@ -221,7 +224,48 @@ begin
     (select count(*) from pg_catalog.pg_proc p
       where p.pronamespace = 'public'::regnamespace and p.proname = 'complete_onboarding')::text;
 
-  -- 7. 로그인하지 않으면 부를 수 없다
+  -- 7. 온보딩 전에 재료 설정에서 고른 것은 온보딩에서 직접 뺀 것만 지운다
+  delete from public.user_ingredient_prefs where user_id = a_uuid;
+  insert into public.user_ingredient_prefs (user_id, ingredient_id, kind)
+  values (a_uuid, s1, 'staple'), (a_uuid, food1, 'excluded'), (a_uuid, food2, 'excluded');
+  update public.profiles set onboarded_at = null where id = a_uuid;
+  insert into ob_result (test, expected, actual) values
+    ('양념 목록이 null이면 거절', 'error 22023', pg_temp.ob_call(a, null, array[food1])),
+    ('못 먹는 재료 목록이 null이면 거절', 'error 22023', pg_temp.ob_call(a, array[s1], null));
+  insert into ob_result (test, expected, actual) values
+    ('거절된 뒤 미리 고른 설정이 남음', '설정 3 냉장고 0 비어 있음', pg_temp.ob_saved(a_uuid, inv_before));
+  insert into ob_result (test, expected, actual) values
+    ('미리 고른 것을 빼고 다른 것을 더해 저장', 'saved', 
+      pg_temp.ob_call(a, array[s2], array[food2, food3], array[]::bigint[], array[s1], array[food1]));
+  insert into ob_result (test, expected, actual)
+  select '뺀 것은 지워지고 남긴 것과 더한 것만 있음', '3 / 3',
+    count(*) filter (where (kind, ingredient_id) in (('staple', s2), ('excluded', food2), ('excluded', food3)))::text ||
+    ' / ' || count(*)::text
+  from public.user_ingredient_prefs where user_id = a_uuid;
+
+  -- 온보딩을 열어 둔 사이 다른 기기에서 고른 것(s1, food1)은 화면이 모른다. 빼라고 하지 않았으니 남아야 한다
+  delete from public.user_ingredient_prefs where user_id = a_uuid;
+  insert into public.user_ingredient_prefs (user_id, ingredient_id, kind)
+  values (a_uuid, s1, 'staple'), (a_uuid, food1, 'excluded'), (a_uuid, food2, 'excluded');
+  update public.profiles set onboarded_at = null where id = a_uuid;
+  insert into ob_result (test, expected, actual) values
+    ('화면이 모르는 설정이 있어도 저장', 'saved',
+      pg_temp.ob_call(a, array[]::bigint[], array[food3], array[]::bigint[], array[]::bigint[], array[food2]));
+  insert into ob_result (test, expected, actual)
+  select '화면이 모르는 설정은 남고 직접 뺀 것만 지워짐', '3 / 3',
+    count(*) filter (where (kind, ingredient_id) in (('staple', s1), ('excluded', food1), ('excluded', food3)))::text ||
+    ' / ' || count(*)::text
+  from public.user_ingredient_prefs where user_id = a_uuid;
+
+  -- 뺀 목록이 null이거나 고른 목록에도 있으면 지우지 않는다
+  update public.profiles set onboarded_at = null where id = a_uuid;
+  insert into ob_result (test, expected, actual) values
+    ('뺀 목록이 null이거나 고른 목록과 겹쳐도 저장', 'saved',
+      pg_temp.ob_call(a, array[]::bigint[], array[food3], array[]::bigint[], null, array[food3]));
+  insert into ob_result (test, expected, actual) values
+    ('겹친 것은 남음', '설정 3 냉장고 0 채워짐', pg_temp.ob_saved(a_uuid, inv_before));
+
+  -- 8. 로그인하지 않으면 부를 수 없다
   insert into ob_result (test, expected, actual) values
     ('로그인 안 하면 못 부름', 'denied', pg_temp.ob_call('anon', array[]::bigint[], array[]::bigint[])),
     ('로그인 안 하면 식재료도 못 넣음', 'denied',

@@ -13,6 +13,7 @@ import { DiscoverFrame } from "./discover-frame";
 
 // 레시피 넘겨 보기. 한 화면에 레시피를 하나씩 보여 주고 위로 밀어 다음 레시피를 본다.
 // 냉장고가 비었거나 온보딩을 하지 않았어도 볼 수 있다. 레시피 탭의 [넘겨 보기]로 온다.
+// 온보딩을 마치지 않은 사람은 로그인한 뒤와 홈을 열 때 여기로 온다 (afterLoginPath, onboarding-gate.tsx).
 // 처음 10개만 여기서 읽고, 나머지는 화면(discover-feed.tsx)이 /api/recipes/discover에서 이어 받는다.
 export default function DiscoverPage() {
   return (

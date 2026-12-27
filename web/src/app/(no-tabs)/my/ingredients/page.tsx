@@ -9,6 +9,7 @@ import { IngredientSettings } from "./ingredient-settings";
 
 // 재료 설정 (MY-3): /my/ingredients. 마이페이지 재료 설정 카드의 [편집]에서 온다.
 // 온보딩에서 고른 집에 있는 양념과 못 먹는 재료를 다시 고른다. [저장]을 눌러야 저장된다.
+// 온보딩을 하지 않은 사람도 레시피 넘겨 보기의 [못 먹는 재료 고르기]로 와서 고른다. 고른 것은 온보딩에 이미 골라진 채로 나온다.
 export default function IngredientSettingsPage() {
   return (
     // 사전과 저장된 설정은 요청 때 DB에서 읽으므로 Suspense로 감싼다 (Cache Components)
@@ -35,7 +36,7 @@ async function Settings() {
   if (!userId) redirect(`/login?${new URLSearchParams({ next: "/my/ingredients" })}`);
 
   const [profile, prefs, { ingredients, aliases }] = await Promise.all([
-    supabase.from("profiles").select("onboarded_at").eq("id", userId).maybeSingle(),
+    supabase.from("profiles").select("id").eq("id", userId).maybeSingle(),
     supabase.from("user_ingredient_prefs").select("ingredient_id, kind").eq("user_id", userId),
     getIngredientDictionary(supabase),
   ]);
@@ -54,11 +55,6 @@ async function Settings() {
         </div>
       </FlowScreen>
     );
-  }
-
-  // 아직 온보딩을 안 했으면 같은 것을 온보딩에서 먼저 고른다. 마치면 이 화면으로 온다
-  if (!profile.data.onboarded_at) {
-    redirect(`/onboarding?${new URLSearchParams({ next: "/my/ingredients" })}`);
   }
 
   // 항상 있는 재료(물)는 고르는 목록에서 뺀다 (온보딩과 같다)

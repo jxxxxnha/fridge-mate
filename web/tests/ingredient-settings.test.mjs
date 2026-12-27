@@ -95,11 +95,11 @@ async function save(staples, excluded, { user = { id: "A" }, authError = null, e
   }
 }
 
-test("두 목록을 DB 함수 하나로 한 번에 저장하고 추천 화면과 마이페이지 재료 설정 카드를 새로 그리게 한다", async () => {
+test("두 목록을 DB 함수 하나로 한 번에 저장하고 온보딩, 추천 화면, 마이페이지 재료 설정 카드를 새로 그리게 한다", async () => {
   const { result, calls, revalidated } = await save([1, 2, 2], []);
   assert.deepEqual(result, { status: "saved" });
   assert.deepEqual(calls, [{ name: "update_ingredient_prefs", args: { p_staple_ids: [1, 2], p_excluded_ids: [] } }]);
-  assert.deepEqual(revalidated, ["/my/ingredients", "/recipes", "/fridge/list", "/home", "/recipes/[id] page", "/my"]);
+  assert.deepEqual(revalidated, ["/my/ingredients", "/onboarding", "/discover", "/recipes", "/fridge/list", "/home", "/recipes/[id] page", "/my"]);
 });
 
 test("양식이 틀린 목록은 DB에 보내지 않는다", async () => {
