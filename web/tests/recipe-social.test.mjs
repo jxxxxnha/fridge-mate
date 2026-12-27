@@ -43,12 +43,12 @@ test("주소가 없거나 플랫폼, https, 원본 ID 중 하나라도 맞지 �
 });
 
 test("SNS 정보가 있고 아는 플랫폼일 때만 출처를 붙인다", () => {
-  assert.deepEqual(toRecipeSns("YouTube", { is_trending: false }), { platform: "YouTube", is_trending: false });
-  assert.deepEqual(toRecipeSns("Instagram", { is_trending: true }), { platform: "Instagram", is_trending: true });
+  assert.deepEqual(toRecipeSns("YouTube", { channel_name: "채널", is_trending: false }), { platform: "YouTube", channel_name: "채널", is_trending: false });
+  assert.deepEqual(toRecipeSns("Instagram", { channel_name: "@bap", is_trending: true }), { platform: "Instagram", channel_name: "@bap", is_trending: true });
   assert.equal(toRecipeSns("식품안전나라", null), null);
   assert.equal(toRecipeSns("YouTube", null), null);
-  assert.equal(toRecipeSns("TikTok", { is_trending: true }), null);
-  assert.equal(toRecipeSns(null, { is_trending: true }), null);
+  assert.equal(toRecipeSns("TikTok", { channel_name: "채널", is_trending: true }), null);
+  assert.equal(toRecipeSns(null, { channel_name: "채널", is_trending: true }), null);
 });
 
 test("영상을 끄면 링크만 숨기고 채널명은 남긴다", () => {

@@ -65,6 +65,8 @@ export type RecommendedRecipe = {
   missing_support_ids: number[];
   missing_support_names: string[];
   missing_alternative_names?: string[];
+  /** 가진 재료. 필수, 보조 순서이고 양념은 넣지 않는다 */
+  owned_ingredient_ids: number[];
   uses_expiring_ids: number[];
   reason: string;
 };
@@ -280,6 +282,10 @@ export function createRecipeComparer(
     const missing_support_ids = missingSupport.flatMap(({ id }) => id === null ? [] : [id]);
     const missing_support_names = missingSupport.flatMap(({ id, name }) => id === null ? [name] : []);
     const missing_ingredient_ids = [...missingCore, ...missing_support_ids, ...missingSeasonings];
+    const owned_ingredient_ids = [...new Set([
+      ...owned.flatMap((unit) => unit.ids.filter((id) => available.has(id))),
+      ...support.flatMap(({ id }) => id !== null && available.has(id) ? [id] : []),
+    ])];
     const expiringCore = [...new Set(owned.flatMap((unit) => unit.ids.filter((id) => expiring.has(id))))];
     const expiringSupport = support.flatMap(({ id }) => id !== null && expiring.has(id) ? [id] : []);
     const uses_expiring_ids = [...expiringCore, ...expiringSupport];
@@ -327,6 +333,7 @@ export function createRecipeComparer(
         missing_support_ids,
         missing_support_names,
         ...(missingAlternatives.length > 0 ? { missing_alternative_names: missingAlternatives } : {}),
+        owned_ingredient_ids,
         uses_expiring_ids,
         reason: `임박 재료 ${uses_expiring_ids.length}개 활용 · 필수 재료 ${missingCount}개 부족${listed(allMissingNames)}`
           + ` · 보조 재료 ${missingSupport.length}개 부족${listed(supportNames)}`,

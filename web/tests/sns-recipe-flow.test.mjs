@@ -88,9 +88,11 @@ function open(userId, excluded = {}) {
   };
   const client = { auth: { getUser: async () => ({ data: { user: { id: userId } }, error: null }) }, from };
   const load = createLoader({ "@/lib/supabase/server": { createClient: async () => client } });
+  const recommended = async (source) => (await load("lib/recipe-recommendation-data").getRecipeRecommendations({ source }))
+    .recipes.map(({ recipe_id }) => recipe_id).toSorted((x, y) => x - y);
   return {
-    recommended: async () => (await load("lib/recipe-recommendation-data").getRecipeRecommendations())
-      .recipes.map(({ recipe_id }) => recipe_id).toSorted((x, y) => x - y),
+    /** 추천 목록과 SNS 목록에 나오는 레시피 */
+    recommended: async () => ({ normal: await recommended(), sns: await recommended("sns") }),
     /** 요리 완료 확인 화면에 뜨는 재료별 제안 */
     suggested: async (recipeId) => {
       const { cookingIngredients } = await load("lib/recipe-detail-data").getRecipeDetail(recipeId);
@@ -116,14 +118,14 @@ test("환산값이 없는 재료는 양을 제안하지 않고 다 썼는지만 
 });
 
 test("필수든 선택이든 제외한 계정에서만 SNS 레시피가 빠진다", async () => {
-  const all = [TOFU_CHIP, EGG_ROLL, TORTILLA];
+  const all = { normal: [TORTILLA], sns: [TOFU_CHIP, EGG_ROLL] };
   assert.deepEqual(await open("a").recommended(), all);
 
   const optional = { b: ["김"] };
-  assert.deepEqual(await open("b", optional).recommended(), [TOFU_CHIP, TORTILLA]);
+  assert.deepEqual(await open("b", optional).recommended(), { ...all, sns: [TOFU_CHIP] });
   assert.deepEqual(await open("a", optional).recommended(), all);
 
   const required = { b: ["두부"] };
-  assert.deepEqual(await open("b", required).recommended(), [EGG_ROLL, TORTILLA]);
+  assert.deepEqual(await open("b", required).recommended(), { ...all, sns: [EGG_ROLL] });
   assert.deepEqual(await open("a", required).recommended(), all);
 });
