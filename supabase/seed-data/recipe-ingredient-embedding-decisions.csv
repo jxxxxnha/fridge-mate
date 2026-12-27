@@ -8,7 +8,7 @@ recipe_name,decision,ingredient_name,decision_source
 닭육수,new,닭육수,human
 국간장,connect,간장,human
 생강청,pending,,
-무순,pending,,
+무순,new,무순,human
 밤,new,밤,human
 저염된장,connect,된장,human
 함초소금,pending,,
@@ -19,7 +19,6 @@ recipe_name,decision,ingredient_name,decision_source
 알룰로스,pending,,
 오레가노,pending,,
 현미유,pending,,
-다진 생강,pending,,
 라이스페이퍼,pending,,
 저염 간장,connect,간장,human
 함초,pending,,
@@ -40,14 +39,12 @@ recipe_name,decision,ingredient_name,decision_source
 삼겹살,connect,돼지고기,human
 어간장,new,어간장,human
 연겨자,pending,,
-와사비,pending,,
 참외,pending,,
 포도주스,pending,,
 홍시,pending,,
-황파프리카,pending,,
 곶감,pending,,
 다시마국물,pending,,
-도라지,pending,,
+도라지,new,도라지,human
 땅콩버터,new,땅콩버터,human
 메밀면,connect,메밀국수,human
 멸치액젓,connect,액젓,human
@@ -62,7 +59,7 @@ recipe_name,decision,ingredient_name,decision_source
 겨자,pending,,
 까나리액젓,connect,액젓,human
 날콩가루,connect,콩가루,human
-누룽지,pending,,
+누룽지,new,누룽지,human
 달걀지단,connect,달걀,human
 달래,pending,,
 묵은지,connect,김치,human
@@ -84,17 +81,15 @@ recipe_name,decision,ingredient_name,decision_source
 간편 어간장,connect,어간장,human
 강낭콩,pending,,
 건고추,pending,,
-게살,connect,게맛살,human
+게살,unmatched,,human
 귀리밥,pending,,
 그릭요거트,connect,요거트,human
 근대,pending,,
 날치알,new,날치알,human
 녹차가루,pending,,
 대두유,connect,콩기름,human
-돼지호박,pending,,
 두릅,pending,,
 두반장,new,두반장,human
-드라이이스트,pending,,
 딸기잼,pending,,
 또띠아,new,또띠아,human
 라임즙,pending,,
@@ -136,21 +131,17 @@ recipe_name,decision,ingredient_name,decision_source
 흑미,pending,,
 가쓰오부시,connect,가다랑어포,human
 가자미,new,가자미,human
-간 양파,pending,,
 계피,pending,,
 고구마순,pending,,
 곤드레나물,pending,,
 광어,new,광어,human
-굵은 고춧가루,pending,,
 다시마 육수,pending,,
 다시마물,pending,,
 다시마육수,pending,,
-다진 실파,pending,,
 다진쇠고기,connect,소고기,human
-다진파,pending,,
 닭,connect,닭고기,human
 닭봉,connect,닭고기,human
-닭뼈,connect,닭육수,human
+닭뼈,unmatched,,human
 대하,connect,새우,human
 도미살,connect,도미,human
 도토리묵,pending,,
@@ -161,8 +152,6 @@ recipe_name,decision,ingredient_name,decision_source
 라임,pending,,
 라임주스,pending,,
 라즈베리,pending,,
-레드어니언,pending,,
-레몬제스트,pending,,
 렌틸콩,pending,,
 로메인,pending,,
 로즈메리,pending,,
@@ -173,25 +162,19 @@ recipe_name,decision,ingredient_name,decision_source
 멸치육수,new,멸치육수,human
 모차렐라치즈,connect,모짜렐라치즈,human
 무염 버터,connect,무염버터,human
-물전분,pending,,
 미소된장,connect,된장,human
 미향,pending,,
-바질마른것,pending,,
-배추잎,pending,,
 베이비채소,pending,,
 볶은현미,pending,,
 부순 참깨,connect,깨,human
 블랙올리브,pending,,
-빨간 파프리카,pending,,
 사골육수,new,사골육수,human
 사과즙,pending,,
-산마,pending,,
 삶은 달걀,connect,달걀,human
 생표고버섯,connect,표고버섯,human
 서리태,connect,검은콩,human
 소고기 양지,connect,소고기,human
 소라살,connect,소라,human
-송송 썬 붉은 고추,pending,,
 수박,pending,,
 슈레드 모차렐라치즈,connect,모짜렐라치즈,human
 슬라이스햄,connect,햄,human
@@ -199,27 +182,21 @@ recipe_name,decision,ingredient_name,decision_source
 쌈두부,connect,두부,human
 쑥,pending,,
 아몬드 슬라이스,connect,아몬드,human
-알마늘,pending,,
 얼음,pending,,
 연유,new,연유,human
 오레가노마른것,pending,,
-옥수수전분,pending,,
 우리밀가루,connect,밀가루,human
 일본된장,connect,된장,human
 자두,pending,,
 자몽,pending,,
 저염국간장,connect,간장,human
-전분가루,pending,,
 정향,pending,,
 조,pending,,
-주키니호박,pending,,
-주황파프리카,pending,,
 죽순,pending,,
 차돌박이,connect,소고기,human
 차이브,pending,,
 천도복숭아,connect,복숭아,human
 청국장,new,청국장,human
-청피망다진것,pending,,
 춘권피,new,춘권피,human
 치즈슬라이스,connect,치즈,human
 카스텔라,new,카스텔라,human
@@ -232,12 +209,10 @@ recipe_name,decision,ingredient_name,decision_source
 해바라기씨,pending,,
 홀그레인 머스터드,connect,머스터드,human
 휘핑크림,connect,생크림,human
-흑설탕,pending,,
-흰 후춧가루,pending,,
 가래떡,connect,떡볶이떡,human
 가루녹차,pending,,
 가자미살,connect,가자미,human
-갈비,connect,소고기,human
+갈비,unmatched,,human
 갈치,new,갈치,human
 감식초,pending,,
 강력 밀가루,connect,강력분,human
@@ -247,10 +222,8 @@ recipe_name,decision,ingredient_name,decision_source
 건크랜베리,pending,,
 검은콩두유,connect,두유,human
 검정콩,connect,검은콩,human
-겨잣가루,pending,,
 계란노른자,connect,달걀노른자,human
 골뱅이,new,골뱅이,human
-굵은소금,pending,,
 귤,pending,,
 기름,pending,,
 김가루,pending,,
@@ -260,7 +233,6 @@ recipe_name,decision,ingredient_name,decision_source
 꼬치,pending,,
 냉동 새우살,connect,새우,human
 노두유,connect,간장,human
-녹말물,pending,,
 녹차,pending,,
 다시마 국물,pending,,
 다시멸치,connect,멸치,human
@@ -276,15 +248,11 @@ recipe_name,decision,ingredient_name,decision_source
 도미,new,도미,human
 돼지고기 등심,connect,돼지고기,human
 된장양념 콩가루,connect,콩가루,human
-드라이 이스트,pending,,
 등갈비,connect,돼지고기,human
 떡,connect,떡볶이떡,human
-라면스프,connect,라면,human
+라면스프,unmatched,,human
 레드와인식초,pending,,
-레몬껍질,pending,,
 레몬소금,pending,,
-레몬소스 설탕,pending,,
-레몬주수,pending,,
 르뱅 발효종,pending,,
 리코타 치즈,connect,치즈,human
 리코타치즈,connect,치즈,human
@@ -296,18 +264,13 @@ recipe_name,decision,ingredient_name,decision_source
 망고퓨레,pending,,
 맥주,pending,,
 머스타드,connect,머스터드,human
-머스터드소스 설탕,pending,,
 멕시코고추,pending,,
-멥쌀가루,pending,,
 무가당 두유,connect,두유,human
 무가당 휘핑크림,connect,생크림,human
 바지락살,connect,바지락,human
-박력 쌀가루,pending,,
 밤고구마,pending,,
 배추김치,connect,김치,human
 백일송이버섯,connect,만가닥버섯,human
-백후추,pending,,
-백후춧가루,pending,,
 병아리콩,pending,,
 보리새우,connect,건새우,human
 보리쌀,pending,,
@@ -316,11 +279,7 @@ recipe_name,decision,ingredient_name,decision_source
 봄동,pending,,
 북어,connect,황태,human
 북어채,connect,황태,human
-불린 당면,pending,,
-불린 미역,pending,,
 불린 병아리콩,pending,,
-불린쌀,pending,,
-붉은 파프리카,pending,,
 블루베리 발효원종,pending,,
 비름나물,pending,,
 비타민,pending,,
@@ -333,15 +292,12 @@ recipe_name,decision,ingredient_name,decision_source
 삼계탕 육수,connect,닭육수,human
 새우가루,connect,건새우,human
 생 표고버섯,connect,표고버섯,human
-생김,pending,,
 생모짜렐라치즈,connect,모짜렐라치즈,human
 생선살,connect,흰살생선,human
-생이스트,pending,,
 석류,pending,,
 세발나물,pending,,
 소라,new,소라,human
 소불고기,connect,소고기,human
-송송 썬 청양고추,pending,,
 쇠고기 등심,connect,소고기,human
 쇠고기 양지,connect,소고기,human
 쇠고기갈은것,connect,소고기,human
@@ -350,24 +306,20 @@ recipe_name,decision,ingredient_name,decision_source
 슈가파우더,pending,,
 스리라차소스,pending,,
 시금치가루,pending,,
-시래기,pending,,
+시래기,new,시래기,human
 식혜,pending,,
 쌈다시마,pending,,
 쌈무,pending,,
 쑥가루,pending,,
 아귀,new,아귀,human
 아몬드우유,new,아몬드우유,human
-아삭이고추,pending,,
 야채육수,pending,,
-양조식초,pending,,
 양지,connect,소고기,human
 양파가루,pending,,
 어린이치즈,connect,치즈,human
-얼갈이 배추,pending,,
 열무김치,connect,김치,human
 영콘,pending,,
 오레가노가루,pending,,
-오이고추,pending,,
 오이피클,pending,,
 오징어 몸통,connect,오징어,human
 오트밀,pending,,
@@ -375,25 +327,17 @@ recipe_name,decision,ingredient_name,decision_source
 요리술,pending,,
 우민찌,connect,소고기,human
 율무,pending,,
-인스턴트 드라이 이스트,pending,,
-인스턴트 이스트,pending,,
 자숙새우,connect,새우,human
 잡곡,pending,,
 잣가루,connect,잣,human
 저염 된장,connect,된장,human
 저염베이컨,connect,베이컨,human
-젖은 찹쌀가루,pending,,
 제철과일,pending,,
 조미술,pending,,
-조선무,pending,,
 조청,pending,,
-쥬키니호박,pending,,
-참마,pending,,
-청파프리카,pending,,
 청포도,pending,,
 청홍고추,pending,,
 치킨육수,connect,닭육수,human
-캔옥수수,pending,,
 캔참치,connect,참치,human
 커민,pending,,
 케찹,connect,케첩,human
@@ -404,16 +348,12 @@ recipe_name,decision,ingredient_name,decision_source
 퀴노아,pending,,
 크림소스,new,크림소스,human
 타가토스,pending,,
-타임다진것,pending,,
-타임마른것,pending,,
 토란,pending,,
 토마토 페이스트,connect,토마토페이스트,human
 토마토소스 토마토,connect,토마토,human
 토마토홀,connect,토마토,human
-톳 무침양념 설탕,pending,,
 통계피,pending,,
 통조림 햄,connect,햄,human
-파래김,pending,,
 파르메산 치즈,connect,파마산치즈,human
 파스타,connect,스파게티면,human
 파인애플주스,pending,,
@@ -429,12 +369,9 @@ recipe_name,decision,ingredient_name,decision_source
 할라피뇨 피클,pending,,
 해초,pending,,
 허브소금,pending,,
-허브타르타르드레싱 양파,pending,,
-현미쌀,pending,,
 현미찹쌀,pending,,
 호박가루,pending,,
 홍고추다진것,pending,,
-홍피망다진것,pending,,
 황금팽이버섯,connect,팽이버섯,human
 황태머리,connect,황태,human
 황태채,connect,황태,human
@@ -444,7 +381,6 @@ recipe_name,decision,ingredient_name,decision_source
 2배 양조식초,pending,,
 3배 식초,pending,,
 L.A갈비,connect,소고기,human
-ghen,pending,,
 l고추장,connect,고추장,human
 m 적양배추,pending,,
 가다랑어장국,connect,쯔유,human
@@ -454,49 +390,37 @@ m 적양배추,pending,,
 가츠오부시,connect,가다랑어포,human
 각얼음,pending,,
 각종 새싹,pending,,
-간 마늘,pending,,
 간 파르메산치즈,connect,파마산치즈,human
-간 홍고추,pending,,
-간장소스 설탕,pending,,
 간편어간장,connect,어간장,human
 갈은 돼지고기,connect,돼지고기,human
 갈은 소고기,connect,소고기,human
 감귤,pending,,
 감말랭이,pending,,
-감자녹말가루,pending,,
 감자튀김,pending,,
 감태,pending,,
 감태가루,pending,,
 갑오징어,connect,오징어,human
-강력 쌀가루,pending,,
 강력밀가루,connect,강력분,human
 강황,pending,,
 강황쌀,pending,,
 거피녹두,pending,,
 거피들깨가루,connect,들깨가루,human
 거피한 들깨가루,connect,들깨가루,human
-건 로즈마리,pending,,
 건 표고버섯,connect,건표고버섯,human
 건곤드레,pending,,
 건곤드레나물,pending,,
-건당면,pending,,
 건도토리묵,pending,,
 건두부,connect,두부,human
-건로즈마리,pending,,
-건로즈메리,pending,,
 건무화과,pending,,
 건바질,pending,,
 건블루베리,pending,,
 건오징어,connect,오징어,human
 건조 자른미역,pending,,
-건조다시마 사방 10cm,pending,,
 건조미역,pending,,
 건조체리,pending,,
 건조토마토,connect,토마토,human
 건청양고추,pending,,
 건취나물,pending,,
-건타임,pending,,
-건표고버섯 불릴 물,pending,,
 건함초,pending,,
 건홍고추,pending,,
 검은 깨,pending,,
@@ -508,40 +432,27 @@ m 적양배추,pending,,
 겉절이 양념,pending,,
 게살냉동,connect,꽃게,human
 게피,pending,,
-겨자분말,pending,,
-겨자소스 설탕,pending,,
-고구마 다이스,pending,,
 고구마칩,pending,,
-고기 삶는 재료 양파,pending,,
 고기완자양념 생강즙,pending,,
 고수,pending,,
-고운 고추가루,pending,,
-고운 소금,pending,,
-고운고춧가루,pending,,
-고추가루,pending,,
-고추냉이 갠것,pending,,
 고추자,pending,,
 고추장 재료,connect,고추장,human
 고추피클,pending,,
 곤약국수,pending,,
 곤약면,pending,,
 곤약미,pending,,
-골뱅이 국물,connect,골뱅이,human
-골파,pending,,
+골뱅이 국물,unmatched,,human
 곰피,pending,,
-과메기,connect,꽁치,human
+과메기,unmatched,,human
 과일,pending,,
 구기자,pending,,
-구운 김,pending,,
 구운 땅콩,connect,땅콩,human
 구운 호두,connect,호두,human
 국물용 멸치,connect,멸치,human
 국수,connect,소면,human
 굴 소스,connect,굴소스,human
 굴림만두 새송이버섯,connect,새송이버섯,human
-굵게 다진 사과,pending,,
 굵은 면발 라면,connect,라면,human
-굵은 소금,pending,,
 귤 즙,pending,,
 귤병,pending,,
 귤통조림,pending,,
@@ -554,7 +465,6 @@ m 적양배추,pending,,
 그린치커리,pending,,
 그린커리,pending,,
 금태,connect,흰살생선,human
-김밥용 김,pending,,
 김장김치,connect,김치,human
 김치주머니 소 새우,connect,새우,human
 까망베르치즈,connect,치즈,human
@@ -567,7 +477,6 @@ m 적양배추,pending,,
 나무막대기,pending,,
 낙지 다리,connect,낙지,human
 낙지다리,connect,낙지,human
-납작 썬 마늘,pending,,
 낫토,new,낫토,human
 냉동 곤약,pending,,
 냉동 아보카도,pending,,
@@ -578,8 +487,6 @@ m 적양배추,pending,,
 넉맥,pending,,
 넛맥,pending,,
 넛맥가루,pending,,
-노란색 파프리카,pending,,
-노란색파프리카,pending,,
 노란콩,connect,콩,human
 노루궁뎅이버섯,new,노루궁뎅이버섯,human
 노른자,connect,달걀노른자,human
@@ -591,23 +498,13 @@ m 적양배추,pending,,
 누룩소금,pending,,
 누룽지가루,pending,,
 느타리벗서,connect,느타리버섯,human
-다슬기살,connect,우렁이,human
+다슬기살,unmatched,,human
 다시마가루,pending,,
-다시마육수 다시마,pending,,
-다시팩,connect,해물육수,human
+다시팩,unmatched,,human
 다진 돼기고기,connect,돼지고기,human
-다진 레몬껍질,pending,,
 다진 레몬청 과육,pending,,
-다진 붉은 고추,pending,,
 다진 오이피클,pending,,
-다진 청고추,pending,,
-다진 청피망,pending,,
-다진 풋고추,pending,,
-다진 홍피망,pending,,
 단단한 두부,connect,두부,human
-단배추,pending,,
-단촛물 설탕,pending,,
-단호박작은것,pending,,
 달걀 삶은것,connect,달걀,human
 달래무침 달래,pending,,
 닭 육수,connect,닭육수,human
@@ -617,30 +514,21 @@ m 적양배추,pending,,
 닭날개,connect,닭고기,human
 닭밑간양념 다진 마늘,connect,마늘,human
 닭뼈육수,connect,닭육수,human
-닭뼈육수 재료 닭뼈,connect,닭육수,human
+닭뼈육수 재료 닭뼈,unmatched,,human
 닭살,connect,닭고기,human
 닭육수 닭다리,connect,닭다리살,human
 당귀,pending,,
-당근 채친것,pending,,
-당근갈은것,pending,,
 당근주스,pending,,
-당근채썬것,pending,,
-당면불린것,pending,,
 대구,connect,대구살,human
 대구살 양념,pending,,
 대두,connect,콩,human
 대왕오징어채,connect,진미채,human
-대추슬라이스,pending,,
-대추채,pending,,
 대파뿌리,pending,,
-대파채친것,pending,,
 대패삼겹살,connect,돼지고기,human
 덧밀가루,connect,밀가루,human
 데리야키소스,pending,,
 데미글라스,pending,,
-데쳐서 다진 취나물,pending,,
 데친 미나리,pending,,
-데친 취나물,pending,,
 데친꼬막살,connect,꼬막,human
 도토리가루,pending,,
 돈가스소스,pending,,
@@ -648,8 +536,8 @@ m 적양배추,pending,,
 돈등심,connect,돼지고기,human
 돈민찌,connect,돼지고기,human
 돈육,connect,돼지고기,human
-동치미,connect,백김치,human
-동치미국물,connect,백김치,human
+동치미,unmatched,,human
+동치미국물,unmatched,,human
 동태살,connect,명태,human
 돼지감자가루,pending,,
 돼지고기 목심,connect,돼지고기,human
@@ -663,7 +551,6 @@ m 적양배추,pending,,
 돼지머리,new,돼지머리,human
 돼지목살,connect,돼지고기,human
 돼지목살다진것,connect,돼지고기,human
-돼지호박갈은것,pending,,
 된장육수 된장,connect,된장,human
 두릎,pending,,
 두부강된장 참기름,connect,참기름,human
@@ -671,16 +558,15 @@ m 적양배추,pending,,
 두절콩나물,connect,콩나물,human
 뒤포리,connect,멸치,human
 드라이토마토,connect,토마토,human
-등심얇게썬것,connect,돼지고기,human
+등심얇게썬것,unmatched,,human
 디종머스터드,connect,디존 머스타드,human
 디포리,connect,멸치,human
 딜,pending,,
 따뜻한 우유,connect,우유,human
-따뜻한물,pending,,
 딸기쨈,pending,,
 땅콩 분태,connect,땅콩,human
 땅콩가루,connect,땅콩,human
-땅콩기름,connect,땅콩,human
+땅콩기름,unmatched,,human
 땅콩잼,connect,땅콩버터,human
 땅콩호박,pending,,
 떡국 떡,connect,떡볶이떡,human
@@ -693,13 +579,8 @@ m 적양배추,pending,,
 래디시,pending,,
 레드치커리,pending,,
 레드크러쉬드 페퍼,pending,,
-레몬 제스트,pending,,
 레몬그라스,pending,,
-레몬쥬스,pending,,
 레시틴가루,pending,,
-로메인상추,pending,,
-로즈마리마다진것,pending,,
-로즈마리마른것,pending,,
 루꼴라,pending,,
 루콜라,pending,,
 르네디종 홀그레인머스터,connect,머스터드,human
@@ -708,7 +589,6 @@ m 적양배추,pending,,
 마늘쫑,pending,,
 마늘칩,pending,,
 마늘튀김,pending,,
-마른 다시마,pending,,
 마른 새우,connect,건새우,human
 마른 홍고추,pending,,
 마른고추,pending,,
@@ -728,8 +608,6 @@ m 적양배추,pending,,
 매실엑기스,pending,,
 매실원액,pending,,
 매실장아찌,pending,,
-매운 고춧가루,pending,,
-매운고춧가루,pending,,
 머스터드 씨드,pending,,
 머스터드 파우더,pending,,
 머스터드소스,connect,머스터드,human
@@ -743,7 +621,7 @@ m 적양배추,pending,,
 메닐튀밥,pending,,
 메밀묵,new,메밀묵,human
 메이플시럽,pending,,
-메주가루,connect,콩가루,human
+메주가루,unmatched,,human
 메주콩,connect,콩,human
 멸치간장,connect,어간장,human
 멸치다시마국물,connect,멸치육수,human
@@ -767,39 +645,30 @@ m 적양배추,pending,,
 무화과,pending,,
 묵,new,묵,human
 묵말랭이,pending,,
-물김치국물,connect,백김치,human
-물녹말,pending,,
-물미지근한것,pending,,
+물김치국물,unmatched,,human
 물밤다진것,pending,,
 물오징어,connect,오징어,human
 물파래,pending,,
-물필요량,pending,,
 미나리볶음고추장 무,connect,무,human
 미나리잎장식,pending,,
 미니,pending,,
 미니 양배추,pending,,
-미니단호박,pending,,
-미니버섯,connect,새송이버섯,human
-미니사과,pending,,
+미니버섯,unmatched,,human
 미니새송이,connect,새송이버섯,human
 미니새송이버섯,connect,새송이버섯,human
 미니양배추,pending,,
-미더덕,connect,멍게,human
+미더덕,unmatched,,human
 미역 줄기,pending,,
 민들레,pending,,
 민들레 잎,pending,,
 민어,connect,흰살생선,human
-민트잎,pending,,
-민트장식용,pending,,
 밀가루박력분,connect,박력분,human
 밀가루중력분,connect,중력분,human
-바나나슬라이스,pending,,
 바나나식초,pending,,
 바닐라 에센스,pending,,
 바닐라빈,pending,,
 바닐라에센스,pending,,
 바닐라향,pending,,
-바질 잎,pending,,
 바질 페스토,connect,바질페스토,human
 바질럽드,pending,,
 바질페스토,new,바질페스토,human
@@ -808,7 +677,6 @@ m 적양배추,pending,,
 반죽 쑥가루,pending,,
 반죽 재료,pending,,
 반죽양념 다진 파,pending,,
-발사믹드레싱 발사믹식초,pending,,
 발사믹크레마,pending,,
 발효겨자,pending,,
 방아잎,pending,,
@@ -844,7 +712,6 @@ m 적양배추,pending,,
 볶은통깨,connect,깨,human
 볶음 소스,pending,,
 볶음 참깨,connect,깨,human
-볶음밥 쌀,pending,,
 부챗살,connect,소고기,human
 부추 또는 실파,pending,,
 부침두부,connect,두부,human
@@ -858,12 +725,7 @@ m 적양배추,pending,,
 불린 표고버섯,connect,건표고버섯,human
 불린 함초,pending,,
 불린 현미,pending,,
-불린미역,pending,,
 불린밥,pending,,
-붉은고추,pending,,
-붉은피망,pending,,
-브러컬리,pending,,
-브로컬리다진것,pending,,
 블랙올리브 파우더,pending,,
 블랙초콜릿,connect,초콜릿,human
 블랙타이거새우,connect,새우,human
@@ -872,15 +734,11 @@ m 적양배추,pending,,
 비빔소스 저염간장,connect,간장,human
 비트가루,pending,,
 빠금장소스 빠금장,pending,,
-빨간파프리카,pending,,
 뽕잎국수,connect,소면,human
 사각 라이스페이퍼,pending,,
-사과드레싱 식초,pending,,
-사과작은것,pending,,
 사과쥬스,pending,,
 산딸기,pending,,
 살사소스,new,살사소스,human
-삶은 감자,pending,,
 삶은 검은콩,connect,검은콩,human
 삶은 달걀 노른자,connect,달걀노른자,human
 삶은 닭가슴살,connect,닭가슴살,human
@@ -895,19 +753,15 @@ m 적양배추,pending,,
 상추/로메인,pending,,
 새뱅이,connect,새우,human
 새송이벗서,connect,새송이버섯,human
-새알심 찹쌀가루,pending,,
 새우 살,connect,새우,human
 새우살다진것,connect,새우,human
-새우젓국,connect,새우젓,human
-새우젓국물,connect,새우젓,human
-샐러리 채친것,pending,,
-샐러리잎,pending,,
+새우젓국,unmatched,,human
+새우젓국물,unmatched,,human
 생들기름,connect,들기름,human
 생면,connect,칼국수면,human
 생밤,connect,밤,human
 생새우,connect,새우,human
-생선육수,connect,멸치육수,human
-생수,pending,,
+생선육수,unmatched,,human
 생청국장,connect,청국장,human
 생치즈,connect,치즈,human
 석류 원액,pending,,
@@ -915,14 +769,11 @@ m 적양배추,pending,,
 석류즙,pending,,
 석박지,connect,김치,human
 설탕시럽,pending,,
-셀러리 줄기,pending,,
-셀러리다진것,pending,,
 소 다진 쇠고기,connect,소고기,human
 소 채끝살,connect,소고기,human
 소고기 다짐육,connect,소고기,human
 소고기 우둔살,connect,소고기,human
 소고기등심,connect,소고기,human
-소금 소량,pending,,
 소등심,connect,소고기,human
 손질된 고등어,connect,고등어,human
 손질된 흰살생선,connect,흰살생선,human
@@ -941,7 +792,6 @@ m 적양배추,pending,,
 스리라차 소스,pending,,
 스위트칠리,pending,,
 스테이크 시즈닝,pending,,
-스테이크반죽 곤약,pending,,
 스테이크재료 두부,connect,두부,human
 스트링치즈,connect,치즈,human
 스팸,connect,햄,human
@@ -951,7 +801,6 @@ m 적양배추,pending,,
 슬라이스아몬드,connect,아몬드,human
 슬라이스연어,connect,연어,human
 슬라이스치즈,connect,치즈,human
-시금치 소량,pending,,
 시금치우유 소스,connect,우유,human
 시래기불린것,pending,,
 시레기,pending,,
@@ -961,10 +810,7 @@ m 적양배추,pending,,
 신선초,pending,,
 실고추,pending,,
 실치,connect,멸치,human
-실파다진것,pending,,
-실파송송썬것,pending,,
 쌀겨,pending,,
-쌀국수가는것,pending,,
 쌀떡,connect,떡볶이떡,human
 쌀밥,pending,,
 쌀튀밥,pending,,
@@ -974,45 +820,32 @@ m 적양배추,pending,,
 쑥 파우더,pending,,
 씨겨자,connect,머스터드,human
 아가베 시럽,pending,,
-아귀찜양념 다진 양파,pending,,
 아몬드 분말,connect,아몬드,human
 아몬드 플레이크,connect,아몬드,human
 아보카도유,pending,,
 아보카도작은것,pending,,
 아이스크림,new,아이스크림,human
-안심,connect,소고기,human
-알감자,pending,,
+안심,unmatched,,human
 알룰로스 가루,pending,,
 알룰로스③,pending,,
-알비트,pending,,
 알토란,pending,,
 알파벳파스타,connect,스파게티면,human
 앞다리살 돈육,connect,돼지고기,human
-애플민트잎,pending,,
 앤다이브,pending,,
 앤쵸비,connect,앤초비,human
 야채국물,pending,,
-얇게 썬 생강,pending,,
 얇게 썬 쇠고기,connect,소고기,human
 양고기,new,양고기,human
 양념장,pending,,
-양념장 겨자가루,pending,,
-양념장 고춧가루,pending,,
-양념장 설탕,pending,,
 양념장 저염간장,connect,간장,human
 양념족발,connect,족발,human
 양송이버섯 밑동,connect,양송이버섯,human
 양장피 면,pending,,
 양지육,connect,소고기,human
 양파 껍질,pending,,
-양파작게자른것,pending,,
-양파채썬것,pending,,
-양파채친것,pending,,
 어린싹,pending,,
 어린채소,pending,,
-어슷 썬 대파,pending,,
 어슷 썬 풋고추,pending,,
-얼갈이배추,pending,,
 얼린 홍시,pending,,
 얼린포도알,pending,,
 에멘탈 치즈,connect,치즈,human
@@ -1027,11 +860,8 @@ m 적양배추,pending,,
 오레가노 다진것,pending,,
 오레가노다진것,pending,,
 오렌지 주스,pending,,
-오렌지소스 오렌지,pending,,
 오렌지소스 오렌지주스,pending,,
 오렌지즙,pending,,
-오리엔탈소스 식초,pending,,
-오릴브오일,pending,,
 오미자 액기스,pending,,
 오미자물,pending,,
 오미자액,pending,,
@@ -1039,17 +869,9 @@ m 적양배추,pending,,
 오미자청,pending,,
 옥수수가루,pending,,
 옥수수가루플렌타가루,pending,,
-옥수수알,pending,,
-옥수수콘,pending,,
-올ㄹ브오일,pending,,
-올리 브유,pending,,
 올리브,pending,,
 올리브유엑스트라버전,pending,,
 올방개묵,pending,,
-와사미,pending,,
-와사비 갠 것,pending,,
-완두콩드레싱 삶은 완두콩,pending,,
-완두콩알,pending,,
 완숙 토마토,connect,토마토,human
 완자 다진 돼지고기,connect,돼지고기,human
 요플레,connect,요거트,human
@@ -1066,7 +888,6 @@ m 적양배추,pending,,
 유기농 밀가루,connect,밀가루,human
 유기농 아기치즈,connect,치즈,human
 유자,pending,,
-유자드레싱 식초,pending,,
 유자앙금,pending,,
 유자청간장소스 유자청,connect,유자청,human
 유자필,pending,,
@@ -1095,7 +916,6 @@ m 적양배추,pending,,
 적포도주,pending,,
 전립분,connect,밀가루,human
 전복살,connect,전복,human
-전분물,pending,,
 절임 올리브,pending,,
 절임물,pending,,
 절편,pending,,
@@ -1103,12 +923,9 @@ m 적양배추,pending,,
 조개살,connect,조개,human
 조갯살,connect,조개,human
 조림양념 저염간장,connect,간장,human
-조림장 감자전분,pending,,
-조선부추,pending,,
 족발,new,족발,human
 좁쌀,pending,,
 주먹밥 데친 꼬막살,connect,꼬막,human
-주황 파프리카,pending,,
 죽순통조림,pending,,
 줄기토마토,connect,토마토,human
 증편,pending,,
@@ -1116,7 +933,6 @@ m 적양배추,pending,,
 쪽갈비,connect,돼지고기,human
 쫄면 사리,connect,쫄면,human
 쭈꾸미,connect,주꾸미,human
-찐 감자,pending,,
 찐 고구마,pending,,
 찐 어묵,connect,어묵,human
 찜갈비,connect,소고기,human
@@ -1132,19 +948,14 @@ m 적양배추,pending,,
 찹쌀현미밥,pending,,
 채 썬 돼지고기,connect,돼지고기,human
 채 썬 쇠고기,connect,소고기,human
-채 썬 양파,pending,,
 채소 육수,pending,,
 채소국물,pending,,
 천연다시다,pending,,
 천연조미료,pending,,
 청,pending,,
-청 피망,pending,,
 청·홍고추다진것,pending,,
-청경재,pending,,
 청고주,pending,,
-청고추 다진것,pending,,
 청국장소스 양송이버섯,connect,양송이버섯,human
-청상추,pending,,
 청홍고추 각각,pending,,
 체더치즈,connect,치즈,human
 체리토마토,connect,방울토마토,human
@@ -1162,7 +973,6 @@ m 적양배추,pending,,
 카카오매스,pending,,
 칵텔새우,connect,칵테일새우,human
 칼국수면,new,칼국수면,human
-캔 옥수수,pending,,
 캔 토마토,connect,토마토,human
 커리 소스,pending,,
 커리가루,connect,카레가루,human
@@ -1185,7 +995,7 @@ m 적양배추,pending,,
 쿠스쿠스,new,쿠스쿠스,human
 큐민파우더,pending,,
 크래비,connect,게맛살,human
-크래커,connect,빵,human
+크래커,unmatched,,human
 크레미,connect,게맛살,human
 크린베리,pending,,
 크림,connect,생크림,human
@@ -1195,7 +1005,6 @@ m 적양배추,pending,,
 키조개관자,connect,관자,human
 타바스코,pending,,
 타비스코 소스,pending,,
-타임 마른것,pending,,
 타피오카 전분,pending,,
 탈리아텔레,connect,스파게티면,human
 탈지분유,connect,분유,human
@@ -1206,9 +1015,7 @@ m 적양배추,pending,,
 토마토페스트,connect,토마토페이스트,human
 토막 낸 닭,connect,닭고기,human
 통도라지,pending,,
-통배추,pending,,
 통삼겹살,connect,돼지고기,human
-통생강,pending,,
 통아몬드,connect,아몬드,human
 통오징어,connect,오징어,human
 통조림 연어,connect,연어,human
@@ -1216,31 +1023,24 @@ m 적양배추,pending,,
 통조림 홀토마토,connect,토마토,human
 통조림단팥장식용,pending,,
 통조림콩,connect,콩,human
-통후추부순것,pending,,
 파래,pending,,
 파르미지아노 치즈,connect,파마산치즈,human
 파마산가루,connect,파마산치즈,human
 파마산치즈가루,connect,파마산치즈,human
-파스리가루,pending,,
 파스타면,connect,스파게티면,human
 파스타소스 된장,connect,된장,human
-파슬리말린것,pending,,
 파인소프트 C,pending,,
 파인소프트 T,pending,,
 파인애플 통조림,pending,,
 파인애플 통조림 국물,pending,,
 파인애플청,pending,,
-파채,pending,,
 파트 페레멘테,pending,,
 파프리카 가루,connect,파프리카가루,human
-판곤약,pending,,
 팔각,pending,,
 팥앙금,pending,,
 페이스트,pending,,
 페페론치노,pending,,
 펜넬파스타,connect,스파게티면,human
-편 마늘,pending,,
-편마늘,pending,,
 포도식초,pending,,
 포두부,connect,두부,human
 포카치아빵,connect,빵,human
@@ -1248,11 +1048,8 @@ m 적양배추,pending,,
 표고버섯 기둥,connect,표고버섯,human
 표고버섯 밑동,connect,표고버섯,human
 푸룬,pending,,
-풋 고추,pending,,
 풋마늘,pending,,
-풋사과,pending,,
 피넷버터,connect,땅콩버터,human
-피망채친것,pending,,
 피쉬소스,connect,액젓,human
 피시볼반죽 검은콩,connect,검은콩,human
 피칸,connect,견과류,human
@@ -1262,7 +1059,7 @@ m 적양배추,pending,,
 한돈,connect,돼지고기,human
 한천가루,pending,,
 할라피뇨다진것,pending,,
-해선장,connect,두반장,human
+해선장,unmatched,,human
 해조국수,pending,,
 허니머스터드소스,connect,머스터드,human
 허브가루,pending,,
@@ -1275,10 +1072,9 @@ m 적양배추,pending,,
 현미쌀가루,pending,,
 현미튀밥,pending,,
 현미휴,pending,,
-호떡반죽,connect,밀가루,human
+호떡반죽,unmatched,,human
 호밀가루,pending,,
 호박고구마,pending,,
-호부추,pending,,
 호이트와인,pending,,
 혼다랑어가쓰오부시,connect,가다랑어포,human
 혼합견과,connect,견과류,human
@@ -1287,11 +1083,8 @@ m 적양배추,pending,,
 홀그레인 머스터즈,connect,머스터드,human
 홀그레인머스터드,connect,머스터드,human
 홀스레디쉬,pending,,
-홍 피망,pending,,
-홍고추 다진것,pending,,
 홍고추마른것,pending,,
 홍새우 튀김,connect,새우,human
-홍초물 설탕,pending,,
 홍토마토,connect,토마토,human
 홍합살,connect,홍합,human
 화이트 와인,connect,화이트와인,human
@@ -1302,12 +1095,9 @@ m 적양배추,pending,,
 황도,connect,복숭아,human
 황태 머리,connect,황태,human
 후르츠칵테일,pending,,
-후추 소량,pending,,
-후추가루,pending,,
 훈재연어,connect,연어,human
 훈제 닭가슴살,connect,닭가슴살,human
 훈제 오리,connect,오리고기,human
-훈제 파프리카파우더,pending,,
 훈제연어,connect,연어,human
 훈제오리가슴살,connect,오리고기,human
 흑마늘진액,pending,,

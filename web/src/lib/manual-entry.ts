@@ -11,6 +11,7 @@ import { UNITS, type Unit } from "@/lib/units";
 
 /** 폼에서 받은 그대로의 값 (모두 글자) */
 export type ManualEntryInput = {
+  /** 수량. 비우면 null로 저장한다 (있는데 얼마나 있는지 모름) */
   quantity: string;
   unit: string;
   storageType: string;
@@ -25,7 +26,7 @@ export type ManualEntryErrors = Partial<Record<ManualEntryField, string>>;
 
 /** inventory에 넣을 값 중 입력에서 나오는 부분 */
 export type InventoryDraft = {
-  quantity: number;
+  quantity: number | null;
   unit: string;
   storage_type: StorageType;
   purchased_at: string | null;
@@ -70,12 +71,15 @@ export function isValidDate(value: string): boolean {
 /**
  * 저장할 수량과 단위. 2kg → 2000g, 1.5L → 1500ml.
  * 1.1 × 1000 = 1100.0000000000002 같은 소수 오차를 없애려고 소수 셋째 자리에서 반올림한다.
+ * 수량을 모르면(null) 단위만 바꾼다.
  */
-export function toStoredAmount(quantity: number, unit: Unit): { quantity: number; unit: string } {
+export function toStoredAmount(quantity: number, unit: Unit): { quantity: number; unit: string };
+export function toStoredAmount(quantity: number | null, unit: Unit): { quantity: number | null; unit: string };
+export function toStoredAmount(quantity: number | null, unit: Unit): { quantity: number | null; unit: string } {
   const stored = STORED_UNITS[unit];
   if (!stored) return { quantity, unit };
   return {
-    quantity: Math.round(quantity * stored.factor * 1000) / 1000,
+    quantity: quantity === null ? null : Math.round(quantity * stored.factor * 1000) / 1000,
     unit: stored.unit,
   };
 }
@@ -128,9 +132,10 @@ export function buildInventoryDraft(
   const errors: ManualEntryErrors = {};
 
   const quantityText = input.quantity.trim();
-  const quantity = Number(quantityText);
-  if (quantityText === "") errors.quantity = "수량 없음";
-  else if (!QUANTITY_PATTERN.test(quantityText)) errors.quantity = "숫자가 아님";
+  const quantity = quantityText === "" ? null : Number(quantityText);
+  if (quantity === null) {
+    // 비운 칸은 "얼마나 있는지 모름"이다. 막지 않고 null로 저장한다
+  } else if (!QUANTITY_PATTERN.test(quantityText)) errors.quantity = "숫자가 아님";
   else if (quantity <= 0) errors.quantity = "0보다 커야 함";
   else if (quantity > MAX_QUANTITY) errors.quantity = `${MAX_QUANTITY} 이하여야 함`;
 
@@ -154,7 +159,7 @@ export function buildInventoryDraft(
   const stored =
     errors.quantity || errors.unit ? null : toStoredAmount(quantity, input.unit as Unit);
   // 0.0000004kg처럼 바꾼 뒤 0이 되는 값은 "0보다 커야 함" 규칙을 피해 가므로 막는다
-  if (stored && stored.quantity <= 0) errors.quantity = "너무 작음";
+  if (stored && stored.quantity !== null && stored.quantity <= 0) errors.quantity = "너무 작음";
 
   if (!stored || Object.keys(errors).length > 0) return { ok: false, errors };
 

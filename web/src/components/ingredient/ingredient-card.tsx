@@ -6,7 +6,8 @@ import { getIngredientPhoto } from "./ingredient-photos";
 
 export type IngredientCardProps = {
   name: string;
-  quantity: number;
+  /** 남은 수량. 모르면 null이고 수량과 단위 자리를 비운다 */
+  quantity: number | null;
   unit: string;
   /** 소비기한 YYYY-MM-DD. 모르면 null */
   expiresAt: string | null;
@@ -63,10 +64,12 @@ export function IngredientCard({
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate text-[15px] font-semibold text-ink">{name}</p>
-        <p className="mt-0.5 text-xs text-ink-sub tabular-nums">
-          {formatQuantity(quantity)}
-          {unit}
-        </p>
+        {quantity !== null && (
+          <p className="mt-0.5 text-xs text-ink-sub tabular-nums">
+            {formatQuantity(quantity)}
+            {unit}
+          </p>
+        )}
       </div>
 
       {/* 기한 없음(소금, 물)은 남은 날 자리를 비운다 */}

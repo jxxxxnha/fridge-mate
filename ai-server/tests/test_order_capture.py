@@ -66,7 +66,7 @@ CANCELED = order_item(raw_name="친환경 애호박 2개입", canceled=True, nam
 
 
 def answer(*items: dict, **header) -> str:
-    base = {"store_name": "가짜장보기", "order_dates": ["2026-12-24"], "total_price": 5980}
+    base = {"store_name": "가짜장보기", "order_dates": ["2026-12-24"], "arrived_dates": [], "total_price": 5980}
     return json.dumps({**base, **header, "items": list(items)}, ensure_ascii=False)
 
 

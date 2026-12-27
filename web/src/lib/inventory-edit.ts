@@ -5,7 +5,7 @@ import { calcExpiryDate, getTodayKST, isStorageType, type ShelfLife, type Storag
 import { isUnit, MAX_QUANTITY, toStoredAmount } from "@/lib/manual-entry"
 import { isStorableDate } from "@/lib/recognition-save"
 import { SOURCE_TYPE_LABELS } from "@/lib/source-type"
-import type { Unit } from "@/lib/units"
+import type { Unit, UnitWeight } from "@/lib/units"
 
 export type ExpiresSource = "package" | "estimated" | "user"
 
@@ -38,6 +38,7 @@ export type InventoryEditCurrent = {
 
 /** 화면에서 받은 값 (모두 글자) */
 export type InventoryEditInput = {
+  /** 수량. 비우면 null로 저장한다 (있는데 얼마나 있는지 모름) */
   quantity: string
   unit: string
   storageType: string
@@ -53,7 +54,7 @@ export type InventoryEditErrors = Partial<Record<InventoryEditField, string>>
 
 /** inventory에 고쳐 넣을 칸 */
 export type InventoryUpdate = {
-  quantity: number
+  quantity: number | null
   unit: string
   storage_type: StorageType
   expires_at: string | null
@@ -77,6 +78,17 @@ export const QUANTITY_NOT_POSITIVE = "0보다 커야 함"
 // 수량 칸은 숫자와 소수점을 받으므로 ".5"(0.5)와 "1."(1)도 숫자로 받는다
 const QUANTITY_PATTERN = /^-?(\d+\.?\d*|\.\d+)$/
 
+/**
+ * 수량 칸에 친 글자에서 숫자와 첫 소수점만 남긴다. "-3" → "3", "1.2.3" → "1.23", "2개" → "2"
+ * 숫자가 하나도 없는 글자("조금")는 그대로 둔다. 지우면 칸이 비어서, 막히지 않고 "얼마나 있는지 모름"으로 저장된다.
+ */
+export function toQuantityText(value: string): string {
+  const kept = value.replace(/[^\d.]/g, "")
+  if (kept === "") return value
+  const dot = kept.indexOf(".")
+  return dot < 0 ? kept : kept.slice(0, dot + 1) + kept.slice(dot + 1).replace(/\./g, "")
+}
+
 // 같은 묶음 안에서 단위를 바꿀 때 곱할 수. 저장은 늘 g·ml로 하므로 kg·L만 1000이다
 const SAME_GROUP_FACTOR: Record<string, { group: string; factor: number }> = {
   g: { group: "g", factor: 1 },
@@ -85,22 +97,55 @@ const SAME_GROUP_FACTOR: Record<string, { group: string; factor: number }> = {
   L: { group: "ml", factor: 1000 },
 }
 
+/** 한 단위가 g이나 ml로 얼마인지. 고정 단위가 아니면 그 재료의 환산표에서 찾는다 */
+function baseFactor(unit: string, weights: readonly UnitWeight[]): { group: string; factor: number } | null {
+  if (unit in SAME_GROUP_FACTOR) return SAME_GROUP_FACTOR[unit]
+  const match = weights.find((row) => row.unit === unit)
+  return match && Number.isFinite(match.amount) && match.amount > 0
+    ? { group: match.base_unit, factor: match.amount }
+    : null
+}
+
 /**
- * 단위 버튼을 바꿀 때 수량 칸에 넣을 글자. g↔kg, ml↔L처럼 같은 묶음이면 양이 그대로가 되게 숫자를 바꾼다.
+ * 단위 버튼을 바꿀 때 수량 칸에 넣을 글자. g으로 바꿀 수 있는 단위끼리면 양이 그대로가 되게 숫자를 바꾼다.
  * 2000g에서 [kg]을 누르면 "2"가 된다. 숫자만 두면 2000kg(2,000,000g)으로 저장된다.
- * 다른 묶음(g → 개)이거나 칸이 숫자가 아니면 글자를 그대로 둔다.
+ * weights는 이 재료의 환산표다. 1통이 2500g인 양배추 1통에서 [g]을 누르면 "2500"이 된다.
+ * 바꿀 수 없는 단위(환산값이 없는 팩 등)이거나 칸이 숫자가 아니면 글자를 그대로 둔다.
  */
-export function convertQuantityText(text: string, from: string, to: string): string {
-  const source = SAME_GROUP_FACTOR[from]
-  const target = SAME_GROUP_FACTOR[to]
+export function convertQuantityText(
+  text: string,
+  from: string,
+  to: string,
+  weights: readonly UnitWeight[] = [],
+): string {
+  const source = baseFactor(from, weights)
+  const target = baseFactor(to, weights)
   if (!source || !target || source.group !== target.group || source.factor === target.factor) return text
   const trimmed = text.trim()
   if (!QUANTITY_PATTERN.test(trimmed)) return text
-  // 저장할 때 g·ml은 소수 셋째 자리까지라서, kg·L로 바꿀 때는 여섯째 자리까지 남긴다 (0.5g → 0.0005kg).
+  // 저장할 때 g·ml은 소수 셋째 자리까지라서, 더 큰 단위로 바꿀 때는 여섯째 자리까지 남긴다 (0.5g → 0.0005kg).
   // 1.1 × 1000 = 1100.0000000000002 같은 소수 오차도 반올림으로 없앤다
   const value = (Number(trimmed) * source.factor) / target.factor
   const rounded = Math.round(value * 1e6) / 1e6
   return String(rounded)
+}
+
+/**
+ * 상세에서 단위를 바꿀 때 수량 칸의 글자와, 다음에 바꿀 때 기준이 될 값(typed)을 같이 돌려준다.
+ * typed는 사용자가 마지막으로 친 수량과 그때의 단위다. 늘 여기서 계산해야 g → 통 → g으로 오갈 때 반올림한 만큼 양이 달라지지 않는다.
+ * 친 단위가 환산되지 않으면(팩) 숫자를 그대로 두므로, 그때는 새 단위가 기준이 된다. 2팩 → 2통 → 5000g이다.
+ * 새 단위로 환산되지 않으면 칸에 보이던 숫자(shown)를 둔다. 2000g → 2kg → 2팩이다.
+ */
+export function changeQuantityUnit(
+  shown: string,
+  typed: { quantity: string; unit: string },
+  to: string,
+  weights: readonly UnitWeight[],
+): { quantity: string; typed: { quantity: string; unit: string } } {
+  const source = baseFactor(typed.unit, weights)
+  if (!source) return { quantity: shown, typed: { quantity: shown, unit: to } }
+  if (baseFactor(to, weights)?.group !== source.group) return { quantity: shown, typed }
+  return { quantity: convertQuantityText(typed.quantity, typed.unit, to, weights), typed }
 }
 
 /**
@@ -165,9 +210,10 @@ export function buildInventoryUpdate(
   const errors: InventoryEditErrors = {}
 
   const quantityText = input.quantity.trim()
-  const quantity = Number(quantityText)
-  if (quantityText === "") errors.quantity = "수량 없음"
-  else if (!QUANTITY_PATTERN.test(quantityText)) errors.quantity = "숫자가 아님"
+  const quantity = quantityText === "" ? null : Number(quantityText)
+  if (quantity === null) {
+    // 비운 칸은 "얼마나 있는지 모름"이다. 막지 않고 null로 저장한다
+  } else if (!QUANTITY_PATTERN.test(quantityText)) errors.quantity = "숫자가 아님"
   else if (quantity <= 0) errors.quantity = QUANTITY_NOT_POSITIVE
   else if (quantity > MAX_QUANTITY) errors.quantity = `${MAX_QUANTITY} 이하여야 함`
 
@@ -183,7 +229,7 @@ export function buildInventoryUpdate(
   // kg은 g으로, L는 ml로 바꿔서 저장한다 (설계 문서 6-2)
   const stored = errors.quantity || errors.unit ? null : toStoredAmount(quantity, input.unit as Unit)
   // 0.0000004kg처럼 바꾼 뒤 0이 되는 값은 "0보다 커야 함"을 피해 가므로 막는다
-  if (stored && stored.quantity <= 0) errors.quantity = "너무 작음"
+  if (stored && stored.quantity !== null && stored.quantity <= 0) errors.quantity = "너무 작음"
 
   if (!stored || Object.keys(errors).length > 0) return { ok: false, errors }
 

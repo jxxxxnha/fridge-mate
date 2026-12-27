@@ -3,7 +3,7 @@ import { SOURCE_TYPES } from "@/lib/source-type"
 
 type ObjectValue = Record<string, unknown>
 const SOURCES: RegistrationSource[] = [...SOURCE_TYPES, "manual"]
-const RECIPE_ENTRIES: RecipeEntry[] = ["recommend", "notification"]
+const RECIPE_ENTRIES: RecipeEntry[] = ["recommend", "notification", "ingredient", "search", "discover"]
 
 function object(value: unknown): value is ObjectValue {
   return typeof value === "object" && value !== null && !Array.isArray(value)

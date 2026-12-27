@@ -6,7 +6,7 @@ import { WithdrawForm } from "./withdraw-form";
 // 되돌릴 수 없는 동작이라 DESIGN.md 1장의 "설명을 넣어도 되는 경우"에 든다. 그래도 목록만 두고 문장은 쓰지 않는다.
 // 로그인하지 않은 사용자는 proxy가 로그인 화면으로 보낸다 (AUTH-2).
 
-const DELETED = ["계정", "냉장고 재료", "재료 설정", "알림 설정", "사진"];
+const DELETED = ["계정", "냉장고 재료", "직접 추가한 재료", "재료 설정", "알림 설정", "사진"];
 // 사용자 번호와 사진 경로를 비워서 남긴다 (supabase/migrations/20261217150000_withdraw_keep_anonymous_logs.sql)
 const KEPT = ["인식 결과", "사용 기록"];
 

@@ -1,10 +1,10 @@
 import Image from "next/image";
-import { Check } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { getIngredientPhoto } from "./ingredient-photos";
 
-// 재료를 사진 보고 고르는 표. 온보딩의 기본 양념(시안 13)과 자주 빼는 재료(시안 14)가 같이 쓴다. 한 줄에 세 칸이다.
+// 재료를 사진 보고 고르는 표. 온보딩의 식재료와 기본 양념(시안 13), 못 먹는 재료 묶음(시안 14)이 같이 쓴다. 한 줄에 세 칸이다.
 // 시안 13의 선 그림 대신 냉장고 목록과 같은 재료 사진을 쓴다 (docs/design/README.md).
-export function IngredientPhotoGrid({
+export function IngredientPhotoGrid<Id extends number | string>({
   label,
   items,
   checked,
@@ -13,16 +13,23 @@ export function IngredientPhotoGrid({
 }: {
   /** 화면 읽기 프로그램이 읽는 묶음 이름. 화면의 제목과 같은 말을 넘긴다 */
   label: string;
-  items: readonly { id: number; name: string }[];
-  checked: ReadonlySet<number>;
-  onToggle: (id: number, checked: boolean) => void;
+  items: readonly {
+    id: Id;
+    name: string;
+    /** 사진을 빌려 올 재료의 표준 이름. 없으면 name의 사진을 쓴다 */
+    photoName?: string;
+    /** 누르면 바로 골라지지 않고 더 고르는 창이 열리는 칸 */
+    opensSheet?: boolean;
+  }[];
+  checked: ReadonlySet<Id>;
+  onToggle: (id: Id, checked: boolean) => void;
   disabled: boolean;
 }) {
   return (
     <fieldset disabled={disabled} className="grid min-w-0 grid-cols-3 gap-2">
       <legend className="sr-only">{label}</legend>
       {items.map((item) => {
-        const photo = getIngredientPhoto(item.name);
+        const photo = getIngredientPhoto(item.photoName ?? item.name);
         return (
           <label
             key={item.id}
@@ -49,7 +56,15 @@ export function IngredientPhotoGrid({
                 />
               )}
             </span>
-            {item.name}
+            {item.opensSheet ? (
+              <span className="flex items-center gap-0.5">
+                {item.name}
+                <span className="sr-only"> 종류 선택</span>
+                <ChevronDown aria-hidden className="-mr-1 size-4 text-ink-sub" />
+              </span>
+            ) : (
+              item.name
+            )}
             {/* 색만으로 고른 것을 알리지 않게 체크 표시를 같이 그린다 (DESIGN.md 5장). 고를 때만 커지며 나타나고, 뺄 때는 바로 사라진다 (시안) */}
             <span
               aria-hidden
