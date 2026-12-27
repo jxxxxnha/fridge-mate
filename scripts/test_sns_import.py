@@ -106,6 +106,7 @@ class JudgeTest(unittest.TestCase):
         [(_, mapped, _, result, _)] = audit(
             [entry(items=[item(ingredient_name="계란", raw_text="계란 1개", quantity=1, unit="개")])], DICTIONARY, set())
         self.assertEqual((result, mapped[0]["ingredient_name"], mapped[0]["raw_text"]), ("승인", "달걀", "계란 1개"))
+        self.assertEqual(mapped[0]["recipe_name"], "계란")  # 원래 이름도 남긴다
 
     def test_units_must_be_comparable(self):
         self.assert_held("비교할 수 없음", items=[item(ingredient_name="마늘", quantity=1, unit="큰술")])

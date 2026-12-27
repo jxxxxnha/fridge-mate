@@ -226,7 +226,9 @@ def check_items(items, dictionary):
                 type(quantity) not in (int, float) or not 0 < quantity <= MAX_QUANTITY or not text(unit)):
             issues.append(f"{name}: 수량이나 단위 형식이 잘못됨")
             continue
-        mapped.append({**{column: item.get(column) for column in ITEM_COLUMNS}, "ingredient_name": name})
+        # recipe_name은 검수 파일에 적힌 원래 이름이다. build_seed.py가 식약처 레시피에 넣는 값과 같은 뜻이다.
+        mapped.append({**{column: item.get(column) for column in ITEM_COLUMNS},
+                       "ingredient_name": name, "recipe_name": original})
         # recipe-detail-data.ts처럼 선택 재료, 양념·소스, 물은 차감하지 않아서 단위를 보지 않는다.
         info = ingredients[name]
         if item["is_optional"] or info["category"] == "sauce" or info["is_always_available"] == "true":
@@ -291,10 +293,10 @@ $fn$;"""]
   on conflict (source, source_id) do nothing
   returning id
 ), added_ingredients as (
-  insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional)
-  select added.id, pg_temp.sns_ingredient_id(x.ingredient_name), x.raw_text, x.quantity, x.unit, x.is_optional
+  insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name)
+  select added.id, pg_temp.sns_ingredient_id(x.ingredient_name), x.raw_text, x.quantity, x.unit, x.is_optional, x.recipe_name
   from added cross join jsonb_to_recordset({literal(json.dumps(items, ensure_ascii=False))}::jsonb)
-    as x(ingredient_name text, raw_text text, quantity numeric, unit text, is_optional boolean)
+    as x(ingredient_name text, raw_text text, quantity numeric, unit text, is_optional boolean, recipe_name text)
 )
 insert into public.recipe_social_metadata (recipe_id, video_url, video_title, channel_name,
   published_at, reviewed_at, is_trending, is_video_active, is_recommendable)
