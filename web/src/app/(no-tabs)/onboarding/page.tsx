@@ -59,7 +59,7 @@ async function Onboarding({
   // 행은 가입할 때 자동으로 만들고(DB-5), 냉장고도 행이 없으면 여기로 보내지 않아서, 주소를 직접 쳤을 때만 생긴다
   if (!profile.error && !profile.data) redirect(next);
 
-  // 미리 고른 설정을 읽지 못했는데 빈 채로 보여 주면, 마칠 때 그 설정이 지워진다
+  // 미리 고른 설정을 읽지 못했는데 빈 채로 보여 주면, 이미 고른 못 먹는 재료를 고르지 않은 것으로 알게 된다
   if (profile.error || prefs.error || ingredients.error || aliases.error || custom.error) {
     console.error(
       "온보딩: 읽기 실패",

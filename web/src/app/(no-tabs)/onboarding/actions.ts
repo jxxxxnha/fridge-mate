@@ -8,8 +8,9 @@ import { createClient } from "@/lib/supabase/server";
 
 // 온보딩 저장 (AUTH-3). [완료]나 [건너뛰기]를 누르면 화면이 부른다.
 // 고른 식재료(냉장고), 양념, 못 먹는 재료, 온보딩 완료 시각을 DB 함수 하나(complete_onboarding)로 한 번에 저장한다.
-// 하나라도 실패하면 아무것도 저장되지 않는다 (supabase/migrations/20261228120000_onboarding_replaces_prefs.sql).
-// 양념과 못 먹는 재료는 보낸 목록과 똑같이 맞춘다. 재료 설정에서 미리 골랐다가 여기서 뺀 것은 지워진다.
+// 하나라도 실패하면 아무것도 저장되지 않는다 (supabase/migrations/20261228130000_onboarding_keeps_unseen_prefs.sql).
+// 재료 설정에서 미리 골랐다가 여기서 뺀 양념과 못 먹는 재료는 따로 보내서 지운다. 고른 목록에 없다고 지우지 않는다.
+// 온보딩을 열어 둔 사이 다른 기기에서 고른 못 먹는 재료(알레르기일 수 있다)가 말없이 사라지기 때문이다.
 // 식재료는 번호만 보낸다. 단위와 보관 위치는 DB 함수가 사전에서 읽는다.
 // 등록 기록(registration_completed)은 남기지 않는다. 남기면 직접 입력 횟수가 실제보다 많아진다.
 
@@ -24,13 +25,19 @@ export async function completeOnboarding(
   ingredientIds: unknown,
   stapleIds: unknown,
   excludedIds: unknown,
+  /** 골라진 채로 보여 줬는데 사용자가 뺀 것 */
+  removedStapleIds: unknown,
+  removedExcludedIds: unknown,
   /** 마친 뒤 갈 주소. 화면이 보낸 값이라 다시 거른다 */
   next: unknown,
 ): Promise<OnboardingResult> {
   const ingredients = toIdList(ingredientIds);
   const staples = toIdList(stapleIds);
   const excluded = toIdList(excludedIds);
-  if (!ingredients || !staples || !excluded) return { status: "error", message: "저장 실패" };
+  const removedStaples = toIdList(removedStapleIds);
+  const removedExcluded = toIdList(removedExcludedIds);
+  if (!ingredients || !staples || !excluded || !removedStaples || !removedExcluded)
+    return { status: "error", message: "저장 실패" };
 
   const supabase = await createClient();
 
@@ -45,6 +52,8 @@ export async function completeOnboarding(
     p_staple_ids: staples,
     p_excluded_ids: excluded,
     p_ingredient_ids: ingredients,
+    p_removed_staple_ids: removedStaples,
+    p_removed_excluded_ids: removedExcluded,
   });
   if (error) {
     // 28000 로그인 안 함: 위에서 확인한 사이 로그인이 풀린 경우

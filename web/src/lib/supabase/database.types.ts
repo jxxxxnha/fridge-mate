@@ -769,6 +769,8 @@ export type Database = {
         Args: {
           p_excluded_ids: number[]
           p_ingredient_ids?: number[]
+          p_removed_excluded_ids?: number[]
+          p_removed_staple_ids?: number[]
           p_staple_ids: number[]
         }
         Returns: Json

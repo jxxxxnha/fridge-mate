@@ -79,6 +79,12 @@ function Flow({
   const [staples, setStaples] = useState<ReadonlySet<number>>(() => new Set(savedStapleIds));
   // 고른 순서대로 칩을 쌓는다
   const [excluded, setExcluded] = useState(savedExcluded);
+  // 처음에 골라진 채로 보여 준 것. 여기서 빠진 것만 사용자가 뺀 것이다.
+  // 동의를 저장하면 서버가 화면을 다시 그려서 props가 바뀔 수 있다. 그때 새로 온 것은 보여 준 적이 없어서 처음 값을 들고 있는다
+  const [shown] = useState(() => ({
+    stapleIds: savedStapleIds,
+    excludedIds: savedExcluded.map((item) => item.id),
+  }));
   const [saving, startSaving] = useTransition();
   const [saveError, setSaveError] = useState<OnboardingResult | null>(null);
   const busy = saving || consenting;
@@ -131,10 +137,13 @@ function Flow({
       // 성공하면 서버가 next 주소로 보내므로 돌아오는 값이 없다. 실패했을 때만 이유가 온다.
       // 고른 것은 그대로 둔다. 다시 누르면 같은 값으로 저장한다
       try {
+        const excludedIds = excluded.map((item) => item.id);
         const result = await completeOnboarding(
           owned.map((item) => item.id),
           [...staples],
-          excluded.map((item) => item.id),
+          excludedIds,
+          shown.stapleIds.filter((id) => !staples.has(id)),
+          shown.excludedIds.filter((id) => !excludedIds.includes(id)),
           next,
         );
         if (result?.status === "error") setSaveError(result);
