@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { OnboardingGate } from "@/components/onboarding-gate";
+import { onboardingPath } from "@/lib/safe-next-path";
 import { FridgeShell } from "./fridge-shell";
 
 // 냉장고 탭의 틀 (AUTH-3). 온보딩을 마치지 않았으면 온보딩으로 보낸다 (onboarding-gate.tsx).
@@ -11,7 +12,7 @@ export default function FridgeLayout({ children }: LayoutProps<"/fridge">) {
     // 로그인 쿠키로 DB를 읽어서 Suspense로 감싼다 (Cache Components).
     // 확인하는 동안에는 지금 주소의 화면과 같은 모양을 보여 준다 (fridge-shell.tsx)
     <Suspense fallback={<FridgeShell />}>
-      <OnboardingGate next="/fridge">{children}</OnboardingGate>
+      <OnboardingGate sendTo={onboardingPath("/fridge")}>{children}</OnboardingGate>
     </Suspense>
   );
 }

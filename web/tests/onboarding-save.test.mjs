@@ -41,7 +41,7 @@ async function complete(args, { user = { id: "A" }, status = "saved", error = nu
   }
 }
 
-const REFRESHED = ["/fridge layout", "/home", "/recipes", "/recipes/[id] page", "/my"];
+const REFRESHED = ["/fridge layout", "/home", "/recipes", "/recipes/[id] page", "/my", "/discover"];
 
 test("고른 식재료를 양념, 못 먹는 재료와 함께 번호만 한 번에 보낸다", async () => {
   const { result, calls } = await complete([[3, 1, 3], [7], [9], "/recipes"]);

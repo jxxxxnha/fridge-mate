@@ -221,7 +221,25 @@ begin
     (select count(*) from pg_catalog.pg_proc p
       where p.pronamespace = 'public'::regnamespace and p.proname = 'complete_onboarding')::text;
 
-  -- 7. 로그인하지 않으면 부를 수 없다
+  -- 7. 온보딩 전에 재료 설정에서 고른 것은 온보딩에서 보낸 목록과 똑같이 맞춘다
+  delete from public.user_ingredient_prefs where user_id = a_uuid;
+  insert into public.user_ingredient_prefs (user_id, ingredient_id, kind)
+  values (a_uuid, s1, 'staple'), (a_uuid, food1, 'excluded'), (a_uuid, food2, 'excluded');
+  update public.profiles set onboarded_at = null where id = a_uuid;
+  insert into ob_result (test, expected, actual) values
+    ('양념 목록이 null이면 거절', 'error 22023', pg_temp.ob_call(a, null, array[food1])),
+    ('못 먹는 재료 목록이 null이면 거절', 'error 22023', pg_temp.ob_call(a, array[s1], null));
+  insert into ob_result (test, expected, actual) values
+    ('거절된 뒤 미리 고른 설정이 남음', '설정 3 냉장고 0 비어 있음', pg_temp.ob_saved(a_uuid, inv_before));
+  insert into ob_result (test, expected, actual) values
+    ('미리 고른 것을 빼고 다른 것을 더해 저장', 'saved', pg_temp.ob_call(a, array[s2], array[food2, food3], array[]::bigint[]));
+  insert into ob_result (test, expected, actual)
+  select '뺀 것은 지워지고 남긴 것과 더한 것만 있음', '3 / 3',
+    count(*) filter (where (kind, ingredient_id) in (('staple', s2), ('excluded', food2), ('excluded', food3)))::text ||
+    ' / ' || count(*)::text
+  from public.user_ingredient_prefs where user_id = a_uuid;
+
+  -- 8. 로그인하지 않으면 부를 수 없다
   insert into ob_result (test, expected, actual) values
     ('로그인 안 하면 못 부름', 'denied', pg_temp.ob_call('anon', array[]::bigint[], array[]::bigint[])),
     ('로그인 안 하면 식재료도 못 넣음', 'denied',

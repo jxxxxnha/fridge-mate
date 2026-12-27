@@ -8,7 +8,8 @@ import { createClient } from "@/lib/supabase/server";
 
 // 온보딩 저장 (AUTH-3). [완료]나 [건너뛰기]를 누르면 화면이 부른다.
 // 고른 식재료(냉장고), 양념, 못 먹는 재료, 온보딩 완료 시각을 DB 함수 하나(complete_onboarding)로 한 번에 저장한다.
-// 하나라도 실패하면 아무것도 저장되지 않는다 (supabase/migrations/20261228110000_onboarding_ingredients.sql).
+// 하나라도 실패하면 아무것도 저장되지 않는다 (supabase/migrations/20261228120000_onboarding_replaces_prefs.sql).
+// 양념과 못 먹는 재료는 보낸 목록과 똑같이 맞춘다. 재료 설정에서 미리 골랐다가 여기서 뺀 것은 지워진다.
 // 식재료는 번호만 보낸다. 단위와 보관 위치는 DB 함수가 사전에서 읽는다.
 // 등록 기록(registration_completed)은 남기지 않는다. 남기면 직접 입력 횟수가 실제보다 많아진다.
 
@@ -62,6 +63,7 @@ export async function completeOnboarding(
   revalidatePath("/recipes");
   revalidatePath("/recipes/[id]", "page");
   revalidatePath("/my");
+  revalidatePath("/discover");
 
   // "saved"와 "already_onboarded"(두 번 누름, 다른 탭에서 이미 마침) 모두 next 주소로 간다. 없으면 홈이다.
   // 온보딩 화면 기록을 그 주소로 바꿔서, 뒤로 가기로 온보딩에 다시 오지 않게 한다

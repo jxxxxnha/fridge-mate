@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { unstable_rethrow } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { EXCLUDED_HINT } from "@/components/ingredient/excluded-picker";
@@ -10,6 +10,7 @@ import { IngredientPhotoGrid } from "@/components/ingredient/ingredient-photo-gr
 import type { DictionaryAlias, SelectedIngredient } from "@/components/ingredient/ingredient-search";
 import { STAPLE_HINT } from "@/components/ingredient/staple-checklist";
 import { ImageConsentText } from "@/components/image-consent-text";
+import { onboardingPath } from "@/lib/safe-next-path";
 import { cn } from "@/lib/utils";
 import { giveImageConsentInOnboarding } from "../consent/actions";
 import { completeOnboarding, type OnboardingResult } from "./actions";
@@ -29,14 +30,7 @@ const PICK_STEPS = {
   excluded: { title: "못 먹는 재료", hint: EXCLUDED_HINT },
 } as const;
 
-export function OnboardingFlow({
-  foods,
-  seasonings,
-  ingredients,
-  aliases,
-  next,
-  askConsent,
-}: {
+type Props = {
   /** 집에 있는 식재료로 고를 수 있는 사전의 재료 (기본 양념, 물, 직접 추가한 재료 제외) */
   foods: readonly Item[];
   /** 사전에서 기본 양념으로 표시한 재료 (물 제외). 사진 표 */
@@ -44,11 +38,32 @@ export function OnboardingFlow({
   /** 못 먹는 재료로 고를 수 있는 사전 전체 (물 제외) */
   ingredients: readonly Item[];
   aliases: readonly DictionaryAlias[];
+  /** 온보딩 전에 재료 설정에서 미리 고른 것. 골라진 채로 시작한다 */
+  savedStapleIds: readonly number[];
+  savedExcluded: readonly SelectedIngredient[];
   /** 마친 뒤 갈 주소 (page.tsx가 safeNextPath로 거른 값) */
   next: string;
   /** 사진 보관 동의 단계를 보여 줄지. 이미 동의했으면 false */
   askConsent: boolean;
-}) {
+};
+
+// Next.js는 떠난 화면을 숨겨 두었다가 다시 보여 준다 (Activity). 온보딩을 나가서 재료 설정에서 못 먹는 재료를 고르고
+// 다시 오면, 예전 화면이 남아 그 재료가 빠진 채로 저장된다. 그래서 새로 들어올 때마다 저장된 설정에서 시작한다 (재료 설정과 같은 방법)
+export function OnboardingFlow(props: Props) {
+  const { bfcacheId } = useRouter();
+  return <Flow key={bfcacheId} {...props} />;
+}
+
+function Flow({
+  foods,
+  seasonings,
+  ingredients,
+  aliases,
+  savedStapleIds,
+  savedExcluded,
+  next,
+  askConsent,
+}: Props) {
   const steps = askConsent ? STEPS_WITH_CONSENT : STEPS_WITHOUT_CONSENT;
   const [stepIndex, setStepIndex] = useState(0);
   const step = steps[stepIndex];
@@ -60,10 +75,10 @@ export function OnboardingFlow({
   const canGoBack = stepIndex > 0 && !(consentSaved && steps[stepIndex - 1] === "consent");
   // 냉장고에 넣을 식재료. 고른 것은 단계를 오가도 남도록 모두 여기서 들고 있는다
   const [owned, setOwned] = useState<readonly SelectedIngredient[]>([]);
-  // 처음에는 모두 빈 칸이다. 체크하지 않아도 추천 수는 줄지 않는다 (설계 문서 4장 레시피 추천 2번)
-  const [staples, setStaples] = useState<ReadonlySet<number>>(new Set());
+  // 재료 설정에서 미리 고르지 않았으면 모두 빈 칸이다. 체크하지 않아도 추천 수는 줄지 않는다 (설계 문서 4장 레시피 추천 2번)
+  const [staples, setStaples] = useState<ReadonlySet<number>>(() => new Set(savedStapleIds));
   // 고른 순서대로 칩을 쌓는다
-  const [excluded, setExcluded] = useState<readonly SelectedIngredient[]>([]);
+  const [excluded, setExcluded] = useState(savedExcluded);
   const [saving, startSaving] = useTransition();
   const [saveError, setSaveError] = useState<OnboardingResult | null>(null);
   const busy = saving || consenting;
@@ -108,7 +123,7 @@ export function OnboardingFlow({
     });
   }
 
-  // [완료]와 [건너뛰기] 모두 그때까지 고른 것을 저장하고 next 주소(기본은 냉장고)로 간다
+  // [완료]와 [건너뛰기] 모두 그때까지 고른 것을 저장하고 next 주소(기본은 홈)로 간다
   function save() {
     if (busy) return;
     setSaveError(null);
@@ -236,8 +251,8 @@ export function OnboardingFlow({
             </p>
             {saveError.needsLogin && (
               <Link
-                // 다시 로그인하면 콜백이 온보딩 여부를 보고 온보딩으로 보낸다. next는 그 뒤에 갈 곳이다
-                href={`/login?${new URLSearchParams({ next })}`}
+                // 다시 로그인하면 온보딩으로 돌아온다. next는 온보딩을 마친 뒤에 갈 곳이다
+                href={`/login?${new URLSearchParams({ next: onboardingPath(next) })}`}
                 className={cn(buttonVariants({ variant: "sub", size: "cta" }), "h-11 shrink-0")}
               >
                 로그인
