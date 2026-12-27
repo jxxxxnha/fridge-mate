@@ -8,10 +8,11 @@ import { endFirstHome, HOME_PATH, useFirstHome } from "@/lib/first-home";
 import { cn } from "@/lib/utils";
 
 const TABS = [
-  { href: HOME_PATH, label: "홈", icon: House },
-  { href: "/fridge", label: "내 냉장고", icon: Refrigerator },
-  { href: "/recipes", label: "레시피", icon: BookOpen },
-  { href: "/my", label: "마이페이지", icon: User },
+  { href: HOME_PATH, alsoAt: null, label: "홈", icon: House },
+  { href: "/fridge", alsoAt: null, label: "내 냉장고", icon: Refrigerator },
+  // 레시피 넘겨 보기(/discover)도 레시피 탭의 화면이다
+  { href: "/recipes", alsoAt: "/discover", label: "레시피", icon: BookOpen },
+  { href: "/my", alsoAt: null, label: "마이페이지", icon: User },
 ] as const;
 
 // 등록 버튼(+)은 IA대로 홈과 내 냉장고에만 보인다.
@@ -68,9 +69,9 @@ export function TabBar() {
           className="border-t border-line-strong bg-background pb-[env(safe-area-inset-bottom)]"
         >
           <ul className="flex h-16">
-            {TABS.map(({ href, label, icon: Icon }) => {
+            {TABS.map(({ href, alsoAt, label, icon: Icon }) => {
               const active =
-                pathname === href || pathname.startsWith(`${href}/`);
+                pathname === href || pathname === alsoAt || pathname.startsWith(`${href}/`);
               return (
                 <li key={href} className="flex-1">
                   <Link

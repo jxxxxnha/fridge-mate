@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import { cn } from "cn";
+import { GalleryVertical } from "lucide-react";
 import { RetryButton } from "@/components/retry-button";
 import { buttonVariants } from "@/components/ui/button";
 import { parseRecipeIngredientIds, parseRecipesSource } from "@/lib/recipe-ingredient-filter";
@@ -44,8 +45,12 @@ type RecipesSearchParams = Promise<{
 export default function RecipesPage({ searchParams }: { searchParams: RecipesSearchParams }) {
   return (
     <div className="-mb-[calc(4rem+env(safe-area-inset-bottom))] flex flex-1 flex-col bg-screen pb-[calc(4rem+env(safe-area-inset-bottom))] text-ink">
-      <header className="flex h-15 items-center px-5">
+      <header className="flex h-15 items-center justify-between px-5">
         <h1 className="text-[22px] font-extrabold">레시피</h1>
+        <Link href="/discover" className={cn(buttonVariants({ variant: "sub", size: "cta" }), "h-11")}>
+          <GalleryVertical aria-hidden className="size-5" />
+          넘겨 보기
+        </Link>
       </header>
       <Suspense fallback={<RecipeSearchFallback />}>
         <RecipeSearch />
