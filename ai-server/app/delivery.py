@@ -418,7 +418,7 @@ def _drop(masked_text: str, always: bool = False) -> str:
             return _is_price_row(following)
         # "총 결제금액 5,980원"은 상품 가격이 아니다. 그 윗줄은 이름이나 요청사항일 수 있다. "총 2개  5,980원"은 상품 가격이다
         text = _DECORATION.sub("", following)
-        if re.match(r"총\s?\d+\s?[개건]|(?:옵션|수량)\s*[:：\d]", text):
+        if re.match(r"총\s?\d+\s?[개건](?!\s*(?:상품|주문|결제))|(?:옵션|수량)\s*[:：\d]", text):
             return True
         return _is_price_row(following) and not _STOP.match(text)
 
