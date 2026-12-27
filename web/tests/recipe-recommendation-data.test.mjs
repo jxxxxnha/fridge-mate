@@ -111,6 +111,20 @@ test("미연결 재료 이름을 카드의 부족 재료에 전달한다", async
   assert.deepEqual(result.recipes[0].missing_ingredients, [{ ingredient_id: null, name: "더덕" }]);
 });
 
+test("미연결 재료의 이름이 비면 원문을 카드의 부족 재료에 전달한다", async () => {
+  const client = clientFor("a", [inventory("a")], {
+    recipe_ingredients: [
+      { id: 1, recipe_id: 10, ingredient_id: 1, is_optional: false },
+      { id: 2, recipe_id: 10, ingredient_id: null, recipe_name: null, raw_text: "더덕 20g", is_unmatched_seasoning: null, is_optional: false },
+    ],
+  });
+  const { getRecipeRecommendations } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => client },
+  });
+  const result = await getRecipeRecommendations();
+  assert.deepEqual(result.recipes[0].missing_ingredients, [{ ingredient_id: null, name: "더덕 20g" }]);
+});
+
 test("생강 보유 시 연결된 다진 생강은 부족 재료가 아니다", async () => {
   const client = clientFor("a", [inventory("a")], {
     ingredients: [

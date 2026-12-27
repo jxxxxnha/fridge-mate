@@ -84,6 +84,7 @@ def main():
     reviewed = json.loads((DATA / "all-recipe-ingredients.json").read_text(encoding="utf-8"))
     recipe_map = read_csv("recipe-ingredient-map.csv", ["recipe_name", "ingredient_name"])
     unmatched_seasonings = read_csv("recipe-ingredient-unmatched-seasonings.csv", ["recipe_name", "is_seasoning"])
+    non_ingredients = read_csv("recipe-ingredient-non-ingredients.csv", ["recipe_name", "reason"])
     with args.decisions.open(encoding="utf-8-sig", newline="") as source:
         reader = csv.DictReader(source)
         if reader.fieldnames != ["recipe_name", "decision", "ingredient_name", "decision_source"]:
@@ -103,6 +104,7 @@ def main():
     unique(reviewed, lambda row: str(row["source_id"]), "all-recipe-ingredients.json")
     unique(recipe_map, lambda row: row["recipe_name"], "recipe-ingredient-map.csv")
     unique(unmatched_seasonings, lambda row: row["recipe_name"], "recipe-ingredient-unmatched-seasonings.csv")
+    unique(non_ingredients, lambda row: row["recipe_name"], "recipe-ingredient-non-ingredients.csv")
     unique(decisions, lambda row: row["recipe_name"], "embedding decisions")
 
     names = {row["name"] for row in ingredients}
@@ -130,6 +132,13 @@ def main():
     if any(row["is_seasoning"] != "true" for row in unmatched_seasonings):
         raise ValueError("seasoning classification accepts only reviewed true values")
     seasoning_names = {row["recipe_name"] for row in unmatched_seasonings}
+    non_ingredient_names = {row["recipe_name"] for row in non_ingredients}
+    if non_ingredient_names - recipe_names or any(not row["reason"].strip() for row in non_ingredients):
+        raise ValueError("non-ingredient list needs names in reviewed ingredients and a reason")
+    if non_ingredient_names & seasoning_names:
+        raise ValueError("a name cannot be both a seasoning and a non-ingredient")
+    # 제목이나 조리 도구도 추천 계산에서 빠져야 해서 양념과 같은 칸에 표시한다.
+    uncounted_names = seasoning_names | non_ingredient_names
     if set(mapping) - recipe_names:
         raise ValueError("recipe map contains names absent from reviewed ingredients")
     if {row["recipe_name"] for row in decisions} - recipe_names:
@@ -205,14 +214,14 @@ def main():
             item_standard_name = standard_name(item["ingredient_name"])
             ingredient_ref = (ref("ingredients", "name", item_standard_name)
                               if item_standard_name in names else "null")
-            if ingredient_ref != "null" and item["ingredient_name"] in seasoning_names:
-                raise ValueError(f"seasoning classification is already linked: {item['ingredient_name']}")
+            if ingredient_ref != "null" and item["ingredient_name"] in uncounted_names:
+                raise ValueError(f"seasoning or non-ingredient is already linked: {item['ingredient_name']}")
             sql.append(
                 "insert into public.recipe_ingredients "
                 "(recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning)\n"
                 f"values ({recipe_ref}, {ingredient_ref}, {literal(item['raw_text'])}, "
                 f"{number(item['quantity'])}, {literal(item['unit'])}, {literal(item['is_optional'])}, "
-                f"{literal(item['ingredient_name'])}, {literal(True if item['ingredient_name'] in seasoning_names else None)});"
+                f"{literal(item['ingredient_name'])}, {literal(True if item['ingredient_name'] in uncounted_names else None)});"
             )
 
     sql.extend([

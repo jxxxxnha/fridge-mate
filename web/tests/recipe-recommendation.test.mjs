@@ -226,3 +226,27 @@ test("설계 문서 6-5의 입력 예시와 출력 예시가 일치한다", () =
     reason: "임박 재료 1개 활용 · 부족 재료 1개(대파)",
   }] });
 });
+
+test("미연결 재료의 이름이 비면 레시피를 빼지 않고 원문을 부족한 재료로 보여 준다", () => {
+  const result = recommendRecipes(input({
+    inventory: [item(1)],
+    recipes: [{ recipe_id: 1, ingredients: [
+      { ingredient_id: 1, is_optional: false },
+      { ingredient_id: null, recipe_name: null, raw_text: "더덕 20g", is_optional: false },
+    ] }],
+  }), TODAY);
+  assert.equal(result.recipes[0].coverage, 0.5);
+  assert.deepEqual(result.recipes[0].missing_unmatched_names, ["더덕 20g"]);
+});
+
+test("견과류와 캔참치는 못 먹는 재료로 거를 수 있게 시드에서 사전에 연결돼 있다", () => {
+  const seed = fs.readFileSync(path.join(srcDir, "../../supabase/seed.sql"), "utf8");
+  for (const [raw, name] of [
+    ["피스타치오(20g)", "견과류"], ["헤이즐넛(20g)", "견과류"], ["마카다미아 5g", "견과류"], ["피칸 25g", "견과류"],
+    ["캔참치 20g", "참치"], ["캔참치 5g", "참치"], ["통조림 참치(50g)", "참치"], ["ghen 10g(1알)", "호두"],
+  ]) {
+    const rows = seed.split("\n").filter((line) => line.includes(`, '${raw}', `));
+    assert.ok(rows.length > 0, raw);
+    for (const row of rows) assert.ok(row.includes(`from public.ingredients where name = '${name}')`), row);
+  }
+});
