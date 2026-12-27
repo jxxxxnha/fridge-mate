@@ -23,6 +23,47 @@ function loadModule(relativePath, mocks = {}) {
 
 const idList = loadModule("lib/ingredient-id-list");
 
+// Supabase처럼 한 번에 1000행까지만 돌려주는 가짜 연결
+function readDictionary(tables, errors = {}) {
+  const { getIngredientDictionary } = loadModule("lib/ingredient-dictionary", {
+    "server-only": {},
+    "@/lib/supabase/fetch-all-rows": loadModule("lib/supabase/fetch-all-rows"),
+  });
+  return getIngredientDictionary({
+    from: (table) => ({
+      select: (_columns, options) => ({
+        order: (column) => ({
+          range: async (from, to) => {
+            if (errors[table]) return { data: null, error: errors[table], count: null };
+            const rows = [...tables[table]].sort((a, b) => (a[column] < b[column] ? -1 : 1));
+            const data = rows.slice(from, Math.min(to + 1, from + 1000));
+            return { data, error: null, count: options?.count === "exact" ? rows.length : null };
+          },
+        }),
+      }),
+    }),
+  });
+}
+
+test("재료 사전과 다른 이름이 1000행을 넘어도 끝까지 읽는다", async () => {
+  const name = (index) => `재료${String(index).padStart(4, "0")}`;
+  const { ingredients, aliases } = await readDictionary({
+    ingredients: Array.from({ length: 1300 }, (_, index) => ({ id: index + 1, name: name(1299 - index) })),
+    ingredient_aliases: Array.from({ length: 2100 }, (_, index) => ({ id: index + 1, ingredient_id: 1, alias: `별명${index + 1}` })),
+  });
+  assert.deepEqual(ingredients.data.map((item) => item.name), Array.from({ length: 1300 }, (_, index) => name(index)));
+  assert.equal(new Set(aliases.data.map((item) => item.alias)).size, 2100);
+});
+
+test("사전이나 다른 이름을 읽지 못하면 오류를 그대로 알린다", async () => {
+  const tables = { ingredients: [{ id: 1, name: "대파" }], ingredient_aliases: [] };
+  const error = { message: "읽기 실패" };
+  assert.equal((await readDictionary(tables, { ingredients: error })).ingredients.error, error);
+  const result = await readDictionary(tables, { ingredient_aliases: error });
+  assert.equal(result.aliases.error, error);
+  assert.equal(result.ingredients.error, null);
+});
+
 test("재료 번호 목록은 양의 정수 배열만 받고 겹치는 번호를 줄인다", () => {
   assert.deepEqual(idList.toIdList([]), []);
   assert.deepEqual(idList.toIdList([3, 1, 3]), [3, 1]);

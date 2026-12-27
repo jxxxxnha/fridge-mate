@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { RetryButton } from "@/components/retry-button";
+import { getIngredientDictionary } from "@/lib/ingredient-dictionary";
 import { safeNextPath } from "@/lib/safe-next-path";
 import { createClient } from "@/lib/supabase/server";
 import { OnboardingFlow } from "./onboarding-flow";
@@ -37,11 +38,10 @@ async function Onboarding({
   // 로그인하면 콜백이 온보딩 여부를 다시 보고 여기로 보낸다
   if (!userId) redirect(`/login?${new URLSearchParams({ next })}`);
 
-  // 사전은 Layer 1 기준 100개 남짓이라 한 번에 받아 화면에서 거른다 (UI-2 재료 검색 부품의 방식)
-  const [profile, ingredients, aliases] = await Promise.all([
+  // 사전은 수백 개라 모두 받아 화면에서 거른다 (UI-2 재료 검색 부품의 방식)
+  const [profile, { ingredients, aliases }] = await Promise.all([
     supabase.from("profiles").select("onboarded_at, image_consent_at").eq("id", userId).maybeSingle(),
-    supabase.from("ingredients").select("id, name, is_basic_seasoning, is_always_available").order("name"),
-    supabase.from("ingredient_aliases").select("ingredient_id, alias"),
+    getIngredientDictionary(supabase),
   ]);
 
   // 이미 마쳤으면 다시 보여 주지 않는다 (주소를 직접 치거나 뒤로 가기로 온 경우)
