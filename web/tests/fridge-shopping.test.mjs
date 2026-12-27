@@ -23,7 +23,7 @@ async function openList(names, recipesReady = Promise.resolve()) {
     calls.push(table);
     const rows = {
       inventory: secondRead ? stock.filter((row) => row.ingredients.name !== "마늘") : stock,
-      ingredients, recipes: [], recipe_ingredients: [], my_recipe_ingredient_links: [], user_ingredient_prefs: [],
+      ingredients, recipes: [], recipe_ingredients: [], my_recipe_ingredient_links: [], user_ingredient_prefs: [], user_excluded_groups: [],
     }[table];
     return {
       select() { return this; },

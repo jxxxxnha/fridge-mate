@@ -683,6 +683,33 @@ export type Database = {
           },
         ]
       }
+      user_excluded_groups: {
+        Row: {
+          group_key: string
+          off_ingredient_ids: number[]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          group_key: string
+          off_ingredient_ids?: number[]
+          user_id: string
+        }
+        Update: {
+          group_key?: string
+          off_ingredient_ids?: number[]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_excluded_groups_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_ingredient_prefs: {
         Row: {
           id: number
@@ -776,9 +803,11 @@ export type Database = {
       }
       complete_onboarding: {
         Args: {
+          p_excluded_groups?: Json
           p_excluded_ids: number[]
           p_ingredient_ids?: number[]
           p_removed_excluded_ids?: number[]
+          p_removed_group_keys?: string[]
           p_removed_staple_ids?: number[]
           p_staple_ids: number[]
         }
@@ -797,13 +826,24 @@ export type Database = {
       ingredient_name_key: { Args: { p_name: string }; Returns: string }
       mark_beta_invited: { Args: { p_user_id: string }; Returns: undefined }
       merge_custom_ingredients: { Args: Record<PropertyKey, never>; Returns: number }
+      read_excluded_groups: {
+        Args: { p_groups: Json }
+        Returns: {
+          group_key: string
+          off_ingredient_ids: number[]
+        }[]
+      }
       redeem_invite_code: { Args: { p_code: string }; Returns: Json }
       save_recognition: {
         Args: { p_inventory: Json; p_items: Json; p_recognition_id: number }
         Returns: Json
       }
       update_ingredient_prefs: {
-        Args: { p_excluded_ids: number[]; p_staple_ids: number[] }
+        Args: {
+          p_excluded_groups?: Json
+          p_excluded_ids: number[]
+          p_staple_ids: number[]
+        }
         Returns: Json
       }
       use_recognition_quota: { Args: { p_limit: number }; Returns: boolean }

@@ -56,6 +56,7 @@ function clientFor(userId, inventories, overrides = {}) {
   const rows = {
     inventory: inventories,
     user_ingredient_prefs: [],
+    user_excluded_groups: [],
     ingredients: [
       { id: 1, name: "달걀", is_basic_seasoning: false, is_always_available: false },
       { id: 2, name: "대파", is_basic_seasoning: false, is_always_available: false },
@@ -430,6 +431,43 @@ test("검색은 냉장고와 추천 조건을 보지 않고, 이름에 든 것�
   const { recipes, needs_more_recipes } = await getRecipeRecommendations({ ingredientIds: [3, 5], includeNeedsMore: true });
   assert.deepEqual([...recipes, ...needs_more_recipes].map((recipe) => recipe.recipe_id), [12, 11]);
   assert.ok(needs_more_recipes.every((recipe) => !("excluded_ingredients" in recipe)));
+});
+
+test("고른 묶음에 든 재료도 추천에서 빼고 검색에 표시한다 (#285)", async () => {
+  const names = ["달걀", "새우", "바지락", "멸치", "두부"];
+  const overrides = {
+    ingredients: [
+      ...names.map((name, index) => ({ id: index + 1, name, is_basic_seasoning: false, is_always_available: false })),
+      { id: 7, name: "물", is_basic_seasoning: true, is_always_available: true },
+    ],
+    // 11~14는 새우, 바지락, 멸치, 두부가 하나씩 든다. 10은 달걀뿐이다
+    recipes: [10, 11, 12, 13, 14].map((id) => ({ id, title: `레시피${id}`, image_url: "https://example.com/a.png" })),
+    recipe_ingredients: [[10, 1], [11, 1], [11, 2], [12, 1], [12, 3], [13, 1], [13, 4], [14, 1], [14, 5]]
+      .map(([recipe_id, ingredient_id], index) => ({ id: index + 1, recipe_id, ingredient_id, is_optional: false, raw_text: "" })),
+    profiles: [{ id: "a", onboarded_at: null }],
+  };
+  const load = (groups, prefs = []) => loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": {
+      createClient: async () => clientFor("a", [inventory("a")], {
+        ...overrides,
+        user_ingredient_prefs: prefs.map((ingredient_id) => ({ user_id: "a", ingredient_id, kind: "excluded" })),
+        user_excluded_groups: groups.map(([group_key, off_ingredient_ids = [], user_id = "a"]) => ({ user_id, group_key, off_ingredient_ids })),
+      }),
+    },
+  });
+  const recommended = async (...args) => (await load(...args).getRecipeRecommendations()).recipes.map((recipe) => recipe.recipe_id).sort();
+
+  assert.deepEqual(await recommended([]), [10, 11, 12, 13, 14]);
+  assert.deepEqual(await recommended([["seafood"]]), [10, 14]);
+  // 조개류만 고르면 새우가 든 레시피는 그대로다
+  assert.deepEqual(await recommended([["shellfish"]]), [10, 11, 13, 14]);
+  // 해산물에서 멸치를 끄면 멸치가 든 레시피는 나온다
+  assert.deepEqual(await recommended([["seafood", [4]]]), [10, 13, 14]);
+  // 하나씩 고른 재료와 같이 빠지고, 다른 사람이 고른 묶음은 상관없다
+  assert.deepEqual(await recommended([["shellfish"], ["egg", [], "b"]], [5]), [10, 11, 13]);
+
+  const [found] = await load([["seafood"]]).searchRecipes("레시피11");
+  assert.deepEqual(found.excluded_ingredients, [{ ingredient_id: 2, name: "새우" }]);
 });
 
 test("검색도 사전에 연결되지 않은 재료를 부족한 재료로 세고 카드에 이름을 보여 준다", async () => {

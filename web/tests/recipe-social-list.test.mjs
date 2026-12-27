@@ -22,6 +22,7 @@ function tablesWith(socialById) {
       { user_id: "a", status: "active", ingredient_id: 1, quantity: 1, unit: "개", expires_at: null },
       { user_id: "a", status: "active", ingredient_id: 2, quantity: 1, unit: "개", expires_at: null },
     ],
+    user_excluded_groups: [],
     user_ingredient_prefs: [{ user_id: "a", ingredient_id: 6, kind: "excluded" }],
     ingredients: ["달걀", "대파", "두부", "양파", "소금", "새우", "물"].map((name, index) => ({
       id: index + 1, name, is_basic_seasoning: name === "소금" || name === "물", is_always_available: name === "물",
