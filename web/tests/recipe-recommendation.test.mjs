@@ -86,6 +86,24 @@ test("모듬 재료는 그룹에서 필요한 종류 수만큼 보유해야 충�
   assert.equal(recommendRecipes(input({ ...data, excluded_ids: [4, 5], inventory: [item(1), item(3)] }), TODAY).recipes.length, 0);
 });
 
+test("제외 재료는 모듬 그룹의 보유 수와 부족 후보·임박 가점에서 빠진다", () => {
+  const ingredients = [
+    { ingredient_id: 1, is_optional: false },
+    ...[3, 4, 5].map((ingredient_id) => ({ ingredient_id, is_optional: false,
+      alternative_group: "seafood", alternative_group_minimum: 2 })),
+  ];
+  const result = recommendRecipes(input({
+    recipes: [{ recipe_id: 31, ingredients }],
+    ingredient_names: { 1: "대파", 3: "전복", 4: "새우", 5: "소라" },
+    inventory: [item(1), item(3), item(4, "2026-12-14")],
+    excluded_ids: [4],
+  }), TODAY).recipes[0];
+  assert.equal(result.coverage, 0.67);
+  assert.deepEqual(result.missing_alternative_names, ["전복·소라 중 2개"]);
+  assert.deepEqual(result.uses_expiring_ids, []);
+  assert.match(result.reason, /부족 재료 1개/);
+});
+
 test("제외 재료와 절반 미만 보유 레시피를 거른다", () => {
   const result = recommendRecipes(input({
     excluded_ids: [4],

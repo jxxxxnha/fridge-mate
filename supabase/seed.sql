@@ -12489,7 +12489,7 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '320'), (select id from public.ingredients where name = '닭육수' and owner_id is null), '닭육수 250ml', 250.0, 'ml', false, '닭육수', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '320'), (select id from public.ingredients where name = '우유' and owner_id is null), '우유150ml', 150.0, 'ml', false, '우유', null, 'core', 'milk', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '320'), (select id from public.ingredients where name = '우유' and owner_id is null), '우유150ml', 150.0, 'ml', false, '우유', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '320'), null, '녹차가루 10g', 10.0, 'g', false, '녹차가루', null, 'core', null, null);
@@ -12507,7 +12507,7 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '320'), (select id from public.ingredients where name = '소금' and owner_id is null), '소금 0.5g', 0.5, 'g', false, '소금', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '320'), (select id from public.ingredients where name = '우유' and owner_id is null), '우유 50ml', 50.0, 'ml', false, '우유', null, 'core', 'milk', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '320'), (select id from public.ingredients where name = '우유' and owner_id is null), '우유 50ml', 50.0, 'ml', false, '우유', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '320'), (select id from public.ingredients where name = '생크림' and owner_id is null), '생크림 50ml', 50.0, 'ml', false, '생크림', null, 'support', null, null);
@@ -21668,7 +21668,7 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '546'), (select id from public.ingredients where name = '소금' and owner_id is null), '소금(0.3g)', 0.3, 'g', false, '소금', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '546'), (select id from public.ingredients where name = '토마토' and owner_id is null), '토마토(50g)', 50.0, 'g', false, '토마토', null, 'core', 'tomato', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '546'), (select id from public.ingredients where name = '토마토' and owner_id is null), '토마토(50g)', 50.0, 'g', false, '토마토', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '546'), (select id from public.ingredients where name = '양파' and owner_id is null), '양파(20g)', 20.0, 'g', false, '양파', null, 'support', null, null);
@@ -21689,7 +21689,7 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '546'), (select id from public.ingredients where name = '깨' and owner_id is null), '통깨(5g)', 5.0, 'g', false, '통깨', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '546'), (select id from public.ingredients where name = '토마토' and owner_id is null), '양념장 : 토마토(50g)', 50.0, 'g', false, '토마토', null, 'core', 'tomato', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '546'), (select id from public.ingredients where name = '토마토' and owner_id is null), '양념장 : 토마토(50g)', 50.0, 'g', false, '토마토', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '546'), (select id from public.ingredients where name = '고추장' and owner_id is null), '고추장(20g)', 20.0, 'g', false, '고추장', null, 'support', null, null);
@@ -31357,7 +31357,7 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '871'), (select id from public.ingredients where name = '파슬리' and owner_id is null), '파슬리다진것 1g', 1.0, 'g', false, '파슬리다진것', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '871'), (select id from public.ingredients where name = '토마토' and owner_id is null), '토마토 20g', 20.0, 'g', false, '토마토', null, 'core', 'tomato', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '871'), (select id from public.ingredients where name = '토마토' and owner_id is null), '토마토 20g', 20.0, 'g', false, '토마토', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '871'), null, '올리브 10g', 10.0, 'g', false, '올리브', null, 'core', null, null);
@@ -31372,7 +31372,7 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '871'), (select id from public.ingredients where name = '마늘' and owner_id is null), '마늘다진것 2g', 2.0, 'g', false, '마늘다진것', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '871'), (select id from public.ingredients where name = '토마토' and owner_id is null), '토마토 15g', 15.0, 'g', false, '토마토', null, 'core', 'tomato', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '871'), (select id from public.ingredients where name = '토마토' and owner_id is null), '토마토 15g', 15.0, 'g', false, '토마토', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '871'), (select id from public.ingredients where name = '바질' and owner_id is null), '바질 3g', 3.0, 'g', false, '바질', null, 'support', null, null);
@@ -32426,7 +32426,7 @@ values ((select id from public.recipes where source = '식품안전나라' and s
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = '식품안전나라' and source_id = '915');
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '915'), null, '멜론 110g', 110.0, 'g', false, '멜론', null, 'core', 'melon', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '915'), null, '멜론 110g', 110.0, 'g', false, '멜론', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '915'), (select id from public.ingredients where name = '오렌지' and owner_id is null), '오렌지 30g', 30.0, 'g', false, '오렌지', null, 'support', null, null);
@@ -32447,7 +32447,7 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '915'), (select id from public.ingredients where name = '설탕' and owner_id is null), '설탕 5g', 5.0, 'g', false, '설탕', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '915'), null, '멜론', null, null, true, '멜론', null, 'core', 'melon', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '915'), null, '멜론', null, null, true, '멜론', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '915'), null, '자두', null, null, true, '자두', null, 'support', null, null);
@@ -35024,7 +35024,7 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '1013'), (select id from public.ingredients where name = '사과' and owner_id is null), '사과 50g', 50.0, 'g', false, '사과', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '1013'), (select id from public.ingredients where name = '마' and owner_id is null), '참마 25g', 25.0, 'g', false, '참마', null, 'core', 'yam', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '1013'), (select id from public.ingredients where name = '마' and owner_id is null), '참마 25g', 25.0, 'g', false, '참마', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '1013'), (select id from public.ingredients where name = '레몬즙' and owner_id is null), '레몬주스 10g', 10.0, 'g', false, '레몬주스', null, 'support', null, null);
@@ -35039,7 +35039,7 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '1013'), (select id from public.ingredients where name = '설탕' and owner_id is null), '설탕 6g', 6.0, 'g', false, '설탕', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '1013'), (select id from public.ingredients where name = '마' and owner_id is null), '참마 25g', 25.0, 'g', false, '참마', null, 'core', 'yam', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '1013'), (select id from public.ingredients where name = '마' and owner_id is null), '참마 25g', 25.0, 'g', false, '참마', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '1013'), (select id from public.ingredients where name = '두유' and owner_id is null), '두유 40g', 40.0, 'g', false, '두유', null, 'support', null, null);
@@ -42337,7 +42337,7 @@ values ((select id from public.recipes where source = '식품안전나라' and s
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = '식품안전나라' and source_id = '3190');
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '3190'), (select id from public.ingredients where name = '강력분' and owner_id is null), '(반죽재료) 강력분 675g', 675.0, 'g', false, '강력분', null, 'core', 'flour', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '3190'), (select id from public.ingredients where name = '강력분' and owner_id is null), '(반죽재료) 강력분 675g', 675.0, 'g', false, '강력분', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3190'), (select id from public.ingredients where name = '소금' and owner_id is null), '소금 6g', 6.0, 'g', false, '소금', null, 'support', null, null);
@@ -42355,7 +42355,7 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3190'), null, '파인소프트 C 50g', 50.0, 'g', false, '파인소프트 C', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '3190'), (select id from public.ingredients where name = '강력분' and owner_id is null), '강력분 50g', 50.0, 'g', false, '강력분', null, 'core', 'flour', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '3190'), (select id from public.ingredients where name = '강력분' and owner_id is null), '강력분 50g', 50.0, 'g', false, '강력분', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3190'), (select id from public.ingredients where name = '소금' and owner_id is null), '소금 8g', 8.0, 'g', false, '소금', null, 'support', null, null);
@@ -42483,7 +42483,7 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3194'), (select id from public.ingredients where name = '박력분' and owner_id is null), '박력분 30g', 30.0, 'g', false, '박력분', null, 'core', 'flour', null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '3194'), (select id from public.ingredients where name = '미숫가루' and owner_id is null), '미숫가루 150g', 150.0, 'g', false, '미숫가루', null, 'core', 'misutgaru', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '3194'), (select id from public.ingredients where name = '미숫가루' and owner_id is null), '미숫가루 150g', 150.0, 'g', false, '미숫가루', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3194'), (select id from public.ingredients where name = '이스트' and owner_id is null), '이스트 4g', 4.0, 'g', false, '이스트', null, 'core', null, null);
@@ -42498,19 +42498,19 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3194'), (select id from public.ingredients where name = '버터' and owner_id is null), '버터 30g', 30.0, 'g', false, '버터', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '3194'), (select id from public.ingredients where name = '아몬드' and owner_id is null), '아몬드20g', 20.0, 'g', false, '아몬드', null, 'core', 'nut_seed', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '3194'), (select id from public.ingredients where name = '아몬드' and owner_id is null), '아몬드20g', 20.0, 'g', false, '아몬드', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '3194'), null, '해바라기씨 30g', 30.0, 'g', false, '해바라기씨', null, 'core', 'nut_seed', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '3194'), null, '해바라기씨 30g', 30.0, 'g', false, '해바라기씨', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '3194'), (select id from public.ingredients where name = '호박씨' and owner_id is null), '호박씨 10g', 10.0, 'g', false, '호박씨', null, 'core', 'nut_seed', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '3194'), (select id from public.ingredients where name = '호박씨' and owner_id is null), '호박씨 10g', 10.0, 'g', false, '호박씨', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3194'), (select id from public.ingredients where name = '건포도' and owner_id is null), '건포도 20g', 20.0, 'g', false, '건포도', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '3194'), (select id from public.ingredients where name = '아몬드' and owner_id is null), '(아몬드우유) 아몬드 30g', 30.0, 'g', false, '아몬드', null, 'core', 'nut_seed', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '3194'), (select id from public.ingredients where name = '아몬드' and owner_id is null), '(아몬드우유) 아몬드 30g', 30.0, 'g', false, '아몬드', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3194'), (select id from public.ingredients where name = '우유' and owner_id is null), '우유 180g', 180.0, 'g', false, '우유', null, 'support', null, null);
@@ -42519,10 +42519,10 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3194'), (select id from public.ingredients where name = '버터' and owner_id is null), '(토핑) 버터10g', 10.0, 'g', false, '버터', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '3194'), (select id from public.ingredients where name = '아몬드' and owner_id is null), '아몬드 슬라이스10g', 10.0, 'g', false, '아몬드 슬라이스', null, 'core', 'nut_seed', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '3194'), (select id from public.ingredients where name = '아몬드' and owner_id is null), '아몬드 슬라이스10g', 10.0, 'g', false, '아몬드 슬라이스', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '3194'), (select id from public.ingredients where name = '미숫가루' and owner_id is null), '미숫가루10g', 10.0, 'g', false, '미숫가루', null, 'core', 'misutgaru', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '3194'), (select id from public.ingredients where name = '미숫가루' and owner_id is null), '미숫가루10g', 10.0, 'g', false, '미숫가루', null, 'core', null, null);
 
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = '식품안전나라' and source_id = '3196');
 
@@ -43108,7 +43108,7 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3209'), (select id from public.ingredients where name = '후춧가루' and owner_id is null), '후춧가루(3g)', 3.0, 'g', false, '후춧가루', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '3209'), (select id from public.ingredients where name = '카레가루' and owner_id is null), '카레가루(10g)', 10.0, 'g', false, '카레가루', null, 'core', 'curry', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '3209'), (select id from public.ingredients where name = '카레가루' and owner_id is null), '카레가루(10g)', 10.0, 'g', false, '카레가루', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3209'), (select id from public.ingredients where name = '물' and owner_id is null), '물(3T)', 3.0, '큰술', false, '물', null, 'support', null, null);
@@ -43129,7 +43129,7 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3209'), (select id from public.ingredients where name = '마늘' and owner_id is null), '다진 마늘(15g)', 15.0, 'g', false, '다진 마늘', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '3209'), (select id from public.ingredients where name = '카레가루' and owner_id is null), '카레가루(10g)', 10.0, 'g', false, '카레가루', null, 'core', 'curry', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '3209'), (select id from public.ingredients where name = '카레가루' and owner_id is null), '카레가루(10g)', 10.0, 'g', false, '카레가루', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3209'), (select id from public.ingredients where name = '파슬리가루' and owner_id is null), '파슬리가루(0.5g)', 0.5, 'g', false, '파슬리가루', null, 'support', null, null);
@@ -44299,7 +44299,7 @@ values ((select id from public.recipes where source = '식품안전나라' and s
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = '식품안전나라' and source_id = '3245');
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '3245'), (select id from public.ingredients where name = '참나물' and owner_id is null), '•필수 재료 : 참나물(45g)', 45.0, 'g', false, '참나물', null, 'core', 'chamnamul', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '3245'), (select id from public.ingredients where name = '참나물' and owner_id is null), '•필수 재료 : 참나물(45g)', 45.0, 'g', false, '참나물', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3245'), (select id from public.ingredients where name = '방울토마토' and owner_id is null), '방울토마토(2개)', 2.0, '개', false, '방울토마토', null, 'support', null, null);
@@ -44308,7 +44308,7 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3245'), (select id from public.ingredients where name = '스파게티면' and owner_id is null), '스파게티면(90g)', 90.0, 'g', false, '스파게티면', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '3245'), (select id from public.ingredients where name = '참나물' and owner_id is null), '•참나물 페스토 : 참나물(18g)', 18.0, 'g', false, '참나물', null, 'core', 'chamnamul', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '3245'), (select id from public.ingredients where name = '참나물' and owner_id is null), '•참나물 페스토 : 참나물(18g)', 18.0, 'g', false, '참나물', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3245'), (select id from public.ingredients where name = '잣' and owner_id is null), '잣(4g)', 4.0, 'g', false, '잣', null, 'core', null, null);
@@ -44489,7 +44489,7 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3261'), (select id from public.ingredients where name = '부추' and owner_id is null), '영양부추(50g)', 50.0, 'g', false, '영양부추', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '3261'), (select id from public.ingredients where name = '들깨가루' and owner_id is null), '들깻가루(3Ts)', 3.0, '큰술', false, '들깻가루', null, 'core', 'perilla', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '3261'), (select id from public.ingredients where name = '들깨가루' and owner_id is null), '들깻가루(3Ts)', 3.0, '큰술', false, '들깻가루', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3261'), (select id from public.ingredients where name = '마늘' and owner_id is null), '마늘(5쪽)', 5.0, '쪽', false, '마늘', null, 'support', null, null);
@@ -44525,7 +44525,7 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3261'), (select id from public.ingredients where name = '대파' and owner_id is null), '다진 파(1ts)', 1.0, '작은술', false, '다진 파', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '3261'), (select id from public.ingredients where name = '들깨가루' and owner_id is null), '들깻가루(4Ts)', 4.0, '큰술', false, '들깻가루', null, 'core', 'perilla', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '3261'), (select id from public.ingredients where name = '들깨가루' and owner_id is null), '들깻가루(4Ts)', 4.0, '큰술', false, '들깻가루', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3261'), null, '사과즙(2Ts)', 2.0, '큰술', false, '사과즙', null, 'support', null, null);
@@ -45484,7 +45484,7 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3283'), (select id from public.ingredients where name = '양파' and owner_id is null), '양파(⅓개)', 0.3333333333333333, '개', false, '양파', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '3283'), (select id from public.ingredients where name = '당근' and owner_id is null), '당근(¼개)', 0.25, '개', false, '당근', null, 'core', 'carrot', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '3283'), (select id from public.ingredients where name = '당근' and owner_id is null), '당근(¼개)', 0.25, '개', false, '당근', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3283'), (select id from public.ingredients where name = '빵' and owner_id is null), '바게트(2조각)', 2.0, '조각', false, '바게트', null, 'core', null, null);
@@ -45499,7 +45499,7 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3283'), (select id from public.ingredients where name = '애플민트' and owner_id is null), '애플민트잎(6장)', 6.0, '장', false, '애플민트잎', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '3283'), (select id from public.ingredients where name = '당근' and owner_id is null), '당근(⅓개)', 0.3333333333333333, '개', false, '당근', null, 'core', 'carrot', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '3283'), (select id from public.ingredients where name = '당근' and owner_id is null), '당근(⅓개)', 0.3333333333333333, '개', false, '당근', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3283'), (select id from public.ingredients where name = '양파' and owner_id is null), '양파(⅓개)', 0.3333333333333333, '개', false, '양파', null, 'support', null, null);
@@ -46396,7 +46396,7 @@ values ((select id from public.recipes where source = '식품안전나라' and s
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = '식품안전나라' and source_id = '3464');
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '3464'), (select id from public.ingredients where name = '두부' and owner_id is null), '쌈두부(18g)', 18.0, 'g', false, '쌈두부', null, 'core', 'tofu_sheet', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '3464'), (select id from public.ingredients where name = '두부' and owner_id is null), '쌈두부(18g)', 18.0, 'g', false, '쌈두부', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3464'), (select id from public.ingredients where name = '소고기' and owner_id is null), '소고기 양지(120g)', 120.0, 'g', false, '소고기 양지', null, 'core', 'beef', null);
@@ -46414,7 +46414,7 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3464'), (select id from public.ingredients where name = '당면' and owner_id is null), '당면(30g)<br>', 30.0, 'g', false, '당면', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '3464'), (select id from public.ingredients where name = '두부' and owner_id is null), '쌈두부(1팩=100g)', 100.0, 'g', false, '쌈두부', null, 'core', 'tofu_sheet', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '3464'), (select id from public.ingredients where name = '두부' and owner_id is null), '쌈두부(1팩=100g)', 100.0, 'g', false, '쌈두부', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3464'), (select id from public.ingredients where name = '모짜렐라치즈' and owner_id is null), '모차렐라 치즈(1컵=100g)', 100.0, 'g', false, '모차렐라 치즈', null, 'core', null, null);
@@ -47304,7 +47304,7 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3682'), (select id from public.ingredients where name = '강력분' and owner_id is null), '강력 밀가루 140g', 140.0, 'g', false, '강력 밀가루', null, 'core', 'flour', null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '3682'), null, '무가당 코코아가루① 8g', 8.0, 'g', false, '무가당 코코아가루', null, 'core', 'cocoa', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '3682'), null, '무가당 코코아가루① 8g', 8.0, 'g', false, '무가당 코코아가루', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3682'), (select id from public.ingredients where name = '이스트' and owner_id is null), '드라이 이스트 16g', 16.0, 'g', false, '드라이 이스트', null, 'core', null, null);
@@ -47334,7 +47334,7 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3682'), (select id from public.ingredients where name = '두부' and owner_id is null), '두부 33g', 33.0, 'g', false, '두부', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '3682'), null, '무가당 코코아가루② 12g', 12.0, 'g', false, '무가당 코코아가루', null, 'core', 'cocoa', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '3682'), null, '무가당 코코아가루② 12g', 12.0, 'g', false, '무가당 코코아가루', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3682'), null, '알룰로스 30g', 30.0, 'g', false, '알룰로스', true, 'support', null, null);
@@ -47386,7 +47386,7 @@ values ((select id from public.recipes where source = '식품안전나라' and s
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = '식품안전나라' and source_id = '3687');
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '3687'), null, '삶은 병아리콩① 175g', 175.0, 'g', false, '삶은 병아리콩', null, 'core', 'chickpea', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '3687'), null, '삶은 병아리콩① 175g', 175.0, 'g', false, '삶은 병아리콩', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3687'), (select id from public.ingredients where name = '두유' and owner_id is null), '두유 210g', 210.0, 'g', false, '두유', null, 'core', null, null);
@@ -47410,7 +47410,7 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3687'), null, '앙 금 > 유자앙금 105g', 105.0, 'g', false, '유자앙금', null, 'core', 'yuzu', null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '3687'), null, '삶은 병아리콩② 50g', 50.0, 'g', false, '삶은 병아리콩', null, 'core', 'chickpea', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '3687'), null, '삶은 병아리콩② 50g', 50.0, 'g', false, '삶은 병아리콩', null, 'core', null, null);
 
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = '식품안전나라' and source_id = '3688');
 
@@ -47459,7 +47459,7 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3689'), (select id from public.ingredients where name = '아몬드' and owner_id is null), '아몬드가루 90g', 90.0, 'g', false, '아몬드가루', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '3689'), null, '무가당 코코아가루① 12g', 12.0, 'g', false, '무가당 코코아가루', null, 'core', 'cocoa', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '3689'), null, '무가당 코코아가루① 12g', 12.0, 'g', false, '무가당 코코아가루', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3689'), (select id from public.ingredients where name = '귀리' and owner_id is null), '귀리 30g', 30.0, 'g', false, '귀리', null, 'core', null, null);
@@ -47474,7 +47474,7 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3689'), (select id from public.ingredients where name = '소금' and owner_id is null), '소금 1g', 1.0, 'g', false, '소금', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '3689'), null, '초코필링 > 무가당 코코아가루② 12g', 12.0, 'g', false, '무가당 코코아가루', null, 'core', 'cocoa', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '3689'), null, '초코필링 > 무가당 코코아가루② 12g', 12.0, 'g', false, '무가당 코코아가루', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3689'), (select id from public.ingredients where name = '땅콩버터' and owner_id is null), '땅콩버터 12g', 12.0, 'g', false, '땅콩버터', null, 'core', null, null);
@@ -47535,7 +47535,7 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3691'), (select id from public.ingredients where name = '아몬드' and owner_id is null), '초코크림 > 아몬드가루 85g', 85.0, 'g', false, '아몬드가루', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '3691'), null, '무가당 코코아가루① 20g', 20.0, 'g', false, '무가당 코코아가루', null, 'core', 'cocoa', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '3691'), null, '무가당 코코아가루① 20g', 20.0, 'g', false, '무가당 코코아가루', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3691'), null, '알룰로스② 70g', 70.0, 'g', false, '알룰로스', true, 'support', null, null);
@@ -47553,7 +47553,7 @@ insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quant
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3691'), (select id from public.ingredients where name = '두유' and owner_id is null), '두유② 25ml', 25.0, 'ml', false, '두유', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = '식품안전나라' and source_id = '3691'), null, '무가당 코코아가루② 45g', 45.0, 'g', false, '무가당 코코아가루', null, 'core', 'cocoa', null);
+values ((select id from public.recipes where source = '식품안전나라' and source_id = '3691'), null, '무가당 코코아가루② 45g', 45.0, 'g', false, '무가당 코코아가루', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
 values ((select id from public.recipes where source = '식품안전나라' and source_id = '3691'), (select id from public.ingredients where name = '땅콩버터' and owner_id is null), '땅콩버터 18g', 18.0, 'g', false, '땅콩버터', null, 'support', null, null);

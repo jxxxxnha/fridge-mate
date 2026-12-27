@@ -65,7 +65,7 @@ def main():
 
     counts = Counter()
     with OUTPUT.open("w", encoding="utf-8", newline="") as target:
-        writer = csv.writer(target)
+        writer = csv.writer(target, lineterminator="\n")
         writer.writerow(["source_id", "title", "row_number", "raw_text", "ingredient_name", "proposed_role", "alternative_group", "alternative_group_minimum", "reason"])
         for recipe in reviewed:
             source_id = str(recipe["source_id"])

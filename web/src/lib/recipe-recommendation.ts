@@ -83,7 +83,7 @@ export function groupRecipes(
   today: string = getTodayKST(),
 ): GroupedRecipes {
   const excluded = new Set(input.excluded_ids);
-  const compare = createRecipeComparer(input, today);
+  const compare = createRecipeComparer(input, today, input.excluded_ids);
   const recommended: ComparedRecipe[] = [];
   const needsMore: ComparedRecipe[] = [];
 
@@ -141,9 +141,11 @@ export function byFewestMissing(a: ComparedRecipe, b: ComparedRecipe): number {
 export function createRecipeComparer(
   input: Omit<RecommendationInput, "excluded_ids" | "recipes">,
   today: string = getTodayKST(),
+  excludedIds: readonly number[] = [],
 ): (recipe: RecipeInput) => ComparedRecipe | null {
   const scoreSeasonings = new Set([...input.basic_seasoning_ids, ...(input.recipe_seasoning_ids ?? [])]);
   const staples = new Set(input.staple_ids);
+  const excluded = new Set(excludedIds);
   const available = new Set<number>();
   const expiring = new Set<number>();
 
@@ -167,12 +169,13 @@ export function createRecipeComparer(
     // 계산에서 빼기로 한 재료(맛술)는 사용자가 직접 추가해 번호가 이어졌어도 빼고 센다 (#303).
     const required = [...new Set(recipe.ingredients
       .filter((ingredient) => !ingredient.is_optional && ingredient.ingredient_id !== null
-        && ingredient.is_unmatched_seasoning !== true)
+        && ingredient.is_unmatched_seasoning !== true && !excluded.has(ingredient.ingredient_id))
       .map((ingredient) => ingredient.ingredient_id as number))];
     const coreUnits = new Map<string, { ids: number[]; names: string[]; group: boolean; minimum: number }>();
     for (const ingredient of recipe.ingredients) {
       if (ingredient.is_optional || ingredient.is_unmatched_seasoning === true
-        || (ingredient.ingredient_id !== null && scoreSeasonings.has(ingredient.ingredient_id))) continue;
+        || (ingredient.ingredient_id !== null && (scoreSeasonings.has(ingredient.ingredient_id)
+          || excluded.has(ingredient.ingredient_id)))) continue;
       const group = ingredient.alternative_group?.trim();
       const key = group ? `group:${group}` : ingredient.ingredient_id !== null
         ? `id:${ingredient.ingredient_id}` : `name:${unmatchedName(ingredient)}`;

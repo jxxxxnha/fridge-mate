@@ -1,11 +1,26 @@
 import csv
 import unittest
+from collections import defaultdict
 from pathlib import Path
 
 from propose_recipe_ingredient_roles import classify
 
 
 class RecipeIngredientRoleTests(unittest.TestCase):
+    def test_alternative_groups_never_repeat_the_same_ingredient(self):
+        path = Path(__file__).resolve().parents[1] / "supabase/seed-data/recipe-ingredient-role-proposals.csv"
+        with path.open(encoding="utf-8", newline="") as source:
+            rows = list(csv.DictReader(source))
+        groups = defaultdict(list)
+        for row in rows:
+            if row["alternative_group"]:
+                groups[row["source_id"], row["alternative_group"]].append(row["ingredient_name"])
+        for key, names in groups.items():
+            self.assertEqual(len(names), len(set(names)), key)
+        milk = [row for row in rows if row["source_id"] == "320" and row["ingredient_name"] == "우유"]
+        self.assertEqual(len(milk), 2)
+        self.assertTrue(all(not row["alternative_group"] for row in milk))
+
     def test_reviewed_alternatives_survive_in_proposals(self):
         path = Path(__file__).resolve().parents[1] / "supabase/seed-data/recipe-ingredient-role-proposals.csv"
         with path.open(encoding="utf-8", newline="") as source:

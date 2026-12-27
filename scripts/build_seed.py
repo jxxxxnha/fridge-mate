@@ -152,6 +152,11 @@ def main():
                     if (source_id, group) == key}
         if len(minimums) != 1 or next(iter(minimums)) > count:
             raise ValueError(f"invalid alternative group minimum: {key}")
+        group_names = [by_recipe_id[source_id][row_number - 1]["ingredient_name"]
+                 for (source_id, row_number), (_, group, _) in roles.items()
+                 if (source_id, group) == key]
+        if len(group_names) != len(set(group_names)):
+            raise ValueError(f"same ingredient cannot be alternatives: {key}")
     recipe_names = {item["ingredient_name"] for items in by_recipe_id.values() for item in items}
     if {row["recipe_name"] for row in unmatched_seasonings} - recipe_names:
         raise ValueError("seasoning classification contains names absent from reviewed ingredients")
