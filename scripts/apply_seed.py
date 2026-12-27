@@ -13,12 +13,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "supabase/seed-data"
+# seed.sql에는 식약처 레시피만 있다. sns_import.py로 넣은 SNS 레시피는 세지 않는다 (#290).
 COUNTS_SQL = (
     "select (select count(*) from public.ingredients) ingredients, "
     "(select count(*) from public.ingredient_aliases) ingredient_aliases, "
     "(select count(*) from public.ingredient_unit_conversions) ingredient_unit_conversions, "
-    "(select count(*) from public.recipes) recipes, "
-    "(select count(*) from public.recipe_ingredients) recipe_ingredients, "
+    "(select count(*) from public.recipes where source = '식품안전나라') recipes, "
+    "(select count(*) from public.recipe_ingredients ri join public.recipes r on r.id = ri.recipe_id "
+    "where r.source = '식품안전나라') recipe_ingredients, "
     "(select md5(coalesce(string_agg(id::text || ':' || ingredient_id::text, ',' order by id), '')) "
     "from public.inventory) inventory_fingerprint"
 )
