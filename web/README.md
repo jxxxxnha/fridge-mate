@@ -13,7 +13,7 @@
 | `/my/consent` | 사진 보관 동의. 동의한 사람은 동의한 날과 문구를 다시 보고, 아직인 사람은 [동의]를 누른다. 마이페이지의 메뉴에서 온다 | 없음 | `src/app/(no-tabs)/my/consent` |
 | `/add` | 등록 방식 선택 | 없음 | `src/app/(no-tabs)/add` |
 | `/add/photo?source_type=receipt`, `=photo`, `=order_capture` | 사진 찍기와 올리기, 분석 중, 인식 실패. 분석이 끝나면 인식 결과 확인으로 바뀐다. 분석 중에 X를 누르면 `/add`로 돌아가고 늦게 온 결과는 버린다 | 없음 | `src/app/(no-tabs)/add/photo` |
-| `/add/review/{recognitions.id}` | 인식 결과 확인. 저장하면 `/fridge?added=1`로 간다. [다시 찍기]는 같은 종류의 `/add/photo`로 간다. 남의 기록은 "기록 없음", 이미 저장한 기록은 "저장됨"이다 | 없음 | `src/app/(no-tabs)/add/review/[id]` |
+| `/add/review/{recognitions.id}` | 인식 결과 확인. 저장하면 `/fridge?added=1`로 간다. [다시 찍기](주문내역 캡처는 [다시 고르기])는 같은 종류의 `/add/photo`로 간다. 남의 기록은 "기록 없음", 이미 저장한 기록은 "저장됨"이다 | 없음 | `src/app/(no-tabs)/add/review/[id]` |
 | `/add/manual` | 직접 입력. "저장"은 `/fridge?added=1`로 간다 (사진·영수증 인식 결과 확인의 저장도 같다) | 없음 | `src/app/(no-tabs)/add/manual` |
 | `/fridge/{inventory.id}` | 재료 상세와 수정. "저장"하면 왔던 화면(냉장고 안 장면이나 목록)으로 돌아간다. 남의 재료, 다 먹음·버림 재료는 "찾을 수 없음" | 없음 | `src/app/(no-tabs)/fridge/[id]` |
 | `/login?next=/돌아갈주소` | 카카오·구글 로그인. `next`가 없으면 로그인 뒤 `/fridge`로 간다. 이미 로그인했으면 `next`로 보낸다 (없으면 `/fridge`) | 없음 | `src/app/(no-tabs)/login` |

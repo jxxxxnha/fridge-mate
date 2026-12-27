@@ -45,7 +45,7 @@ const UPLOAD_FAIL_MESSAGES: Record<UploadFailReason, string> = {
 // 주문내역 캡처는 보관하는 사진에 개인정보가 그대로 남아서, 잘라 낼 것을 올리기 전에 알린다 (#250)
 const TIPS: Record<SourceType, { icon: LucideIcon; main: string; sub: string }> = {
   receipt: { icon: ReceiptText, main: "영수증 전체가 보이게 찍기", sub: "구겨진 곳은 펴서 · 밝은 곳에서" },
-  order_capture: { icon: Smartphone, main: "주문 한 건씩 캡처하기", sub: "이름·주소·공동현관 비밀번호는 잘라 내기" },
+  order_capture: { icon: Smartphone, main: "주문 한 건씩 캡처하기", sub: "이름·전화번호·주소·공동현관 비밀번호는 잘라 내기" },
   photo: { icon: ShoppingBasket, main: "재료가 모두 보이게 찍기", sub: "겹치지 않게 놓고 · 밝은 곳에서" },
 };
 
