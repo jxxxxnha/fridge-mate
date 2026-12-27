@@ -275,7 +275,8 @@ create function pg_temp.sns_ingredient_id(wanted text) returns bigint
 language plpgsql as $fn$
 declare found_id bigint;
 begin
-  select id into found_id from public.ingredients where name = wanted;
+  -- 사용자가 추가한 같은 이름의 재료(owner_id가 있는 행)는 보지 않는다.
+  select id into found_id from public.ingredients where name = wanted and owner_id is null;
   if found_id is null then
     raise exception '재료 사전에 없는 이름: %', wanted;
   end if;

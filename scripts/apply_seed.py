@@ -15,7 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "supabase/seed-data"
 # seed.sql에는 식약처 레시피만 있다. sns_import.py로 넣은 SNS 레시피는 세지 않는다 (#290).
 COUNTS_SQL = (
-    "select (select count(*) from public.ingredients) ingredients, "
+    # 사용자가 추가한 재료(owner_id가 있는 행)는 세지 않는다.
+    "select (select count(*) from public.ingredients where owner_id is null) ingredients, "
     "(select count(*) from public.ingredient_aliases) ingredient_aliases, "
     "(select count(*) from public.ingredient_unit_conversions) ingredient_unit_conversions, "
     "(select count(*) from public.recipes where source = '식품안전나라') recipes, "

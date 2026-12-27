@@ -3,7 +3,8 @@
 import { useId, useState } from "react";
 import { cn } from "cn";
 import { CHOICE, FIELD, LABEL } from "@/components/form-styles";
-import { IngredientSearch, type DictionaryAlias } from "@/components/ingredient/ingredient-search";
+import { IngredientPicker } from "@/components/ingredient/ingredient-picker";
+import type { DictionaryAlias } from "@/components/ingredient/ingredient-search";
 import { UnitField } from "@/components/ingredient/unit-field";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
@@ -44,6 +45,7 @@ export function ReviewItemSheet({
   showIssues,
   ingredients,
   aliases,
+  onAdded,
   onDone,
   onDelete,
   onClose,
@@ -55,6 +57,8 @@ export function ReviewItemSheet({
   showIssues: boolean;
   ingredients: readonly ReviewIngredient[];
   aliases: readonly DictionaryAlias[];
+  /** 검색에 없는 재료를 새로 추가했을 때. 다른 품목에서도 고를 수 있게 목록에 더한다 */
+  onAdded: (ingredient: ReviewIngredient) => void;
   onDone: (draft: ReviewDraft) => void;
   onDelete: () => void;
   onClose: () => void;
@@ -69,6 +73,7 @@ export function ReviewItemSheet({
             showIssues={showIssues}
             ingredients={ingredients}
             aliases={aliases}
+            onAdded={onAdded}
             onDone={onDone}
             onDelete={onDelete}
           />
@@ -84,6 +89,7 @@ function SheetBody({
   showIssues,
   ingredients,
   aliases,
+  onAdded,
   onDone,
   onDelete,
 }: {
@@ -92,12 +98,16 @@ function SheetBody({
   showIssues: boolean;
   ingredients: readonly ReviewIngredient[];
   aliases: readonly DictionaryAlias[];
+  /** 검색에 없는 재료를 새로 추가했을 때. 다른 품목에서도 고를 수 있게 목록에 더한다 */
+  onAdded: (ingredient: ReviewIngredient) => void;
   onDone: (draft: ReviewDraft) => void;
   onDelete: () => void;
 }) {
   const id = useId();
   const [draft, setDraft] = useState(initial);
   const [searching, setSearching] = useState(initial.ingredient_id === null);
+  // 방금 새로 추가한 재료. 누른 [추가]가 사라지므로 [변경]으로 포커스를 옮긴다
+  const [addedId, setAddedId] = useState<number | null>(null);
   const [quantityText, setQuantityText] = useState(initial.quantity === null ? "" : String(initial.quantity));
   const [expiresText, setExpiresText] = useState(initial.expires_at ?? "");
   const [purchaseText, setPurchaseText] = useState(initial.purchased_at);
@@ -144,6 +154,16 @@ function SheetBody({
     onDone({ ...draft, quantity: parsedQuantity.value, needs_review: false });
   }
 
+  function handleSelect(row: ReviewIngredient) {
+    // 단위가 AI가 읽은 그대로면 앞 재료를 따라 채운 값이 아니다
+    const unitFromAi = initial.ai_index !== null && draft.unit === initial.unit;
+    const next = selectIngredient(draft, row, unitFromAi ? undefined : ingredient);
+    setDraft(next);
+    setExpiresText(next.expires_source === "user" ? expiresText : (next.expires_at ?? ""));
+    setSearching(false);
+    setErrors((prev) => ({ ...prev, ingredient: undefined, unit: undefined, storage: undefined }));
+  }
+
   const title = isNew ? "재료 추가" : (draft.name ?? draft.raw_name ?? "재료");
 
   return (
@@ -156,25 +176,22 @@ function SheetBody({
         )}
       </div>
 
-      {/* 시트 높이는 화면 높이에서 제한된다. 칸이 넘치면 이 안에서 스크롤한다 */}
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-4">
+      {/* 시트 높이는 화면 높이에서 제한된다. 칸이 넘치면 이 안에서 스크롤한다.
+          새 재료를 추가하는 동안에는 아래 칸을 숨긴다. 보관 위치가 두 번 나와서 헷갈린다 */}
+      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-4 has-data-new-ingredient:[&>*:not(:first-child)]:hidden">
         <div className="flex flex-col gap-1">
           {searching ? (
-            <IngredientSearch
+            <IngredientPicker
               label="재료"
-              labelClassName={LABEL}
               ingredients={ingredients}
               aliases={aliases}
-              onSelect={({ id: ingredientId }) => {
-                const row = ingredients.find((item) => item.id === ingredientId);
-                if (!row) return;
-                // 단위가 AI가 읽은 그대로면 앞 재료를 따라 채운 값이 아니다
-                const unitFromAi = initial.ai_index !== null && draft.unit === initial.unit;
-                const next = selectIngredient(draft, row, unitFromAi ? undefined : ingredient);
-                setDraft(next);
-                setExpiresText(next.expires_source === "user" ? expiresText : (next.expires_at ?? ""));
-                setSearching(false);
-                setErrors((prev) => ({ ...prev, ingredient: undefined, unit: undefined, storage: undefined }));
+              // 주 버튼은 아래 [완료]다
+              submitVariant="sub"
+              onSelect={handleSelect}
+              onAdded={(row) => {
+                onAdded(row);
+                setAddedId(row.id);
+                handleSelect(row);
               }}
               // [변경]으로 연 검색이면 [변경]이 있던 자리에 [취소]를 둔다. 처음부터 재료가 없던 품목은 돌아갈 재료가 없다
               trailing={
@@ -202,7 +219,8 @@ function SheetBody({
                 <Button
                   type="button"
                   variant="ghost"
-                  aria-label="재료 변경"
+                  autoFocus={draft.ingredient_id !== null && draft.ingredient_id === addedId}
+                  aria-label={`${draft.name}, 재료 변경`}
                   onClick={() => setSearching(true)}
                   className="h-11 rounded-sm px-3 font-semibold text-ink-sub active:bg-ink/5"
                 >

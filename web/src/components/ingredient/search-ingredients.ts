@@ -51,6 +51,19 @@ export function searchIngredients(
   return [...startsWith, ...includes, ...byAlias].slice(0, limit);
 }
 
+/** 검색어와 똑같은 이름이나 별명이 있는지. 있으면 재료를 새로 추가하지 않고 그 재료를 고른다 (#303) */
+export function hasSameName(
+  query: string,
+  ingredients: readonly DictionaryIngredient[],
+  aliases: readonly DictionaryAlias[],
+): boolean {
+  const q = normalizeSearchText(query);
+  return (
+    ingredients.some((ing) => normalizeSearchText(ing.name) === q) ||
+    aliases.some((a) => normalizeSearchText(a.alias) === q)
+  );
+}
+
 // 띄어쓰기와 영문 대소문자는 무시한다 ("방울 토마토" = "방울토마토").
 // 냉장고 목록 검색(FRIDGE-4)도 같은 규칙을 쓴다
 export function normalizeSearchText(text: string): string {

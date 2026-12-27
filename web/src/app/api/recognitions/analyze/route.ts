@@ -191,11 +191,13 @@ export async function POST(request: Request) {
   }
   const recognitionId = saved.data.id
 
-  // 5. 확인 화면용으로 바꾸기. 사전은 Layer 1 기준 100개 남짓이라 한 번에 읽는다
+  // 5. 확인 화면용으로 바꾸기. 사전은 Layer 1 기준 100개 남짓이라 한 번에 읽는다.
+  // 사용자가 추가한 재료는 인식 결과에 자동으로 고르지 않아서 공식 재료만 읽는다 (#303)
   const [ingredients, aliases] = await Promise.all([
     supabase
       .from("ingredients")
-      .select("id, name, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days"),
+      .select("id, name, storage_type, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days")
+      .is("owner_id", null),
     supabase.from("ingredient_aliases").select("ingredient_id, alias"),
   ])
   if (ingredients.error || aliases.error) {
