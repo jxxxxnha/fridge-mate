@@ -80,6 +80,7 @@ async function save(staples, excluded, { user = { id: "A" }, authError = null, e
     "next/cache": { revalidatePath: (...args) => revalidated.push(args.join(" ")) },
     "@supabase/supabase-js": { isAuthRetryableFetchError: (e) => e?.retryable === true },
     "@/lib/excluded-groups": excludedGroups,
+    "@/lib/shopping-list": { removeExcludedFromShoppingList: async () => {} },
     "@/lib/ingredient-id-list": idList,
     "@/lib/supabase/server": {
       createClient: async () => ({
@@ -103,7 +104,7 @@ test("두 목록과 묶음을 DB 함수 하나로 한 번에 저장하고 온보
   assert.deepEqual(calls, [{ name: "update_ingredient_prefs", args: {
     p_staple_ids: [1, 2], p_excluded_ids: [], p_excluded_groups: [{ group_key: "egg", off_ingredient_ids: [3] }],
   } }]);
-  assert.deepEqual(revalidated, ["/my/ingredients", "/onboarding", "/discover", "/recipes", "/fridge/list", "/home", "/recipes/[id] page", "/my"]);
+  assert.deepEqual(revalidated, ["/my/ingredients", "/onboarding", "/discover", "/recipes", "/shopping", "/home", "/recipes/[id] page", "/my"]);
 });
 
 test("양식이 틀린 목록은 DB에 보내지 않는다", async () => {

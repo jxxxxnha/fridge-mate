@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import Image from "next/image";
 import { cn } from "cn";
+import { ShoppingButton } from "./shopping-button";
 import { ViewSwitch } from "./view-switch";
 
 // 냉장고 안 장면 (DESIGN-4 시안 02)과 실온 칸 장면 (시안 02-4). 배경 그림을 화면에 깔고 그 위에 장(ScenePage)마다 재료와 칸 이름을,
@@ -63,6 +64,10 @@ export function FridgeScene({ place, children }: { place: ScenePlace; children?:
         <ScenePicture place={place} preload />
         {children}
         {/* 털기를 하는 동안에는 재료처럼 눌리지 않게 한다 (globals.css의 fm-item과 같다) */}
+        <ShoppingButton
+          from={place}
+          className="absolute top-[calc(env(safe-area-inset-top,0px)+9px)] left-4 z-10 in-data-scene-phase:pointer-events-none"
+        />
         <ViewSwitch
           current={place}
           className="absolute top-[calc(env(safe-area-inset-top,0px)+9px)] right-4 z-10 in-data-scene-phase:pointer-events-none"

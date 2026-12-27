@@ -10,13 +10,13 @@ import { u } from "./door-units";
 // 누르면 종이가 조금 어두워진다 (놓는 칸에 group을 단다)
 const SHEET_CLASS = "absolute inset-0 -z-10 drop-shadow-paper group-active:brightness-95";
 
-// 메모지는 크기가 정해져 있어 그림을 칸에 맞춰 늘인다
-export function MemoSheet() {
+// 메모지는 크기가 정해져 있어 그림을 칸에 맞춰 늘인다. 연두는 오늘 먹을 것, 분홍은 장보기 목록이다
+export function MemoSheet({ paper = "lime" }: { paper?: "lime" | "pink" }) {
   return (
     <span
       aria-hidden
       className={cn(SHEET_CLASS, "bg-[length:100%_100%] bg-no-repeat")}
-      style={{ backgroundImage: "url(/design/paper/lime.webp)" }}
+      style={{ backgroundImage: `url(/design/paper/${paper}.webp)` }}
     />
   );
 }

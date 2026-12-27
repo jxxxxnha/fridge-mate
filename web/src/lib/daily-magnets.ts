@@ -4,6 +4,7 @@
 //
 // - 숫자 자석은 날짜에만 쓴다. 대문자 자석은 없다
 // - 하루에 알파벳 소문자(26개) 하나와 과일·채소(23개) 하나를 붙인다. 어느 쪽에 알파벳이 붙을지는 날마다 정한다
+// - 장보기 목록 포스트잇에는 또 다른 알파벳을 붙인다 (시안 v7)
 // - 같은 날에는 몇 번을 열어도 같은 자석이다. 날짜가 바뀌면 바뀐다
 // - 어제와 오늘 자석이 겹치지 않는다
 // - 사람마다 순서가 다르다 (같은 날 다른 사람과 다른 자석)
@@ -33,6 +34,8 @@ export type DailyMagnets = {
   memo: PlacedMagnet
   /** 오른쪽 폴라로이드 */
   polaroid: PlacedMagnet
+  /** 위쪽 "장보기 목록" 포스트잇. 늘 알파벳이다 */
+  shopping: PlacedMagnet
 }
 
 const LETTER_MAGNETS = LETTERS.map((name): Magnet => ({ kind: "letter", name, file: `letters/${name}.webp` }))
@@ -90,7 +93,7 @@ function pickOfDay(list: readonly Magnet[], key: string, day: number): Magnet {
 }
 
 /**
- * 그날의 자석 두 개. 하나는 알파벳, 하나는 과일·채소다.
+ * 그날의 자석 세 개. 메모와 폴라로이드는 하나는 알파벳, 하나는 과일·채소이고, 장보기 목록은 다른 알파벳이다.
  *
  *   const magnets = dailyMagnets(getTodayKST(), { userId: user.id })
  *   <Image src={`/design/magnets/${magnets.memo.file}`} style={{ transform: `rotate(${magnets.memo.rotate}deg)` }} />
@@ -101,10 +104,16 @@ export function dailyMagnets(iso: string, { userId = "" }: { userId?: string } =
   const day = dayNumber(iso)
   const letter = pickOfDay(LETTER_MAGNETS, `letters|${userId}`, day)
   const produce = pickOfDay(PRODUCE_MAGNETS, `produce|${userId}`, day)
+  // 같은 순서에서 절반 뒤의 알파벳이라 오늘과 어제의 다른 자석과 겹치지 않는다
+  const shopping = pickOfDay(LETTER_MAGNETS, `letters|${userId}`, day + LETTERS.length / 2)
   const random = rng(hash(`day|${iso}|${userId}`))
-  // 알파벳이 메모에 붙을지 폴라로이드에 붙을지를 먼저 정하고, 이어서 memo, polaroid 순서로 기울기를 뽑는다
+  // 알파벳이 메모에 붙을지 폴라로이드에 붙을지를 먼저 정하고, 이어서 memo, polaroid, shopping 순서로 기울기를 뽑는다
   const [memo, polaroid] = random() < 0.5 ? [letter, produce] : [produce, letter]
   // + 0은 -0을 0으로 바꾼다
   const tilt = () => Math.round((random() * 2 - 1) * TILT) + 0
-  return { memo: { ...memo, rotate: tilt() }, polaroid: { ...polaroid, rotate: tilt() } }
+  return {
+    memo: { ...memo, rotate: tilt() },
+    polaroid: { ...polaroid, rotate: tilt() },
+    shopping: { ...shopping, rotate: tilt() },
+  }
 }
