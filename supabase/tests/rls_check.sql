@@ -178,6 +178,8 @@ declare
   made_b boolean := false;
   consent_a timestamptz;
   anon_rec bigint;
+  -- A의 묶음을 이 파일이 넣었는지. 원래 있던 것이면 지우지 않는다
+  made_group boolean := false;
   b_rec bigint;
   c_a bigint;
   c_b bigint;
@@ -323,6 +325,19 @@ begin
   from public.profiles p where p.id = a::uuid and p.image_consent_at = '2026-01-01 00:00:00+00';
   update public.profiles set image_consent_at = consent_a where id = a::uuid;
 
+  -- 못 먹는 재료 묶음 (#285): 본인 것만 넣고 보고 고치고 지운다
+  insert into public.user_excluded_groups (user_id, group_key) values (a::uuid, 'tomato') on conflict do nothing;
+  made_group := found;
+  insert into rls_result (test, expected, actual) values
+    ('A가 자기 묶음을 봄', 'ok 1', pg_temp.rls_try(a, $q$select * from public.user_excluded_groups where group_key = 'tomato'$q$)),
+    ('A가 자기 묶음을 고침', 'ok 1', pg_temp.rls_try(a, $q$update public.user_excluded_groups set off_ingredient_ids = '{1}' where group_key = 'tomato'$q$)),
+    ('A가 자기 묶음을 지움', 'ok 1', pg_temp.rls_try(a, $q$delete from public.user_excluded_groups where group_key = 'tomato'$q$)),
+    ('B에게 A 묶음 안 보임', 'ok 0', pg_temp.rls_try(b, format($q$select * from public.user_excluded_groups where user_id = %L$q$, a))),
+    ('B가 A 묶음을 못 고침', 'ok 0', pg_temp.rls_try(b, format($q$update public.user_excluded_groups set off_ingredient_ids = '{1}' where user_id = %L$q$, a))),
+    ('B가 A 묶음을 못 지움', 'ok 0', pg_temp.rls_try(b, format($q$delete from public.user_excluded_groups where user_id = %L$q$, a))),
+    ('B가 A 이름으로 묶음을 못 넣음', 'denied', pg_temp.rls_try(b, format($q$insert into public.user_excluded_groups (user_id, group_key) values (%L, 'nut')$q$, a))),
+    ('로그인 안 하면 묶음 못 읽음', 'denied', pg_temp.rls_try('anon', 'select * from public.user_excluded_groups'));
+
   -- B는 A 것을 못 본다
   insert into rls_result (test, expected, actual) values
     ('B에게 A 냉장고 안 보임', 'ok 0', pg_temp.rls_try(b, format(
@@ -467,7 +482,7 @@ begin
   from pg_constraint
   where contype = 'f' and confrelid = 'public.profiles'::regclass and confdeltype = 'n';
   insert into rls_result (test, expected, actual)
-  select '탈퇴하면 같이 지울 표', 'ingredients,inventory,notification_delivery_claims,push_subscriptions,recognition_usage,user_ingredient_prefs',
+  select '탈퇴하면 같이 지울 표', 'ingredients,inventory,notification_delivery_claims,push_subscriptions,recognition_usage,user_excluded_groups,user_ingredient_prefs',
     coalesce(string_agg(conrelid::regclass::text, ',' order by conrelid::regclass::text), '')
   from pg_constraint
   where contype = 'f' and confrelid = 'public.profiles'::regclass and confdeltype = 'c';
@@ -812,6 +827,7 @@ begin
   delete from public.inventory where user_id in (a::uuid, b::uuid) and ingredient_id = ing;
   delete from public.recognitions where id in (rec, anon_rec);
   delete from public.user_ingredient_prefs where ingredient_id = ing;
+  if made_group then delete from public.user_excluded_groups where user_id = a::uuid and group_key = 'tomato'; end if;
   delete from public.push_subscriptions where endpoint = 'https://__rls_test__';
   delete from public.event_logs where event_name = '__rls_test__' and user_id = a::uuid;
   delete from public.recipes where source in ('__rls_test__', '__rls_test_sns__');

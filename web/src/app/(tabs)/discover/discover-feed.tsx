@@ -56,7 +56,7 @@ function saveSeenCards(seen: DiscoverRecipe[]) {
 function Visit({ initial }: { initial: DiscoverResult }) {
   const seen = useSeenCards();
   if (seen) {
-    const { cards, index } = withoutHidden(seen, seen.length - 1, initial.hidden_ids);
+    const { cards, index } = withoutHidden(seen, seen.length - 1, initial.hidden_ids, initial.alternative_ingredients);
     if (cards.length > 0) {
       return <Feed key="seen" initial={{ ...initial, recipes: cards, has_more: true }} restoredAt={index} />;
     }
@@ -123,7 +123,7 @@ function Feed({
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const result: DiscoverResult = await response.json();
       if (request !== lastRequest.current) return;
-      const left = withoutHidden(kept, shown.current, result.hidden_ids);
+      const left = withoutHidden(kept, shown.current, result.hidden_ids, result.alternative_ingredients);
       if (left.cards.length < kept.length) {
         isPlaceMoved.current = true;
         aim.current = null;

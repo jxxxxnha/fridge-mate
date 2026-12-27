@@ -51,6 +51,12 @@ export function searchIngredients(
   return [...startsWith, ...includes, ...byAlias].slice(0, limit);
 }
 
+/** 이름에 검색어가 든 묶음. 띄어쓰기는 재료 검색처럼 무시한다 */
+export function searchGroups<Group extends { name: string }>(query: string, groups: readonly Group[]): Group[] {
+  const q = normalizeSearchText(query);
+  return q === "" ? [] : groups.filter((group) => normalizeSearchText(group.name).includes(q));
+}
+
 /** 검색어와 똑같은 이름이나 별명이 있는지. 있으면 재료를 새로 추가하지 않고 그 재료를 고른다 (#303) */
 export function hasSameName(
   query: string,

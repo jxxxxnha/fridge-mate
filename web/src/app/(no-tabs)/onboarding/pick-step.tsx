@@ -13,7 +13,8 @@ import { cn } from "@/lib/utils";
 import { emptySearchText } from "./empty-search-text";
 
 // 온보딩에서 사전의 재료를 여러 개 고르는 단계: 검색 칸, 고른 재료 칩, 사진 표 (시안 14).
-// 집에 있는 식재료(ingredients-step.tsx)와 못 먹는 재료(excluded-step.tsx)가 같이 쓴다.
+// 집에 있는 식재료(ingredients-step.tsx)가 쓴다. 못 먹는 재료는 묶음도 골라서 components/ingredient/excluded-picker.tsx를 쓴다.
+// 칩은 표에 없는 재료만 보여 준다. 표에서 고를 때 칩이 쌓여 표가 밀리지 않는다.
 // 칩이나 표의 칸을 누르면 빠진다. 표에 있는 재료는 검색해서 골라도 표의 칸이 같이 골라진다.
 export function PickStep({
   ingredients,
@@ -23,9 +24,7 @@ export function PickStep({
   gridNames,
   gridLabel,
   searchPlaceholder,
-  chips,
-  showCount = false,
-  nextStep = [],
+  nextStep,
   disabled,
 }: {
   /** 고를 수 있는 사전 전체 */
@@ -38,12 +37,8 @@ export function PickStep({
   gridNames: readonly string[];
   gridLabel: string;
   searchPlaceholder: string;
-  /** 칩으로 보여 줄 것. "outside-grid"는 표에 없는 재료만이다. 표에서 고를 때 칩이 쌓여 표가 밀리지 않는다 */
-  chips: "all" | "outside-grid";
-  /** 표 이름 옆에 고른 개수를 보여 줄지 */
-  showCount?: boolean;
   /** 이 단계에는 없고 다음 단계에서 고르는 재료. 검색하면 그렇게 알려 준다 */
-  nextStep?: readonly SelectedIngredient[];
+  nextStep: readonly SelectedIngredient[];
   disabled: boolean;
 }) {
   const grid = useMemo(
@@ -56,8 +51,7 @@ export function PickStep({
     () => ingredients.filter((item) => !pickedIds.has(item.id)),
     [ingredients, pickedIds],
   );
-  const chipItems =
-    chips === "all" ? picked : picked.filter((item) => !grid.some((other) => other.id === item.id));
+  const chipItems = picked.filter((item) => !grid.some((other) => other.id === item.id));
 
   function add(item: SelectedIngredient) {
     if (!pickedIds.has(item.id)) onChange([...picked, item]);
@@ -102,16 +96,12 @@ export function PickStep({
           ))}
         </ul>
       )}
-      {(grid.length > 0 || showCount) && (
-        <div className="mx-1 mt-2.5 mb-2 flex items-baseline justify-between gap-3">
-          <p aria-hidden className={LABEL}>
-            {grid.length > 0 && gridLabel}
-          </p>
-          {showCount && (
-            <p className="text-[13px] font-bold tabular-nums text-main">{picked.length}개 선택</p>
-          )}
-        </div>
-      )}
+      <div className="mx-1 mt-2.5 mb-2 flex items-baseline justify-between gap-3">
+        <p aria-hidden className={LABEL}>
+          {grid.length > 0 && gridLabel}
+        </p>
+        <p className="text-[13px] font-bold tabular-nums text-main">{picked.length}개 선택</p>
+      </div>
       {grid.length > 0 && (
         <IngredientPhotoGrid
           label={gridLabel}

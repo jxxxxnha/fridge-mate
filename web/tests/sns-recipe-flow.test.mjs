@@ -51,6 +51,7 @@ function open(userId, excluded = {}) {
     inventory: ["a", "b"].flatMap((user_id) => STOCK.map(([name, quantity, unit]) => ({
       user_id, status: "active", ingredient_id: byName(name).id, quantity, unit, expires_at: null,
     }))),
+    user_excluded_groups: [],
     user_ingredient_prefs: Object.entries(excluded).flatMap(([user_id, names]) =>
       names.map((name) => ({ user_id, ingredient_id: byName(name).id, kind: "excluded" }))),
     recipes: Object.entries(RECIPES).map(([id, { title, source, source_id }]) => ({
