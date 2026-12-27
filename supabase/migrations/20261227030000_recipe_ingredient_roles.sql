@@ -521,7 +521,7 @@ with tagged(source_id, raw_text, ingredient_role, alternative_group, alternative
 )
 update public.recipe_ingredients ri
 set ingredient_role = tagged.ingredient_role, alternative_group = tagged.alternative_group,
-    alternative_group_minimum = tagged.alternative_group_minimum
+    alternative_group_minimum = tagged.alternative_group_minimum::smallint
 from public.recipes r, tagged
 where ri.recipe_id = r.id and r.source = '식품안전나라'
   and r.source_id = tagged.source_id and ri.raw_text = tagged.raw_text;
@@ -1031,7 +1031,7 @@ with tagged(source_id, raw_text, ingredient_role, alternative_group, alternative
 )
 update public.recipe_ingredients ri
 set ingredient_role = tagged.ingredient_role, alternative_group = tagged.alternative_group,
-    alternative_group_minimum = tagged.alternative_group_minimum
+    alternative_group_minimum = tagged.alternative_group_minimum::smallint
 from public.recipes r, tagged
 where ri.recipe_id = r.id and r.source = '식품안전나라'
   and r.source_id = tagged.source_id and ri.raw_text = tagged.raw_text;
@@ -1541,7 +1541,7 @@ with tagged(source_id, raw_text, ingredient_role, alternative_group, alternative
 )
 update public.recipe_ingredients ri
 set ingredient_role = tagged.ingredient_role, alternative_group = tagged.alternative_group,
-    alternative_group_minimum = tagged.alternative_group_minimum
+    alternative_group_minimum = tagged.alternative_group_minimum::smallint
 from public.recipes r, tagged
 where ri.recipe_id = r.id and r.source = '식품안전나라'
   and r.source_id = tagged.source_id and ri.raw_text = tagged.raw_text;
@@ -2051,7 +2051,7 @@ with tagged(source_id, raw_text, ingredient_role, alternative_group, alternative
 )
 update public.recipe_ingredients ri
 set ingredient_role = tagged.ingredient_role, alternative_group = tagged.alternative_group,
-    alternative_group_minimum = tagged.alternative_group_minimum
+    alternative_group_minimum = tagged.alternative_group_minimum::smallint
 from public.recipes r, tagged
 where ri.recipe_id = r.id and r.source = '식품안전나라'
   and r.source_id = tagged.source_id and ri.raw_text = tagged.raw_text;
@@ -2561,7 +2561,7 @@ with tagged(source_id, raw_text, ingredient_role, alternative_group, alternative
 )
 update public.recipe_ingredients ri
 set ingredient_role = tagged.ingredient_role, alternative_group = tagged.alternative_group,
-    alternative_group_minimum = tagged.alternative_group_minimum
+    alternative_group_minimum = tagged.alternative_group_minimum::smallint
 from public.recipes r, tagged
 where ri.recipe_id = r.id and r.source = '식품안전나라'
   and r.source_id = tagged.source_id and ri.raw_text = tagged.raw_text;
@@ -3071,7 +3071,7 @@ with tagged(source_id, raw_text, ingredient_role, alternative_group, alternative
 )
 update public.recipe_ingredients ri
 set ingredient_role = tagged.ingredient_role, alternative_group = tagged.alternative_group,
-    alternative_group_minimum = tagged.alternative_group_minimum
+    alternative_group_minimum = tagged.alternative_group_minimum::smallint
 from public.recipes r, tagged
 where ri.recipe_id = r.id and r.source = '식품안전나라'
   and r.source_id = tagged.source_id and ri.raw_text = tagged.raw_text;
@@ -3581,7 +3581,7 @@ with tagged(source_id, raw_text, ingredient_role, alternative_group, alternative
 )
 update public.recipe_ingredients ri
 set ingredient_role = tagged.ingredient_role, alternative_group = tagged.alternative_group,
-    alternative_group_minimum = tagged.alternative_group_minimum
+    alternative_group_minimum = tagged.alternative_group_minimum::smallint
 from public.recipes r, tagged
 where ri.recipe_id = r.id and r.source = '식품안전나라'
   and r.source_id = tagged.source_id and ri.raw_text = tagged.raw_text;
@@ -4091,7 +4091,7 @@ with tagged(source_id, raw_text, ingredient_role, alternative_group, alternative
 )
 update public.recipe_ingredients ri
 set ingredient_role = tagged.ingredient_role, alternative_group = tagged.alternative_group,
-    alternative_group_minimum = tagged.alternative_group_minimum
+    alternative_group_minimum = tagged.alternative_group_minimum::smallint
 from public.recipes r, tagged
 where ri.recipe_id = r.id and r.source = '식품안전나라'
   and r.source_id = tagged.source_id and ri.raw_text = tagged.raw_text;
@@ -4601,7 +4601,7 @@ with tagged(source_id, raw_text, ingredient_role, alternative_group, alternative
 )
 update public.recipe_ingredients ri
 set ingredient_role = tagged.ingredient_role, alternative_group = tagged.alternative_group,
-    alternative_group_minimum = tagged.alternative_group_minimum
+    alternative_group_minimum = tagged.alternative_group_minimum::smallint
 from public.recipes r, tagged
 where ri.recipe_id = r.id and r.source = '식품안전나라'
   and r.source_id = tagged.source_id and ri.raw_text = tagged.raw_text;
@@ -5111,7 +5111,7 @@ with tagged(source_id, raw_text, ingredient_role, alternative_group, alternative
 )
 update public.recipe_ingredients ri
 set ingredient_role = tagged.ingredient_role, alternative_group = tagged.alternative_group,
-    alternative_group_minimum = tagged.alternative_group_minimum
+    alternative_group_minimum = tagged.alternative_group_minimum::smallint
 from public.recipes r, tagged
 where ri.recipe_id = r.id and r.source = '식품안전나라'
   and r.source_id = tagged.source_id and ri.raw_text = tagged.raw_text;
@@ -5622,7 +5622,7 @@ with tagged(source_id, raw_text, ingredient_role, alternative_group, alternative
 )
 update public.recipe_ingredients ri
 set ingredient_role = tagged.ingredient_role, alternative_group = tagged.alternative_group,
-    alternative_group_minimum = tagged.alternative_group_minimum
+    alternative_group_minimum = tagged.alternative_group_minimum::smallint
 from public.recipes r, tagged
 where ri.recipe_id = r.id and r.source = '식품안전나라'
   and r.source_id = tagged.source_id and ri.raw_text = tagged.raw_text;
@@ -6132,7 +6132,7 @@ with tagged(source_id, raw_text, ingredient_role, alternative_group, alternative
 )
 update public.recipe_ingredients ri
 set ingredient_role = tagged.ingredient_role, alternative_group = tagged.alternative_group,
-    alternative_group_minimum = tagged.alternative_group_minimum
+    alternative_group_minimum = tagged.alternative_group_minimum::smallint
 from public.recipes r, tagged
 where ri.recipe_id = r.id and r.source = '식품안전나라'
   and r.source_id = tagged.source_id and ri.raw_text = tagged.raw_text;
@@ -6642,7 +6642,7 @@ with tagged(source_id, raw_text, ingredient_role, alternative_group, alternative
 )
 update public.recipe_ingredients ri
 set ingredient_role = tagged.ingredient_role, alternative_group = tagged.alternative_group,
-    alternative_group_minimum = tagged.alternative_group_minimum
+    alternative_group_minimum = tagged.alternative_group_minimum::smallint
 from public.recipes r, tagged
 where ri.recipe_id = r.id and r.source = '식품안전나라'
   and r.source_id = tagged.source_id and ri.raw_text = tagged.raw_text;
@@ -7152,7 +7152,7 @@ with tagged(source_id, raw_text, ingredient_role, alternative_group, alternative
 )
 update public.recipe_ingredients ri
 set ingredient_role = tagged.ingredient_role, alternative_group = tagged.alternative_group,
-    alternative_group_minimum = tagged.alternative_group_minimum
+    alternative_group_minimum = tagged.alternative_group_minimum::smallint
 from public.recipes r, tagged
 where ri.recipe_id = r.id and r.source = '식품안전나라'
   and r.source_id = tagged.source_id and ri.raw_text = tagged.raw_text;
@@ -7662,7 +7662,7 @@ with tagged(source_id, raw_text, ingredient_role, alternative_group, alternative
 )
 update public.recipe_ingredients ri
 set ingredient_role = tagged.ingredient_role, alternative_group = tagged.alternative_group,
-    alternative_group_minimum = tagged.alternative_group_minimum
+    alternative_group_minimum = tagged.alternative_group_minimum::smallint
 from public.recipes r, tagged
 where ri.recipe_id = r.id and r.source = '식품안전나라'
   and r.source_id = tagged.source_id and ri.raw_text = tagged.raw_text;
@@ -8172,7 +8172,7 @@ with tagged(source_id, raw_text, ingredient_role, alternative_group, alternative
 )
 update public.recipe_ingredients ri
 set ingredient_role = tagged.ingredient_role, alternative_group = tagged.alternative_group,
-    alternative_group_minimum = tagged.alternative_group_minimum
+    alternative_group_minimum = tagged.alternative_group_minimum::smallint
 from public.recipes r, tagged
 where ri.recipe_id = r.id and r.source = '식품안전나라'
   and r.source_id = tagged.source_id and ri.raw_text = tagged.raw_text;
@@ -8682,7 +8682,7 @@ with tagged(source_id, raw_text, ingredient_role, alternative_group, alternative
 )
 update public.recipe_ingredients ri
 set ingredient_role = tagged.ingredient_role, alternative_group = tagged.alternative_group,
-    alternative_group_minimum = tagged.alternative_group_minimum
+    alternative_group_minimum = tagged.alternative_group_minimum::smallint
 from public.recipes r, tagged
 where ri.recipe_id = r.id and r.source = '식품안전나라'
   and r.source_id = tagged.source_id and ri.raw_text = tagged.raw_text;
@@ -9192,7 +9192,7 @@ with tagged(source_id, raw_text, ingredient_role, alternative_group, alternative
 )
 update public.recipe_ingredients ri
 set ingredient_role = tagged.ingredient_role, alternative_group = tagged.alternative_group,
-    alternative_group_minimum = tagged.alternative_group_minimum
+    alternative_group_minimum = tagged.alternative_group_minimum::smallint
 from public.recipes r, tagged
 where ri.recipe_id = r.id and r.source = '식품안전나라'
   and r.source_id = tagged.source_id and ri.raw_text = tagged.raw_text;
@@ -9702,7 +9702,7 @@ with tagged(source_id, raw_text, ingredient_role, alternative_group, alternative
 )
 update public.recipe_ingredients ri
 set ingredient_role = tagged.ingredient_role, alternative_group = tagged.alternative_group,
-    alternative_group_minimum = tagged.alternative_group_minimum
+    alternative_group_minimum = tagged.alternative_group_minimum::smallint
 from public.recipes r, tagged
 where ri.recipe_id = r.id and r.source = '식품안전나라'
   and r.source_id = tagged.source_id and ri.raw_text = tagged.raw_text;
@@ -10212,7 +10212,7 @@ with tagged(source_id, raw_text, ingredient_role, alternative_group, alternative
 )
 update public.recipe_ingredients ri
 set ingredient_role = tagged.ingredient_role, alternative_group = tagged.alternative_group,
-    alternative_group_minimum = tagged.alternative_group_minimum
+    alternative_group_minimum = tagged.alternative_group_minimum::smallint
 from public.recipes r, tagged
 where ri.recipe_id = r.id and r.source = '식품안전나라'
   and r.source_id = tagged.source_id and ri.raw_text = tagged.raw_text;
@@ -10722,7 +10722,7 @@ with tagged(source_id, raw_text, ingredient_role, alternative_group, alternative
 )
 update public.recipe_ingredients ri
 set ingredient_role = tagged.ingredient_role, alternative_group = tagged.alternative_group,
-    alternative_group_minimum = tagged.alternative_group_minimum
+    alternative_group_minimum = tagged.alternative_group_minimum::smallint
 from public.recipes r, tagged
 where ri.recipe_id = r.id and r.source = '식품안전나라'
   and r.source_id = tagged.source_id and ri.raw_text = tagged.raw_text;
@@ -11232,7 +11232,7 @@ with tagged(source_id, raw_text, ingredient_role, alternative_group, alternative
 )
 update public.recipe_ingredients ri
 set ingredient_role = tagged.ingredient_role, alternative_group = tagged.alternative_group,
-    alternative_group_minimum = tagged.alternative_group_minimum
+    alternative_group_minimum = tagged.alternative_group_minimum::smallint
 from public.recipes r, tagged
 where ri.recipe_id = r.id and r.source = '식품안전나라'
   and r.source_id = tagged.source_id and ri.raw_text = tagged.raw_text;
@@ -11742,7 +11742,7 @@ with tagged(source_id, raw_text, ingredient_role, alternative_group, alternative
 )
 update public.recipe_ingredients ri
 set ingredient_role = tagged.ingredient_role, alternative_group = tagged.alternative_group,
-    alternative_group_minimum = tagged.alternative_group_minimum
+    alternative_group_minimum = tagged.alternative_group_minimum::smallint
 from public.recipes r, tagged
 where ri.recipe_id = r.id and r.source = '식품안전나라'
   and r.source_id = tagged.source_id and ri.raw_text = tagged.raw_text;
@@ -12252,7 +12252,7 @@ with tagged(source_id, raw_text, ingredient_role, alternative_group, alternative
 )
 update public.recipe_ingredients ri
 set ingredient_role = tagged.ingredient_role, alternative_group = tagged.alternative_group,
-    alternative_group_minimum = tagged.alternative_group_minimum
+    alternative_group_minimum = tagged.alternative_group_minimum::smallint
 from public.recipes r, tagged
 where ri.recipe_id = r.id and r.source = '식품안전나라'
   and r.source_id = tagged.source_id and ri.raw_text = tagged.raw_text;
@@ -12762,7 +12762,7 @@ with tagged(source_id, raw_text, ingredient_role, alternative_group, alternative
 )
 update public.recipe_ingredients ri
 set ingredient_role = tagged.ingredient_role, alternative_group = tagged.alternative_group,
-    alternative_group_minimum = tagged.alternative_group_minimum
+    alternative_group_minimum = tagged.alternative_group_minimum::smallint
 from public.recipes r, tagged
 where ri.recipe_id = r.id and r.source = '식품안전나라'
   and r.source_id = tagged.source_id and ri.raw_text = tagged.raw_text;
@@ -13117,7 +13117,7 @@ with tagged(source_id, raw_text, ingredient_role, alternative_group, alternative
 )
 update public.recipe_ingredients ri
 set ingredient_role = tagged.ingredient_role, alternative_group = tagged.alternative_group,
-    alternative_group_minimum = tagged.alternative_group_minimum
+    alternative_group_minimum = tagged.alternative_group_minimum::smallint
 from public.recipes r, tagged
 where ri.recipe_id = r.id and r.source = '식품안전나라'
   and r.source_id = tagged.source_id and ri.raw_text = tagged.raw_text;
