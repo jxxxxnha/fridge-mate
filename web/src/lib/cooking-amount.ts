@@ -82,6 +82,25 @@ export function parseUsage(text: string, held: number): number | null {
   return Math.min(held, roundAmount(Number(plain)));
 }
 
+/** 요리 완료로 보내는 재료 한 줄 (설계 문서 6-2) */
+export type CompletionItem =
+  | { ingredient_id: number; mode: "all" }
+  | { ingredient_id: number; mode: "quantity"; quantity: number; unit: string };
+
+/**
+ * 창에서 고른 사용량을 요리 완료로 보낼 값으로 바꾼다. 안 쓰면 null이다.
+ * 보유량을 다 써도 양으로 보낸다. "전부"는 저장하는 순간의 재고를 모두 지워서,
+ * 창을 연 뒤에 새로 넣은 재료까지 사라진다. "전부"는 단위를 바꿀 수 없는 재료에만 쓴다
+ */
+export function completionItem(
+  item: { ingredientId: number; mode: "all" } | { ingredientId: number; mode: "quantity"; held: number; unit: string },
+  used: number,
+): CompletionItem | null {
+  if (used <= 0) return null;
+  if (item.mode === "all") return { ingredient_id: item.ingredientId, mode: "all" };
+  return { ingredient_id: item.ingredientId, mode: "quantity", quantity: Math.min(used, item.held), unit: item.unit };
+}
+
 /**
  * 이만큼 쓰면 다 쓰게 되는 재고 줄 수. 냉털 티켓의 `냉털 성공 +N`과 같은 수가 나와야 한다.
  * complete_cooking과 똑같이 소비기한이 빠른 줄부터 뺀다. stocks는 그 순서의 줄별 양이다

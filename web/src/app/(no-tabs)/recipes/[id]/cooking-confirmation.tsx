@@ -6,7 +6,7 @@ import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from "@/components/
 import { CHOICE } from "@/components/form-styles";
 import { IngredientThumb } from "@/components/ingredient/ingredient-thumb";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { cookingStep, countUsedUp, formatCookingAmount } from "@/lib/cooking-amount";
+import { completionItem, cookingStep, countUsedUp, formatCookingAmount } from "@/lib/cooking-amount";
 import type { CookTicket } from "@/lib/cook-ticket";
 import type { CookingIngredient } from "@/lib/recipe-detail-data";
 import { cn } from "@/lib/utils";
@@ -19,9 +19,6 @@ type Props = {
   /** 레시피에 양념이 있으면 목록에 없는 까닭을 알린다 */
   hasSeasoning: boolean;
 };
-type CompletionItem =
-  | { ingredient_id: number; mode: "all" }
-  | { ingredient_id: number; mode: "quantity"; quantity: number; unit: string };
 
 /** 처음에 넣어 둘 사용량. 레시피 기준 양이고, 보유량보다 많으면 보유량이다 */
 function defaultUsage(item: Extract<CookingIngredient, { mode: "quantity" }>) {
@@ -82,14 +79,7 @@ function CookingConfirmationForm({ recipeId, ingredients, hasSeasoning, onSaved,
   async function submit() {
     if (savingRef.current) return;
     if (!pendingBodyRef.current) {
-      const items: CompletionItem[] = [];
-      for (const item of ingredients) {
-        const quantity = used(item);
-        if (quantity <= 0) continue;
-        // 보유량을 다 쓰면 양 대신 "전부"로 보낸다. 반올림 때문에 아주 조금 남지 않는다
-        if (item.mode === "all" || quantity >= item.held) items.push({ ingredient_id: item.ingredientId, mode: "all" });
-        else items.push({ ingredient_id: item.ingredientId, mode: "quantity", quantity, unit: item.unit });
-      }
+      const items = ingredients.flatMap((item) => completionItem(item, used(item)) ?? []);
       requestIdRef.current = crypto.randomUUID();
       pendingBodyRef.current = JSON.stringify({ request_id: requestIdRef.current, recipe_id: recipeId, ingredients: items });
       sessionStorage.setItem(storageKey, pendingBodyRef.current);
