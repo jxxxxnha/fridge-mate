@@ -766,7 +766,11 @@ export type Database = {
         Returns: Json
       }
       complete_onboarding: {
-        Args: { p_excluded_ids: number[]; p_staple_ids: number[] }
+        Args: {
+          p_excluded_ids: number[]
+          p_ingredient_ids?: number[]
+          p_staple_ids: number[]
+        }
         Returns: Json
       }
       consumption_calendar: { Args: { p_month: string }; Returns: Json }
