@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { cn } from "cn";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { withoutHidden } from "@/lib/discover-cards";
 import type { DiscoverRecipe, DiscoverResult } from "@/lib/recipe-recommendation-data";
 import { recipesPath } from "@/lib/recipes-path";
 import { onboardingPath } from "@/lib/safe-next-path";
@@ -16,8 +17,10 @@ import { DiscoverFrame } from "./discover-frame";
 const LOAD_AHEAD = 4;
 // 다음 사진을 이만큼 미리 받는다. 한 장에 10MB가 넘는 사진도 있어서 많이 받아 두지 않는다
 const PHOTOS_AHEAD = 2;
-// 방문 기록(history.state)에 적어 두는 이름. 상세로 갈 때까지 본 카드를 적는다
+// 방문 기록(history.state)에 적어 두는 이름. 지금 보는 카드까지 본 카드를 적는다
 const SEEN_KEY = "discoverSeen";
+// 카드를 넘기고 이만큼 멈추면 적는다. Safari는 방문 기록을 짧은 사이에 많이 고치면 오류를 낸다 (30초에 100번)
+const SAVE_DELAY_MS = 500;
 
 // 레시피 탭의 [넘겨 보기]로 새로 열면 처음부터 시작하고, 뒤로 가기로 돌아오면 보던 카드 그대로다.
 // Next.js가 화면을 숨겨 두고 상태를 남기므로(Activity) 새로 연 방문을 구분해야 한다 (재료 설정과 같은 방법)
@@ -28,7 +31,7 @@ export function DiscoverFeed({ initial }: { initial: DiscoverResult }) {
 
 const subscribe = () => () => {};
 
-/** 이 방문 기록에 적어 둔 본 카드. 처음 한 번만 읽는다. 상세로 간 적이 없으면 null */
+/** 이 방문 기록에 적어 둔 본 카드. 처음 한 번만 읽는다. 새로 연 방문이면 null */
 function useSeenCards(): DiscoverRecipe[] | null {
   const [read] = useState(() => {
     let seen: DiscoverRecipe[] | null | undefined;
@@ -43,10 +46,21 @@ function useSeenCards(): DiscoverRecipe[] | null {
   return useSyncExternalStore(subscribe, read, () => null);
 }
 
-// 상세에서 새로고침한 뒤 뒤로 오면 화면을 처음부터 다시 그린다. 이때는 방문 기록에 적어 둔 카드로 되살린다
+/** 지금 보는 카드까지 방문 기록에 적는다. Next.js가 쓰는 값은 그대로 둔다 */
+function saveSeenCards(seen: DiscoverRecipe[]) {
+  window.history.replaceState({ ...window.history.state, [SEEN_KEY]: seen }, "");
+}
+
+// 새로고침하거나, 다른 화면에서 재고나 재료 설정을 저장하고 뒤로 오면 화면을 처음부터 다시 그린다.
+// 이때는 방문 기록에 적어 둔 카드로 되살린다. 그 사이 못 먹는 재료를 골랐으면 그 재료가 든 카드는 뺀다
 function Visit({ initial }: { initial: DiscoverResult }) {
   const seen = useSeenCards();
-  if (seen) return <Feed key="seen" initial={{ ...initial, recipes: seen, has_more: true }} isRestored />;
+  if (seen) {
+    const { cards, index } = withoutHidden(seen, seen.length - 1, initial.hidden_ids);
+    if (cards.length > 0) {
+      return <Feed key="seen" initial={{ ...initial, recipes: cards, has_more: true }} restoredAt={index} />;
+    }
+  }
   return <Feed key="new" initial={initial} />;
 }
 
@@ -55,13 +69,13 @@ function Visit({ initial }: { initial: DiscoverResult }) {
 // 지금 카드만 읽히고 나머지는 inert라서, 화면 읽기 프로그램도 한 장씩 본다. 버튼이나 키보드로 넘기면 새 이름을 읽어 준다
 function Feed({
   initial,
-  isRestored = false,
+  restoredAt = null,
 }: {
   initial: DiscoverResult;
-  /** 본 카드만 들고 시작하는지. 마지막 카드를 펴고 그 뒤를 바로 받는다 */
-  isRestored?: boolean;
+  /** 본 카드만 들고 시작할 때 처음 펼 카드의 순서. 그 뒤를 바로 받는다. 새로 연 방문이면 null */
+  restoredAt?: number | null;
 }) {
-  const start = isRestored ? initial.recipes.length - 1 : 0;
+  const start = restoredAt ?? 0;
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const [cards, setCards] = useState(initial.recipes);
@@ -81,13 +95,15 @@ function Feed({
   const lastRequest = useRef(0);
   const isLoading = useRef(false);
   // 다시 보일 때 이 카드들 뒤를 새로 받는다
-  const reloadAfter = useRef(isRestored ? initial.recipes : null);
+  const reloadAfter = useRef(restoredAt === null ? null : initial.recipes);
   const visited = useRef(false);
   const openedRecipe = useRef(false);
+  // 본 카드가 빠져서 보던 자리를 다시 맞춰야 하는지
+  const isPlaceMoved = useRef(false);
 
   const lastIndex = hasMore ? cards.length : cards.length - 1;
 
-  /** kept 뒤에 이어질 카드를 받는다. kept에 있는 레시피는 다시 오지 않는다 */
+  /** kept 뒤에 이어질 카드를 받는다. kept에 있는 레시피는 다시 오지 않고, 이제 보여 주면 안 되는 것은 kept에서도 뺀다 */
   async function load(kept: DiscoverRecipe[]) {
     lastRequest.current += 1;
     const request = lastRequest.current;
@@ -107,7 +123,14 @@ function Feed({
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const result: DiscoverResult = await response.json();
       if (request !== lastRequest.current) return;
-      setCards([...kept, ...result.recipes]);
+      const left = withoutHidden(kept, shown.current, result.hidden_ids);
+      if (left.cards.length < kept.length) {
+        isPlaceMoved.current = true;
+        aim.current = null;
+        shown.current = left.index;
+        setCurrent(left.index);
+      }
+      setCards([...left.cards, ...result.recipes]);
       setHasMore(result.has_more);
       setNeedsOnboarding(result.needs_onboarding);
       isLoading.current = false;
@@ -191,6 +214,19 @@ function Feed({
     if (shown.current === lastCount.current) show(shown.current, "instant");
     lastCount.current = cardCount;
   }, [cardCount]);
+  // 빠진 수와 받은 수가 같으면 카드 수가 그대로라 위에서 잡히지 않는다
+  useLayoutEffect(() => {
+    if (isPlaceMoved.current) show(shown.current, "instant");
+    isPlaceMoved.current = false;
+  }, [cards]);
+
+  // 상세가 아닌 화면에서 저장하고 뒤로 와도 보던 카드로 돌아오게 적어 둔다.
+  // 화면을 떠날 때 useLayoutEffect가 먼저 정리돼서, 다음 화면의 방문 기록에 적는 일이 없다
+  useLayoutEffect(() => {
+    const seen = cards.slice(0, current + 1);
+    const timer = setTimeout(() => saveSeenCards(seen), SAVE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [cards, current]);
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -210,7 +246,7 @@ function Feed({
 
   function onOpen() {
     openedRecipe.current = true;
-    window.history.replaceState({ ...window.history.state, [SEEN_KEY]: cards.slice(0, current + 1) }, "");
+    saveSeenCards(cards.slice(0, current + 1));
   }
 
   const isEmpty = cards.length === 0 && !hasMore;

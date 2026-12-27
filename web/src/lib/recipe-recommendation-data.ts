@@ -48,6 +48,8 @@ export type DiscoverResult = {
   recipes: DiscoverRecipe[];
   /** 이어서 볼 레시피가 더 있는지 */
   has_more: boolean;
+  /** 지금은 보여 주지 않는 레시피의 번호 (못 먹는 재료가 든 것 등). 화면이 이미 본 카드에서도 뺀다 */
+  hidden_ids: number[];
   /** 온보딩을 마치지 않은 사람인지. 화면이 온보딩과 재료 설정으로 가는 버튼을 보여 준다 */
   needs_onboarding: boolean;
 };
@@ -242,6 +244,7 @@ export async function getDiscoverRecipes(seenIds: readonly number[] = []): Promi
   const seasonings = new Set([...input.basic_seasoning_ids, ...(input.recipe_seasoning_ids ?? [])]);
 
   const { recommended, needs_more } = groupRecipes(input);
+  const allowed = new Set([...recommended, ...needs_more].map(({ recipe_id }) => recipe_id));
   const unseen = [...recommended, ...shuffle(needs_more)].flatMap(({ recipe_id }): DiscoverRecipe[] => {
     const recipe = recipeById.get(recipe_id);
     if (!recipe?.image_url || seen.has(recipe_id)) return [];
@@ -260,6 +263,7 @@ export async function getDiscoverRecipes(seenIds: readonly number[] = []): Promi
   return {
     recipes: unseen.slice(0, DISCOVER_PAGE_SIZE),
     has_more: unseen.length > DISCOVER_PAGE_SIZE,
+    hidden_ids: recipes.flatMap(({ id }) => (allowed.has(id) ? [] : [id])),
     needs_onboarding: profile?.onboarded_at === null,
   };
 }
