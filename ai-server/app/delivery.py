@@ -159,8 +159,8 @@ _EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+(?:[.+][\w.+-]*@[\
 _ORDER_LABELS = re.compile(
     r"(?:(?:(?:배송|배달|상품|택배|선물|직접|대리)\s?)?(?:받(?:는|을|으실|으시는)\s?(?:분|사람|고객|이)|수령[인자]?)"
     r"|수신자|발신[인자]|송금인|보내는\s?이|(?:고객님?|회원)\s?(?:이름|성함|성명)"
-    r"|(?:담당\s?)?(?:배송|배달|택배)\s?(?:기사|담당자)님?(?!\s?(?:시\s?)?(?:요청|전달|메모|메시지|메세지))"
-    r"|(?:환불|입금|가상|송금)\s?계좌|(?:개인\s?)?통관\s?(?:고유\s?)?(?:부호|번호)|(?:[가-힣]{2,4}\s?)?아이디|생년월일)"
+    r"|(?:담당\s?)?(?:배송|배달|택배)\s?(?:기사|담당자?)님?(?!\s?(?:시\s?)?(?:요청|전달|메모|메시지|메세지))"
+    r"|쿠팡\s?친구|선물하신\s?분|(?:환불|입금|가상|송금)\s?계좌|(?:개인\s?)?통관\s?(?:고유\s?)?(?:부호|번호)|(?:[가-힣]{2,4}\s?)?아이디|생년월일)"
     r"\s?(?:명|이름|성함|정보|번호)?(?=\s|[:：(]|$)"
 )
 # 아이디를 부르는 말 (gildong123님)
@@ -186,6 +186,8 @@ _ORDER_DOOR_CODE = re.compile(
 _ORDER_CALLED = re.compile(rf"(?<![가-힣*＊])(?!{_NOT_PERSON}\s?님)[가-힣*＊]{{2,4}}\s?(?:고객\s?|회원\s?)?님(?=[\s,.!~]|$|의|께|이|을|은|도|에게)")
 # 아파트라는 말 없이 상표 이름만 붙은 동과 호수 (사아자이 101동 1203호)
 _ORDER_UNIT = re.compile(r"^\W*(?:[가-힣A-Za-z\d]+\s*)?\d{2,4}\s?동\s*\d{1,4}\s?호(?![가-힣])")
+# 줄이 바뀐 주소의 아랫줄 (사아자이 101-1203, 235 사아시티 101동). 주소 줄 바로 아래에서만 본다
+_ADDRESS_TAIL = re.compile(r"(?:^|\s)\d{1,4}\s?-\s?\d{2,4}\s?호?\W*$|\d{1,4}\s?[동호]\W*$")
 # 국민은행. 재료인 "은행", "국산 은행", "깐은행"과 나눈다
 _BANK = re.compile(r"[가-힣A-Za-z]*[가-힣A-Za-z](?<![깐생])은행\W*")
 _BIRTHDAY = re.compile(r"생년월일\W*$")
@@ -339,7 +341,7 @@ def _remove_numbers(lines: list[str], always: bool) -> list[str]:
             waiting -= 1
             if always and _MIXED_NUMBER.fullmatch(line) and not _is_item(line):
                 continue
-            if re.match(r"\W*[A-Za-z]{0,4}\d[\d\s—–_-]{3,}(?![\d.,]*\s?(?:원|개))", line) and not re.match(
+            if not (always and re.match(r"\W*\d+\s?(?:ml|k?g)", line, re.IGNORECASE)) and re.match(r"\W*[A-Za-z]{0,4}\d[\d\s—–_-]{3,}(?![\d.,]*\s?(?:원|개))", line) and not re.match(
                 rf"\W*(?:{_DAY}(?![-\d])|{_COMPACT_DAY})", line
             ):
                 line, _ = _strip_number(line)
@@ -476,7 +478,9 @@ def _drop(masked_text: str, always: bool = False) -> str:
         if (above or below) and (is_name or _BADGE_LINE.fullmatch(line) or _ADDRESS_DETAIL.search(line)):
             dropped[index] = contact[index] = True
     for index in range(1, len(lines)):
-        if contact[index - 1] and not dropped[index] and not _is_item(lines[index]) and _ADDRESS_DETAIL.search(lines[index]):
+        if not contact[index - 1] or dropped[index] or _is_item(lines[index]):
+            continue
+        if _ADDRESS_DETAIL.search(lines[index]) or (always and _ADDRESS_TAIL.search(lines[index])):
             dropped[index] = contact[index] = True
 
     result = []
