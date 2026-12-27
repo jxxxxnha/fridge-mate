@@ -52,6 +52,7 @@ export async function saveIngredientPrefs(stapleIds: unknown, excludedIds: unkno
   // 마이페이지의 재료 설정 카드도 바뀐 설정을 보여 줘야 해서 같이 버린다
   revalidatePath("/my/ingredients");
   revalidatePath("/recipes");
+  revalidatePath("/fridge/list");
   revalidatePath("/home");
   revalidatePath("/recipes/[id]", "page");
   revalidatePath("/my");
