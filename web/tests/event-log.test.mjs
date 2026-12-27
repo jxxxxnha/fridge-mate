@@ -103,10 +103,14 @@ test("레시피 클릭은 들어온 목록을 남기고, 예전 화면이 보낸
   const clicked = (properties) => route.POST(post({ event_name: "recipe_clicked", properties }))
   assert.equal((await clicked({ recipe_id: 7, entry: "notification" })).status, 200)
   assert.equal((await clicked({ recipe_id: 7, entry: "recommend" })).status, 200)
+  assert.equal((await clicked({ recipe_id: 7, entry: "ingredient" })).status, 200)
+  assert.equal((await clicked({ recipe_id: 7, entry: "search" })).status, 200)
   assert.equal((await clicked({ recipe_id: 7 })).status, 200)
   assert.equal((await clicked({ recipe_id: 7, entry: "home" })).status, 400)
   assert.equal((await clicked({ recipe_id: 0, entry: "recommend" })).status, 400)
-  assert.deepEqual(inserts.map((row) => row.properties.entry), ["notification", "recommend", "recommend"])
+  // 검색어를 같이 보내면 받지 않는다
+  assert.equal((await clicked({ recipe_id: 7, entry: "search", q: "두부" })).status, 400)
+  assert.deepEqual(inserts.map((row) => row.properties.entry), ["notification", "recommend", "ingredient", "search", "recommend"])
 })
 
 test("발송 기록과 인식 실패는 화면에서 보낼 수 없다", async () => {
