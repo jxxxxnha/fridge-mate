@@ -5344,7 +5344,7 @@
     "cook_method": "굽기",
     "servings": 2,
     "cook_time_min": 10,
-    "image_url": null,
+    "image_url": "/recipes/rolled-egg.webp",
     "steps": [
       "대파와 당근을 곱게 다져 달걀, 소금과 함께 잘 풀어준다.",
       "약불로 달군 팬에 식용유를 얇게 두르고 달걀물을 1/3만 부어 반쯤 익으면 돌돌 만다.",
@@ -5502,7 +5502,7 @@
     "cook_method": "끓이기",
     "servings": 2,
     "cook_time_min": 12,
-    "image_url": null,
+    "image_url": "/recipes/steamed-egg.webp",
     "steps": [
       "볼에 달걀, 물, 소금을 넣고 잘 푼다.",
       "뚝배기에 달걀물을 붓고 중불에서 가장자리가 익기 시작할 때까지 저어준다.",
@@ -5569,7 +5569,7 @@
     "cook_method": "굽기",
     "servings": 1,
     "cook_time_min": 5,
-    "image_url": null,
+    "image_url": "/recipes/fried-egg.webp",
     "steps": [
       "중약불로 달군 팬에 식용유를 두르고 달걀을 깨뜨려 올린다.",
       "소금을 살짝 뿌리고 원하는 익힘(반숙·완숙)까지 구워낸다."
@@ -6628,7 +6628,7 @@
     "cook_method": "볶기",
     "servings": 1,
     "cook_time_min": 12,
-    "image_url": null,
+    "image_url": "/recipes/spam-fried-rice.webp",
     "steps": [
       "햄, 당근, 양파, 애호박을 잘게 깍둑썰고 대파는 송송 썬다.",
       "달군 팬에 식용유를 두르고 대파와 당근, 양파, 애호박, 햄 순으로 볶는다.",
