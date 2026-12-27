@@ -7251,7 +7251,7 @@ values ('연어 덮밥(사케동)', '숙성한 간장 소스와 신선한 연어
 on conflict (source, source_id) do update set title = excluded.title, description = excluded.description, steps = excluded.steps, recipe_type = excluded.recipe_type, cook_method = excluded.cook_method, servings = excluded.servings, cook_time_min = excluded.cook_time_min, image_url = excluded.image_url, is_recommendable = excluded.is_recommendable;
 
 insert into public.recipes (title, description, steps, recipe_type, cook_method, servings, cook_time_min, image_url, source, source_id, is_recommendable)
-values ('기본 국물 떡볶이', '멸치 다시마 육수에 어묵과 떡, 삶은 달걀을 넣고 졸인 국민 떡볶이', '["물과 멸치, 다시마로 육수를 우려내고 건져낸다. 떡은 물에 불리고 어묵·대파는 먹기 좋게 썬다.", "육수에 고추장, 고춧가루, 간장, 설탕, 올리고당을 풀고 떡과 어묵을 넣어 끓인다.", "중불에서 국물이 적당히 졸아들 때까지 끓인 뒤 대파와 삶은 달걀을 올려 마무리한다."]'::jsonb, '일품', '끓이기', 2, 20, null, 'team', 'tteokbokki', true)
+values ('기본 국물 떡볶이', '멸치 다시마 육수에 어묵과 떡, 삶은 달걀을 넣고 졸인 국민 떡볶이', '["물과 멸치, 다시마로 육수를 우려내고 건져낸다. 떡은 물에 불리고 어묵·대파는 먹기 좋게 썬다.", "육수에 고추장, 고춧가루, 간장, 설탕, 올리고당을 풀고 떡과 어묵을 넣어 끓인다.", "중불에서 국물이 적당히 졸아들 때까지 끓인 뒤 대파와 삶은 달걀을 올려 마무리한다."]'::jsonb, '일품', '끓이기', 2, 20, '/recipes/tteokbokki.webp', 'team', 'tteokbokki', true)
 on conflict (source, source_id) do update set title = excluded.title, description = excluded.description, steps = excluded.steps, recipe_type = excluded.recipe_type, cook_method = excluded.cook_method, servings = excluded.servings, cook_time_min = excluded.cook_time_min, image_url = excluded.image_url, is_recommendable = excluded.is_recommendable;
 
 insert into public.recipes (title, description, steps, recipe_type, cook_method, servings, cook_time_min, image_url, source, source_id, is_recommendable)
