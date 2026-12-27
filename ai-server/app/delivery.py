@@ -169,7 +169,7 @@ def _is_price_row(line: str) -> bool:
 
     "총 결제금액 5,980원"은 상품 가격이 아니다. 그 윗줄은 이름이나 요청사항일 수 있다.
     """
-    found = re.match(r"\W*(?:\d|수량|옵션|총\s?수량|총\s?\d+\s?[개건](?!\s?(?:상품|주문|결제))|가격|판매가)", line)
+    found = re.match(r"\W*(?:\d|수량|옵션|총\s?수량|총\s?\d+\s?[개건](?!\s*(?:상품|주문|결제))|가격|판매가)", line)
     return bool(found) and _is_item(line)
 
 
