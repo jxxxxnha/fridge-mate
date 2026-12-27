@@ -16,7 +16,8 @@ import { filterBySearch, hasSearchQuery } from "./fridge-search";
 export type FridgeItem = {
   id: number;
   name: string;
-  quantity: number;
+  /** 모르면 null */
+  quantity: number | null;
   unit: string;
   expiresAt: string | null;
   expiresSource: string | null;

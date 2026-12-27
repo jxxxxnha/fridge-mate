@@ -35,6 +35,25 @@ export type DisplayRecommendationResult = {
   needs_more_recipes?: DisplayRecipe[];
 };
 
+/** 레시피 넘겨 보기(/discover)의 카드 한 장 */
+export type DiscoverRecipe = {
+  recipe_id: number;
+  title: string;
+  image_url: string;
+  /** 양념을 뺀 재료 이름. 못 먹는 재료를 알아볼 수 있게 선택 재료도 넣고, 개수를 줄이지 않는다 */
+  ingredients: string[];
+};
+
+export type DiscoverResult = {
+  recipes: DiscoverRecipe[];
+  /** 이어서 볼 레시피가 더 있는지 */
+  has_more: boolean;
+  /** 지금은 보여 주지 않는 레시피의 번호 (못 먹는 재료가 든 것 등). 화면이 이미 본 카드에서도 뺀다 */
+  hidden_ids: number[];
+  /** 온보딩을 마치지 않은 사람인지. 화면이 온보딩과 재료 설정으로 가는 버튼을 보여 준다 */
+  needs_onboarding: boolean;
+};
+
 export class RecommendationUnauthorizedError extends Error {}
 
 type RecipeIngredientRow = {
@@ -45,10 +64,14 @@ type RecipeIngredientRow = {
   recipe_name: string | null;
   raw_text: string;
   is_unmatched_seasoning: boolean | null;
+  alternative_group: string | null;
+  alternative_group_minimum: number | null;
 };
 
 // 기본 양념 체크 목록에는 넣지 않고, 추천의 보유 비율에서만 제외한다.
 const RECIPE_SEASONING_NAMES = new Set(["우스터소스", "쌈장", "두반장", "육수", "버섯마늘소금"]);
+
+const DISCOVER_PAGE_SIZE = 10;
 
 /**
  * 레시피 추천, 검색과 장보기 추천이 같이 쓰는 자료를 읽는다. 로그인한 사용자의 냉장고와 재료 설정, 사전, 추천 대상 레시피다.
@@ -83,7 +106,7 @@ export async function loadRecipeData({ forSearch, inventory }: {
       .select("id, title, image_url, source, social:recipe_social_metadata(is_trending, is_recommendable)", { count: "exact" })
       .eq("is_recommendable", true).order("id").range(from, to)),
     fetchAllRows((from, to) => supabase.from("recipe_ingredients")
-      .select("id, recipe_id, ingredient_id, is_optional, recipe_name, raw_text, is_unmatched_seasoning", { count: "exact" }).order("id").range(from, to)),
+      .select("id, recipe_id, ingredient_id, is_optional, recipe_name, raw_text, is_unmatched_seasoning, alternative_group, alternative_group_minimum", { count: "exact" }).order("id").range(from, to)),
     // 사전에 없는 레시피 재료 가운데 내가 추가한 재료와 이름이 같은 것 (#303). 추가한 재료가 없으면 빈 목록이다
     fetchAllRows((from, to) => supabase.from("my_recipe_ingredient_links")
       .select("recipe_ingredient_id, ingredient_id", { count: "exact" }).order("recipe_ingredient_id").range(from, to)),
@@ -93,9 +116,20 @@ export async function loadRecipeData({ forSearch, inventory }: {
       : { data: [], error: null },
   ]);
 
-  if (inventoryResult.error || prefsResult.error || ingredientsResult.error || recipesResult.error || recipeIngredientsResult.error || linksResult.error || aliasesResult.error) {
+  // 마이그레이션을 아직 올리지 않은 미리보기 DB에서도 기존 레시피를 보여 준다.
+  const missingRoleColumns = recipeIngredientsResult.error
+    && "code" in recipeIngredientsResult.error && recipeIngredientsResult.error.code === "42703"
+    && recipeIngredientsResult.error.message.includes("alternative_group");
+  const legacyRecipeIngredientsResult = missingRoleColumns
+    ? await fetchAllRows((from, to) => supabase.from("recipe_ingredients")
+      .select("id, recipe_id, ingredient_id, is_optional, recipe_name, raw_text, is_unmatched_seasoning", { count: "exact" })
+      .order("id").range(from, to))
+    : null;
+  const ingredientError = legacyRecipeIngredientsResult?.error ?? (missingRoleColumns ? null : recipeIngredientsResult.error);
+
+  if (inventoryResult.error || prefsResult.error || ingredientsResult.error || recipesResult.error || ingredientError || linksResult.error || aliasesResult.error) {
     throw new Error("추천 데이터 조회 실패", {
-      cause: inventoryResult.error ?? prefsResult.error ?? ingredientsResult.error ?? recipesResult.error ?? recipeIngredientsResult.error ?? linksResult.error ?? aliasesResult.error,
+      cause: inventoryResult.error ?? prefsResult.error ?? ingredientsResult.error ?? recipesResult.error ?? ingredientError ?? linksResult.error ?? aliasesResult.error,
     });
   }
 
@@ -109,7 +143,10 @@ export async function loadRecipeData({ forSearch, inventory }: {
     link.recipe_ingredient_id !== null && link.ingredient_id !== null && Object.hasOwn(ingredient_names, link.ingredient_id)
       ? [[link.recipe_ingredient_id, link.ingredient_id] as const] : []));
   const recipeIngredientsById = new Map<number, RecipeIngredientRow[]>();
-  for (const item of recipeIngredientsResult.data) {
+  const ingredientRows = legacyRecipeIngredientsResult?.data?.map((item) => ({
+    ...item, alternative_group: null, alternative_group_minimum: null,
+  })) ?? recipeIngredientsResult.data!;
+  for (const item of ingredientRows) {
     const rows = recipeIngredientsById.get(item.recipe_id) ?? [];
     // 공식 재료와 이어진 행은 그대로 둔다
     rows.push(item.ingredient_id === null ? { ...item, ingredient_id: links.get(item.id) ?? null } : item);
@@ -146,7 +183,8 @@ export async function loadRecipeData({ forSearch, inventory }: {
         const name = ingredient_names[ingredient_id];
         if (!name) throw new Error(`재료 ${ingredient_id}의 이름이 없다`);
         return { ingredient_id, name };
-      }), ...result.missing_unmatched_names.map((name) => ({ ingredient_id: null, name }))],
+      }), ...result.missing_unmatched_names.map((name) => ({ ingredient_id: null, name })),
+      ...(result.missing_alternative_names ?? []).map((name) => ({ ingredient_id: null, name }))],
       // 냉장고 재료와 사전을 같이 읽어서, 그 사이에 사전에 새로 들어온 재료는 이름이 없을 수 있다.
       // 카드의 그림에만 쓰는 값이라 그 재료만 빼고 추천은 그대로 보여 준다
       expiring_ingredients: result.uses_expiring_ids.flatMap((ingredient_id) => {
@@ -156,7 +194,7 @@ export async function loadRecipeData({ forSearch, inventory }: {
     };
   };
 
-  return { input, recipes, ingredients, aliases: aliasesResult.data, recipeIngredientsById, toDisplayRecipe };
+  return { supabase, userId: user.id, input, recipes, ingredients, aliases: aliasesResult.data, recipeIngredientsById, toDisplayRecipe };
 }
 
 export async function getRecipeRecommendations(
@@ -202,7 +240,7 @@ export async function searchRecipes(query: string): Promise<DisplayRecipe[]> {
     aliases,
   });
 
-  const compare = createRecipeComparer(input);
+  const compare = createRecipeComparer(input, undefined, input.excluded_ids);
   const excluded = new Set(input.excluded_ids);
   return input.recipes
     .filter(({ recipe_id }) => matched.has(recipe_id))
@@ -216,4 +254,52 @@ export async function searchRecipes(query: string): Promise<DisplayRecipe[]> {
         excluded_ingredients: [...excludedIds].map((ingredient_id) => ({ ingredient_id, name: input.ingredient_names[ingredient_id] })),
       };
     });
+}
+
+/**
+ * 레시피 넘겨 보기(/discover)에서 다음에 보여 줄 레시피 10개. 냉장고가 비어도 돌려준다.
+ * 추천 레시피를 추천 순서대로 먼저 주고, 다 보면 나머지를 섞어서 준다. 냉장고가 비면 추천이 없어 모두 섞인다.
+ * 추천에서 뺀 레시피와 못 먹는 재료가 든 레시피는 추천과 같은 기준(groupRecipes)으로 빠진다. 사진이 없는 레시피도 뺀다.
+ * 화면이 이미 가진 레시피의 번호(seenIds)를 받아 뺀다. 몇 번째부터인지로 받으면, 보는 사이 냉장고나
+ * 못 먹는 재료가 바뀌었을 때 순서가 밀려서 본 레시피가 또 나온다.
+ */
+export async function getDiscoverRecipes(seenIds: readonly number[] = []): Promise<DiscoverResult> {
+  const { supabase, userId, input, recipes, recipeIngredientsById } = await loadRecipeData({ forSearch: false });
+  const seen = new Set(seenIds);
+  const recipeById = new Map(recipes.map((recipe) => [recipe.id, recipe]));
+  const seasonings = new Set([...input.basic_seasoning_ids, ...(input.recipe_seasoning_ids ?? [])]);
+
+  const { recommended, needs_more } = groupRecipes(input);
+  const allowed = new Set([...recommended, ...needs_more].map(({ recipe_id }) => recipe_id));
+  const unseen = [...recommended, ...shuffle(needs_more)].flatMap(({ recipe_id }): DiscoverRecipe[] => {
+    const recipe = recipeById.get(recipe_id);
+    if (!recipe?.image_url || seen.has(recipe_id)) return [];
+    const names = (recipeIngredientsById.get(recipe_id) ?? []).flatMap((item) => {
+      if (item.is_unmatched_seasoning === true) return [];
+      if (item.ingredient_id === null) return item.recipe_name?.trim() || item.raw_text?.trim() || [];
+      return seasonings.has(item.ingredient_id) ? [] : input.ingredient_names[item.ingredient_id] ?? [];
+    });
+    return [{ recipe_id, title: recipe.title, image_url: recipe.image_url, ingredients: [...new Set(names)] }];
+  });
+
+  const { data: profile, error } = await supabase.from("profiles").select("onboarded_at").eq("id", userId).maybeSingle();
+  // 확인하지 못해도 레시피는 보여 준다. 버튼만 빠지고 다음에 읽을 때 다시 확인한다 (onboarding-gate.tsx와 같은 기준)
+  if (error) console.error("레시피 넘겨 보기: 온보딩 여부 확인 실패", error);
+
+  return {
+    recipes: unseen.slice(0, DISCOVER_PAGE_SIZE),
+    has_more: unseen.length > DISCOVER_PAGE_SIZE,
+    hidden_ids: recipes.flatMap(({ id }) => (allowed.has(id) ? [] : [id])),
+    needs_onboarding: profile?.onboarded_at === null,
+  };
+}
+
+/** 순서를 섞은 새 배열 (Fisher-Yates) */
+function shuffle<T>(items: readonly T[]): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
 }

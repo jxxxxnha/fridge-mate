@@ -29,6 +29,8 @@ export function CookingConfirmation({ recipeId, ingredients, hasSeasoning }: Pro
   const [saved, setSaved] = useState(false);
   // 저장 뒤 재료가 바뀌면 아래 Form은 key가 바뀌어 새로 그려진다. 티켓은 그대로 떠 있게 여기에 둔다
   const [ticket, setTicket] = useState<CookTicket | null>(null);
+  // 창을 열어 둔 사이 재고가 바뀌어 거절된 까닭. 재고를 다시 읽으면 아래 Form이 새로 그려지며 창이 닫혀서 여기에 둔다
+  const [rejected, setRejected] = useState<string | null>(null);
   return <>
     <CookingConfirmationForm
       key={JSON.stringify(ingredients)}
@@ -40,14 +42,19 @@ export function CookingConfirmation({ recipeId, ingredients, hasSeasoning }: Pro
         // 저장은 됐는데 티켓을 못 읽었을 때만 글자로 알린다
         setSaved(next === null);
       }}
-      onStart={() => setSaved(false)}
+      onRejected={setRejected}
+      onStart={() => {
+        setSaved(false);
+        setRejected(null);
+      }}
     />
     {saved && <p role="status" className="mt-2 text-center text-sm text-ink-sub">재고 반영됨</p>}
+    {rejected && <p role="status" className="mt-2 text-center text-sm text-warn">{rejected}</p>}
     <CookTicketDialog ticket={ticket} />
   </>;
 }
 
-function CookingConfirmationForm({ recipeId, ingredients, hasSeasoning, onSaved, onStart }: Props & { onSaved: (ticket: CookTicket | null) => void; onStart: () => void }) {
+function CookingConfirmationForm({ recipeId, ingredients, hasSeasoning, onSaved, onRejected, onStart }: Props & { onSaved: (ticket: CookTicket | null) => void; onRejected: (reason: string) => void; onStart: () => void }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -56,7 +63,7 @@ function CookingConfirmationForm({ recipeId, ingredients, hasSeasoning, onSaved,
   const pendingBodyRef = useRef<string | null>(null);
   const [uncertain, setUncertain] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** 재료별 사용량. 단위를 바꿀 수 없는 재료는 전부 쓰면 1, 안 쓰면 0이다 */
+  /** 재료별 사용량. 단위를 바꿀 수 없거나 수량이 없는 재료는 전부 쓰면 1, 안 쓰면 0이다 */
   const [usage, setUsage] = useState<Record<number, number>>(() =>
     Object.fromEntries(ingredients.map((item) => [item.ingredientId, item.mode === "quantity" ? defaultUsage(item) : 0])),
   );
@@ -88,6 +95,7 @@ function CookingConfirmationForm({ recipeId, ingredients, hasSeasoning, onSaved,
     savingRef.current = true;
     setSaving(true);
     setError(null);
+    onStart();
     try {
       const response = await fetch("/api/recipes/complete", {
         method: "POST",
@@ -110,13 +118,18 @@ function CookingConfirmationForm({ recipeId, ingredients, hasSeasoning, onSaved,
         pendingBodyRef.current = null;
         sessionStorage.removeItem(storageKey);
         setUncertain(false);
-        if (result.reason === "not_found") router.refresh();
       } else {
         setUncertain(true);
       }
-      setError(result.reason === "not_logged_in" ? "로그인 필요" :
+      const message = result.reason === "not_logged_in" ? "로그인 필요" :
         result.reason === "not_found" ? "재고가 바뀜 · 다시 확인" :
-        result.reason === "bad_request" ? "사용량 또는 재고 확인" : "저장 여부 미확인 · 같은 요청 다시 확인");
+        result.reason === "bad_request" ? "사용량 또는 재고 확인" : "저장 여부 미확인 · 같은 요청 다시 확인";
+      setError(message);
+      // 다른 기기에서 재고를 지웠거나 수량을 비운 경우다. 다시 읽지 않으면 옛 재고로 같은 오류가 되풀이된다
+      if (result.reason === "not_found" || result.reason === "bad_request") {
+        onRejected(message);
+        router.refresh();
+      }
     } catch (cause) {
       console.error("요리 완료 요청 실패", cause);
       setUncertain(true);
@@ -168,7 +181,7 @@ function CookingConfirmationForm({ recipeId, ingredients, hasSeasoning, onSaved,
                         {item.recipeAmount && (
                           <span className="text-xs text-ink-sub tabular-nums">레시피 기준 {item.recipeAmount}</span>
                         )}
-                        {item.mode === "all" && (
+                        {item.mode === "all" && item.heldAmount && (
                           <span className="text-xs text-ink-sub tabular-nums">보유 {item.heldAmount}</span>
                         )}
                       </span>

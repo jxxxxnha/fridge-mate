@@ -1,14 +1,14 @@
 "use server";
 
 import { redirect, RedirectType } from "next/navigation";
-import { onboardingPath, safeNextPath } from "@/lib/safe-next-path";
+import { afterLoginPath, safeNextPath } from "@/lib/safe-next-path";
 import { createClient } from "@/lib/supabase/server";
 
 // 베타 초대 코드 넣기 (BETA-6). 코드 입력 화면(/invite)의 [확인]이 부른다.
 // 코드 확인과 횟수 세기는 DB 함수 redeem_invite_code가 한 트랜잭션에서 한다
 // (supabase/migrations/20261219120000_beta_invite_codes.sql).
 // 통과하면 로그인 토큰을 새로 받아 초대 표시(app_metadata.beta_invited)를 넣는다. 그래야 proxy가 DB를 읽지 않고 통과시킨다.
-// 그다음 온보딩을 마치지 않았으면 온보딩으로, 마쳤으면 next로 간다.
+// 그다음 next로 간다. next가 없으면 홈으로, 온보딩을 마치지 않았으면 온보딩으로 간다.
 
 export type InviteResult = {
   status: "error";
@@ -57,7 +57,7 @@ export async function redeemInviteCode(code: unknown, next: unknown): Promise<In
   const { error: refreshError } = await supabase.auth.refreshSession();
   if (refreshError) console.error("초대 코드: 토큰 새로 받기 실패", refreshError.status);
 
-  // 온보딩 여부를 보지 못하면 온보딩으로 보낸다. 이미 마쳤으면 온보딩 화면이 next로 보낸다
+  // 온보딩 여부를 보지 못하면 가려던 화면으로 보낸다. 홈이 다시 확인한다 (onboarding-gate.tsx, 로그인 콜백과 같다)
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select("onboarded_at")
@@ -65,6 +65,5 @@ export async function redeemInviteCode(code: unknown, next: unknown): Promise<In
     .maybeSingle();
   if (profileError) console.error("초대 코드: 온보딩 여부 확인 실패", profileError.code);
   // 코드 입력 화면 기록을 바꿔서, 뒤로 가기로 다시 오지 않게 한다
-  if (profileError || profile?.onboarded_at === null) redirect(onboardingPath(target), RedirectType.replace);
-  redirect(target, RedirectType.replace);
+  redirect(afterLoginPath(target, profile?.onboarded_at === null), RedirectType.replace);
 }

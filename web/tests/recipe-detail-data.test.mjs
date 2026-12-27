@@ -40,13 +40,13 @@ const row = (id, ingredient, quantity, unit) => ({
 const RECIPE = { title: "양파달걀볶음", image_url: null, servings: 1, source: "식품안전나라", steps: ["볶는다"] };
 const ROWS = [row(1, onion, 0.5, "개"), row(2, egg, 2, "개"), row(3, milk, 0.3, "L")];
 
-function clientFor(inventory, { recipe = RECIPE, rows = ROWS, links = [] } = {}) {
+function clientFor(inventory, { recipe = RECIPE, rows = ROWS, links = [], prefs = [] } = {}) {
   const tables = {
     recipes: recipe,
     recipe_ingredients: rows,
     my_recipe_ingredient_links: links,
     inventory,
-    user_ingredient_prefs: [],
+    user_ingredient_prefs: prefs,
   };
   return {
     auth: { getUser: async () => ({ data: { user: { id: "a" } } }) },
@@ -73,12 +73,78 @@ async function detailWith(inventory, more) {
   return getRecipeDetail(1);
 }
 
+test("역할 열이 없는 DB에서도 레시피 상세 재료를 읽는다", async () => {
+  const client = clientFor([stock(2, 1, "개")]);
+  const originalFrom = client.from;
+  client.from = (table) => {
+    const query = originalFrom(table);
+    if (table === "recipe_ingredients") {
+      query.select = (columns) => {
+        if (columns.includes("alternative_group")) {
+          query.then = (resolve, reject) => Promise.resolve({
+            data: null, error: { code: "42703", message: "column recipe_ingredients.alternative_group_minimum does not exist" },
+          }).then(resolve, reject);
+        }
+        return query;
+      };
+    }
+    return query;
+  };
+  const { getRecipeDetail } = loadModule("lib/recipe-detail-data", {
+    "@/lib/supabase/server": { createClient: async () => client },
+  });
+  const detail = await getRecipeDetail(1);
+  assert.equal(detail.title, RECIPE.title);
+  assert.ok(detail.have.some((item) => item.name === "양파"));
+});
+
 test("레시피 원문을 보존하고 보유 판정에는 사전 재료 번호를 쓴다", async () => {
   const recipeRow = { ...row(1, onion, 0.5, "개"), raw_text: "●볶음: 햇양파 0.5개" };
   const detail = await detailWith([stock(2, 1, "개")], { rows: [recipeRow] });
   assert.equal(detail.have[0].rawText, recipeRow.raw_text);
   assert.equal(detail.have[0].name, "양파");
   assert.equal(detail.have[0].state, "enough");
+});
+
+test("대체 재료는 상세에서 한 줄로 보여 주고 하나만 보유해도 충족한다", async () => {
+  const rows = [
+    { ...row(1, onion, 1, "개"), alternative_group: "vegetable" },
+    { ...row(2, egg, 1, "개"), alternative_group: "vegetable" },
+  ];
+  const missing = await detailWith([], { rows });
+  assert.deepEqual(missing.missing.map((item) => item.rawText), ["양파 또는 달걀"]);
+  const owned = await detailWith([stock(2, 1, "개")], { rows });
+  assert.deepEqual(owned.have.map((item) => item.rawText), ["양파 또는 달걀"]);
+  assert.deepEqual(owned.missing, []);
+});
+
+test("모듬 그룹의 필요 종류 수를 원문에 표시하고 제외 재료는 보유·사용량에서 뺀다", async () => {
+  const rows = [onion, egg, milk].map((ingredient, index) => ({
+    ...row(index + 1, ingredient, 1, "개"), alternative_group: "mixed", alternative_group_minimum: 2,
+  }));
+  const ordinary = await detailWith([stock(2, 1, "개"), stock(1, 1, "개")], { rows });
+  assert.match(ordinary.have[0].rawText, /3종 중 2종 필요/);
+
+  const excluded = await detailWith([stock(2, 1, "개"), stock(3, 1, "개")], {
+    rows, prefs: [{ kind: "excluded", ingredient_id: 3 }],
+  });
+  assert.equal(excluded.have.length, 0);
+  assert.match(excluded.missing[0].rawText, /2종 중 2종 필요/);
+  assert.doesNotMatch(excluded.missing[0].rawText, /우유/);
+  assert.ok(excluded.cookingIngredients.every((item) => item.ingredientId !== 3));
+  const onlyOneCandidate = await detailWith([stock(2, 1, "개")], {
+    rows, prefs: [{ kind: "excluded", ingredient_id: 1 }, { kind: "excluded", ingredient_id: 3 }],
+  });
+  assert.equal(onlyOneCandidate.have.length, 0);
+  assert.match(onlyOneCandidate.missing[0].rawText, /1종 중 2종 필요/);
+});
+
+test("같은 재료가 두 번 필요하면 전체 수량으로 보유 여부를 판정한다", async () => {
+  const rows = [row(1, milk, 150, "ml"), row(2, milk, 50, "ml")];
+  const detail = await detailWith([stock(3, 150, "ml")], { rows });
+  assert.equal(detail.have.length, 0);
+  assert.equal(detail.missing.filter((item) => item.name === "우유").length, 2);
+  assert.equal(detail.cookingIngredients[0].quantity, 200);
 });
 
 test("필요한 양과 가진 양을 같은 기준 단위로 보여 주고 레시피 원래 단위는 괄호로 덧붙인다", async () => {
@@ -145,6 +211,27 @@ test("단위를 바꿀 수 없는 재료는 전부 쓰거나 안 쓴 것으로�
   assert.deepEqual(detail.cookingIngredients, [{
     ingredientId: 2, name: "양파", mode: "all", recipeAmount: "½개", heldAmount: "1½봉, 200g", stockCount: 3,
   }]);
+});
+
+test("수량이 없는 재료는 보유로 보고 보유량은 적지 않는다", async () => {
+  const detail = await detailWith([stock(2, null, "g")]);
+  const onionRow = detail.have.find((item) => item.name === "양파");
+  assert.equal(onionRow.state, "present");
+  assert.equal(onionRow.held, null);
+  assert.equal(detail.missing.some((item) => item.name === "양파"), false);
+  assert.deepEqual(detail.cookingIngredients, [{
+    ingredientId: 2, name: "양파", mode: "all", recipeAmount: "½개", heldAmount: null, stockCount: 1,
+  }]);
+});
+
+test("수량이 있는 줄과 없는 줄이 같이 있으면 있는 줄만 더하고 전부 쓰거나 안 쓴 것으로만 넘긴다", async () => {
+  // 있는 줄만 보면 부족하지만(필요 100g) 없는 줄에 얼마나 있는지 몰라서 부족하다고 하지 않는다
+  const detail = await detailWith([stock(2, 50, "g"), stock(2, null, "g")]);
+  const onionRow = detail.have.find((item) => item.name === "양파");
+  assert.equal(onionRow.state, "present");
+  assert.equal(onionRow.held, null);
+  const [item] = detail.cookingIngredients;
+  assert.deepEqual([item.mode, item.heldAmount, item.stockCount], ["all", "50g", 2]);
 });
 
 test("양념은 사용량에 넣지 않고 있다는 것만 알린다", async () => {

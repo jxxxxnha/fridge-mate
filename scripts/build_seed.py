@@ -85,6 +85,9 @@ def main():
     team_recipes = json.loads(team_path.read_text(encoding="utf-8")) if team_path.is_file() else []
     exclusions = read_csv("recipe-recommendation-exclusions.csv", ["source_id", "title", "reason"])
     reviewed = json.loads((DATA / "all-recipe-ingredients.json").read_text(encoding="utf-8"))
+    role_rows = read_csv("recipe-ingredient-role-proposals.csv", [
+        "source_id", "title", "row_number", "raw_text", "ingredient_name", "proposed_role", "alternative_group", "alternative_group_minimum", "reason",
+    ])
     recipe_map = read_csv("recipe-ingredient-map.csv", ["recipe_name", "ingredient_name"])
     unmatched_seasonings = read_csv("recipe-ingredient-unmatched-seasonings.csv", ["recipe_name", "is_seasoning"])
     non_ingredients = read_csv("recipe-ingredient-non-ingredients.csv", ["recipe_name", "reason"])
@@ -129,6 +132,33 @@ def main():
     by_recipe_id = {str(row["source_id"]): row["ingredients"] for row in reviewed}
     if set(by_recipe_id) != {str(row["source_id"]) for row in recipes}:
         raise ValueError("recipe metadata and reviewed ingredients have different IDs")
+    roles = {}
+    for row in role_rows:
+        key = (row["source_id"], int(row["row_number"]))
+        if key in roles or row["proposed_role"] not in ("", "core", "support") or (row["alternative_group"] and row["proposed_role"] != "core"):
+            raise ValueError(f"invalid recipe ingredient role: {row}")
+        item = by_recipe_id.get(row["source_id"], [])
+        if not 1 <= key[1] <= len(item) or item[key[1] - 1]["raw_text"] != row["raw_text"] or item[key[1] - 1]["ingredient_name"] != row["ingredient_name"]:
+            raise ValueError(f"stale recipe ingredient role: {row}")
+        minimum = int(row["alternative_group_minimum"]) if row["alternative_group_minimum"] else None
+        if minimum is not None and (not row["alternative_group"] or minimum < 1):
+            raise ValueError(f"invalid alternative group minimum: {row}")
+        roles[key] = (row["proposed_role"] or None, row["alternative_group"] or None, minimum)
+    if len(roles) != sum(len(items) for items in by_recipe_id.values()):
+        raise ValueError("recipe ingredient roles do not cover every row")
+    group_counts = Counter((source_id, group) for (source_id, _), (_, group, _) in roles.items() if group)
+    if any(count < 2 for count in group_counts.values()):
+        raise ValueError("alternative groups need at least two ingredient rows")
+    for key, count in group_counts.items():
+        minimums = {minimum or 1 for (source_id, _), (_, group, minimum) in roles.items()
+                    if (source_id, group) == key}
+        if len(minimums) != 1 or next(iter(minimums)) > count:
+            raise ValueError(f"invalid alternative group minimum: {key}")
+        group_names = [by_recipe_id[source_id][row_number - 1]["ingredient_name"]
+                 for (source_id, row_number), (_, group, _) in roles.items()
+                 if (source_id, group) == key]
+        if len(group_names) != len(set(group_names)):
+            raise ValueError(f"same ingredient cannot be alternatives: {key}")
     recipe_names = {item["ingredient_name"] for items in by_recipe_id.values() for item in items}
     if {row["recipe_name"] for row in unmatched_seasonings} - recipe_names:
         raise ValueError("seasoning classification contains names absent from reviewed ingredients")
@@ -165,10 +195,11 @@ def main():
                 raise ValueError(
                     f"team-recipes.json ({recipe['source_id']}): unknown ingredient_name {item.get('ingredient_name')!r}"
                 )
-        _, unit_issues = sns_import.check_items(recipe["ingredients"], sns_dictionary)
-        if unit_issues:
+        # SNS 레시피는 단위를 비교할 수 없어도 참고로만 알리지만, 팀 레시피는 직접 쓴 것이라 고칠 수 있어서 막는다
+        _, issues, notes = sns_import.check_items(recipe["ingredients"], sns_dictionary)
+        if issues or notes:
             raise ValueError(
-                f"team-recipes.json ({recipe['source_id']}): unit validation failed: {'; '.join(unit_issues)}"
+                f"team-recipes.json ({recipe['source_id']}): unit validation failed: {'; '.join(issues + notes)}"
             )
     all_recipes = recipes + team_recipes
     normalized_names = {"".join(name.split()).casefold(): name for name in names}
@@ -242,17 +273,22 @@ def main():
     for recipe in all_recipes:
         recipe_ref = f"(select id from public.recipes where source = {literal(recipe['source'])} and source_id = {literal(recipe['source_id'])})"
         sql.append(f"delete from public.recipe_ingredients where recipe_id = {recipe_ref};")
-        for item in recipe["ingredients"]:
+        for row_number, item in enumerate(recipe["ingredients"], 1):
+            # 팀 레시피의 역할은 아직 검토하지 않았다. 미검토(null)로 둔다 (설계 문서 5장 ingredient_role)
+            role, group, group_minimum = (
+                (None, None, None) if recipe["source"] == "team" else roles[(str(recipe["source_id"]), row_number)]
+            )
             item_standard_name = standard_name(item["ingredient_name"])
             item_ref = ingredient_ref(item_standard_name) if item_standard_name in names else "null"
             if item_ref != "null" and item["ingredient_name"] in uncounted_names:
                 raise ValueError(f"seasoning or non-ingredient is already linked: {item['ingredient_name']}")
             sql.append(
                 "insert into public.recipe_ingredients "
-                "(recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning)\n"
+                "(recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)\n"
                 f"values ({recipe_ref}, {item_ref}, {literal(item['raw_text'])}, "
                 f"{number(item['quantity'])}, {literal(item['unit'])}, {literal(item['is_optional'])}, "
-                f"{literal(item['ingredient_name'])}, {literal(True if item['ingredient_name'] in uncounted_names else None)});"
+                f"{literal(item['ingredient_name'])}, {literal(True if item['ingredient_name'] in uncounted_names else None)}, "
+                f"{literal(role)}, {literal(group)}, {literal(group_minimum)});"
             )
 
     sql.extend([

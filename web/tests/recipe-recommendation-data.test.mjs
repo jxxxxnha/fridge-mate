@@ -80,6 +80,31 @@ const inventory = (user_id, status = "active") => ({
   user_id, status, ingredient_id: 1, quantity: 1, unit: "개", expires_at: null,
 });
 
+test("역할 열을 아직 올리지 않은 DB에서도 기존 레시피를 추천한다", async () => {
+  const client = clientFor("a", [inventory("a")]);
+  const originalFrom = client.from;
+  client.from = (table) => {
+    const query = originalFrom(table);
+    if (table === "recipe_ingredients") {
+      const originalSelect = query.select;
+      query.select = (columns, options) => {
+        originalSelect(columns, options);
+        if (columns.includes("alternative_group")) {
+          query.then = (resolve, reject) => Promise.resolve({
+            data: null, error: { code: "42703", message: "column recipe_ingredients.alternative_group_minimum does not exist" },
+          }).then(resolve, reject);
+        }
+        return query;
+      };
+    }
+    return query;
+  };
+  const { getRecipeRecommendations } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => client },
+  });
+  assert.deepEqual((await getRecipeRecommendations()).recipes.map((recipe) => recipe.recipe_id), [10]);
+});
+
 test("추천 제외 레시피만 빼고 나머지 순서를 유지한다", async () => {
   const client = clientFor("a", [inventory("a")], {
     recipes: [
@@ -98,6 +123,19 @@ test("추천 제외 레시피만 빼고 나머지 순서를 유지한다", async
   assert.deepEqual(result.recipes.map((recipe) => recipe.recipe_id), [10, 12]);
 });
 
+test("재고의 수량이 없어도 추천 결과는 수량이 있을 때와 같다", async () => {
+  const resultWith = async (quantity) => {
+    const client = clientFor("a", [{ ...inventory("a"), quantity }]);
+    const { getRecipeRecommendations } = loadModule("lib/recipe-recommendation-data", {
+      "@/lib/supabase/server": { createClient: async () => client },
+    });
+    return getRecipeRecommendations();
+  };
+  const unknown = await resultWith(null);
+  assert.deepEqual(unknown.recipes.map((recipe) => recipe.recipe_id), [10]);
+  assert.deepEqual(unknown, await resultWith(1));
+});
+
 test("미연결 재료 이름을 카드의 부족 재료에 전달한다", async () => {
   const client = clientFor("a", [inventory("a")], {
     recipe_ingredients: [
@@ -111,6 +149,28 @@ test("미연결 재료 이름을 카드의 부족 재료에 전달한다", async
   });
   const result = await getRecipeRecommendations();
   assert.deepEqual(result.recipes[0].missing_ingredients, [{ ingredient_id: null, name: "더덕" }]);
+});
+
+test("대체 그룹은 부족 목록에 둘 중 하나로 표시한다", async () => {
+  const client = clientFor("a", [inventory("a")], {
+    ingredients: [
+      { id: 1, name: "가지", is_basic_seasoning: false, is_always_available: false },
+      { id: 2, name: "새송이버섯", is_basic_seasoning: false, is_always_available: false },
+      { id: 3, name: "표고버섯", is_basic_seasoning: false, is_always_available: false },
+      { id: 4, name: "물", is_basic_seasoning: true, is_always_available: true },
+    ],
+    recipe_ingredients: [
+      { id: 1, recipe_id: 10, ingredient_id: 1, is_optional: false, alternative_group: null },
+      { id: 2, recipe_id: 10, ingredient_id: 2, is_optional: false, alternative_group: "mushroom" },
+      { id: 3, recipe_id: 10, ingredient_id: 3, is_optional: false, alternative_group: "mushroom" },
+    ],
+  });
+  const { getRecipeRecommendations } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => client },
+  });
+  const result = await getRecipeRecommendations();
+  assert.deepEqual(result.recipes[0].missing_ingredients,
+    [{ ingredient_id: null, name: "새송이버섯 또는 표고버섯" }]);
 });
 
 test("미연결 재료의 이름이 비면 원문을 카드의 부족 재료에 전달한다", async () => {
@@ -390,6 +450,40 @@ test("검색도 사전에 연결되지 않은 재료를 부족한 재료로 세�
   assert.deepEqual(found.map((recipe) => recipe.recipe_id), [12, 11, 10]);
   assert.deepEqual(found.map((recipe) => recipe.missing_ingredients.map(({ name }) => name)), [[], ["더덕"], ["더덕", "인삼"]]);
   assert.deepEqual((await getRecipeRecommendations()).recipes, []);
+});
+
+test("검색도 냉장고에 있는 못 먹는 재료를 가진 것으로 세지 않는다", async () => {
+  const names = ["전복", "새우", "소라", "두부"];
+  const group = { alternative_group: "seafood", alternative_group_minimum: 2 };
+  const recipe_ingredients = [
+    ...[1, 2, 3].map((ingredient_id) => ({ recipe_id: 10, ingredient_id, ...group })),
+    // 11은 묶음이 아닌 필수 재료로 새우를 쓴다
+    ...[4, 2].map((ingredient_id) => ({ recipe_id: 11, ingredient_id })),
+  ].map((row, index) => ({ id: index + 1, raw_text: `${names[row.ingredient_id - 1]} 10g`, is_optional: false, ...row }));
+  const overrides = {
+    ingredients: [
+      ...names.map((name, index) => ({ id: index + 1, name, is_basic_seasoning: false, is_always_available: false })),
+      { id: 7, name: "물", is_basic_seasoning: true, is_always_available: true },
+    ],
+    recipes: [{ id: 10, title: "모듬해물찜", image_url: null }, { id: 11, title: "두부새우탕", image_url: null }],
+    recipe_ingredients,
+    user_ingredient_prefs: [{ user_id: "a", ingredient_id: 2, kind: "excluded" }],
+  };
+  const stock = [1, 2, 4].map((ingredient_id) => ({ ...inventory("a"), ingredient_id }));
+  const { getRecipeRecommendations, searchRecipes } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => clientFor("a", stock, overrides) },
+  });
+
+  const [steamed] = await searchRecipes("모듬해물찜");
+  assert.deepEqual(steamed.missing_ingredients, [{ ingredient_id: null, name: "전복·소라 중 2개" }]);
+  assert.deepEqual(steamed.excluded_ingredients, [{ ingredient_id: 2, name: "새우" }]);
+  // 추천 카드와 부족한 재료가 같다
+  const { recipes } = await getRecipeRecommendations();
+  assert.deepEqual(recipes.map((recipe) => recipe.recipe_id), [10]);
+  assert.deepEqual(recipes[0].missing_ingredients, steamed.missing_ingredients);
+
+  const [soup] = await searchRecipes("두부새우탕");
+  assert.deepEqual(soup.missing_ingredients, [{ ingredient_id: 2, name: "새우" }]);
 });
 
 test("비로그인은 검색도 거절한다", async () => {

@@ -13,5 +13,35 @@
     "ai_disclosed": false,
     "inventory_review": [],
     "notes": "재료, 순서, 출처가 설명·자막·화면에서 모두 맞고 두부 150g은 사전 단위(g)와 바로 비교된다."
+  },
+  {
+    "source": "YouTube",
+    "source_id": "EPV94ewozd8",
+    "video_url": "https://www.youtube.com/watch?v=EPV94ewozd8",
+    "video_title": "치킨보다 100배 더 맛있습니다.",
+    "channel_name": "자취요리신 simple cooking",
+    "published_at": "2026-12-01",
+    "duration_sec": 90,
+    "reviewed_at": "2026-12-26",
+    "review_status": "approved",
+    "is_active": true,
+    "ai_disclosed": false,
+    "inventory_review": [],
+    "notes": "재료, 순서, 출처가 설명·자막·화면에서 맞다. 다진 마늘 1스푼은 g으로 바꾸지 않고 원문 그대로 두고, 앱에서는 마늘이 있는지만 본다."
+  },
+  {
+    "source": "YouTube",
+    "source_id": "Q_hQn3-wTU0",
+    "video_url": "https://www.youtube.com/watch?v=Q_hQn3-wTU0",
+    "video_title": "두유 한 팩으로 크림파스타 만들기! 초간단 홈파티 요리",
+    "channel_name": "쩡이의냠냠로그",
+    "published_at": "2026-12-24",
+    "duration_sec": 42,
+    "reviewed_at": "2026-12-26",
+    "review_status": "approved",
+    "is_active": true,
+    "ai_disclosed": false,
+    "inventory_review": [],
+    "notes": "재료, 순서, 출처가 설명·화면에서 맞다. 달걀노른자 1개는 g으로 바꾸지 않고 원문 그대로 두고, 앱에서는 노른자가 있는지만 본다. 완성 접시의 초록색 고명은 설명에 없고 이름을 몰라 재료에서 뺐다."
   }
 ]

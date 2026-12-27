@@ -36,6 +36,74 @@ const input = (overrides = {}) => ({
   ...overrides,
 });
 
+test("대체 그룹은 하나만 보유해도 충족하고 없으면 부족 조건 하나로 센다", () => {
+  const ingredients = [
+    { ingredient_id: 1, is_optional: false },
+    { ingredient_id: 3, is_optional: false, alternative_group: "mushroom" },
+    { ingredient_id: 4, is_optional: false, alternative_group: "mushroom" },
+  ];
+  const data = { recipes: [{ recipe_id: 20, ingredients }],
+    ingredient_names: { 1: "가지", 3: "새송이버섯", 4: "표고버섯" } };
+  const missing = recommendRecipes(input({ ...data, inventory: [item(1)] }), TODAY).recipes[0];
+  assert.equal(missing.coverage, 0.5);
+  assert.deepEqual(missing.missing_alternative_names, ["새송이버섯 또는 표고버섯"]);
+  assert.equal(missing.reason, "임박 재료 0개 활용 · 부족 재료 1개(새송이버섯 또는 표고버섯)");
+  const owned = recommendRecipes(input({ ...data, inventory: [item(1), item(3)] }), TODAY).recipes[0];
+  assert.equal(owned.coverage, 1);
+  assert.deepEqual(owned.missing_ingredient_ids, []);
+  assert.deepEqual(owned.missing_alternative_names, undefined);
+});
+
+test("대체 그룹의 한 재료가 제외돼도 다른 재료로 만들 수 있다", () => {
+  const ingredients = [
+    { ingredient_id: 1, is_optional: false },
+    { ingredient_id: 3, is_optional: false, alternative_group: "mushroom" },
+    { ingredient_id: 4, is_optional: false, alternative_group: "mushroom" },
+  ];
+  const data = { recipes: [{ recipe_id: 20, ingredients }],
+    ingredient_names: { 1: "가지", 3: "새송이버섯", 4: "표고버섯" } };
+  assert.equal(recommendRecipes(input({ ...data, inventory: [item(1), item(4)], excluded_ids: [3] }), TODAY).recipes.length, 1);
+  assert.equal(recommendRecipes(input({ ...data, inventory: [item(1)], excluded_ids: [3, 4] }), TODAY).recipes.length, 0);
+});
+
+test("모듬 재료는 그룹에서 필요한 종류 수만큼 보유해야 충족한다", () => {
+  const ingredients = [
+    { ingredient_id: 1, is_optional: false },
+    ...[3, 4, 5].map((ingredient_id) => ({
+      ingredient_id, is_optional: false, alternative_group: "mixed",
+      alternative_group_minimum: 2,
+    })),
+  ];
+  const data = { recipes: [{ recipe_id: 21, ingredients }],
+    ingredient_names: { 1: "고기", 3: "버섯", 4: "연근", 5: "브로콜리" } };
+  const one = recommendRecipes(input({ ...data, inventory: [item(1), item(3)] }), TODAY).recipes[0];
+  assert.equal(one.coverage, 0.67);
+  assert.deepEqual(one.missing_alternative_names, ["버섯·연근·브로콜리 중 2개"]);
+  assert.match(one.reason, /부족 재료 1개/);
+  const two = recommendRecipes(input({ ...data, inventory: [item(1), item(3), item(4)] }), TODAY).recipes[0];
+  assert.equal(two.coverage, 1);
+  assert.deepEqual(two.missing_alternative_names, undefined);
+  assert.equal(recommendRecipes(input({ ...data, excluded_ids: [4, 5], inventory: [item(1), item(3)] }), TODAY).recipes.length, 0);
+});
+
+test("제외 재료는 모듬 그룹의 보유 수와 부족 후보·임박 가점에서 빠진다", () => {
+  const ingredients = [
+    { ingredient_id: 1, is_optional: false },
+    ...[3, 4, 5].map((ingredient_id) => ({ ingredient_id, is_optional: false,
+      alternative_group: "seafood", alternative_group_minimum: 2 })),
+  ];
+  const result = recommendRecipes(input({
+    recipes: [{ recipe_id: 31, ingredients }],
+    ingredient_names: { 1: "대파", 3: "전복", 4: "새우", 5: "소라" },
+    inventory: [item(1), item(3), item(4, "2026-12-14")],
+    excluded_ids: [4],
+  }), TODAY).recipes[0];
+  assert.equal(result.coverage, 0.67);
+  assert.deepEqual(result.missing_alternative_names, ["전복·소라 중 2개"]);
+  assert.deepEqual(result.uses_expiring_ids, []);
+  assert.match(result.reason, /부족 재료 1개/);
+});
+
 test("제외 재료와 절반 미만 보유 레시피를 거른다", () => {
   const result = recommendRecipes(input({
     excluded_ids: [4],
