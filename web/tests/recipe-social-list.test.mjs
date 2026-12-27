@@ -13,7 +13,7 @@ const social = (overrides) => ({ is_trending: false, is_recommendable: true, ...
 // 1,000번째 앞뒤에 네 경우를 둔다. 1202는 SNS 쪽에서, 1203은 recipes 쪽에서 추천을 멈춘 레시피다
 const SOCIAL = {
   5: social(), 6: social({ is_trending: true }), 7: social({ is_recommendable: false }),
-  1200: social(), 1201: social({ is_trending: true }), 1202: social({ is_recommendable: false }), 1203: social(),
+  1194: social(), 1201: social({ is_trending: true }), 1202: social({ is_recommendable: false }), 1203: social(),
 };
 
 function tablesWith(socialById) {
@@ -98,13 +98,13 @@ test("SNS 정보를 붙여도 추천 순서, 점수, 부족한 재료는 그대�
 test("1,000번째 이후 레시피까지 출처와 인기 여부를 붙이고 레시피마다 DB를 부르지 않는다", async () => {
   const { calls, getRecipeRecommendations, searchRecipes } = load(SOCIAL);
   const { recipes } = await getRecipeRecommendations();
-  assert.deepEqual(snsOf(recipes), { 5: NORMAL, 6: TRENDING, 1200: NORMAL, 1201: TRENDING });
+  assert.deepEqual(snsOf(recipes), { 5: NORMAL, 6: TRENDING, 1194: NORMAL, 1201: TRENDING });
   assert.equal(recipes.find(({ recipe_id }) => recipe_id === 1).sns, null);
   // 레시피 1,202개를 두 쪽으로 나눠 읽은 것이 전부다
   assert.equal(calls.filter((table) => table === "recipes").length, 2);
   assert.ok(!calls.includes("recipe_social_metadata"));
 
-  assert.deepEqual(snsOf(await searchRecipes("요리")), { 5: NORMAL, 6: TRENDING, 1200: NORMAL, 1201: TRENDING });
+  assert.deepEqual(snsOf(await searchRecipes("요리")), { 5: NORMAL, 6: TRENDING, 1194: NORMAL, 1201: TRENDING });
 });
 
 test("추천을 멈춘 레시피는 두 묶음과 검색에서 모두 빠진다", async () => {
@@ -137,7 +137,7 @@ test("SNS 필터는 추천 결과에서 SNS 레시피만 점수와 순서 그대
     assert.ok(filtered.recipes.length < all.recipes.length);
   }
   // 두부(3)가 든 SNS 레시피만 남는다. 1201은 두부가 없다
-  assert.deepEqual(idsOf((await getRecipeRecommendations({ ingredientIds: [3], source: "sns" })).recipes), [6, 1200]);
+  assert.deepEqual(idsOf((await getRecipeRecommendations({ ingredientIds: [3], source: "sns" })).recipes), [6, 1194]);
 });
 
 test("요즘 인기는 추천 조건을 통과한 레시피에서만 고르고, 인기를 끄면 추천과 SNS 목록에는 남는다", async () => {
@@ -165,6 +165,6 @@ test("추천 API도 주소의 SNS 조건을 화면과 같게 쓰고 모르는 �
   const recipes = async (search) => (await (await GET(new Request(`http://a.invalid/api/recipes/recommend${search}`))).json()).recipes;
   const all = await recipes("");
   assert.deepEqual(await recipes("?source=sns"), all.filter(({ sns }) => sns));
-  assert.deepEqual(idsOf(await recipes("?ingredients=3&source=sns")), [6, 1200]);
+  assert.deepEqual(idsOf(await recipes("?ingredients=3&source=sns")), [6, 1194]);
   assert.deepEqual(await recipes("?source=youtube"), all);
 });

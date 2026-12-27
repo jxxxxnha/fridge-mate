@@ -3,6 +3,7 @@ import unittest
 from collections import defaultdict
 from pathlib import Path
 
+from build_seed import team_roles
 from propose_recipe_ingredient_roles import classify
 
 
@@ -47,6 +48,15 @@ class RecipeIngredientRoleTests(unittest.TestCase):
     def test_non_ingredient_is_never_tagged(self):
         item = {"raw_text": "꼬치", "ingredient_name": "꼬치", "is_optional": False}
         self.assertEqual(classify("꼬치구이", item, set(), set(), {"꼬치"})[0], "")
+
+    def test_team_recipe_roles_are_complete_or_absent(self):
+        def recipe(*roles):
+            return {"source_id": "x", "ingredients": [{"ingredient_role": role} if role else {} for role in roles]}
+        self.assertEqual(team_roles(recipe("core", "support")), ["core", "support"])
+        self.assertEqual(team_roles(recipe(None, None)), [None, None])
+        for roles in (("core", None), ("support", "support"), ("core", "main")):
+            with self.assertRaises(ValueError):
+                team_roles(recipe(*roles))
 
 
 if __name__ == "__main__":

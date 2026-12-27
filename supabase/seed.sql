@@ -6835,7 +6835,7 @@ values ('참치 김치볶음밥', '고소한 참치와 마요네즈가 매콤한
 on conflict (source, source_id) do update set title = excluded.title, description = excluded.description, steps = excluded.steps, recipe_type = excluded.recipe_type, cook_method = excluded.cook_method, servings = excluded.servings, cook_time_min = excluded.cook_time_min, image_url = excluded.image_url, is_recommendable = excluded.is_recommendable;
 
 insert into public.recipes (title, description, steps, recipe_type, cook_method, servings, cook_time_min, image_url, source, source_id, is_recommendable)
-values ('달걀볶음밥', '파기름과 굴소스로 고슬고슬하게 볶은 기본 달걀볶음밥', '["대파는 송송 썰고 달걀은 볼에 풀어둔다.", "달군 팬에 식용유를 두르고 대파를 볶아 파기름을 낸다.", "달걀물을 붓고 반쯤 익었을 때 밥을 넣어 센불에서 빠르게 풀어 볶는다.", "굴소스, 간장, 소금, 후춧가루로 간을 맞추고 참기름을 살짝 둘러 완성한다."]'::jsonb, '밥', '볶기', 1, 10, null, 'team', 'egg-fried-rice', true)
+values ('계란볶음밥', '파기름과 굴소스로 고슬고슬하게 볶은 기본 달걀볶음밥', '["대파는 송송 썰고 달걀은 볼에 풀어둔다.", "달군 팬에 식용유를 두르고 대파를 볶아 파기름을 낸다.", "달걀물을 붓고 반쯤 익었을 때 밥을 넣어 센불에서 빠르게 풀어 볶는다.", "굴소스, 간장, 소금, 후춧가루로 간을 맞추고 참기름을 살짝 둘러 완성한다."]'::jsonb, '밥', '볶기', 1, 10, null, 'team', 'egg-fried-rice', true)
 on conflict (source, source_id) do update set title = excluded.title, description = excluded.description, steps = excluded.steps, recipe_type = excluded.recipe_type, cook_method = excluded.cook_method, servings = excluded.servings, cook_time_min = excluded.cook_time_min, image_url = excluded.image_url, is_recommendable = excluded.is_recommendable;
 
 insert into public.recipes (title, description, steps, recipe_type, cook_method, servings, cook_time_min, image_url, source, source_id, is_recommendable)
@@ -49471,28 +49471,28 @@ values ((select id from public.recipes where source = 'team' and source_id = 'sp
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = 'team' and source_id = 'egg-drop-soup');
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'egg-drop-soup'), (select id from public.ingredients where name = '달걀' and owner_id is null), '달걀 2개', 2, '개', false, '달걀', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'egg-drop-soup'), (select id from public.ingredients where name = '달걀' and owner_id is null), '달걀 2개', 2, '개', false, '달걀', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'egg-drop-soup'), (select id from public.ingredients where name = '대파' and owner_id is null), '대파 0.5대', 0.5, '대', false, '대파', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'egg-drop-soup'), (select id from public.ingredients where name = '대파' and owner_id is null), '대파 0.5대', 0.5, '대', false, '대파', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'egg-drop-soup'), (select id from public.ingredients where name = '멸치' and owner_id is null), '멸치 15g', 15, 'g', false, '멸치', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'egg-drop-soup'), (select id from public.ingredients where name = '멸치' and owner_id is null), '멸치 15g', 15, 'g', false, '멸치', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'egg-drop-soup'), (select id from public.ingredients where name = '다시마' and owner_id is null), '다시마 5g', 5, 'g', false, '다시마', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'egg-drop-soup'), (select id from public.ingredients where name = '다시마' and owner_id is null), '다시마 5g', 5, 'g', false, '다시마', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'egg-drop-soup'), (select id from public.ingredients where name = '간장' and owner_id is null), '간장 1작은술', 1, '작은술', false, '간장', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'egg-drop-soup'), (select id from public.ingredients where name = '간장' and owner_id is null), '간장 1작은술', 1, '작은술', false, '간장', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'egg-drop-soup'), (select id from public.ingredients where name = '소금' and owner_id is null), '소금 약간', null, null, false, '소금', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'egg-drop-soup'), (select id from public.ingredients where name = '소금' and owner_id is null), '소금 약간', null, null, false, '소금', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'egg-drop-soup'), (select id from public.ingredients where name = '후춧가루' and owner_id is null), '후춧가루 약간', null, null, true, '후춧가루', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'egg-drop-soup'), (select id from public.ingredients where name = '후춧가루' and owner_id is null), '후춧가루 약간', null, null, true, '후춧가루', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'egg-drop-soup'), (select id from public.ingredients where name = '물' and owner_id is null), '물 600ml', 600, 'ml', false, '물', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'egg-drop-soup'), (select id from public.ingredients where name = '물' and owner_id is null), '물 600ml', 600, 'ml', false, '물', null, 'support', null, null);
 
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = 'team' and source_id = 'spinach-doenjang-guk');
 
@@ -49999,25 +49999,25 @@ values ((select id from public.recipes where source = 'team' and source_id = 'cu
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = 'team' and source_id = 'potato-stirfry');
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'potato-stirfry'), (select id from public.ingredients where name = '감자' and owner_id is null), '감자 2개', 2, '개', false, '감자', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'potato-stirfry'), (select id from public.ingredients where name = '감자' and owner_id is null), '감자 2개', 2, '개', false, '감자', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'potato-stirfry'), (select id from public.ingredients where name = '당근' and owner_id is null), '당근 0.2개', 0.2, '개', true, '당근', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'potato-stirfry'), (select id from public.ingredients where name = '당근' and owner_id is null), '당근 0.2개', 0.2, '개', true, '당근', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'potato-stirfry'), (select id from public.ingredients where name = '양파' and owner_id is null), '양파 0.5개', 0.5, '개', false, '양파', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'potato-stirfry'), (select id from public.ingredients where name = '양파' and owner_id is null), '양파 0.5개', 0.5, '개', false, '양파', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'potato-stirfry'), (select id from public.ingredients where name = '식용유' and owner_id is null), '식용유 1.5큰술', 1.5, '큰술', false, '식용유', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'potato-stirfry'), (select id from public.ingredients where name = '식용유' and owner_id is null), '식용유 1.5큰술', 1.5, '큰술', false, '식용유', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'potato-stirfry'), (select id from public.ingredients where name = '소금' and owner_id is null), '소금 0.5작은술', 0.5, '작은술', false, '소금', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'potato-stirfry'), (select id from public.ingredients where name = '소금' and owner_id is null), '소금 0.5작은술', 0.5, '작은술', false, '소금', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'potato-stirfry'), (select id from public.ingredients where name = '후춧가루' and owner_id is null), '후춧가루 약간', null, null, true, '후춧가루', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'potato-stirfry'), (select id from public.ingredients where name = '후춧가루' and owner_id is null), '후춧가루 약간', null, null, true, '후춧가루', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'potato-stirfry'), (select id from public.ingredients where name = '깨' and owner_id is null), '깨 0.5큰술', 0.5, '큰술', true, '깨', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'potato-stirfry'), (select id from public.ingredients where name = '깨' and owner_id is null), '깨 0.5큰술', 0.5, '큰술', true, '깨', null, 'support', null, null);
 
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = 'team' and source_id = 'ham-potato-stirfry');
 
@@ -50351,40 +50351,40 @@ values ((select id from public.recipes where source = 'team' and source_id = 'st
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = 'team' and source_id = 'tofu-braised');
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tofu-braised'), (select id from public.ingredients where name = '두부' and owner_id is null), '두부 1모', 1, '모', false, '두부', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tofu-braised'), (select id from public.ingredients where name = '두부' and owner_id is null), '두부 1모', 1, '모', false, '두부', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tofu-braised'), (select id from public.ingredients where name = '양파' and owner_id is null), '양파 0.5개', 0.5, '개', false, '양파', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tofu-braised'), (select id from public.ingredients where name = '양파' and owner_id is null), '양파 0.5개', 0.5, '개', false, '양파', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tofu-braised'), (select id from public.ingredients where name = '대파' and owner_id is null), '대파 0.5대', 0.5, '대', false, '대파', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tofu-braised'), (select id from public.ingredients where name = '대파' and owner_id is null), '대파 0.5대', 0.5, '대', false, '대파', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tofu-braised'), (select id from public.ingredients where name = '고춧가루' and owner_id is null), '고춧가루 1큰술', 1, '큰술', false, '고춧가루', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tofu-braised'), (select id from public.ingredients where name = '고춧가루' and owner_id is null), '고춧가루 1큰술', 1, '큰술', false, '고춧가루', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tofu-braised'), (select id from public.ingredients where name = '간장' and owner_id is null), '간장 3큰술', 3, '큰술', false, '간장', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tofu-braised'), (select id from public.ingredients where name = '간장' and owner_id is null), '간장 3큰술', 3, '큰술', false, '간장', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tofu-braised'), (select id from public.ingredients where name = '올리고당' and owner_id is null), '올리고당 1큰술', 1, '큰술', false, '올리고당', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tofu-braised'), (select id from public.ingredients where name = '올리고당' and owner_id is null), '올리고당 1큰술', 1, '큰술', false, '올리고당', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tofu-braised'), (select id from public.ingredients where name = '설탕' and owner_id is null), '설탕 0.5큰술', 0.5, '큰술', false, '설탕', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tofu-braised'), (select id from public.ingredients where name = '설탕' and owner_id is null), '설탕 0.5큰술', 0.5, '큰술', false, '설탕', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tofu-braised'), (select id from public.ingredients where name = '마늘' and owner_id is null), '다진 마늘 0.5큰술(8g)', 8, 'g', false, '마늘', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tofu-braised'), (select id from public.ingredients where name = '마늘' and owner_id is null), '다진 마늘 0.5큰술(8g)', 8, 'g', false, '마늘', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tofu-braised'), (select id from public.ingredients where name = '참기름' and owner_id is null), '참기름 0.5큰술', 0.5, '큰술', false, '참기름', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tofu-braised'), (select id from public.ingredients where name = '참기름' and owner_id is null), '참기름 0.5큰술', 0.5, '큰술', false, '참기름', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tofu-braised'), (select id from public.ingredients where name = '식용유' and owner_id is null), '식용유 1.5큰술', 1.5, '큰술', false, '식용유', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tofu-braised'), (select id from public.ingredients where name = '식용유' and owner_id is null), '식용유 1.5큰술', 1.5, '큰술', false, '식용유', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tofu-braised'), (select id from public.ingredients where name = '물' and owner_id is null), '물 100ml', 100, 'ml', false, '물', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tofu-braised'), (select id from public.ingredients where name = '물' and owner_id is null), '물 100ml', 100, 'ml', false, '물', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tofu-braised'), (select id from public.ingredients where name = '깨' and owner_id is null), '깨 0.5큰술', 0.5, '큰술', true, '깨', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tofu-braised'), (select id from public.ingredients where name = '깨' and owner_id is null), '깨 0.5큰술', 0.5, '큰술', true, '깨', null, 'support', null, null);
 
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = 'team' and source_id = 'soy-potato-braised');
 
@@ -50926,19 +50926,19 @@ values ((select id from public.recipes where source = 'team' and source_id = 'se
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = 'team' and source_id = 'rolled-egg');
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'rolled-egg'), (select id from public.ingredients where name = '달걀' and owner_id is null), '달걀 4개', 4, '개', false, '달걀', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'rolled-egg'), (select id from public.ingredients where name = '달걀' and owner_id is null), '달걀 4개', 4, '개', false, '달걀', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'rolled-egg'), (select id from public.ingredients where name = '대파' and owner_id is null), '대파 0.3대', 0.3, '대', true, '대파', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'rolled-egg'), (select id from public.ingredients where name = '대파' and owner_id is null), '대파 0.3대', 0.3, '대', true, '대파', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'rolled-egg'), (select id from public.ingredients where name = '당근' and owner_id is null), '당근 0.15개', 0.15, '개', true, '당근', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'rolled-egg'), (select id from public.ingredients where name = '당근' and owner_id is null), '당근 0.15개', 0.15, '개', true, '당근', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'rolled-egg'), (select id from public.ingredients where name = '소금' and owner_id is null), '소금 0.5작은술', 0.5, '작은술', false, '소금', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'rolled-egg'), (select id from public.ingredients where name = '소금' and owner_id is null), '소금 0.5작은술', 0.5, '작은술', false, '소금', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'rolled-egg'), (select id from public.ingredients where name = '식용유' and owner_id is null), '식용유 1큰술', 1, '큰술', false, '식용유', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'rolled-egg'), (select id from public.ingredients where name = '식용유' and owner_id is null), '식용유 1큰술', 1, '큰술', false, '식용유', null, 'support', null, null);
 
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = 'team' and source_id = 'cheese-rolled-egg');
 
@@ -50974,22 +50974,22 @@ values ((select id from public.recipes where source = 'team' and source_id = 'gi
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = 'team' and source_id = 'steamed-egg');
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'steamed-egg'), (select id from public.ingredients where name = '달걀' and owner_id is null), '달걀 4개', 4, '개', false, '달걀', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'steamed-egg'), (select id from public.ingredients where name = '달걀' and owner_id is null), '달걀 4개', 4, '개', false, '달걀', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'steamed-egg'), (select id from public.ingredients where name = '물' and owner_id is null), '물 200ml', 200, 'ml', false, '물', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'steamed-egg'), (select id from public.ingredients where name = '물' and owner_id is null), '물 200ml', 200, 'ml', false, '물', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'steamed-egg'), (select id from public.ingredients where name = '대파' and owner_id is null), '대파 0.3대', 0.3, '대', true, '대파', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'steamed-egg'), (select id from public.ingredients where name = '대파' and owner_id is null), '대파 0.3대', 0.3, '대', true, '대파', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'steamed-egg'), (select id from public.ingredients where name = '소금' and owner_id is null), '소금 0.5작은술', 0.5, '작은술', false, '소금', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'steamed-egg'), (select id from public.ingredients where name = '소금' and owner_id is null), '소금 0.5작은술', 0.5, '작은술', false, '소금', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'steamed-egg'), (select id from public.ingredients where name = '참기름' and owner_id is null), '참기름 0.5작은술', 0.5, '작은술', true, '참기름', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'steamed-egg'), (select id from public.ingredients where name = '참기름' and owner_id is null), '참기름 0.5작은술', 0.5, '작은술', true, '참기름', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'steamed-egg'), (select id from public.ingredients where name = '깨' and owner_id is null), '깨 약간', null, null, true, '깨', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'steamed-egg'), (select id from public.ingredients where name = '깨' and owner_id is null), '깨 약간', null, null, true, '깨', null, 'support', null, null);
 
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = 'team' and source_id = 'fried-egg');
 
@@ -51043,25 +51043,25 @@ values ((select id from public.recipes where source = 'team' and source_id = 'ma
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = 'team' and source_id = 'tofu-panfry');
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tofu-panfry'), (select id from public.ingredients where name = '두부' and owner_id is null), '두부 1모', 1, '모', false, '두부', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tofu-panfry'), (select id from public.ingredients where name = '두부' and owner_id is null), '두부 1모', 1, '모', false, '두부', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tofu-panfry'), (select id from public.ingredients where name = '들기름' and owner_id is null), '들기름 2큰술', 2, '큰술', false, '들기름', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tofu-panfry'), (select id from public.ingredients where name = '들기름' and owner_id is null), '들기름 2큰술', 2, '큰술', false, '들기름', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tofu-panfry'), (select id from public.ingredients where name = '소금' and owner_id is null), '소금 약간', null, null, false, '소금', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tofu-panfry'), (select id from public.ingredients where name = '소금' and owner_id is null), '소금 약간', null, null, false, '소금', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tofu-panfry'), (select id from public.ingredients where name = '간장' and owner_id is null), '간장 1.5큰술', 1.5, '큰술', false, '간장', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tofu-panfry'), (select id from public.ingredients where name = '간장' and owner_id is null), '간장 1.5큰술', 1.5, '큰술', false, '간장', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tofu-panfry'), (select id from public.ingredients where name = '고춧가루' and owner_id is null), '고춧가루 0.5작은술', 0.5, '작은술', true, '고춧가루', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tofu-panfry'), (select id from public.ingredients where name = '고춧가루' and owner_id is null), '고춧가루 0.5작은술', 0.5, '작은술', true, '고춧가루', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tofu-panfry'), (select id from public.ingredients where name = '대파' and owner_id is null), '대파 0.3대', 0.3, '대', true, '대파', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tofu-panfry'), (select id from public.ingredients where name = '대파' and owner_id is null), '대파 0.3대', 0.3, '대', true, '대파', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tofu-panfry'), (select id from public.ingredients where name = '깨' and owner_id is null), '깨 0.5큰술', 0.5, '큰술', true, '깨', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tofu-panfry'), (select id from public.ingredients where name = '깨' and owner_id is null), '깨 0.5큰술', 0.5, '큰술', true, '깨', null, 'support', null, null);
 
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = 'team' and source_id = 'kimchi-jeon');
 
@@ -51191,37 +51191,37 @@ values ((select id from public.recipes where source = 'team' and source_id = 'sp
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = 'team' and source_id = 'kimchi-fried-rice');
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'kimchi-fried-rice'), (select id from public.ingredients where name = '밥' and owner_id is null), '밥 210g', 210, 'g', false, '밥', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'kimchi-fried-rice'), (select id from public.ingredients where name = '밥' and owner_id is null), '밥 210g', 210, 'g', false, '밥', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'kimchi-fried-rice'), (select id from public.ingredients where name = '김치' and owner_id is null), '김치 120g', 120, 'g', false, '김치', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'kimchi-fried-rice'), (select id from public.ingredients where name = '김치' and owner_id is null), '김치 120g', 120, 'g', false, '김치', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'kimchi-fried-rice'), (select id from public.ingredients where name = '햄' and owner_id is null), '햄 80g', 80, 'g', true, '햄', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'kimchi-fried-rice'), (select id from public.ingredients where name = '햄' and owner_id is null), '햄 80g', 80, 'g', true, '햄', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'kimchi-fried-rice'), (select id from public.ingredients where name = '달걀' and owner_id is null), '달걀 1개', 1, '개', true, '달걀', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'kimchi-fried-rice'), (select id from public.ingredients where name = '달걀' and owner_id is null), '달걀 1개', 1, '개', true, '달걀', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'kimchi-fried-rice'), (select id from public.ingredients where name = '대파' and owner_id is null), '대파 0.3대', 0.3, '대', false, '대파', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'kimchi-fried-rice'), (select id from public.ingredients where name = '대파' and owner_id is null), '대파 0.3대', 0.3, '대', false, '대파', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'kimchi-fried-rice'), (select id from public.ingredients where name = '간장' and owner_id is null), '간장 1큰술', 1, '큰술', false, '간장', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'kimchi-fried-rice'), (select id from public.ingredients where name = '간장' and owner_id is null), '간장 1큰술', 1, '큰술', false, '간장', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'kimchi-fried-rice'), (select id from public.ingredients where name = '설탕' and owner_id is null), '설탕 0.5작은술', 0.5, '작은술', false, '설탕', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'kimchi-fried-rice'), (select id from public.ingredients where name = '설탕' and owner_id is null), '설탕 0.5작은술', 0.5, '작은술', false, '설탕', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'kimchi-fried-rice'), (select id from public.ingredients where name = '참기름' and owner_id is null), '참기름 0.5큰술', 0.5, '큰술', false, '참기름', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'kimchi-fried-rice'), (select id from public.ingredients where name = '참기름' and owner_id is null), '참기름 0.5큰술', 0.5, '큰술', false, '참기름', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'kimchi-fried-rice'), (select id from public.ingredients where name = '식용유' and owner_id is null), '식용유 1.5큰술', 1.5, '큰술', false, '식용유', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'kimchi-fried-rice'), (select id from public.ingredients where name = '식용유' and owner_id is null), '식용유 1.5큰술', 1.5, '큰술', false, '식용유', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'kimchi-fried-rice'), (select id from public.ingredients where name = '김' and owner_id is null), '김 3g', 3, 'g', true, '김', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'kimchi-fried-rice'), (select id from public.ingredients where name = '김' and owner_id is null), '김 3g', 3, 'g', true, '김', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'kimchi-fried-rice'), (select id from public.ingredients where name = '깨' and owner_id is null), '깨 약간', null, null, true, '깨', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'kimchi-fried-rice'), (select id from public.ingredients where name = '깨' and owner_id is null), '깨 약간', null, null, true, '깨', null, 'support', null, null);
 
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = 'team' and source_id = 'pork-kimchi-fried-rice');
 
@@ -51287,31 +51287,31 @@ values ((select id from public.recipes where source = 'team' and source_id = 'tu
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = 'team' and source_id = 'egg-fried-rice');
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'egg-fried-rice'), (select id from public.ingredients where name = '밥' and owner_id is null), '밥 210g', 210, 'g', false, '밥', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'egg-fried-rice'), (select id from public.ingredients where name = '밥' and owner_id is null), '밥 210g', 210, 'g', false, '밥', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'egg-fried-rice'), (select id from public.ingredients where name = '달걀' and owner_id is null), '달걀 2개', 2, '개', false, '달걀', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'egg-fried-rice'), (select id from public.ingredients where name = '달걀' and owner_id is null), '달걀 2개', 2, '개', false, '달걀', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'egg-fried-rice'), (select id from public.ingredients where name = '대파' and owner_id is null), '대파 0.5대', 0.5, '대', false, '대파', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'egg-fried-rice'), (select id from public.ingredients where name = '대파' and owner_id is null), '대파 0.5대', 0.5, '대', false, '대파', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'egg-fried-rice'), (select id from public.ingredients where name = '간장' and owner_id is null), '간장 0.5큰술', 0.5, '큰술', false, '간장', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'egg-fried-rice'), (select id from public.ingredients where name = '간장' and owner_id is null), '간장 0.5큰술', 0.5, '큰술', false, '간장', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'egg-fried-rice'), (select id from public.ingredients where name = '굴소스' and owner_id is null), '굴소스 0.5큰술', 0.5, '큰술', true, '굴소스', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'egg-fried-rice'), (select id from public.ingredients where name = '굴소스' and owner_id is null), '굴소스 0.5큰술', 0.5, '큰술', true, '굴소스', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'egg-fried-rice'), (select id from public.ingredients where name = '소금' and owner_id is null), '소금 약간', null, null, false, '소금', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'egg-fried-rice'), (select id from public.ingredients where name = '소금' and owner_id is null), '소금 약간', null, null, false, '소금', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'egg-fried-rice'), (select id from public.ingredients where name = '후춧가루' and owner_id is null), '후춧가루 약간', null, null, true, '후춧가루', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'egg-fried-rice'), (select id from public.ingredients where name = '후춧가루' and owner_id is null), '후춧가루 약간', null, null, true, '후춧가루', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'egg-fried-rice'), (select id from public.ingredients where name = '식용유' and owner_id is null), '식용유 1.5큰술', 1.5, '큰술', false, '식용유', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'egg-fried-rice'), (select id from public.ingredients where name = '식용유' and owner_id is null), '식용유 1.5큰술', 1.5, '큰술', false, '식용유', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'egg-fried-rice'), (select id from public.ingredients where name = '참기름' and owner_id is null), '참기름 0.5작은술', 0.5, '작은술', true, '참기름', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'egg-fried-rice'), (select id from public.ingredients where name = '참기름' and owner_id is null), '참기름 0.5작은술', 0.5, '작은술', true, '참기름', null, 'support', null, null);
 
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = 'team' and source_id = 'shrimp-fried-rice');
 
@@ -51523,31 +51523,31 @@ values ((select id from public.recipes where source = 'team' and source_id = 'je
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = 'team' and source_id = 'tuna-mayo-deopbap');
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tuna-mayo-deopbap'), (select id from public.ingredients where name = '밥' and owner_id is null), '밥 210g', 210, 'g', false, '밥', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tuna-mayo-deopbap'), (select id from public.ingredients where name = '밥' and owner_id is null), '밥 210g', 210, 'g', false, '밥', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tuna-mayo-deopbap'), (select id from public.ingredients where name = '참치' and owner_id is null), '참치 100g', 100, 'g', false, '참치', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tuna-mayo-deopbap'), (select id from public.ingredients where name = '참치' and owner_id is null), '참치 100g', 100, 'g', false, '참치', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tuna-mayo-deopbap'), (select id from public.ingredients where name = '달걀' and owner_id is null), '달걀 1개', 1, '개', false, '달걀', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tuna-mayo-deopbap'), (select id from public.ingredients where name = '달걀' and owner_id is null), '달걀 1개', 1, '개', false, '달걀', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tuna-mayo-deopbap'), (select id from public.ingredients where name = '양파' and owner_id is null), '양파 0.3개', 0.3, '개', false, '양파', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tuna-mayo-deopbap'), (select id from public.ingredients where name = '양파' and owner_id is null), '양파 0.3개', 0.3, '개', false, '양파', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tuna-mayo-deopbap'), (select id from public.ingredients where name = '김' and owner_id is null), '김 3g', 3, 'g', true, '김', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tuna-mayo-deopbap'), (select id from public.ingredients where name = '김' and owner_id is null), '김 3g', 3, 'g', true, '김', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tuna-mayo-deopbap'), (select id from public.ingredients where name = '마요네즈' and owner_id is null), '마요네즈 2큰술', 2, '큰술', false, '마요네즈', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tuna-mayo-deopbap'), (select id from public.ingredients where name = '마요네즈' and owner_id is null), '마요네즈 2큰술', 2, '큰술', false, '마요네즈', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tuna-mayo-deopbap'), (select id from public.ingredients where name = '간장' and owner_id is null), '간장 1.5큰술', 1.5, '큰술', false, '간장', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tuna-mayo-deopbap'), (select id from public.ingredients where name = '간장' and owner_id is null), '간장 1.5큰술', 1.5, '큰술', false, '간장', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tuna-mayo-deopbap'), (select id from public.ingredients where name = '설탕' and owner_id is null), '설탕 0.5큰술', 0.5, '큰술', false, '설탕', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tuna-mayo-deopbap'), (select id from public.ingredients where name = '설탕' and owner_id is null), '설탕 0.5큰술', 0.5, '큰술', false, '설탕', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'tuna-mayo-deopbap'), (select id from public.ingredients where name = '식용유' and owner_id is null), '식용유 0.5큰술', 0.5, '큰술', false, '식용유', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'tuna-mayo-deopbap'), (select id from public.ingredients where name = '식용유' and owner_id is null), '식용유 0.5큰술', 0.5, '큰술', false, '식용유', null, 'support', null, null);
 
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = 'team' and source_id = 'chicken-mayo-deopbap');
 
@@ -54768,22 +54768,22 @@ values ((select id from public.recipes where source = 'team' and source_id = 'du
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = 'team' and source_id = 'soy-sauce-egg-rice');
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'soy-sauce-egg-rice'), (select id from public.ingredients where name = '달걀' and owner_id is null), '달걀 1개', 1, '개', false, '달걀', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'soy-sauce-egg-rice'), (select id from public.ingredients where name = '달걀' and owner_id is null), '달걀 1개', 1, '개', false, '달걀', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'soy-sauce-egg-rice'), (select id from public.ingredients where name = '밥' and owner_id is null), '밥 200g', 200, 'g', false, '밥', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'soy-sauce-egg-rice'), (select id from public.ingredients where name = '밥' and owner_id is null), '밥 200g', 200, 'g', false, '밥', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'soy-sauce-egg-rice'), (select id from public.ingredients where name = '대파' and owner_id is null), '대파 10g', 10, 'g', true, '대파', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'soy-sauce-egg-rice'), (select id from public.ingredients where name = '대파' and owner_id is null), '대파 10g', 10, 'g', true, '대파', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'soy-sauce-egg-rice'), (select id from public.ingredients where name = '간장' and owner_id is null), '간장 10ml', 10, 'ml', false, '간장', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'soy-sauce-egg-rice'), (select id from public.ingredients where name = '간장' and owner_id is null), '간장 10ml', 10, 'ml', false, '간장', null, 'core', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'soy-sauce-egg-rice'), (select id from public.ingredients where name = '참기름' and owner_id is null), '참기름 5ml', 5, 'ml', false, '참기름', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'soy-sauce-egg-rice'), (select id from public.ingredients where name = '참기름' and owner_id is null), '참기름 5ml', 5, 'ml', false, '참기름', null, 'support', null, null);
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum)
-values ((select id from public.recipes where source = 'team' and source_id = 'soy-sauce-egg-rice'), (select id from public.ingredients where name = '식용유' and owner_id is null), '식용유 5ml', 5, 'ml', false, '식용유', null, null, null, null);
+values ((select id from public.recipes where source = 'team' and source_id = 'soy-sauce-egg-rice'), (select id from public.ingredients where name = '식용유' and owner_id is null), '식용유 5ml', 5, 'ml', false, '식용유', null, 'support', null, null);
 
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = 'team' and source_id = 'microwave-steamed-egg');
 

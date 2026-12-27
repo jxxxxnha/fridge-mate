@@ -42,6 +42,8 @@ I1020은 원재료와 가공품을 같은 이름으로 기록한 행이 있다. 
 
 `recipe-ingredient-role-proposals.csv`는 전체 레시피 재료의 필수(`core`)·보조(`support`) 제안과 근거를 담는다. 빈 `proposed_role`은 원본 누락·불일치나 표현 불가능한 대체 조건 때문에 판정을 보류한 행이다. 행의 `reason`을 확인한다. `python3 scripts/propose_recipe_ingredient_roles.py`로 다시 만든다. 재료 원문이나 순서가 바뀌면 이 파일을 다시 만들고 검토한다. 초기 마이그레이션 SQL은 `python3 scripts/build_recipe_ingredient_roles_migration.py`로 이 파일에서 만든다. 이미 적용한 마이그레이션은 다시 만들지 않는다.
 
+팀 레시피의 역할은 위 CSV가 아니라 `team-recipes.json`의 재료마다 `ingredient_role`로 적는다. 한 레시피에 적기 시작하면 모든 재료에 적고, 필수가 하나 이상 있어야 한다. 아직 검토하지 않은 레시피는 이 칸을 넣지 않는다.
+
 `recipe-ingredient-role-sample-100.csv`는 서로 다른 레시피에서 뽑은 100행의 사람 검토용 표본이다. `ai_role`을 확인하고 `review_role`, `review_note`를 채운다. 이 표본에는 필수 55행, 보조 35행, 보류 10행이 포함된다. 표본에서 수정한 값은 전체 판정 파일에 자동 반영되지 않는다.
 
 # DATA-2 레시피 50개
