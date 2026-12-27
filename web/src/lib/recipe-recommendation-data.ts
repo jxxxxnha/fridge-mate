@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 export type DisplayRecipe = RecommendedRecipe & {
   title: string;
   image_url: string | null;
-  missing_ingredients: { ingredient_id: number; name: string }[];
+  missing_ingredients: { ingredient_id: number | null; name: string }[];
   /** 이 레시피에 쓰는 임박 재료. 순서는 uses_expiring_ids와 같다 */
   expiring_ingredients: { ingredient_id: number; name: string }[];
 };
@@ -42,7 +42,7 @@ export async function getRecipeRecommendations(options: { ingredientIds?: number
     fetchAllRows((from, to) => supabase.from("recipes")
       .select("id, title, image_url", { count: "exact" }).eq("is_recommendable", true).order("id").range(from, to)),
     fetchAllRows((from, to) => supabase.from("recipe_ingredients")
-      .select("recipe_id, ingredient_id, is_optional", { count: "exact" }).order("id").range(from, to)),
+      .select("recipe_id, ingredient_id, is_optional, recipe_name, is_unmatched_seasoning", { count: "exact" }).order("id").range(from, to)),
   ]);
 
   if (inventoryResult.error || prefsResult.error || ingredientsResult.error || recipesResult.error || recipeIngredientsResult.error) {
@@ -60,10 +60,20 @@ export async function getRecipeRecommendations(options: { ingredientIds?: number
     .filter((id) => Number.isSafeInteger(id) && id > 0 && Object.hasOwn(ingredient_names, id))
     .slice(0, 10);
   const selectedIdSet = new Set(selectedIds);
-  const recipeIngredientsById = new Map<number, { ingredient_id: number | null; is_optional: boolean }[]>();
+  const recipeIngredientsById = new Map<number, {
+    ingredient_id: number | null;
+    is_optional: boolean;
+    recipe_name: string | null;
+    is_unmatched_seasoning: boolean | null;
+  }[]>();
   for (const item of recipeIngredientsResult.data) {
     const rows = recipeIngredientsById.get(item.recipe_id) ?? [];
-    rows.push({ ingredient_id: item.ingredient_id, is_optional: item.is_optional });
+    rows.push({
+      ingredient_id: item.ingredient_id,
+      is_optional: item.is_optional,
+      recipe_name: item.recipe_name,
+      is_unmatched_seasoning: item.is_unmatched_seasoning,
+    });
     recipeIngredientsById.set(item.recipe_id, rows);
   }
 
@@ -97,11 +107,11 @@ export async function getRecipeRecommendations(options: { ingredientIds?: number
         ...result,
         title: recipe.title,
         image_url: recipe.image_url,
-        missing_ingredients: result.missing_ingredient_ids.map((ingredient_id) => {
+        missing_ingredients: [...result.missing_ingredient_ids.map((ingredient_id) => {
           const name = ingredient_names[ingredient_id];
           if (!name) throw new Error(`재료 ${ingredient_id}의 이름이 없다`);
           return { ingredient_id, name };
-        }),
+        }), ...result.missing_unmatched_names.map((name) => ({ ingredient_id: null, name }))],
         // 냉장고 재료와 사전을 같이 읽어서, 그 사이에 사전에 새로 들어온 재료는 이름이 없을 수 있다.
         // 카드의 그림에만 쓰는 값이라 그 재료만 빼고 추천은 그대로 보여 준다
         expiring_ingredients: result.uses_expiring_ids.flatMap((ingredient_id) => {
