@@ -2,68 +2,44 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createLoader } from "./load-module.mjs";
 
-// 추천 계산을 "냉장고와 비교"와 "절반 이상 조건"으로 나눴다 (#300). 나누기 전과 후의 추천 결과가 같은지 본다.
-// 점수 계산식을 일부러 바꿀 때는 아래 옛 함수와 비교하는 시험을 지우고, 그 PR에 이유를 적는다.
+// 점수식과 순위가 설계 문서 6-5와 같은지, 문서의 식만 짧게 옮긴 기준 계산과 견준다.
+// 점수식을 일부러 바꿀 때는 expectedOrder()도 문서에 맞게 고친다.
 const load = createLoader();
 const { groupRecipes, recommendRecipes } = load("lib/recipe-recommendation");
 const { getExpiryStatus } = load("lib/expiry");
 const TODAY = "2026-12-12";
 
-/** 나누기 전(develop fc37f58)의 recommendRecipes()를 그대로 옮긴 것. 이름이 없는 재료의 경고만 뺐다 */
-function recommendBeforeSplit(input, today) {
-  if (input.inventory.length === 0) return { recipes: [] };
-  const scoreSeasonings = new Set([...input.basic_seasoning_ids, ...(input.recipe_seasoning_ids ?? [])]);
-  const staples = new Set(input.staple_ids);
-  const excluded = new Set(input.excluded_ids);
-  const available = new Set();
-  const expiring = new Set();
-  for (const item of input.inventory) {
-    const status = getExpiryStatus(item.expires_at, today);
-    if (status === "expired") continue;
-    available.add(item.ingredient_id);
-    if (status === "expiring") expiring.add(item.ingredient_id);
+/** 문서의 식으로 구한 [레시피 번호, 순위] 목록 */
+function expectedOrder(input) {
+  const seasonings = new Set([...input.basic_seasoning_ids, ...input.recipe_seasoning_ids]);
+  const usable = input.inventory.filter(({ expires_at }) => getExpiryStatus(expires_at, TODAY) !== "expired");
+  const have = new Set(usable.map((row) => row.ingredient_id));
+  const soon = new Set(usable.filter(({ expires_at }) => getExpiryStatus(expires_at, TODAY) === "expiring").map((row) => row.ingredient_id));
+  const penalty = (count) => 0.1 * count / (count + 1);
+  const rows = [];
+  for (const { recipe_id, ingredients } of input.recipes) {
+    if (ingredients.some((row) => input.excluded_ids.includes(row.ingredient_id))) continue;
+    const counted = ingredients.filter((row) => !row.is_optional && !row.is_unmatched_seasoning && !seasonings.has(row.ingredient_id));
+    const keys = (role) => [...new Set(counted.filter((row) => (row.ingredient_role === "support") === (role === "support"))
+      .map((row) => row.ingredient_id ?? row.recipe_name))];
+    const core = keys("core");
+    const support = keys("support").filter((key) => !core.includes(key));
+    if (core.length === 0) continue;
+    const m = core.filter((key) => !have.has(key)).length;
+    const n = support.filter((key) => !have.has(key)).length;
+    const F = (core.length - m) / core.length;
+    const S = support.length > 0 ? 1 - n / support.length : 1;
+    if (m > 1 || F < 0.5) continue;
+    const Ef = core.some((key) => soon.has(key)) ? 1 : 0;
+    const Es = support.some((key) => soon.has(key)) ? 1 : 0;
+    const score = m === 0 ? 0.6 * S + 0.3 * Ef + 0.1 * Es - penalty(n)
+      : 0.55 * F + 0.05 * S + 0.3 * Math.max(Ef, Es) - penalty(m);
+    rows.push({ recipe_id, n, score: Math.round(score * 1e9) / 1e9, tier: m === 0 ? 1 : n <= 3 ? 2 : 3 });
   }
-  const recipes = [];
-  for (const recipe of input.recipes) {
-    const linkedIds = recipe.ingredients.map((ingredient) => ingredient.ingredient_id).filter((id) => id !== null);
-    if (linkedIds.some((id) => excluded.has(id))) continue;
-    const counted = recipe.ingredients.filter((ingredient) =>
-      ingredient.ingredient_id === null && !ingredient.is_optional && ingredient.is_unmatched_seasoning !== true);
-    const unmatched = [...new Set(counted.map((ingredient) => ingredient.recipe_name?.trim() || ingredient.raw_text?.trim()))];
-    if (unmatched.some((name) => !name)) continue;
-    const required = [...new Set(recipe.ingredients
-      .filter((ingredient) => !ingredient.is_optional && ingredient.ingredient_id !== null)
-      .map((ingredient) => ingredient.ingredient_id))];
-    const core = required.filter((id) => !scoreSeasonings.has(id));
-    if (core.length + unmatched.length === 0) continue;
-    const owned = core.filter((id) => available.has(id));
-    const coverage = owned.length / (core.length + unmatched.length);
-    if (coverage < 0.5) continue;
-    const missingCore = core.filter((id) => !available.has(id));
-    const missingSeasonings = required.filter((id) =>
-      scoreSeasonings.has(id) && id !== input.water_ingredient_id && !staples.has(id) && !available.has(id));
-    const missing_ingredient_ids = [...missingCore, ...missingSeasonings];
-    const uses_expiring_ids = owned.filter((id) => expiring.has(id));
-    const missingCount = missingCore.length + unmatched.length;
-    const missingPenalty = 0.1 * missingCount / (missingCount + 1);
-    const score = coverage * 0.6 + (uses_expiring_ids.length > 0 ? 0.3 : 0) - missingPenalty;
-    if (missing_ingredient_ids.some((id) => !input.ingredient_names[id])) continue;
-    const missingNames = [...missingCore.map((id) => input.ingredient_names[id]), ...unmatched];
-    const names = missingNames.length > 0 ? `(${missingNames.join(", ")})` : "";
-    recipes.push({
-      recipe_id: recipe.recipe_id,
-      score: Math.round(score * 100) / 100,
-      coverage: Math.round(coverage * 100) / 100,
-      missing_ingredient_ids,
-      missing_unmatched_names: unmatched,
-      uses_expiring_ids,
-      reason: `임박 재료 ${uses_expiring_ids.length}개 활용 · 부족 재료 ${missingCount}개${names}`,
-    });
-  }
-  const countCoreMissing = (recipe) => recipe.missing_ingredient_ids.filter((id) => !scoreSeasonings.has(id)).length
-    + recipe.missing_unmatched_names.length;
-  recipes.sort((a, b) => b.score - a.score || countCoreMissing(a) - countCoreMissing(b) || a.recipe_id - b.recipe_id);
-  return { recipes };
+  rows.sort((a, b) => a.tier - b.tier
+    || (a.tier === 3 ? a.n - b.n || b.score - a.score : b.score - a.score || a.n - b.n)
+    || a.recipe_id - b.recipe_id);
+  return rows.map(({ recipe_id, tier, score }) => [recipe_id, tier, Math.round(score * 100) / 100]);
 }
 
 // 씨앗이 같으면 늘 같은 값이 나오는 난수 (mulberry32). 실패하면 같은 번호로 다시 볼 수 있다
@@ -102,31 +78,30 @@ function randomInput(seed) {
       ingredients: Array.from({ length: int(10) }, () => ({
         ingredient_id: random() < 0.1 ? null : allIds[int(allIds.length)],
         is_optional: random() < 0.15,
-        // 미연결 재료: 이름이 같은 줄, 이름이 비어 원문을 쓰는 줄, 둘 다 빈 줄, 계산에서 빼는 양념이 섞인다
-        recipe_name: random() < 0.8 ? `미연결${int(5)}` : null,
-        raw_text: random() < 0.9 ? `원문${int(5)} 10g` : "",
+        ingredient_role: random() < 0.6 ? "support" : random() < 0.9 ? "core" : null,
+        // 미연결 재료: 이름이 같은 줄과 계산에서 빼는 양념이 섞인다
+        recipe_name: `미연결${int(5)}`,
         is_unmatched_seasoning: random() < 0.3 ? true : null,
       })).map((row) => (
         // 이 표시는 미연결 재료에만 있다 (DB가 막는다). 직접 추가한 재료와 이어진 경우는 나눈 뒤에 생겨서 여기서 비교하지 않는다 (#303)
         row.ingredient_id === null ? row : { ...row, is_unmatched_seasoning: null })),
     })),
-    // 이름이 빠진 재료가 가끔 있다
-    ingredient_names: Object.fromEntries(pick(allIds, 0.98).map((id) => [id, `재료${id}`])),
+    ingredient_names: Object.fromEntries(allIds.map((id) => [id, `재료${id}`])),
   };
 }
 
-test("계산을 나누기 전과 후의 추천 결과가 같다", (t) => {
-  t.mock.method(console, "warn", () => {});
-  let recommended = 0;
+test("추천 순위와 점수가 설계 문서의 식과 같다", () => {
+  const tiers = { 1: 0, 2: 0, 3: 0 };
   for (let seed = 1; seed <= 300; seed += 1) {
     const input = randomInput(seed);
-    const before = recommendBeforeSplit(input, TODAY);
-    assert.deepEqual(recommendRecipes(input, TODAY), before, `씨앗 ${seed}`);
-    assert.deepEqual(groupRecipes(input, TODAY).recommended, before.recipes, `씨앗 ${seed}의 첫 묶음`);
-    recommended += before.recipes.length;
+    const { recommended } = groupRecipes(input, TODAY);
+    const expected = input.inventory.length === 0 ? [] : expectedOrder(input);
+    assert.deepEqual(recommended.map(({ recipe_id, tier, score }) => [recipe_id, tier, score]), expected, `씨앗 ${seed}`);
+    assert.deepEqual(recommendRecipes(input, TODAY).recipes, recommended, `씨앗 ${seed}의 추천`);
+    for (const { tier } of recommended) tiers[tier] += 1;
   }
-  // 빈 결과끼리 비교하고 지나가지 않았는지 본다
-  assert.ok(recommended > 1000);
+  // 빈 결과끼리 비교하고 지나가지 않았는지, 세 순위가 모두 나왔는지 본다
+  assert.ok(Object.values(tiers).every((count) => count > 50), JSON.stringify(tiers));
 });
 
 const item = (ingredient_id, expires_at = null) => ({ ingredient_id, quantity: 1, unit: "개", expires_at });
@@ -141,7 +116,7 @@ const input = (overrides) => ({
 });
 const ids = (recipes) => recipes.map((item) => item.recipe_id);
 
-test("절반 미만 보유 레시피는 부족한 재료가 적은 순서로 따로 모은다", () => {
+test("추천 조건을 통과하지 못한 레시피는 부족한 재료가 적은 순서로 따로 모은다", () => {
   const grouped = groupRecipes(input({
     recipes: [
       recipe(1, [1, 2, 3, 4, 5]),

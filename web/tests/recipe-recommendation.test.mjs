@@ -22,7 +22,7 @@ function loadTs(relativePath) {
   return mod.exports;
 }
 
-const { recommendRecipes } = loadTs("lib/recipe-recommendation");
+const { groupRecipes, recommendRecipes, splitByTier } = loadTs("lib/recipe-recommendation");
 const TODAY = "2026-12-12";
 const item = (ingredient_id, expires_at = null) => ({ ingredient_id, quantity: 1, unit: "개", expires_at });
 const recipe = (recipe_id, ids, optional = []) => ({
@@ -47,7 +47,7 @@ test("대체 그룹은 하나만 보유해도 충족하고 없으면 부족 조�
   const missing = recommendRecipes(input({ ...data, inventory: [item(1)] }), TODAY).recipes[0];
   assert.equal(missing.coverage, 0.5);
   assert.deepEqual(missing.missing_alternative_names, ["새송이버섯 또는 표고버섯"]);
-  assert.equal(missing.reason, "임박 재료 0개 활용 · 부족 재료 1개(새송이버섯 또는 표고버섯)");
+  assert.equal(missing.reason, "임박 재료 0개 활용 · 필수 재료 1개 부족(새송이버섯 또는 표고버섯) · 보조 재료 0개 부족");
   const owned = recommendRecipes(input({ ...data, inventory: [item(1), item(3)] }), TODAY).recipes[0];
   assert.equal(owned.coverage, 1);
   assert.deepEqual(owned.missing_ingredient_ids, []);
@@ -79,7 +79,7 @@ test("모듬 재료는 그룹에서 필요한 종류 수만큼 보유해야 충�
   const one = recommendRecipes(input({ ...data, inventory: [item(1), item(3)] }), TODAY).recipes[0];
   assert.equal(one.coverage, 0.67);
   assert.deepEqual(one.missing_alternative_names, ["버섯·연근·브로콜리 중 2개"]);
-  assert.match(one.reason, /부족 재료 1개/);
+  assert.match(one.reason, /필수 재료 1개 부족/);
   const two = recommendRecipes(input({ ...data, inventory: [item(1), item(3), item(4)] }), TODAY).recipes[0];
   assert.equal(two.coverage, 1);
   assert.deepEqual(two.missing_alternative_names, undefined);
@@ -101,7 +101,7 @@ test("제외 재료는 모듬 그룹의 보유 수와 부족 후보·임박 가�
   assert.equal(result.coverage, 0.67);
   assert.deepEqual(result.missing_alternative_names, ["전복·소라 중 2개"]);
   assert.deepEqual(result.uses_expiring_ids, []);
-  assert.match(result.reason, /부족 재료 1개/);
+  assert.match(result.reason, /필수 재료 1개 부족/);
 });
 
 test("제외 재료와 절반 미만 보유 레시피를 거른다", () => {
@@ -119,7 +119,7 @@ test("임박 재료가 점수를 올리고 양념은 부족 목록에만 들어�
   assert.deepEqual(result.recipes.map((r) => r.recipe_id), [2, 9]);
   assert.deepEqual(result.recipes[0].missing_ingredient_ids, [3, 40]);
   assert.deepEqual(result.recipes[0].uses_expiring_ids, [2]);
-  assert.equal(result.recipes[0].reason, "임박 재료 1개 활용 · 부족 재료 1개(양파)");
+  assert.equal(result.recipes[0].reason, "임박 재료 1개 활용 · 필수 재료 1개 부족(양파) · 보조 재료 0개 부족");
   assert.equal(result.recipes[0].coverage, 0.5);
 });
 
@@ -144,7 +144,7 @@ test("미연결 필수 재료는 부족으로 세고 미연결 양념은 계산�
   assert.deepEqual(result.recipes[0].missing_unmatched_names, []);
   assert.equal(result.recipes[1].coverage, 0.67);
   assert.deepEqual(result.recipes[1].missing_unmatched_names, ["더덕"]);
-  assert.match(result.recipes[1].reason, /부족 재료 1개\(더덕\)/);
+  assert.match(result.recipes[1].reason, /필수 재료 1개 부족\(더덕\)/);
 });
 
 test("계산에서 빼는 양념은 직접 추가한 재료와 이어져도 세지 않는다 (#303)", () => {
@@ -209,15 +209,17 @@ test("실제 섭산삼 재료에서 꿀과 찹쌀가루가 있으면 더덕을 �
     is_optional: row.is_optional,
     is_unmatched_seasoning: row.ingredient_name === "가루녹차",
   }));
-  const result = recommendRecipes(input({
+  const grouped = groupRecipes(input({
     inventory: [item(1), item(2)],
     basic_seasoning_ids: [40, 41, 42, 43],
     staple_ids: [40, 41, 42],
     recipes: [{ recipe_id: 992, ingredients }],
   }), TODAY);
-  assert.equal(result.recipes.length, 1);
-  assert.equal(result.recipes[0].coverage, 0.5);
-  assert.ok(result.recipes[0].missing_unmatched_names.includes("더덕"));
+  // 절반을 가졌지만 부족한 필수 재료가 둘이라 추천은 아니다
+  assert.deepEqual(grouped.recommended, []);
+  assert.equal(grouped.needs_more[0].coverage, 0.5);
+  assert.equal(grouped.needs_more[0].missing_core_count, 2);
+  assert.ok(grouped.needs_more[0].missing_unmatched_names.includes("더덕"));
 });
 
 test("임박 재료가 여럿이어도 가점은 한 번만 준다", () => {
@@ -236,7 +238,7 @@ test("체크하지 않았어도 냉장고에 있는 기본 양념은 부족 목�
     recipes: [recipe(1, [1, 40, 41, 43])],
   }), TODAY);
   assert.deepEqual(result.recipes[0].missing_ingredient_ids, [41]);
-  assert.equal(result.recipes[0].reason, "임박 재료 0개 활용 · 부족 재료 0개");
+  assert.equal(result.recipes[0].reason, "임박 재료 0개 활용 · 필수 재료 0개 부족 · 보조 재료 0개 부족");
 });
 
 test("레시피 양념은 보유 비율과 부족 개수에서 빼고 부족 목록에는 남긴다", () => {
@@ -248,7 +250,7 @@ test("레시피 양념은 보유 비율과 부족 개수에서 빼고 부족 목
   }), TODAY);
   assert.equal(result.recipes[0].coverage, 1);
   assert.equal(result.recipes[0].score, 0.6);
-  assert.equal(result.recipes[0].reason, "임박 재료 0개 활용 · 부족 재료 0개");
+  assert.equal(result.recipes[0].reason, "임박 재료 0개 활용 · 필수 재료 0개 부족 · 보조 재료 0개 부족");
   assert.deepEqual(result.recipes[0].missing_ingredient_ids, [44]);
 });
 
@@ -261,23 +263,110 @@ test("빈 냉장고, 지난 재료, 필수 재료 0개를 처리한다", () => {
   assert.deepEqual(result, { recipes: [] });
 });
 
-test("같은 점수에서는 부족 재료 수, 그다음 레시피 번호로 정렬한다", () => {
+const roles = (recipe_id, core, support = []) => ({
+  recipe_id,
+  ingredients: [
+    ...core.map((ingredient_id) => ({ ingredient_id, is_optional: false, ingredient_role: "core" })),
+    ...support.map((ingredient_id) => ({ ingredient_id, is_optional: false, ingredient_role: "support" })),
+  ],
+});
+const manyNames = Object.fromEntries(Array.from({ length: 39 }, (_, index) => [index + 1, `재료${index + 1}`]));
+
+test("같은 점수에서는 레시피 번호로 정렬한다", () => {
   const result = recommendRecipes(input({
-    inventory: [item(1), item(2, "2026-12-14"), item(6), item(7), item(8)],
-    ingredient_names: { 3: "양파", 4: "두부", 5: "감자" },
-    recipes: [recipe(8, [1, 2, 3, 4, 5, 6, 7, 8]), recipe(5, [1, 2, 3, 4, 5, 6, 7, 8]), recipe(4, [1])],
+    ingredient_names: manyNames, inventory: [item(1)],
+    recipes: [roles(8, [1, 2]), roles(5, [1, 3]), roles(4, [1])],
   }), TODAY);
-  assert.deepEqual(result.recipes.map((r) => r.score), [0.6, 0.6, 0.6]);
   assert.deepEqual(result.recipes.map((r) => r.recipe_id), [4, 5, 8]);
 });
 
-test("같은 가진 비율에서는 부족 재료가 더 많아도 임박 재료를 쓰는 레시피가 앞선다", () => {
+test("필수 재료를 다 가진 레시피는 점수가 낮아도 하나 부족한 레시피보다 앞선다", () => {
   const result = recommendRecipes(input({
-    inventory: [item(1, "2026-12-14"), item(2), item(3), item(4), item(5)],
-    ingredient_names: Object.fromEntries(Array.from({ length: 10 }, (_, index) => [index + 1, `재료${index + 1}`])),
-    recipes: [recipe(2, [2, 6]), recipe(10, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])],
+    ingredient_names: manyNames, inventory: [item(1), item(2, "2026-12-14")],
+    recipes: [roles(1, [2, 3]), roles(2, [1], [5, 6, 7])],
   }), TODAY);
-  assert.deepEqual(result.recipes.map((r) => r.recipe_id), [10, 2]);
+  assert.deepEqual(result.recipes.map((r) => [r.recipe_id, r.tier]), [[2, 1], [1, 2]]);
+  assert.ok(result.recipes[0].score < result.recipes[1].score);
+});
+
+test("1순위 점수는 보조 재료 비율, 임박 필수·보조, 부족한 보조 재료로 매긴다", () => {
+  const run = (inventory, recipe) => recommendRecipes(input({ ingredient_names: manyNames, inventory, recipes: [recipe] }), TODAY).recipes[0];
+  const soon = "2026-12-14";
+  // 0.6 × 1/2 + 0.3 + 0.1 - 0.1 × 1/2
+  assert.equal(run([item(1, soon), item(2, soon)], roles(1, [1], [2, 3])).score, 0.65);
+  // 임박 보조만: 0.6 × 1/2 + 0.1 - 0.05
+  const support = run([item(1), item(2, soon)], roles(1, [1], [2, 3]));
+  assert.equal(support.score, 0.35);
+  assert.deepEqual(support.uses_expiring_ids, [2]);
+  assert.deepEqual([support.missing_core_count, support.missing_support_count, support.missing_support_ids], [0, 1, [3]]);
+  assert.equal(support.reason, "임박 재료 1개 활용 · 필수 재료 0개 부족 · 보조 재료 1개 부족(재료3)");
+  // 보조 재료가 없는 레시피는 모두 가진 것으로 본다
+  assert.equal(run([item(1)], roles(1, [1])).score, 0.6);
+});
+
+test("2순위 점수는 필수·보조 재료 비율과 임박 재료로 매긴다", () => {
+  const run = (inventory, recipe) => recommendRecipes(input({ ingredient_names: manyNames, inventory, recipes: [recipe] }), TODAY).recipes[0];
+  // 0.55 × 3/4 + 0.05 × 0 - 0.05
+  const plain = run([item(1), item(2), item(3)], roles(1, [1, 2, 3, 4], [5]));
+  assert.deepEqual([plain.tier, plain.score, plain.coverage], [2, 0.36, 0.75]);
+  // 0.55 × 2/3 + 0.05 × 1 + 0.3 - 0.05. 임박 재료가 보조여도 가점은 같다
+  assert.equal(run([item(1), item(2), item(5, "2026-12-14")], roles(1, [1, 2, 3], [5])).score, 0.67);
+});
+
+test("필수 재료가 둘 이상 부족하거나 하나뿐인데 없으면 추천하지 않는다", () => {
+  const grouped = groupRecipes(input({
+    ingredient_names: manyNames, inventory: [item(1), item(2), item(3), item(4)],
+    recipes: [roles(1, [1, 2, 3, 4, 5, 6]), roles(2, [5], [1, 2]), roles(3, [], [1])],
+  }), TODAY);
+  assert.deepEqual(grouped.recommended, []);
+  assert.deepEqual(grouped.needs_more.map((r) => [r.recipe_id, r.tier]), [[2, null], [1, null]]);
+});
+
+test("보조 재료가 4개 이상 부족하면 추가 후보로 두고 부족한 수가 적은 순서로 놓는다", () => {
+  const result = recommendRecipes(input({
+    ingredient_names: manyNames, inventory: [item(1), item(2, "2026-12-14")],
+    recipes: [
+      roles(1, [2, 3], [10, 11, 12, 13, 14]), // 점수는 높지만 5개 부족
+      roles(2, [1, 3], [10, 11, 12, 13]),
+      roles(3, [2, 3], [10, 11, 12, 13]),
+      roles(4, [1, 3], [10, 11, 12]),
+    ],
+  }), TODAY);
+  assert.deepEqual(result.recipes.map((r) => [r.recipe_id, r.tier]), [[4, 2], [3, 3], [2, 3], [1, 3]]);
+});
+
+test("역할을 아직 판정하지 않은 재료는 필수로 세고, 양념은 역할과 상관없이 세지 않는다", () => {
+  const result = recommendRecipes(input({
+    ingredient_names: { ...manyNames, 40: "참기름" }, inventory: [item(1)],
+    recipes: [{ recipe_id: 1, ingredients: [
+      { ingredient_id: 1, is_optional: false, ingredient_role: "core" },
+      { ingredient_id: 2, is_optional: false, ingredient_role: null },
+      { ingredient_id: 40, is_optional: false, ingredient_role: "support" },
+      { ingredient_id: null, recipe_name: "더덕", is_optional: false, ingredient_role: "support" },
+      // 같은 재료가 필수에도 있으면 보조로 또 세지 않는다
+      { ingredient_id: 1, is_optional: false, ingredient_role: "support" },
+    ] }],
+  }), TODAY).recipes[0];
+  assert.deepEqual([result.missing_core_count, result.missing_support_count], [1, 1]);
+  assert.deepEqual(result.missing_ingredient_ids, [2, 40]);
+  assert.deepEqual(result.missing_unmatched_names, ["더덕"]);
+  assert.deepEqual(result.missing_support_names, ["더덕"]);
+});
+
+test("1순위 개수에 따라 둘째 영역을 펼치거나 접고, 5개가 안 되면 추가 후보로 채운다", () => {
+  const list = (ready, few, extra) => [
+    ...Array(ready).fill({ tier: 1 }), ...Array(few).fill({ tier: 2 }), ...Array(extra).fill({ tier: 3 }),
+  ];
+  // [1순위, 2순위 우선, 추가 후보] → [처음에 보이는 수, 전체]
+  for (const [counts, first, total] of [
+    [[0, 2, 10], 5, 12], [[1, 3, 15], 5, 19], [[2, 8, 20], 10, 30], [[4, 10, 25], 14, 39], [[7, 15, 30], 7, 52],
+    [[0, 0, 2], 2, 2], [[5, 0, 9], 5, 14], [[3, 0, 0], 3, 3],
+  ]) {
+    const { ready, one_missing, initial_count } = splitByTier(list(...counts));
+    assert.equal(ready.length + initial_count, first, `${counts}`);
+    assert.equal(ready.length + one_missing.length, total, `${counts}`);
+  }
+  assert.equal(splitByTier(list(7, 15, 30)).priority_count, 15);
 });
 
 test("부족한 재료의 이름이 없는 레시피만 건너뛰고 나머지는 추천한다", (t) => {
@@ -306,9 +395,10 @@ test("설계 문서 6-5의 입력 예시와 출력 예시가 일치한다", () =
     ingredient_names: { 1: "달걀", 12: "대파", 43: "물" },
   }, TODAY);
   assert.deepEqual(result, { recipes: [{
-    recipe_id: 3, score: 0.65, coverage: 0.67,
-    missing_ingredient_ids: [12], missing_unmatched_names: [], uses_expiring_ids: [5],
-    reason: "임박 재료 1개 활용 · 부족 재료 1개(대파)",
+    recipe_id: 3, tier: 2, score: 0.67, coverage: 0.67, missing_core_count: 1, missing_support_count: 0,
+    missing_ingredient_ids: [12], missing_unmatched_names: [], missing_support_ids: [], missing_support_names: [],
+    uses_expiring_ids: [5],
+    reason: "임박 재료 1개 활용 · 필수 재료 1개 부족(대파) · 보조 재료 0개 부족",
   }] });
 });
 

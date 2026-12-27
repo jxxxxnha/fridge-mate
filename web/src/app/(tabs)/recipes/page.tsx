@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import { cn } from "cn";
+import type { RecipeEntry } from "@/lib/event-log";
 import { GalleryVertical } from "lucide-react";
 import { RetryButton } from "@/components/retry-button";
 import { buttonVariants } from "@/components/ui/button";
@@ -14,11 +15,12 @@ import {
   type DisplayRecipe,
   type DisplayRecommendationResult,
 } from "@/lib/recipe-recommendation-data";
+import { splitByTier } from "@/lib/recipe-recommendation";
 import { recipeSearchQuery } from "@/lib/recipe-search";
 import { pickTrending } from "@/lib/recipe-social";
 import { notificationIdFromParams, recipesFilterPath, recipesFromParam, recipesPath } from "@/lib/recipes-path";
 import { NotificationClickLog } from "./notification-click-log";
-import { RecipeCard, RecipeCardSkeleton } from "./recipe-card";
+import { RecipeCardSkeleton } from "./recipe-card";
 import { RecipeGroup } from "./recipe-group";
 import { RecipeSearch, RecipeSearchFallback } from "./recipe-search";
 import { SourceFilter } from "./source-filter";
@@ -149,43 +151,44 @@ async function Recipes({ searchParams }: { searchParams: RecipesSearchParams }) 
   // SNS 목록에서는 같은 카드가 바로 아래에 또 나오므로 두지 않는다. 카드의 `인기` 표시로 구분한다
   const trending = source ? [] : pickTrending(result.recipes);
   const trendingGroup = trending.length > 0 && <RecipeGroup title="요즘 인기" recipes={trending} entry={entry} />;
-  // 재료 상세에서 열었을 때만 두 묶음으로 나눈다. 레시피가 없는 묶음은 제목도 두지 않는다
-  if (result.needs_more_recipes) {
-    return (
-      <>
-        {filterHeader}
-        {sourceFilter}
-        {trendingGroup}
-        {result.recipes.length > 0 && <RecipeGroup title="추천 레시피" recipes={result.recipes} entry={entry} />}
-        {needsMore.length > 0 && (
-          <RecipeGroup
-            title="재료가 더 필요한 레시피"
-            recipes={needsMore}
-            entry={entry}
-            pageSize={GROUP_PAGE_SIZE}
-          />
-        )}
-      </>
-    );
-  }
-
-  // 서버가 추천 순서대로 주므로 그대로 그린다. 요즘 인기가 위에 있을 때만 이름을 붙여 나눈다
+  // 재료가 더 필요한 레시피는 재료 상세에서 열었을 때만 있다
   return (
     <>
       {clickLog}
       {filterHeader}
       {sourceFilter}
       {trendingGroup}
-      {trendingGroup ? (
-        <RecipeGroup title="추천 레시피" recipes={result.recipes} entry={entry} />
-      ) : (
-        <ul className="flex flex-col gap-2.5 px-5 pt-1 pb-5">
-          {result.recipes.map((recipe) => (
-            <li key={recipe.recipe_id}>
-              <RecipeCard recipe={recipe} entry={entry} />
-            </li>
-          ))}
-        </ul>
+      {result.recipes.length > 0 && <RecommendedGroups recipes={result.recipes} entry={entry} />}
+      {needsMore.length > 0 && (
+        <RecipeGroup
+          id="needs-more"
+          title="재료가 더 필요한 레시피"
+          recipes={needsMore}
+          entry={entry}
+          pageSize={GROUP_PAGE_SIZE}
+        />
+      )}
+    </>
+  );
+}
+
+// 추천 레시피의 두 영역 (설계 문서 6-5). 서버가 준 순서 그대로 나누기만 한다.
+// 첫 영역은 모두 보여 주고, 비어 있으면 없다고 알린다. 둘째 영역은 첫 영역이 5개 이상이면 접어 둔다
+function RecommendedGroups({ recipes, entry }: { recipes: DisplayRecipe[]; entry: RecipeEntry }) {
+  const { ready, one_missing, initial_count, priority_count } = splitByTier(recipes);
+  return (
+    <>
+      <RecipeGroup title="필수 재료를 모두 보유한 레시피" recipes={ready} entry={entry} />
+      {one_missing.length > 0 && (
+        <RecipeGroup
+          id="one-missing"
+          title="필수 재료 하나가 부족한 레시피"
+          recipes={one_missing}
+          entry={entry}
+          pageSize={GROUP_PAGE_SIZE}
+          initialCount={initial_count}
+          firstCount={priority_count || GROUP_PAGE_SIZE}
+        />
       )}
     </>
   );
