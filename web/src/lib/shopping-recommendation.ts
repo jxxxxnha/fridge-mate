@@ -6,6 +6,18 @@ import model from "@/lib/shopping-model.json";
 
 type Ingredient = { id: number; name: string; owner_id: string | null; category: string };
 export type ShoppingItem = { ingredient_id: number; name: string; added_recipes: number };
+export type ShoppingStock = RecommendationInput["inventory"][number] & {
+  ingredients: Omit<Ingredient, "id"> & { is_basic_seasoning: boolean; is_always_available: boolean };
+};
+
+const modelNames = new Set(model.names);
+
+/** 목록에서 이미 읽은 정보만으로 모델에 들어갈 재료가 있는지 확인한다. */
+export function hasShoppingInput(inventory: readonly ShoppingStock[], today: string) {
+  return inventory.some(({ ingredients: item, expires_at }) =>
+    item.owner_id === null && item.category !== "sauce" && !item.is_basic_seasoning && !item.is_always_available
+    && modelNames.has(item.name) && getExpiryStatus(expires_at, today) !== "expired");
+}
 
 // scripts/shopping_model.py가 행 우선으로 저장한 float32. 서버 모듈을 읽을 때 한 번만 푼다.
 function decode(encoded: string) {
@@ -74,8 +86,9 @@ export function recommendShopping(
 
   const scores = score(indices);
   const candidates = ids.flatMap((id, i) =>
-    id !== undefined && !blocked.has(id) ? [{ id, score: scores[i] }] : []);
-  const top = candidates.sort((a, b) => b.score - a.score).slice(0, 5);
+    id !== undefined && !blocked.has(id) ? [{ id, index: i, score: scores[i] }] : []);
+  // Python의 top_five와 동일하게 동점은 모델에 저장된 순서를 따른다.
+  const top = candidates.sort((a, b) => b.score - a.score || a.index - b.index).slice(0, 5);
   const before = groupRecipes(input, today).recommended.length;
   return top.map(({ id }) => {
     // 수량과 단위는 추천 기준에 영향을 주지 않는다. 구매는 항상 원래 재고에서 한 품목씩 가정한다.
