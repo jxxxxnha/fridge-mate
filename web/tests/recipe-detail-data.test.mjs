@@ -147,6 +147,27 @@ test("단위를 바꿀 수 없는 재료는 전부 쓰거나 안 쓴 것으로�
   }]);
 });
 
+test("수량이 없는 재료는 보유로 보고 보유량은 적지 않는다", async () => {
+  const detail = await detailWith([stock(2, null, "g")]);
+  const onionRow = detail.have.find((item) => item.name === "양파");
+  assert.equal(onionRow.state, "present");
+  assert.equal(onionRow.held, null);
+  assert.equal(detail.missing.some((item) => item.name === "양파"), false);
+  assert.deepEqual(detail.cookingIngredients, [{
+    ingredientId: 2, name: "양파", mode: "all", recipeAmount: "½개", heldAmount: null, stockCount: 1,
+  }]);
+});
+
+test("수량이 있는 줄과 없는 줄이 같이 있으면 있는 줄만 더하고 전부 쓰거나 안 쓴 것으로만 넘긴다", async () => {
+  // 있는 줄만 보면 부족하지만(필요 100g) 없는 줄에 얼마나 있는지 몰라서 부족하다고 하지 않는다
+  const detail = await detailWith([stock(2, 50, "g"), stock(2, null, "g")]);
+  const onionRow = detail.have.find((item) => item.name === "양파");
+  assert.equal(onionRow.state, "present");
+  assert.equal(onionRow.held, null);
+  const [item] = detail.cookingIngredients;
+  assert.deepEqual([item.mode, item.heldAmount, item.stockCount], ["all", "50g", 2]);
+});
+
 test("양념은 사용량에 넣지 않고 있다는 것만 알린다", async () => {
   const soy = { id: 9, name: "진간장", category: "sauce", is_basic_seasoning: false, ingredient_unit_conversions: [] };
   const rows = [row(1, soy, 1, "큰술")];

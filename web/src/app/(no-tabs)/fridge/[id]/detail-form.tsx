@@ -82,7 +82,7 @@ export function DetailForm({
   /** 한국 기준 오늘 (YYYY-MM-DD) */
   today: string;
   action: (prev: UpdateState, formData: FormData) => Promise<UpdateState>;
-  current: InventoryEditCurrent & { quantity: number; unit: string };
+  current: InventoryEditCurrent & { quantity: number | null; unit: string };
   shelfLife: ShelfLife;
   /** 먼저 보여 줄 흔한 단위 (suggestedUnits). [기타]를 누르면 단위 목록 전체가 나온다 */
   units: readonly Unit[];
@@ -108,7 +108,7 @@ export function DetailForm({
   // 저장이든 처리든 서버를 기다리는 동안은 칸과 버튼을 모두 잠근다
   const pending = saving || finishing;
 
-  const [quantity, setQuantity] = useState(formatReviewQuantity(current.quantity));
+  const [quantity, setQuantity] = useState(current.quantity === null ? "" : formatReviewQuantity(current.quantity));
   const [unit, setUnit] = useState(current.unit);
   // 사용자가 마지막으로 친 수량과 그때의 단위. 단위를 바꾸면 늘 이 값에서 계산한다 (changeQuantityUnit)
   const [typed, setTyped] = useState({ quantity, unit });

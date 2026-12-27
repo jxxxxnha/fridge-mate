@@ -176,7 +176,7 @@ export type Database = {
           id: number
           ingredient_id: number
           purchased_at: string | null
-          quantity: number
+          quantity: number | null
           recognition_item_id: number | null
           source: string
           status: string
@@ -194,7 +194,7 @@ export type Database = {
           id?: never
           ingredient_id: number
           purchased_at?: string | null
-          quantity: number
+          quantity?: number | null
           recognition_item_id?: number | null
           source: string
           status?: string
@@ -211,7 +211,7 @@ export type Database = {
           id?: never
           ingredient_id?: number
           purchased_at?: string | null
-          quantity?: number
+          quantity?: number | null
           recognition_item_id?: number | null
           source?: string
           status?: string

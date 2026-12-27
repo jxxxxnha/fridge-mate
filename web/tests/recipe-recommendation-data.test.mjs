@@ -98,6 +98,19 @@ test("추천 제외 레시피만 빼고 나머지 순서를 유지한다", async
   assert.deepEqual(result.recipes.map((recipe) => recipe.recipe_id), [10, 12]);
 });
 
+test("재고의 수량이 없어도 추천 결과는 수량이 있을 때와 같다", async () => {
+  const resultWith = async (quantity) => {
+    const client = clientFor("a", [{ ...inventory("a"), quantity }]);
+    const { getRecipeRecommendations } = loadModule("lib/recipe-recommendation-data", {
+      "@/lib/supabase/server": { createClient: async () => client },
+    });
+    return getRecipeRecommendations();
+  };
+  const unknown = await resultWith(null);
+  assert.deepEqual(unknown.recipes.map((recipe) => recipe.recipe_id), [10]);
+  assert.deepEqual(unknown, await resultWith(1));
+});
+
 test("미연결 재료 이름을 카드의 부족 재료에 전달한다", async () => {
   const client = clientFor("a", [inventory("a")], {
     recipe_ingredients: [

@@ -56,7 +56,7 @@ function CookingConfirmationForm({ recipeId, ingredients, hasSeasoning, onSaved,
   const pendingBodyRef = useRef<string | null>(null);
   const [uncertain, setUncertain] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** 재료별 사용량. 단위를 바꿀 수 없는 재료는 전부 쓰면 1, 안 쓰면 0이다 */
+  /** 재료별 사용량. 단위를 바꿀 수 없거나 수량이 없는 재료는 전부 쓰면 1, 안 쓰면 0이다 */
   const [usage, setUsage] = useState<Record<number, number>>(() =>
     Object.fromEntries(ingredients.map((item) => [item.ingredientId, item.mode === "quantity" ? defaultUsage(item) : 0])),
   );
@@ -168,7 +168,7 @@ function CookingConfirmationForm({ recipeId, ingredients, hasSeasoning, onSaved,
                         {item.recipeAmount && (
                           <span className="text-xs text-ink-sub tabular-nums">레시피 기준 {item.recipeAmount}</span>
                         )}
-                        {item.mode === "all" && (
+                        {item.mode === "all" && item.heldAmount && (
                           <span className="text-xs text-ink-sub tabular-nums">보유 {item.heldAmount}</span>
                         )}
                       </span>
