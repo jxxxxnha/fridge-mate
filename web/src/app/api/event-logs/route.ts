@@ -2,7 +2,7 @@ import { isFlowId, isUuid, recordEvent, type EventLog, type RecipeEntry } from "
 
 type ObjectValue = Record<string, unknown>
 const SOURCES = ["receipt", "photo", "manual"]
-const RECIPE_ENTRIES: RecipeEntry[] = ["recommend", "notification"]
+const RECIPE_ENTRIES: RecipeEntry[] = ["recommend", "notification", "ingredient"]
 
 function object(value: unknown): value is ObjectValue {
   return typeof value === "object" && value !== null && !Array.isArray(value)

@@ -37,6 +37,17 @@ test("알림 번호는 알림 출처와 함께만 붙이고, 만든 주소에도
   assert.equal(withNotificationId("/recipes", nid), `/recipes?nid=${nid}`);
 });
 
+test("재료 상세에서 연 목록은 출처를 붙이고 알림 번호는 붙이지 않는다", () => {
+  const { recipesFromParam, recipesPath } = load("recipes-path");
+  const nid = "00000000-0000-4000-8000-000000000001";
+  assert.equal(recipesPath({ ingredientIds: [69], from: "ingredient" }), "/recipes?ingredients=69&from=ingredient");
+  assert.equal(recipesPath({ ingredientIds: [69], from: "ingredient", notificationId: nid }),
+    "/recipes?ingredients=69&from=ingredient");
+  assert.equal(recipesFromParam("ingredient"), "ingredient");
+  assert.equal(recipesFromParam("notification"), "notification");
+  for (const from of [undefined, "", "sns", ["ingredient", "ingredient"]]) assert.equal(recipesFromParam(from), undefined);
+});
+
 test("추천 목록 주소에서 알림 번호는 알림에서 왔고 모양이 맞을 때만 읽는다", () => {
   const { notificationIdFromParams } = load("recipes-path");
   const nid = "00000000-0000-4000-8000-000000000001";
