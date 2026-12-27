@@ -55,6 +55,7 @@ export async function saveIngredientPrefs(stapleIds: unknown, excludedIds: unkno
   revalidatePath("/onboarding");
   revalidatePath("/discover");
   revalidatePath("/recipes");
+  revalidatePath("/fridge/list");
   revalidatePath("/home");
   revalidatePath("/recipes/[id]", "page");
   revalidatePath("/my");
