@@ -10,12 +10,15 @@ import { useOncePerVisit } from "@/lib/use-once-per-visit";
 export function RecipeLink({
   recipeId,
   entry,
+  onNavigate,
   className,
   children,
 }: {
   recipeId: number;
   /** 누른 목록을 연 곳 */
   entry: RecipeEntry;
+  /** 이 화면을 떠나 상세로 갈 때 부른다. 새 탭으로 열 때는 부르지 않는다 */
+  onNavigate?: () => void;
   className: string;
   children: ReactNode;
 }) {
@@ -26,6 +29,7 @@ export function RecipeLink({
       onClick={() => {
         if (once()) void sendEvent({ event_name: "recipe_clicked", properties: { recipe_id: recipeId, entry } });
       }}
+      onNavigate={onNavigate}
       className={className}
     >
       {children}

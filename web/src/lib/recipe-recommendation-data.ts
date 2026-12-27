@@ -35,6 +35,23 @@ export type DisplayRecommendationResult = {
   needs_more_recipes?: DisplayRecipe[];
 };
 
+/** 레시피 넘겨 보기(/discover)의 카드 한 장 */
+export type DiscoverRecipe = {
+  recipe_id: number;
+  title: string;
+  image_url: string;
+  /** 양념을 뺀 재료 이름. 못 먹는 재료를 알아볼 수 있게 선택 재료도 넣고, 개수를 줄이지 않는다 */
+  ingredients: string[];
+};
+
+export type DiscoverResult = {
+  recipes: DiscoverRecipe[];
+  /** 이어서 볼 레시피가 더 있는지 */
+  has_more: boolean;
+  /** 온보딩을 마치지 않은 사람인지. 화면이 온보딩과 재료 설정으로 가는 버튼을 보여 준다 */
+  needs_onboarding: boolean;
+};
+
 export class RecommendationUnauthorizedError extends Error {}
 
 type RecipeIngredientRow = {
@@ -49,6 +66,8 @@ type RecipeIngredientRow = {
 
 // 기본 양념 체크 목록에는 넣지 않고, 추천의 보유 비율에서만 제외한다.
 const RECIPE_SEASONING_NAMES = new Set(["우스터소스", "쌈장", "두반장", "육수", "버섯마늘소금"]);
+
+const DISCOVER_PAGE_SIZE = 10;
 
 /**
  * 추천과 검색이 같이 쓰는 자료를 읽는다. 로그인한 사용자의 냉장고와 재료 설정, 사전, 추천 대상 레시피다.
@@ -147,7 +166,7 @@ async function loadRecipeData({ forSearch }: { forSearch: boolean }) {
     };
   };
 
-  return { input, recipes, ingredients, aliases: aliasesResult.data, recipeIngredientsById, toDisplayRecipe };
+  return { supabase, userId: user.id, input, recipes, ingredients, aliases: aliasesResult.data, recipeIngredientsById, toDisplayRecipe };
 }
 
 export async function getRecipeRecommendations(
@@ -207,4 +226,50 @@ export async function searchRecipes(query: string): Promise<DisplayRecipe[]> {
         excluded_ingredients: [...excludedIds].map((ingredient_id) => ({ ingredient_id, name: input.ingredient_names[ingredient_id] })),
       };
     });
+}
+
+/**
+ * 레시피 넘겨 보기(/discover)에서 다음에 보여 줄 레시피 10개. 냉장고가 비어도 돌려준다.
+ * 추천 레시피를 추천 순서대로 먼저 주고, 다 보면 나머지를 섞어서 준다. 냉장고가 비면 추천이 없어 모두 섞인다.
+ * 추천에서 뺀 레시피와 못 먹는 재료가 든 레시피는 추천과 같은 기준(groupRecipes)으로 빠진다. 사진이 없는 레시피도 뺀다.
+ * 화면이 이미 가진 레시피의 번호(seenIds)를 받아 뺀다. 몇 번째부터인지로 받으면, 보는 사이 냉장고나
+ * 못 먹는 재료가 바뀌었을 때 순서가 밀려서 본 레시피가 또 나온다.
+ */
+export async function getDiscoverRecipes(seenIds: readonly number[] = []): Promise<DiscoverResult> {
+  const { supabase, userId, input, recipes, recipeIngredientsById } = await loadRecipeData({ forSearch: false });
+  const seen = new Set(seenIds);
+  const recipeById = new Map(recipes.map((recipe) => [recipe.id, recipe]));
+  const seasonings = new Set([...input.basic_seasoning_ids, ...(input.recipe_seasoning_ids ?? [])]);
+
+  const { recommended, needs_more } = groupRecipes(input);
+  const unseen = [...recommended, ...shuffle(needs_more)].flatMap(({ recipe_id }): DiscoverRecipe[] => {
+    const recipe = recipeById.get(recipe_id);
+    if (!recipe?.image_url || seen.has(recipe_id)) return [];
+    const names = (recipeIngredientsById.get(recipe_id) ?? []).flatMap((item) => {
+      if (item.is_unmatched_seasoning === true) return [];
+      if (item.ingredient_id === null) return item.recipe_name?.trim() || item.raw_text?.trim() || [];
+      return seasonings.has(item.ingredient_id) ? [] : input.ingredient_names[item.ingredient_id] ?? [];
+    });
+    return [{ recipe_id, title: recipe.title, image_url: recipe.image_url, ingredients: [...new Set(names)] }];
+  });
+
+  const { data: profile, error } = await supabase.from("profiles").select("onboarded_at").eq("id", userId).maybeSingle();
+  // 확인하지 못해도 레시피는 보여 준다. 버튼만 빠지고 다음에 읽을 때 다시 확인한다 (onboarding-gate.tsx와 같은 기준)
+  if (error) console.error("레시피 넘겨 보기: 온보딩 여부 확인 실패", error);
+
+  return {
+    recipes: unseen.slice(0, DISCOVER_PAGE_SIZE),
+    has_more: unseen.length > DISCOVER_PAGE_SIZE,
+    needs_onboarding: profile?.onboarded_at === null,
+  };
+}
+
+/** 순서를 섞은 새 배열 (Fisher-Yates) */
+function shuffle<T>(items: readonly T[]): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
 }
