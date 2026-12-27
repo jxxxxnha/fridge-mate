@@ -50,6 +50,8 @@ export type IngredientSearchProps = {
    * 비슷한 이름이 나와도 보여 준다. 결과가 하나도 없을 때만 보여 주면 "닭다리"가 있어서 "닭"을 추가할 수 없다.
    */
   onCreate?: (name: string) => void;
+  /** 결과가 없을 때 보여 줄 말. 사전에는 있지만 이 화면에서 고를 수 없는 재료일 때 쓴다. null이면 "사전에 없는 재료" */
+  emptyText?: (query: string) => string | null;
 };
 
 /**
@@ -68,6 +70,7 @@ export function IngredientSearch({
   defaultQuery = "",
   autoFocus,
   onCreate,
+  emptyText,
 }: IngredientSearchProps) {
   const inputId = useId();
   const [query, setQuery] = useState(defaultQuery);
@@ -166,7 +169,7 @@ export function IngredientSearch({
           shadcn 기본값은 팝업 안에서만 보이게(hidden) 되어 있어서, 입력 칸 아래에 붙인 목록에서는 flex로 바꾼다.
         */}
         <ComboboxEmpty className="flex justify-start px-1.5 py-0 text-base">
-          {hasQuery ? "사전에 없는 재료" : null}
+          {hasQuery ? (emptyText?.(query) ?? "사전에 없는 재료") : null}
         </ComboboxEmpty>
       </Combobox>
       {canCreate && (

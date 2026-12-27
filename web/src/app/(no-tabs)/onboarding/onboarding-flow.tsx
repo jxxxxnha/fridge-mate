@@ -14,20 +14,31 @@ import { cn } from "@/lib/utils";
 import { giveImageConsentInOnboarding } from "../consent/actions";
 import { completeOnboarding, type OnboardingResult } from "./actions";
 import { ExcludedStep } from "./excluded-step";
+import { INGREDIENTS_HINT, IngredientsStep } from "./ingredients-step";
 
 type Item = { id: number; name: string };
 
 // 단계 순서. 사진 보관 동의(PRIV-2)는 아직 동의하지 않은 사람에게만 맨 앞에 보인다
-const STEPS_WITH_CONSENT = ["consent", "staples", "excluded"] as const;
-const STEPS_WITHOUT_CONSENT = ["staples", "excluded"] as const;
+const STEPS_WITH_CONSENT = ["consent", "ingredients", "staples", "excluded"] as const;
+const STEPS_WITHOUT_CONSENT = ["ingredients", "staples", "excluded"] as const;
+
+// 재료를 고르는 단계의 제목과 설명
+const PICK_STEPS = {
+  ingredients: { title: "집에 있는 식재료", hint: INGREDIENTS_HINT },
+  staples: { title: "집에 있는 양념", hint: STAPLE_HINT },
+  excluded: { title: "못 먹는 재료", hint: EXCLUDED_HINT },
+} as const;
 
 export function OnboardingFlow({
+  foods,
   seasonings,
   ingredients,
   aliases,
   next,
   askConsent,
 }: {
+  /** 집에 있는 식재료로 고를 수 있는 사전의 재료 (기본 양념, 물, 직접 추가한 재료 제외) */
+  foods: readonly Item[];
   /** 사전에서 기본 양념으로 표시한 재료 (물 제외). 사진 표 */
   seasonings: readonly Item[];
   /** 못 먹는 재료로 고를 수 있는 사전 전체 (물 제외) */
@@ -41,12 +52,14 @@ export function OnboardingFlow({
   const steps = askConsent ? STEPS_WITH_CONSENT : STEPS_WITHOUT_CONSENT;
   const [stepIndex, setStepIndex] = useState(0);
   const step = steps[stepIndex];
-  // [동의]는 누르는 즉시 저장한다. 양념·못 먹는 재료 저장(saving)과 따로 센다
+  // [동의]는 누르는 즉시 저장한다. 고른 재료 저장(saving)과 따로 센다
   const [consenting, startConsenting] = useTransition();
   // 동의가 저장되면 동의 단계로 돌아갈 수 없게 한다. 돌아가서 [나중에]를 누르면
   // 동의가 취소된 것처럼 보이지만 실제로는 저장된 채로 남기 때문이다. [나중에]로 넘어간 경우만 돌아갈 수 있다
   const [consentSaved, setConsentSaved] = useState(false);
   const canGoBack = stepIndex > 0 && !(consentSaved && steps[stepIndex - 1] === "consent");
+  // 냉장고에 넣을 식재료. 고른 것은 단계를 오가도 남도록 모두 여기서 들고 있는다
+  const [owned, setOwned] = useState<readonly SelectedIngredient[]>([]);
   // 처음에는 모두 빈 칸이다. 체크하지 않아도 추천 수는 줄지 않는다 (설계 문서 4장 레시피 추천 2번)
   const [staples, setStaples] = useState<ReadonlySet<number>>(new Set());
   // 고른 순서대로 칩을 쌓는다
@@ -66,7 +79,7 @@ export function OnboardingFlow({
     showStep(index);
   }
 
-  // 동의 단계의 [동의]. 저장되면 다음 단계(기본 양념)로 간다. [나중에]는 저장 없이 넘어간다
+  // 동의 단계의 [동의]. 저장되면 다음 단계(집에 있는 식재료)로 간다. [나중에]는 저장 없이 넘어간다
   function consent() {
     if (busy) return;
     setSaveError(null);
@@ -104,6 +117,7 @@ export function OnboardingFlow({
       // 고른 것은 그대로 둔다. 다시 누르면 같은 값으로 저장한다
       try {
         const result = await completeOnboarding(
+          owned.map((item) => item.id),
           [...staples],
           excluded.map((item) => item.id),
           next,
@@ -146,8 +160,8 @@ export function OnboardingFlow({
             </span>
           </p>
         </div>
-        {/* 못 먹는 재료 단계에서는 [완료]와 하는 일이 같고, 동의 단계에는 [나중에]가 있어서 양념 단계에만 둔다 */}
-        {step === "staples" && (
+        {/* 못 먹는 재료 단계에서는 [완료]와 하는 일이 같고, 동의 단계에는 [나중에]가 있어서 식재료와 양념 단계에만 둔다 */}
+        {(step === "ingredients" || step === "staples") && (
           <Button
             type="button"
             variant="ghost"
@@ -169,7 +183,7 @@ export function OnboardingFlow({
         </section>
       ) : (
         <section aria-labelledby="onboarding-pick" className="flex flex-1 flex-col px-4 pt-1 pb-8">
-          {/* 단계 막대. 위쪽 줄의 1/3과 같은 내용이라 읽기 프로그램에는 알리지 않는다 */}
+          {/* 단계 막대. 위쪽 줄의 1/4과 같은 내용이라 읽기 프로그램에는 알리지 않는다 */}
           <div aria-hidden className="mx-1 mt-0.5 mb-3.5 flex gap-1.5">
             {steps.map((name, index) => (
               <span
@@ -179,12 +193,19 @@ export function OnboardingFlow({
             ))}
           </div>
           <h1 id="onboarding-pick" className="mx-1 text-[26px] leading-tight font-extrabold">
-            {step === "staples" ? "집에 있는 양념" : "못 먹는 재료"}
+            {PICK_STEPS[step].title}
           </h1>
-          <p className="mx-1 mt-2 mb-4 text-sm text-ink-sub">
-            {step === "staples" ? STAPLE_HINT : EXCLUDED_HINT}
-          </p>
-          {step === "staples" ? (
+          <p className="mx-1 mt-2 mb-4 text-sm text-ink-sub">{PICK_STEPS[step].hint}</p>
+          {step === "ingredients" ? (
+            <IngredientsStep
+              ingredients={foods}
+              aliases={aliases}
+              picked={owned}
+              onChange={setOwned}
+              nextStep={seasonings}
+              disabled={busy}
+            />
+          ) : step === "staples" ? (
             <>
               <IngredientPhotoGrid
                 label="집에 있는 양념"
@@ -240,7 +261,11 @@ export function OnboardingFlow({
               나중에
             </Button>
           </>
-        ) : step === "staples" ? (
+        ) : step === "excluded" ? (
+          <Button type="button" variant="main" size="cta" onClick={save} disabled={busy}>
+            {saving ? "저장 중" : "완료"}
+          </Button>
+        ) : (
           <Button
             type="button"
             variant="main"
@@ -249,10 +274,6 @@ export function OnboardingFlow({
             disabled={busy}
           >
             다음
-          </Button>
-        ) : (
-          <Button type="button" variant="main" size="cta" onClick={save} disabled={busy}>
-            {saving ? "저장 중" : "완료"}
           </Button>
         )}
       </div>
