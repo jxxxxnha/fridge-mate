@@ -35,6 +35,7 @@ function tables({ recipes, inventory = [], excluded = [], onboardedAt = null, pr
     inventory: inventory.map((ingredient_id) => ({
       user_id: "a", status: "active", ingredient_id, quantity: 1, unit: "개", expires_at: null,
     })),
+    user_excluded_groups: [],
     user_ingredient_prefs: excluded.map((ingredient_id) => ({ user_id: "a", ingredient_id, kind: "excluded" })),
     profiles: profiles ?? [{ id: "a", onboarded_at: onboardedAt }],
     ingredients: Object.entries(NAMES).map(([id, name]) => ({

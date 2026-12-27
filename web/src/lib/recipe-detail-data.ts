@@ -1,5 +1,6 @@
 import "server-only";
 
+import { resolveExcludedIds } from "@/lib/excluded-groups";
 import { formatAmount, roundAmount } from "@/lib/cooking-amount";
 import { getExpiryStatus, getTodayKST } from "@/lib/expiry";
 import { toRecipeSnsDetail, type RecipeSnsDetail } from "@/lib/recipe-social";
@@ -139,7 +140,7 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
   if (!user) throw new RecipeDetailUnauthorizedError("로그인 필요");
 
   // 재료 사전과 환산표는 이 레시피에 쓰인 재료만 함께 읽는다. 표 전체를 읽으면 1000행에서 잘린다.
-  const [recipeResult, initialRowsResult, linksResult, inventoryResult, prefsResult] = await Promise.all([
+  const [recipeResult, initialRowsResult, linksResult, inventoryResult, prefsResult, groupsResult] = await Promise.all([
     supabase.from("recipes")
       .select("title, image_url, servings, steps, source, source_id, social:recipe_social_metadata(video_url, channel_name, is_video_active)")
       .eq("id", id).maybeSingle(),
@@ -152,6 +153,8 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
     supabase.from("inventory").select("id, ingredient_id, quantity, unit, expires_at").eq("user_id", user.id).eq("status", "active")
       .order("expires_at", { ascending: true, nullsFirst: false }).order("id"),
     supabase.from("user_ingredient_prefs").select("ingredient_id, kind").eq("user_id", user.id),
+    // 못 먹는 재료로 고른 묶음 (#285)
+    supabase.from("user_excluded_groups").select("group_key, off_ingredient_ids").eq("user_id", user.id),
   ]);
   const missingRoleColumns = initialRowsResult.error?.code === "42703"
     && initialRowsResult.error.message.includes("alternative_group");
@@ -161,7 +164,7 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
       .eq("recipe_id", id).order("id")
     : null;
   const rowsResult = legacyRowsResult ?? initialRowsResult;
-  const error = recipeResult.error ?? rowsResult.error ?? linksResult.error ?? inventoryResult.error ?? prefsResult.error;
+  const error = recipeResult.error ?? rowsResult.error ?? linksResult.error ?? inventoryResult.error ?? prefsResult.error ?? groupsResult.error;
   if (error) throw new Error("레시피 상세 조회 실패", { cause: error });
   const recipe = recipeResult.data;
   if (!recipe) return null;
@@ -182,7 +185,12 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
     return { ...row, ingredient_id: link.ingredient_id, ingredient };
   });
   const staples = new Set((prefsResult.data ?? []).filter((item) => item.kind === "staple").map((item) => item.ingredient_id));
-  const excluded = new Set((prefsResult.data ?? []).filter((item) => item.kind === "excluded").map((item) => item.ingredient_id));
+  // 추천과 같이 하나씩 고른 재료와 고른 묶음을 합친다. 묶음은 이 레시피에 든 재료 가운데서만 푼다
+  const excluded = new Set(resolveExcludedIds(
+    (prefsResult.data ?? []).filter((item) => item.kind === "excluded").map((item) => item.ingredient_id),
+    groupsResult.data ?? [],
+    rows.flatMap((row) => row.ingredient ?? []),
+  ));
   const conversions = rows.flatMap((row) => row.ingredient?.ingredient_unit_conversions ?? []) as UnitConversion[];
   const today = getTodayKST();
   // 추천 계산과 같은 기준으로, 소비기한이 지난 재료는 가진 것으로 세지 않는다.

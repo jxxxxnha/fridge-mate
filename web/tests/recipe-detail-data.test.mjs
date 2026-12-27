@@ -40,13 +40,14 @@ const row = (id, ingredient, quantity, unit) => ({
 const RECIPE = { title: "양파달걀볶음", image_url: null, servings: 1, source: "식품안전나라", steps: ["볶는다"] };
 const ROWS = [row(1, onion, 0.5, "개"), row(2, egg, 2, "개"), row(3, milk, 0.3, "L")];
 
-function clientFor(inventory, { recipe = RECIPE, rows = ROWS, links = [], prefs = [] } = {}) {
+function clientFor(inventory, { recipe = RECIPE, rows = ROWS, links = [], prefs = [], groups = [] } = {}) {
   const tables = {
     recipes: recipe,
     recipe_ingredients: rows,
     my_recipe_ingredient_links: links,
     inventory,
     user_ingredient_prefs: prefs,
+    user_excluded_groups: groups,
   };
   return {
     auth: { getUser: async () => ({ data: { user: { id: "a" } } }) },
@@ -280,4 +281,15 @@ test("사전에 없는 재료를 이름이 같은 내 재료와 이어 보여 �
   // 공식 재료와 이어진 행은 건드리지 않는다
   const official = await detailWith([stock(1, 2, "개")], { rows: [rows[0]], links: [link(1)] });
   assert.equal(official.have[0].name, "달걀");
+});
+
+test("고른 묶음에 든 재료는 냉장고에 있어도 가진 재료로 세지 않는다 (#285)", async () => {
+  const stocks = [stock(1, 6, "개"), stock(2, 1, "개"), stock(3, 1, "L")];
+  const names = (detail) => ({ have: detail.have.map(({ name }) => name).sort(), missing: detail.missing.map(({ name }) => name).sort() });
+  const withGroup = await detailWith(stocks, { groups: [{ group_key: "dairy", off_ingredient_ids: [] }] });
+  assert.deepEqual(names(withGroup), { have: ["달걀", "양파"], missing: ["우유"] });
+  assert.ok(withGroup.cookingIngredients.every((item) => item.ingredientId !== 3));
+  // 묶음에서 우유를 끄면 가진 재료다
+  const withOff = await detailWith(stocks, { groups: [{ group_key: "dairy", off_ingredient_ids: [3] }] });
+  assert.deepEqual(names(withOff), { have: ["달걀", "양파", "우유"], missing: [] });
 });

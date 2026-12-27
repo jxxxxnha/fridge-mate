@@ -1,6 +1,7 @@
 import "server-only";
 
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
+import { resolveExcludedIds } from "@/lib/excluded-groups";
 import type { RecipesSource } from "@/lib/recipe-ingredient-filter";
 import {
   byFewestMissing,
@@ -89,7 +90,7 @@ export async function loadRecipeData({ forSearch, inventory }: {
   if (authError || !user) throw new RecommendationUnauthorizedError("로그인 필요");
 
   // 사용자별 행은 RLS에 더해 user_id로 한 번 더 제한한다. 캐시하지 않아 상태 변경을 즉시 반영한다.
-  const [inventoryResult, prefsResult, ingredientsResult, recipesResult, recipeIngredientsResult, linksResult, aliasesResult] = await Promise.all([
+  const [inventoryResult, prefsResult, groupsResult, ingredientsResult, recipesResult, recipeIngredientsResult, linksResult, aliasesResult] = await Promise.all([
     inventory !== undefined
       ? { data: inventory, error: null }
       : fetchAllRows((from, to) => supabase.from("inventory")
@@ -98,6 +99,10 @@ export async function loadRecipeData({ forSearch, inventory }: {
     fetchAllRows((from, to) => supabase.from("user_ingredient_prefs")
       .select("ingredient_id, kind", { count: "exact" })
       .eq("user_id", user.id).order("id").range(from, to)),
+    // 못 먹는 재료로 고른 묶음 (#285)
+    fetchAllRows((from, to) => supabase.from("user_excluded_groups")
+      .select("group_key, off_ingredient_ids", { count: "exact" })
+      .eq("user_id", user.id).order("group_key").range(from, to)),
     // 사전·레시피 표는 1000행을 넘을 수 있어 나눠 읽는다.
     fetchAllRows((from, to) => supabase.from("ingredients")
       .select("id, name, category, owner_id, is_basic_seasoning, is_always_available", { count: "exact" }).order("id").range(from, to)),
@@ -127,9 +132,9 @@ export async function loadRecipeData({ forSearch, inventory }: {
     : null;
   const ingredientError = legacyRecipeIngredientsResult?.error ?? (missingRoleColumns ? null : recipeIngredientsResult.error);
 
-  if (inventoryResult.error || prefsResult.error || ingredientsResult.error || recipesResult.error || ingredientError || linksResult.error || aliasesResult.error) {
+  if (inventoryResult.error || prefsResult.error || groupsResult.error || ingredientsResult.error || recipesResult.error || ingredientError || linksResult.error || aliasesResult.error) {
     throw new Error("추천 데이터 조회 실패", {
-      cause: inventoryResult.error ?? prefsResult.error ?? ingredientsResult.error ?? recipesResult.error ?? ingredientError ?? linksResult.error ?? aliasesResult.error,
+      cause: inventoryResult.error ?? prefsResult.error ?? groupsResult.error ?? ingredientsResult.error ?? recipesResult.error ?? ingredientError ?? linksResult.error ?? aliasesResult.error,
     });
   }
 
@@ -161,7 +166,12 @@ export async function loadRecipeData({ forSearch, inventory }: {
     basic_seasoning_ids: ingredients.filter((item) => item.is_basic_seasoning).map((item) => item.id),
     recipe_seasoning_ids: ingredients.filter((item) => RECIPE_SEASONING_NAMES.has(item.name)).map((item) => item.id),
     staple_ids: prefsResult.data.filter((item) => item.kind === "staple").map((item) => item.ingredient_id),
-    excluded_ids: prefsResult.data.filter((item) => item.kind === "excluded").map((item) => item.ingredient_id),
+    // 하나씩 고른 재료와 묶음을 재료로 푼 것을 합친다. 추천, 검색, 넘겨 보기, 장보기가 모두 이 값을 쓴다
+    excluded_ids: resolveExcludedIds(
+      prefsResult.data.filter((item) => item.kind === "excluded").map((item) => item.ingredient_id),
+      groupsResult.data,
+      ingredients,
+    ),
     water_ingredient_id: water.id,
     recipes: recipes.map((recipe) => ({
       recipe_id: recipe.id,

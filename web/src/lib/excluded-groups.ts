@@ -1,0 +1,140 @@
+// 못 먹는 재료 묶음 (#285). 해산물처럼 여러 재료를 한 번에 뺀다.
+// DB(user_excluded_groups)에는 고른 묶음의 코드와 그 묶음에서 끈 재료의 번호만 저장하고, 묶음에 든 재료는 여기서 정한다.
+// 그래서 사전에 생선이 새로 들어왔을 때 여기에 이름만 더하면, 이미 해산물을 고른 사람에게도 그 생선이 빠진다.
+// 재료는 사전의 표준 이름(ingredients.name)으로 적는다. 재료 번호는 DB가 만들어서 개발용과 베타용이 다를 수 있다.
+// 이름은 사전에서 번호를 찾는 데만 쓴다. 사전에 없는 이름이 있으면 tests/excluded-groups.test.mjs가 실패한다.
+// 양념이나 가공식품에 숨은 재료(간장과 햄에 든 밀 등)는 넣지 않는다. 제품마다 성분이 달라 다 맞출 수 없다.
+
+/** 묶음 코드. DB의 user_excluded_groups_group_key_check와 같아야 한다 */
+export type ExcludedGroupKey =
+  | "seafood"
+  | "fish"
+  | "crustacean"
+  | "shellfish"
+  | "cephalopod"
+  | "meat"
+  | "egg"
+  | "dairy"
+  | "wheat"
+  | "soy"
+  | "nut"
+  | "sesame"
+  | "mushroom"
+  | "tomato";
+
+export type ExcludedGroup = {
+  key: ExcludedGroupKey;
+  name: string;
+  /** 묶음에 든 재료의 표준 이름. 한 재료가 여러 묶음에 들 수 있다 (해물육수, 카스텔라 등) */
+  members: readonly string[];
+};
+
+const FISH = [
+  "가다랑어포", "게맛살", "고등어", "대구살", "멸치", "삼치", "연어", "조기", "참치", "가자미",
+  "갈치", "광어", "꽁치", "날치알", "도미", "멸치육수", "명란젓", "명태", "아귀", "액젓",
+  "앤초비", "어간장", "어묵", "장어", "젓갈", "쯔유", "해물육수", "황태", "흰살생선",
+];
+const CRUSTACEAN = ["건새우", "게맛살", "꽃게", "새우", "칵테일새우", "새우젓", "젓갈", "해물육수"];
+const SHELLFISH = [
+  "관자", "굴", "굴소스", "모시조개", "바지락", "전복", "홍합", "골뱅이", "꼬막", "소라",
+  "우렁이", "조개", "해물육수",
+];
+const CEPHALOPOD = ["낙지", "문어", "오징어", "주꾸미", "진미채", "먹물파스타", "오징어먹물", "해물육수"];
+
+export const EXCLUDED_GROUPS: readonly ExcludedGroup[] = [
+  // 소분류 네 개에 멍게를 더한 것. 김, 미역 같은 해조류는 넣지 않는다
+  {
+    key: "seafood",
+    name: "해산물",
+    members: [...new Set([...FISH, ...CRUSTACEAN, ...SHELLFISH, ...CEPHALOPOD, "멍게"])],
+  },
+  { key: "fish", name: "생선", members: FISH },
+  { key: "crustacean", name: "갑각류(새우·게)", members: CRUSTACEAN },
+  { key: "shellfish", name: "조개류", members: SHELLFISH },
+  { key: "cephalopod", name: "오징어·문어", members: CEPHALOPOD },
+  {
+    key: "meat",
+    name: "고기",
+    members: [
+      "닭가슴살", "닭고기", "닭다리살", "돼지고기", "베이컨", "소고기", "소시지", "오리고기", "햄", "닭육수",
+      "돼지머리", "사골육수", "양고기", "족발",
+    ],
+  },
+  { key: "egg", name: "달걀", members: ["달걀", "달걀노른자", "달걀흰자", "마요네즈", "메추리알", "카스텔라"] },
+  {
+    key: "dairy",
+    name: "유제품",
+    members: [
+      "모짜렐라치즈", "무염버터", "버터", "생크림", "요거트", "우유", "치즈", "크림치즈", "파마산치즈", "바질페스토",
+      "분유", "사워크림", "아이스크림", "연유", "크림소스", "화이트 초콜릿",
+    ],
+  },
+  {
+    key: "wheat",
+    name: "밀",
+    members: [
+      "강력분", "라면", "메밀국수", "밀가루", "박력분", "부침가루", "빵가루", "소면", "스파게티면", "식빵",
+      "중력분", "튀김가루", "또띠아", "만두피", "먹물파스타", "빵", "우동면", "쫄면", "춘권피", "카스텔라",
+      "칼국수면", "쿠스쿠스",
+    ],
+  },
+  {
+    key: "soy",
+    name: "콩·두부",
+    members: [
+      "검은콩", "두부", "두유", "순두부", "연두부", "콩가루", "콩나물", "낫토", "두부면", "미숫가루",
+      "유부", "청국장", "콩", "콩고기", "콩비지",
+    ],
+  },
+  // 밤과 은행은 넣지 않는다
+  {
+    key: "nut",
+    name: "견과류",
+    members: ["견과류", "땅콩", "아몬드", "잣", "캐슈넛", "호두", "땅콩버터", "바질페스토", "아몬드우유"],
+  },
+  { key: "sesame", name: "깨", members: ["깨", "들기름", "들깨", "들깨가루", "참기름", "흑임자"] },
+  {
+    key: "mushroom",
+    name: "버섯",
+    members: [
+      "건표고버섯", "느타리버섯", "만가닥버섯", "새송이버섯", "양송이버섯", "팽이버섯", "표고버섯",
+      "노루궁뎅이버섯", "목이버섯",
+    ],
+  },
+  { key: "tomato", name: "토마토", members: ["방울토마토", "케첩", "토마토", "토마토페이스트", "토마토소스"] },
+];
+
+const GROUP_BY_KEY = new Map<string, ExcludedGroup>(EXCLUDED_GROUPS.map((group) => [group.key, group]));
+
+/** DB에서 읽은 고른 묶음 한 줄 (user_excluded_groups) */
+export type ExcludedGroupRow = {
+  group_key: string;
+  /** 이 묶음에서 끈 재료의 사전 번호 */
+  off_ingredient_ids: readonly number[];
+};
+
+/**
+ * 하나씩 고른 재료와 고른 묶음을 합쳐서, 실제로 뺄 재료의 사전 번호를 돌려준다. 같은 번호는 한 번만 넣는다.
+ * 묶음에서 끈 재료도 하나씩 골랐거나 다른 묶음에 들어 있으면 빠진다. 알레르기일 수 있어서 빼는 쪽을 따른다.
+ */
+export function resolveExcludedIds(
+  pickedIds: readonly number[],
+  groups: readonly ExcludedGroupRow[],
+  ingredients: readonly { id: number; name: string }[],
+): number[] {
+  const excluded = new Set(pickedIds);
+  for (const { group_key, off_ingredient_ids } of groups) {
+    const group = GROUP_BY_KEY.get(group_key);
+    if (!group) {
+      // DB가 받는 코드와 이 목록이 어긋난 것이다. 이 묶음의 재료가 빠지지 않으므로 기록을 남긴다
+      console.error("못 먹는 재료 묶음: 모르는 코드", group_key);
+      continue;
+    }
+    const members = new Set(group.members);
+    const off = new Set(off_ingredient_ids);
+    for (const { id, name } of ingredients) {
+      if (members.has(name) && !off.has(id)) excluded.add(id);
+    }
+  }
+  return [...excluded];
+}
