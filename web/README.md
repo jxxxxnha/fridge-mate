@@ -24,7 +24,7 @@
 - Server Action(`"use server"` 함수)은 proxy가 막지 않는다. 새 Server Action은 액션 안에서 `getUser()`로 로그인을 직접 확인한다 (예: `src/app/(no-tabs)/add/manual/actions.ts`).
 - 탭 바가 있는 화면은 `src/app/(tabs)/`, 없는 화면(등록 흐름, 로그인, 온보딩)은 `src/app/(no-tabs)/`에 둔다. 괄호 폴더 이름은 주소에 들어가지 않는다.
 - 등록 버튼(오른쪽 아래 +)은 IA대로 홈과 내 냉장고에만 보이고 `/add`로 간다. 앱을 열고 처음 보는 홈에서는 탭 바와 함께 숨긴다. `/add`의 닫기(X)는 왔던 화면으로 돌아가고, 돌아갈 기록이 없으면 `/`(첫 화면)로 간다.
-- `/add/photo`의 `source_type`은 영수증인지 식재료 사진인지를 나타낸다. DB `recognitions.source_type`과 같은 값(`receipt`, `photo`)을 쓴다. `/add/photo`와 `/add/manual`의 뒤로 가기는 돌아갈 기록이 없으면 `/add`로 간다.
+- `/add/photo`의 `source_type`은 무엇을 등록하는 사진인지를 나타낸다. DB `recognitions.source_type`과 같은 값(`receipt`, `photo`, `order_capture`)을 쓴다. `order_capture`는 등록 화면을 넣을 때까지 막아 둔다 (#250). `/add/photo`와 `/add/manual`의 뒤로 가기는 돌아갈 기록이 없으면 `/add`로 간다.
 
 ---
 

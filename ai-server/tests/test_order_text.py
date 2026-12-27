@@ -53,6 +53,39 @@ MORE_DROPPED = [
     "gildong123님",
     "gildong님",
     "생년월일 2001-01-23",
+    "배송기사 김가나",
+    "우편번호 01234",
+    "(01234)",
+    # "번호"라는 말이 없는 번호
+    "송장 1234-5678-9012",
+    "주문ID 12345678",
+    "ORD-20261224-0001234",
+]
+# 이름표 없이 적힌 공동현관 비밀번호. 앞의 넷은 영수증 주소도 뺀다
+DOOR_CODES = [
+    "현관 1234 누르세요",
+    "현관문 #1234 입니다",
+    "1층 현관 1234 이에요",
+    "출입문 1234 입니다",
+    "정문 1234 누르세요",
+    "도어락 1234",
+    "택배함 1234",
+    "현관 비밀 1234",
+]
+# 이름표가 값과 다른 줄에 있거나, 바로 아래에 "총 결제금액"이 오는 화면. (빼기 전, 뺀 뒤)
+MORE_SPLIT = [
+    ("생년월일\n1990.01.02", ""),
+    ("생년월일\n2001-03-04", ""),
+    ("생년월일\n1990년 1월 2일", ""),
+    ("이름\n생년월일\n홍길동\n2001.03.04", ""),
+    ("주문번호\n20261220-0001234", ""),
+    ("배송 요청사항\n아이가 자요\n1층 로비 1234 입니다\n총 결제금액  5,980원", "총 결제금액  5,980원"),
+    ("배송 요청사항\n현관 1234 누르세요\n총 상품금액  5,980원", "총 상품금액  5,980원"),
+    ("배송 요청사항\n홍길동 집이에요\n총 결제금액  5,980원", "총 결제금액  5,980원"),
+    ("배송지\n홍길동\n총 5,980원", "총 5,980원"),
+    ("홍길동\n문 앞에 놔주세요", ""),
+    ("홍길동\n현관 1234 누르세요", ""),
+    ("홍길동\n010-1234-5678\n서울특별시 가나구 다라로 12\n현관 1234 누르세요", ""),
 ]
 MORE_KEPT = [
     "선물 받는 분이 좋아하는 한우 세트  50,000원",
@@ -60,6 +93,10 @@ MORE_KEPT = [
     "무통장입금  5,980원",
     "ABC주스 1L, 2개",
     "직접 만든 손두부 300g  2,000원",
+    "주문 2026-12-24",
+    "주문 20261224",
+    "2026.12.24 주문",
+    "총 12,340원",
 ]
 
 # 앱마다 다른 배치를 짐작한 화면. (이름, 화면 글자, 남아야 하는 줄)
@@ -173,7 +210,7 @@ SECRETS = [
 class AlwaysDropTest(unittest.TestCase):
     def test_drops_without_any_order_word(self):
         # 앞뒤에 상품 줄만 있어 주문내역으로 볼 말이 없다
-        for line in (*shared.DROPPED, *MORE_DROPPED):
+        for line in (*shared.DROPPED, *MORE_DROPPED, *DOOR_CODES):
             with self.subTest(line=line):
                 self.assertEqual(clean(f"{ITEM}\n{line}\n{END}"), f"{ITEM}\n{END}")
 
@@ -184,7 +221,7 @@ class AlwaysDropTest(unittest.TestCase):
                     self.assertEqual(clean(f"{before}{line}\n{END}"), f"{line}\n{END}")
 
     def test_values_on_other_lines(self):
-        for text, expected in (*shared.SPLIT, ("배송 받으실 분\n홍길동", ""), ("환불 계좌\n가나은행 123-456-789012", "")):
+        for text, expected in (*shared.SPLIT, *MORE_SPLIT, ("배송 받으실 분\n홍길동", ""), ("환불 계좌\n가나은행 123-456-789012", "")):
             expected = f"{expected}\n" if expected else ""
             with self.subTest(text=text):
                 self.assertEqual(clean(f"{text}\n{END}"), f"{expected}{END}")
@@ -226,7 +263,7 @@ class AlwaysDropTest(unittest.TestCase):
         self.assertEqual(clean("수신자 홍길동"), "")
 
     def test_long_lines_finish_quickly(self):
-        for text in ["Ab " * 3000 + "1", "a." * 5000 + "@", "a" * 20000, "가" * 10000, "택배 " * 5000, " " * 20000 + "x", "받는 " * 3000, "| " * 5000]:
+        for text in ["Ab " * 3000 + "1", "a." * 5000 + "@", "a" * 20000, "가" * 10000, "택배 " * 5000, " " * 20000 + "x", "받는 " * 3000, "현관 " * 4000, "주문  " * 3000, "송장 " * 3000, "20261224-" * 2000, "| " * 5000]:
             with self.subTest(text=text[:12]):
                 started = shared.time.perf_counter()
                 drop_order_delivery_info(text)
