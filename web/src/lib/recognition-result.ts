@@ -5,7 +5,7 @@
 // 양식이 어긋난 결과를 저장하거나 화면에 넘기지 않고 "오류"로 처리하기 위해서다 (ADD-4 Issue 4번).
 
 import { isValidDate } from "@/lib/manual-entry"
-import type { SourceType } from "@/lib/source-type"
+import { SOURCE_TYPE_LABELS, type SourceType } from "@/lib/source-type"
 
 export type RecognitionItem = {
   raw_name: string
@@ -108,9 +108,9 @@ function checkConsistency(result: RecognitionResult) {
     if (result.source_type === "photo" && item.price !== null) {
       throw new ShapeError(`사진인데 ${where}.price가 있음`)
     }
-    // 영수증에는 포장지 소비기한이 없다
-    if (result.source_type === "receipt" && item.expires_at !== null) {
-      throw new ShapeError(`영수증인데 ${where}.expires_at이 있음`)
+    // 영수증과 주문내역에는 포장지 소비기한이 없다
+    if (result.source_type !== "photo" && item.expires_at !== null) {
+      throw new ShapeError(`${SOURCE_TYPE_LABELS[result.source_type]}인데 ${where}.expires_at이 있음`)
     }
     // 포장 용량은 숫자와 단위가 같이 있거나 같이 비어 있어야 한다
     if ((item.package_amount === null) !== (item.amount_unit === null)) {

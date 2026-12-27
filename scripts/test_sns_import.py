@@ -356,11 +356,15 @@ console.log(JSON.stringify(result));
 
 
 class SeedCountTest(unittest.TestCase):
-    def test_apply_seed_counts_only_food_safety_recipes(self):
+    def test_apply_seed_counts_only_food_safety_and_team_recipes(self):
         sources = {row["source"] for row in
                    json.loads((apply_seed.DATA / "all-recipes.json").read_text(encoding="utf-8"))}
+        team_sources = {row["source"] for row in
+                        json.loads((apply_seed.DATA / "team-recipes.json").read_text(encoding="utf-8"))}
         self.assertEqual(sources, {"식품안전나라"})
-        self.assertEqual(apply_seed.COUNTS_SQL.count("source = '식품안전나라'"), 2)
+        self.assertEqual(team_sources, {"team"})
+        self.assertEqual(apply_seed.COUNTS_SQL.count("source in ('식품안전나라', 'team')"), 2)
+        self.assertNotIn("sns", apply_seed.COUNTS_SQL.lower())
 
 
 if __name__ == "__main__":

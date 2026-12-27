@@ -2,13 +2,14 @@ import "server-only"
 
 import type { SupabaseClient } from "@supabase/supabase-js"
 
+import type { SourceType } from "@/lib/source-type"
 import type { Database } from "@/lib/supabase/database.types"
 import { createClient } from "@/lib/supabase/server"
 import { isUuid } from "@/lib/uuid"
 
 export { isUuid }
 
-export type RegistrationSource = "receipt" | "photo" | "manual"
+export type RegistrationSource = SourceType | "manual"
 /**
  * 레시피 상세로 들어온 추천 목록. notification은 소비기한 알림을 눌러 연 추천 목록,
  * ingredient는 재료 상세의 [이 재료로 만들 레시피]로 연 목록, search는 레시피 검색 결과다. 검색어는 남기지 않는다.
@@ -39,7 +40,7 @@ export type EventProperties = {
   recipe_clicked: { recipe_id: number; entry: RecipeEntry }
   recognition_failed: {
     flow_id: string | null
-    source: "receipt" | "photo"
+    source: SourceType
     reason: RecognitionFailureReason
     wait_ms: number
   }

@@ -19,8 +19,10 @@
 -- 'denied': 부를 권한이 없다
 -- ings를 넘기지 않으면 식재료 단계가 없던 화면처럼 값 두 개로 부른다
 -- removed_staples, removed_excluded: 온보딩에서 직접 뺀 것
+-- groups, removed_groups: 고른 묶음과 직접 푼 묶음 (#285). groups를 넘기지 않으면 묶음이 없던 화면처럼 부른다
 create or replace function pg_temp.ob_call(who text, staples bigint[], excluded bigint[], ings bigint[] default null,
-  removed_staples bigint[] default '{}', removed_excluded bigint[] default '{}')
+  removed_staples bigint[] default '{}', removed_excluded bigint[] default '{}',
+  groups jsonb default null, removed_groups text[] default '{}')
 returns text
 language plpgsql
 as $$
@@ -40,6 +42,10 @@ begin
     end if;
     if ings is null then
       result := public.complete_onboarding(p_staple_ids => staples, p_excluded_ids => excluded);
+    elsif groups is not null then
+      result := public.complete_onboarding(p_staple_ids => staples, p_excluded_ids => excluded, p_ingredient_ids => ings,
+        p_removed_staple_ids => removed_staples, p_removed_excluded_ids => removed_excluded,
+        p_excluded_groups => groups, p_removed_group_keys => removed_groups);
     else
       result := public.complete_onboarding(p_staple_ids => staples, p_excluded_ids => excluded, p_ingredient_ids => ings,
         p_removed_staple_ids => removed_staples, p_removed_excluded_ids => removed_excluded);
@@ -65,6 +71,15 @@ as $$
     ' ' || (select case when onboarded_at is null then '비어 있음' else '채워짐' end from public.profiles where id = who);
 $$;
 
+-- 고른 묶음과 끈 재료를 'dairy{} seafood{3,5}' 같은 글자로 돌려준다
+create or replace function pg_temp.ob_groups(who uuid)
+returns text
+language sql
+as $$
+  select coalesce(string_agg(group_key || off_ingredient_ids::text, ' ' order by group_key), '없음')
+  from public.user_excluded_groups where user_id = who;
+$$;
+
 create temp table ob_result (
   no serial,
   test text,
@@ -83,6 +98,7 @@ declare
   -- 시험 전 test-a의 상태. 끝나면 되돌린다
   orig_onboarded timestamptz;
   orig_prefs jsonb;
+  orig_groups jsonb;
   s1 bigint;
   s2 bigint;
   not_seasoning bigint;
@@ -114,6 +130,7 @@ begin
   select onboarded_at into orig_onboarded from public.profiles where id = a_uuid;
   select coalesce(jsonb_agg(jsonb_build_object('ingredient_id', ingredient_id, 'kind', kind)), '[]')
     into orig_prefs from public.user_ingredient_prefs where user_id = a_uuid;
+  select coalesce(jsonb_agg(to_jsonb(g)), '[]') into orig_groups from public.user_excluded_groups g where user_id = a_uuid;
 
   select id into s1 from public.ingredients where is_basic_seasoning and name <> '물' order by id limit 1;
   select id into s2 from public.ingredients where is_basic_seasoning and name <> '물' and id <> s1 order by id limit 1;
@@ -137,6 +154,7 @@ begin
   values ('__ob_test__', 'etc', '개', 'room', b_uuid) returning id into custom_b;
 
   delete from public.user_ingredient_prefs where user_id = a_uuid;
+  delete from public.user_excluded_groups where user_id = a_uuid;
   update public.profiles set onboarded_at = null where id = a_uuid;
 
   -- 1. 잘못된 값은 거절하고 아무것도 저장하지 않는다
@@ -265,7 +283,39 @@ begin
   insert into ob_result (test, expected, actual) values
     ('겹친 것은 남음', '설정 3 냉장고 0 채워짐', pg_temp.ob_saved(a_uuid, inv_before));
 
-  -- 8. 로그인하지 않으면 부를 수 없다
+  -- 8. 못 먹는 재료 묶음 (#285). 고른 묶음과 끈 재료만 저장하고, 묶음에 든 재료를 설정에 하나씩 넣지 않는다
+  delete from public.user_ingredient_prefs where user_id = a_uuid;
+  update public.profiles set onboarded_at = null where id = a_uuid;
+  insert into ob_result (test, expected, actual) values
+    ('모르는 묶음 코드는 거절', 'error 23514', pg_temp.ob_call(a, array[s1], array[food1], array[food2], '{}', '{}',
+      '[{"group_key": "dairy"}, {"group_key": "__ob_test__"}]')),
+    ('묶음 목록이 배열이 아니면 거절', 'error 22023', pg_temp.ob_call(a, array[s1], array[food1], array[food2], '{}', '{}',
+      '{"group_key": "dairy"}'));
+  insert into ob_result (test, expected, actual) values
+    ('묶음이 거절되면 다른 것도 저장되지 않음', '설정 0 냉장고 0 비어 있음 없음',
+      pg_temp.ob_saved(a_uuid, inv_before) || ' ' || pg_temp.ob_groups(a_uuid));
+  insert into ob_result (test, expected, actual) values
+    ('묶음을 골라 저장', 'saved', pg_temp.ob_call(a, array[s1], array[]::bigint[], array[]::bigint[], '{}', '{}',
+      jsonb_build_array(jsonb_build_object('group_key', 'seafood', 'off_ingredient_ids', jsonb_build_array(food2, food1, food1)),
+        jsonb_build_object('group_key', 'dairy'))));
+  insert into ob_result (test, expected, actual) values
+    ('고른 묶음과 끈 재료가 저장됨', format('dairy{} seafood{%s,%s}', least(food1, food2), greatest(food1, food2)), pg_temp.ob_groups(a_uuid)),
+    ('묶음에 든 재료는 설정에 들어가지 않음', '설정 1 냉장고 0 채워짐', pg_temp.ob_saved(a_uuid, inv_before));
+
+  update public.profiles set onboarded_at = null where id = a_uuid;
+  insert into ob_result (test, expected, actual) values
+    ('묶음을 풀고 다른 묶음을 더해 저장', 'saved', pg_temp.ob_call(a, array[s1], array[]::bigint[], array[]::bigint[], '{}', '{}',
+      '[{"group_key": "egg"}]', array['seafood']));
+  insert into ob_result (test, expected, actual) values
+    ('직접 푼 묶음만 지워지고 화면이 모르는 묶음은 남음', 'dairy{} egg{}', pg_temp.ob_groups(a_uuid));
+
+  update public.profiles set onboarded_at = null where id = a_uuid;
+  insert into ob_result (test, expected, actual) values
+    ('묶음을 모르는 화면이 저장', 'saved', pg_temp.ob_call(a, array[s1], array[]::bigint[], array[]::bigint[]));
+  insert into ob_result (test, expected, actual) values
+    ('묶음을 모르는 화면이 저장해도 묶음은 남음', 'dairy{} egg{}', pg_temp.ob_groups(a_uuid));
+
+  -- 9. 로그인하지 않으면 부를 수 없다
   insert into ob_result (test, expected, actual) values
     ('로그인 안 하면 못 부름', 'denied', pg_temp.ob_call('anon', array[]::bigint[], array[]::bigint[])),
     ('로그인 안 하면 식재료도 못 넣음', 'denied',
@@ -277,6 +327,8 @@ begin
   delete from public.user_ingredient_prefs where user_id = a_uuid;
   insert into public.user_ingredient_prefs (user_id, ingredient_id, kind)
   select a_uuid, (p ->> 'ingredient_id')::bigint, p ->> 'kind' from jsonb_array_elements(orig_prefs) as p;
+  delete from public.user_excluded_groups where user_id = a_uuid;
+  insert into public.user_excluded_groups select * from jsonb_populate_recordset(null::public.user_excluded_groups, orig_groups);
   update public.profiles set onboarded_at = orig_onboarded where id = a_uuid;
   if made_a then delete from public.profiles where id = a_uuid; end if;
   if made_b then delete from public.profiles where id = b_uuid; end if;
