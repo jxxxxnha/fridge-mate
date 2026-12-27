@@ -52,6 +52,17 @@ class CompletedNewDecisionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "더 이상 미연결"):
             matcher.load_decisions([], {"흰앙금"}, {})
 
+    def test_completed_connect_matching_alias_or_map_is_preserved(self):
+        self.path.write_text(
+            "recipe_name,decision,ingredient_name,decision_source\n"
+            "국간장,connect,간장,human\n",
+            encoding="utf-8",
+        )
+        decisions = matcher.load_decisions([], {"간장"}, {"국간장": "간장"})
+        self.assertEqual(decisions["국간장"]["decision"], "connect")
+        with self.assertRaisesRegex(ValueError, "더 이상 미연결"):
+            matcher.load_decisions([], {"간장", "된장"}, {"국간장": "된장"})
+
 
 class ReviewedUnmatchedSeedTests(unittest.TestCase):
     def test_reviewed_non_substitutes_have_no_ingredient_id(self):

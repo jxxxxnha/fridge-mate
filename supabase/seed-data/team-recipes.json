@@ -46,10 +46,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 1큰술",
+        "raw_text": "다진 마늘 1큰술(15g)",
         "ingredient_name": "마늘",
-        "quantity": 1,
-        "unit": "큰술",
+        "quantity": 15,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -156,10 +156,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -231,10 +231,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -320,10 +320,10 @@
         "is_optional": true
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -423,10 +423,10 @@
         "is_optional": true
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -519,10 +519,10 @@
         "is_optional": true
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -602,10 +602,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 1큰술",
+        "raw_text": "다진 마늘 1큰술(15g)",
         "ingredient_name": "마늘",
-        "quantity": 1,
-        "unit": "큰술",
+        "quantity": 15,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -699,10 +699,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 1큰술",
+        "raw_text": "다진 마늘 1큰술(15g)",
         "ingredient_name": "마늘",
-        "quantity": 1,
-        "unit": "큰술",
+        "quantity": 15,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -802,10 +802,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 1큰술",
+        "raw_text": "다진 마늘 1큰술(15g)",
         "ingredient_name": "마늘",
-        "quantity": 1,
-        "unit": "큰술",
+        "quantity": 15,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -912,10 +912,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 1큰술",
+        "raw_text": "다진 마늘 1큰술(15g)",
         "ingredient_name": "마늘",
-        "quantity": 1,
-        "unit": "큰술",
+        "quantity": 15,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -980,10 +980,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -1034,10 +1034,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -1116,10 +1116,10 @@
         "is_optional": true
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -1280,10 +1280,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -1355,10 +1355,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -1416,10 +1416,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -1505,10 +1505,10 @@
         "is_optional": true
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -1622,10 +1622,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -1705,10 +1705,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 1큰술",
+        "raw_text": "다진 마늘 1큰술(15g)",
         "ingredient_name": "마늘",
-        "quantity": 1,
-        "unit": "큰술",
+        "quantity": 15,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -1801,10 +1801,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 1큰술",
+        "raw_text": "다진 마늘 1큰술(15g)",
         "ingredient_name": "마늘",
-        "quantity": 1,
-        "unit": "큰술",
+        "quantity": 15,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -1936,10 +1936,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -2011,10 +2011,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -2196,10 +2196,10 @@
         "is_optional": true
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -2285,10 +2285,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -2381,10 +2381,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 1큰술",
+        "raw_text": "다진 마늘 1큰술(15g)",
         "ingredient_name": "마늘",
-        "quantity": 1,
-        "unit": "큰술",
+        "quantity": 15,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -2449,10 +2449,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -2626,10 +2626,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5작은술",
+        "raw_text": "다진 마늘 0.5작은술(2g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "작은술",
+        "quantity": 2,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -3016,10 +3016,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -3226,10 +3226,10 @@
         "is_optional": true
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -3308,10 +3308,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -3382,10 +3382,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -3450,10 +3450,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -3593,10 +3593,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -3735,10 +3735,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -3817,10 +3817,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -4398,10 +4398,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 1큰술",
+        "raw_text": "다진 마늘 1큰술(15g)",
         "ingredient_name": "마늘",
-        "quantity": 1,
-        "unit": "큰술",
+        "quantity": 15,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -4444,10 +4444,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "밀가루 2큰술",
+        "raw_text": "밀가루 2큰술(20g)",
         "ingredient_name": "밀가루",
-        "quantity": 2,
-        "unit": "큰술",
+        "quantity": 20,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -4465,10 +4465,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -4547,10 +4547,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -4621,10 +4621,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5작은술",
+        "raw_text": "다진 마늘 0.5작은술(2g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "작은술",
+        "quantity": 2,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -4673,10 +4673,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5작은술",
+        "raw_text": "다진 마늘 0.5작은술(2g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "작은술",
+        "quantity": 2,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -4746,10 +4746,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5작은술",
+        "raw_text": "다진 마늘 0.5작은술(2g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "작은술",
+        "quantity": 2,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -4805,10 +4805,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5작은술",
+        "raw_text": "다진 마늘 0.5작은술(2g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "작은술",
+        "quantity": 2,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -4900,10 +4900,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -5033,10 +5033,10 @@
         "is_optional": true
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -5100,10 +5100,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -5152,10 +5152,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5작은술",
+        "raw_text": "다진 마늘 0.5작은술(2g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "작은술",
+        "quantity": 2,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -5219,10 +5219,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5작은술",
+        "raw_text": "다진 마늘 0.5작은술(2g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "작은술",
+        "quantity": 2,
+        "unit": "g",
         "is_optional": true
       },
       {
@@ -5293,10 +5293,10 @@
         "is_optional": true
       },
       {
-        "raw_text": "다진 마늘 0.5작은술",
+        "raw_text": "다진 마늘 0.5작은술(2g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "작은술",
+        "quantity": 2,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -5641,10 +5641,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -6016,10 +6016,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "밀가루 3큰술",
+        "raw_text": "밀가루 3큰술(30g)",
         "ingredient_name": "밀가루",
-        "quantity": 3,
-        "unit": "큰술",
+        "quantity": 30,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -6888,10 +6888,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 1큰술",
+        "raw_text": "다진 마늘 1큰술(15g)",
         "ingredient_name": "마늘",
-        "quantity": 1,
-        "unit": "큰술",
+        "quantity": 15,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -7012,10 +7012,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 1큰술",
+        "raw_text": "다진 마늘 1큰술(15g)",
         "ingredient_name": "마늘",
-        "quantity": 1,
-        "unit": "큰술",
+        "quantity": 15,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -7688,10 +7688,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5작은술",
+        "raw_text": "다진 마늘 0.5작은술(2g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "작은술",
+        "quantity": 2,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -7776,10 +7776,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5작은술",
+        "raw_text": "다진 마늘 0.5작은술(2g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "작은술",
+        "quantity": 2,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -8316,10 +8316,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 1큰술",
+        "raw_text": "다진 마늘 1큰술(15g)",
         "ingredient_name": "마늘",
-        "quantity": 1,
-        "unit": "큰술",
+        "quantity": 15,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -8426,10 +8426,10 @@
         "is_optional": true
       },
       {
-        "raw_text": "다진 마늘 1큰술",
+        "raw_text": "다진 마늘 1큰술(15g)",
         "ingredient_name": "마늘",
-        "quantity": 1,
-        "unit": "큰술",
+        "quantity": 15,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -8543,10 +8543,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 1큰술",
+        "raw_text": "다진 마늘 1큰술(15g)",
         "ingredient_name": "마늘",
-        "quantity": 1,
-        "unit": "큰술",
+        "quantity": 15,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -8653,10 +8653,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 1큰술",
+        "raw_text": "다진 마늘 1큰술(15g)",
         "ingredient_name": "마늘",
-        "quantity": 1,
-        "unit": "큰술",
+        "quantity": 15,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -8770,10 +8770,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 1큰술",
+        "raw_text": "다진 마늘 1큰술(15g)",
         "ingredient_name": "마늘",
-        "quantity": 1,
-        "unit": "큰술",
+        "quantity": 15,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -8887,10 +8887,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 1.5큰술",
+        "raw_text": "다진 마늘 1.5큰술(22g)",
         "ingredient_name": "마늘",
-        "quantity": 1.5,
-        "unit": "큰술",
+        "quantity": 22,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -9011,10 +9011,10 @@
         "is_optional": true
       },
       {
-        "raw_text": "다진 마늘 1.5큰술",
+        "raw_text": "다진 마늘 1.5큰술(22g)",
         "ingredient_name": "마늘",
-        "quantity": 1.5,
-        "unit": "큰술",
+        "quantity": 22,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -9142,10 +9142,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 1.5큰술",
+        "raw_text": "다진 마늘 1.5큰술(22g)",
         "ingredient_name": "마늘",
-        "quantity": 1.5,
-        "unit": "큰술",
+        "quantity": 22,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -9231,10 +9231,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -9429,10 +9429,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 1큰술",
+        "raw_text": "다진 마늘 1큰술(15g)",
         "ingredient_name": "마늘",
-        "quantity": 1,
-        "unit": "큰술",
+        "quantity": 15,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -9497,10 +9497,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -9635,10 +9635,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -10010,10 +10010,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -10193,10 +10193,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -10806,10 +10806,10 @@
         "is_optional": true
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -10997,10 +10997,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 1큰술",
+        "raw_text": "다진 마늘 1큰술(15g)",
         "ingredient_name": "마늘",
-        "quantity": 1,
-        "unit": "큰술",
+        "quantity": 15,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -11057,10 +11057,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "밀가루 4큰술",
+        "raw_text": "밀가루 4큰술(40g)",
         "ingredient_name": "밀가루",
-        "quantity": 4,
-        "unit": "큰술",
+        "quantity": 40,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -11584,10 +11584,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -11697,10 +11697,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "전분 2큰술",
+        "raw_text": "전분 2큰술(20g)",
         "ingredient_name": "전분",
-        "quantity": 2,
-        "unit": "큰술",
+        "quantity": 20,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -11958,10 +11958,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "베이킹파우더 1작은술",
+        "raw_text": "베이킹파우더 1작은술(4g)",
         "ingredient_name": "베이킹파우더",
-        "quantity": 1,
-        "unit": "작은술",
+        "quantity": 4,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -12671,10 +12671,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -12781,10 +12781,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -12884,10 +12884,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 1큰술",
+        "raw_text": "다진 마늘 1큰술(15g)",
         "ingredient_name": "마늘",
-        "quantity": 1,
-        "unit": "큰술",
+        "quantity": 15,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -13026,10 +13026,10 @@
         "is_optional": true
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -13182,10 +13182,10 @@
         "is_optional": true
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -13365,10 +13365,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -13460,10 +13460,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -13513,17 +13513,17 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
-        "raw_text": "새우젓 0.5큰술",
+        "raw_text": "새우젓 0.5큰술(8g)",
         "ingredient_name": "새우젓",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -13630,10 +13630,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 1큰술",
+        "raw_text": "다진 마늘 1큰술(15g)",
         "ingredient_name": "마늘",
-        "quantity": 1,
-        "unit": "큰술",
+        "quantity": 15,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -13718,10 +13718,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 1큰술",
+        "raw_text": "다진 마늘 1큰술(15g)",
         "ingredient_name": "마늘",
-        "quantity": 1,
-        "unit": "큰술",
+        "quantity": 15,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -13791,10 +13791,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -13880,10 +13880,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 1큰술",
+        "raw_text": "다진 마늘 1큰술(15g)",
         "ingredient_name": "마늘",
-        "quantity": 1,
-        "unit": "큰술",
+        "quantity": 15,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -13975,10 +13975,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5작은술",
+        "raw_text": "다진 마늘 0.5작은술(2g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "작은술",
+        "quantity": 2,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -14063,10 +14063,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -14137,10 +14137,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5작은술",
+        "raw_text": "다진 마늘 0.5작은술(2g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "작은술",
+        "quantity": 2,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -14191,10 +14191,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "밀가루 3큰술",
+        "raw_text": "밀가루 3큰술(30g)",
         "ingredient_name": "밀가루",
-        "quantity": 3,
-        "unit": "큰술",
+        "quantity": 30,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -14456,10 +14456,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 1큰술",
+        "raw_text": "다진 마늘 1큰술(15g)",
         "ingredient_name": "마늘",
-        "quantity": 1,
-        "unit": "큰술",
+        "quantity": 15,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -14498,10 +14498,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "전분 1큰술",
+        "raw_text": "전분 1큰술(10g)",
         "ingredient_name": "전분",
-        "quantity": 1,
-        "unit": "큰술",
+        "quantity": 10,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -15469,10 +15469,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 0.5큰술",
+        "raw_text": "다진 마늘 0.5큰술(8g)",
         "ingredient_name": "마늘",
-        "quantity": 0.5,
-        "unit": "큰술",
+        "quantity": 8,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -15586,10 +15586,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "전분 1.5큰술",
+        "raw_text": "전분 1.5큰술(15g)",
         "ingredient_name": "전분",
-        "quantity": 1.5,
-        "unit": "큰술",
+        "quantity": 15,
+        "unit": "g",
         "is_optional": false
       },
       {
@@ -15724,10 +15724,10 @@
         "is_optional": false
       },
       {
-        "raw_text": "다진 마늘 1큰술",
+        "raw_text": "다진 마늘 1큰술(15g)",
         "ingredient_name": "마늘",
-        "quantity": 1,
-        "unit": "큰술",
+        "quantity": 15,
+        "unit": "g",
         "is_optional": false
       },
       {

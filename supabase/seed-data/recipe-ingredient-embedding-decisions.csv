@@ -8,7 +8,7 @@ recipe_name,decision,ingredient_name,decision_source
 닭육수,new,닭육수,human
 국간장,connect,간장,human
 생강청,pending,,
-무순,pending,,
+무순,new,무순,human
 밤,new,밤,human
 저염된장,connect,된장,human
 함초소금,pending,,
@@ -44,7 +44,7 @@ recipe_name,decision,ingredient_name,decision_source
 홍시,pending,,
 곶감,pending,,
 다시마국물,pending,,
-도라지,pending,,
+도라지,new,도라지,human
 땅콩버터,new,땅콩버터,human
 메밀면,connect,메밀국수,human
 멸치액젓,connect,액젓,human
@@ -59,7 +59,7 @@ recipe_name,decision,ingredient_name,decision_source
 겨자,pending,,
 까나리액젓,connect,액젓,human
 날콩가루,connect,콩가루,human
-누룽지,pending,,
+누룽지,new,누룽지,human
 달걀지단,connect,달걀,human
 달래,pending,,
 묵은지,connect,김치,human
@@ -306,7 +306,7 @@ recipe_name,decision,ingredient_name,decision_source
 슈가파우더,pending,,
 스리라차소스,pending,,
 시금치가루,pending,,
-시래기,pending,,
+시래기,new,시래기,human
 식혜,pending,,
 쌈다시마,pending,,
 쌈무,pending,,

@@ -149,6 +149,10 @@ def main():
     for recipe in recipes:
         recipe["ingredients"] = by_recipe_id[str(recipe["source_id"])]
     unique(recipes + team_recipes, lambda row: (row["source"], str(row["source_id"])), "combined recipes")
+    if team_recipes:
+        import sns_import
+
+        sns_dictionary = sns_import.load_dictionary()
     for recipe in team_recipes:
         if recipe.get("source") != "team" or not str(recipe.get("source_id", "")).strip():
             raise ValueError(f"team-recipes.json: invalid source/source_id: {recipe.get('title')}")
@@ -161,6 +165,11 @@ def main():
                 raise ValueError(
                     f"team-recipes.json ({recipe['source_id']}): unknown ingredient_name {item.get('ingredient_name')!r}"
                 )
+        _, unit_issues = sns_import.check_items(recipe["ingredients"], sns_dictionary)
+        if unit_issues:
+            raise ValueError(
+                f"team-recipes.json ({recipe['source_id']}): unit validation failed: {'; '.join(unit_issues)}"
+            )
     all_recipes = recipes + team_recipes
     normalized_names = {"".join(name.split()).casefold(): name for name in names}
     for row in aliases:
