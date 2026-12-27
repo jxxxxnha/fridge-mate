@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { io } from "next/cache";
 import { FlowScreen } from "@/components/flow-screen";
 import { RetryButton } from "@/components/retry-button";
+import { sortExcludedGroups } from "@/lib/excluded-groups";
 import { getIngredientDictionary } from "@/lib/ingredient-dictionary";
 import { createClient } from "@/lib/supabase/server";
 import { IngredientSettings } from "./ingredient-settings";
@@ -35,17 +36,23 @@ async function Settings() {
   // 로그인하면 이 화면으로 돌아온다 (proxy가 보통 먼저 보낸다)
   if (!userId) redirect(`/login?${new URLSearchParams({ next: "/my/ingredients" })}`);
 
-  const [profile, prefs, { ingredients, aliases }] = await Promise.all([
+  const [profile, prefs, groups, { ingredients, aliases }] = await Promise.all([
     supabase.from("profiles").select("id").eq("id", userId).maybeSingle(),
     supabase.from("user_ingredient_prefs").select("ingredient_id, kind").eq("user_id", userId),
+    supabase.from("user_excluded_groups").select("group_key, off_ingredient_ids").eq("user_id", userId),
     getIngredientDictionary(supabase),
   ]);
 
   // profiles 행이 없으면 저장이 늘 실패하니(P0002) 읽기 실패와 같게 본다
-  if (profile.error || !profile.data || prefs.error || ingredients.error || aliases.error) {
+  if (profile.error || !profile.data || prefs.error || groups.error || ingredients.error || aliases.error) {
     console.error(
       "재료 설정: 읽기 실패",
-      profile.error ?? prefs.error ?? ingredients.error ?? aliases.error ?? "profiles 행 없음",
+      profile.error ??
+        prefs.error ??
+        groups.error ??
+        ingredients.error ??
+        aliases.error ??
+        "profiles 행 없음",
     );
     return (
       <FlowScreen title="재료 설정" fallback="/my">
@@ -72,9 +79,10 @@ async function Settings() {
       aliases={aliases.data}
       // 화면에 보이는 것만 넘긴다. 고른 뒤에 사전에서 기본 양념이 아니게 된 재료가 섞이면 저장이 거절된다 (22023)
       savedStapleIds={seasonings.filter((item) => savedStaples.has(item.id)).map((item) => item.id)}
-      savedExcluded={choosable
-        .filter((item) => savedExcluded.has(item.id))
-        .map(({ id, name }) => ({ id, name }))}
+      savedExcluded={{
+        items: choosable.filter((item) => savedExcluded.has(item.id)).map(({ id, name }) => ({ id, name })),
+        groups: sortExcludedGroups(groups.data),
+      }}
     />
   );
 }

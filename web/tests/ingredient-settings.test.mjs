@@ -22,6 +22,7 @@ function loadModule(relativePath, mocks = {}) {
 }
 
 const idList = loadModule("lib/ingredient-id-list");
+const excludedGroups = loadModule("lib/excluded-groups", { "@/lib/ingredient-id-list": idList });
 
 // Supabase처럼 한 번에 1000행까지만 돌려주는 가짜 연결
 function readDictionary(tables, errors = {}) {
@@ -72,12 +73,13 @@ test("재료 번호 목록은 양의 정수 배열만 받고 겹치는 번호를
   }
 });
 
-async function save(staples, excluded, { user = { id: "A" }, authError = null, error = null } = {}) {
+async function save(staples, excluded, { user = { id: "A" }, authError = null, error = null, groups = [] } = {}) {
   const calls = [];
   const revalidated = [];
   const { saveIngredientPrefs } = loadModule("app/(no-tabs)/my/ingredients/actions", {
     "next/cache": { revalidatePath: (...args) => revalidated.push(args.join(" ")) },
     "@supabase/supabase-js": { isAuthRetryableFetchError: (e) => e?.retryable === true },
+    "@/lib/excluded-groups": excludedGroups,
     "@/lib/ingredient-id-list": idList,
     "@/lib/supabase/server": {
       createClient: async () => ({
@@ -89,22 +91,30 @@ async function save(staples, excluded, { user = { id: "A" }, authError = null, e
   const originalError = console.error;
   console.error = () => {};
   try {
-    return { result: await saveIngredientPrefs(staples, excluded), calls, revalidated };
+    return { result: await saveIngredientPrefs(staples, excluded, groups), calls, revalidated };
   } finally {
     console.error = originalError;
   }
 }
 
-test("두 목록을 DB 함수 하나로 한 번에 저장하고 온보딩, 추천 화면, 마이페이지 재료 설정 카드를 새로 그리게 한다", async () => {
-  const { result, calls, revalidated } = await save([1, 2, 2], []);
+test("두 목록과 묶음을 DB 함수 하나로 한 번에 저장하고 온보딩, 추천 화면, 마이페이지 재료 설정 카드를 새로 그리게 한다", async () => {
+  const { result, calls, revalidated } = await save([1, 2, 2], [], { groups: [{ group_key: "egg", off_ingredient_ids: [3] }] });
   assert.deepEqual(result, { status: "saved" });
-  assert.deepEqual(calls, [{ name: "update_ingredient_prefs", args: { p_staple_ids: [1, 2], p_excluded_ids: [] } }]);
+  assert.deepEqual(calls, [{ name: "update_ingredient_prefs", args: {
+    p_staple_ids: [1, 2], p_excluded_ids: [], p_excluded_groups: [{ group_key: "egg", off_ingredient_ids: [3] }],
+  } }]);
   assert.deepEqual(revalidated, ["/my/ingredients", "/onboarding", "/discover", "/recipes", "/fridge/list", "/home", "/recipes/[id] page", "/my"]);
 });
 
 test("양식이 틀린 목록은 DB에 보내지 않는다", async () => {
   for (const [staples, excluded] of [[null, []], [[], undefined], [["1"], []], [[], [0]]]) {
     const { result, calls } = await save(staples, excluded);
+    assert.deepEqual(result, { status: "error", message: "저장 실패" });
+    assert.deepEqual(calls, []);
+  }
+  // 묶음을 빠뜨린 요청을 "모두 풂"으로 보지 않는다
+  for (const groups of [null, "egg", [{ group_key: "모름", off_ingredient_ids: [] }]]) {
+    const { result, calls } = await save([], [], { groups });
     assert.deepEqual(result, { status: "error", message: "저장 실패" });
     assert.deepEqual(calls, []);
   }

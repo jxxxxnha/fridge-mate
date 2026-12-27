@@ -1,30 +1,32 @@
 import { Check } from "lucide-react";
+import { cn } from "@/lib/utils";
 
-// 재료 설정(MY-3, 시안 10)의 기본 양념 체크 목록. 온보딩(AUTH-3, 시안 13)은 사진 표(ingredient-photo-grid.tsx)를 쓴다.
-// 제목은 부르는 쪽이 둔다. 온보딩은 "집에 있는 양념", 재료 설정은 "보유 양념"이다.
+// 이름만 있는 체크 목록 (시안 10). 재료 설정(MY-3)의 기본 양념과, 못 먹는 재료 묶음에 든 재료(excluded-picker.tsx)가 쓴다.
+// 온보딩의 양념(AUTH-3, 시안 13)은 사진 표(ingredient-photo-grid.tsx)를 쓴다.
 
-/** 제목 아래 설명 한 줄. 두 화면이 같은 말을 쓴다 */
+/** 양념 제목 아래 설명 한 줄. 온보딩과 재료 설정이 같은 말을 쓴다 */
 export const STAPLE_HINT = "선택한 양념은 레시피에서 '보유'로 표시";
 
-export function StapleChecklist({
+export function IngredientChecklist<Id extends number | string>({
   label,
-  seasonings,
+  items,
   checked,
   onToggle,
   disabled,
+  columns = 2,
 }: {
   /** 화면 읽기 프로그램이 읽는 묶음 이름. 화면의 제목과 같은 말을 넘긴다 */
   label: string;
-  /** 사전에서 기본 양념으로 표시한 재료 (물 제외) */
-  seasonings: readonly { id: number; name: string }[];
-  checked: ReadonlySet<number>;
-  onToggle: (id: number, checked: boolean) => void;
+  items: readonly { id: Id; name: string }[];
+  checked: ReadonlySet<Id>;
+  onToggle: (id: Id, checked: boolean) => void;
   disabled: boolean;
+  columns?: 1 | 2;
 }) {
   return (
-    <fieldset disabled={disabled} className="grid min-w-0 grid-cols-2 gap-2">
+    <fieldset disabled={disabled} className={cn("grid min-w-0 gap-2", columns === 2 && "grid-cols-2")}>
       <legend className="sr-only">{label}</legend>
-      {seasonings.map((item) => (
+      {items.map((item) => (
         <label
           key={item.id}
           // 고른 칸의 테두리는 1.5px이다. 바깥으로 0.5px을 더해서 고를 때 칸 안이 밀리지 않는다

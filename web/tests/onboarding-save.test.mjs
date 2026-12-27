@@ -5,7 +5,7 @@ import { createLoader } from "./load-module.mjs";
 // 온보딩 저장 (AUTH-3): 식재료, 양념, 못 먹는 재료를 DB 함수 하나로 저장하고 화면을 옮긴다.
 // 하나라도 실패하면 모두 저장하지 않는 것은 DB 함수의 일이라 supabase/tests/onboarding_check.sql이 확인한다
 
-async function complete(args, { user = { id: "A" }, status = "saved", error = null } = {}) {
+async function complete(args, { user = { id: "A" }, status = "saved", error = null, groups = [], removedGroups = [] } = {}) {
   const calls = [];
   // redirect는 뒤의 코드를 실행하지 않으므로, 화면 버리기가 먼저인지 보려고 순서대로 적는다
   const steps = [];
@@ -31,7 +31,7 @@ async function complete(args, { user = { id: "A" }, status = "saved", error = nu
   const originalError = console.error;
   console.error = () => {};
   try {
-    const result = await completeOnboarding(...args).catch((thrown) => {
+    const result = await completeOnboarding(...args, groups, removedGroups).catch((thrown) => {
       if (thrown.message !== "NEXT_REDIRECT") throw thrown;
       return "redirected";
     });
@@ -52,6 +52,7 @@ test("고른 식재료를 양념, 못 먹는 재료와 함께 번호만 한 번�
       p_ingredient_ids: [3, 1], p_staple_ids: [7], p_excluded_ids: [9],
       // 온보딩에서 직접 뺀 것만 지운다
       p_removed_staple_ids: [8], p_removed_excluded_ids: [5],
+      p_excluded_groups: [], p_removed_group_keys: [],
     },
   }]);
 });
@@ -65,6 +66,7 @@ test("아무것도 고르지 않아도 마칠 수 있다", async () => {
   assert.equal(result, "redirected");
   assert.deepEqual(calls[0].params, {
     p_ingredient_ids: [], p_staple_ids: [], p_excluded_ids: [], p_removed_staple_ids: [], p_removed_excluded_ids: [],
+    p_excluded_groups: [], p_removed_group_keys: [],
   });
 });
 
@@ -79,6 +81,29 @@ test("양식이 틀린 목록은 DB에 보내지 않는다", async () => {
   ]) {
     const { result, calls } = await complete([...lists, null]);
     assert.deepEqual(result, { status: "error", message: "저장 실패" });
+    assert.deepEqual(calls, []);
+  }
+});
+
+test("고른 묶음은 코드와 끈 재료만 보내고, 푼 묶음은 코드만 보낸다", async () => {
+  const { calls } = await complete([[], [], [], [], [], null], {
+    // 화면이 다른 값을 더 보내도 DB에는 두 값만 간다
+    groups: [{ group_key: "seafood", off_ingredient_ids: [12, 12], name: "해산물" }],
+    removedGroups: ["egg"],
+  });
+  assert.deepEqual(calls[0].params.p_excluded_groups, [{ group_key: "seafood", off_ingredient_ids: [12] }]);
+  assert.deepEqual(calls[0].params.p_removed_group_keys, ["egg"]);
+});
+
+test("양식이 틀린 묶음은 DB에 보내지 않는다", async () => {
+  const seafood = { group_key: "seafood", off_ingredient_ids: [] };
+  for (const lists of [
+    { groups: null }, { groups: [null] }, { groups: [{ group_key: "seafood" }] }, { groups: [{ group_key: "모름", off_ingredient_ids: [] }] },
+    { groups: [seafood, seafood] }, { groups: [{ group_key: "egg", off_ingredient_ids: ["1"] }] },
+    { removedGroups: null }, { removedGroups: ["모름"] }, { removedGroups: [1] },
+  ]) {
+    const { result, calls } = await complete([[], [], [], [], [], null], lists);
+    assert.deepEqual(result, { status: "error", message: "저장 실패" }, JSON.stringify(lists));
     assert.deepEqual(calls, []);
   }
 });

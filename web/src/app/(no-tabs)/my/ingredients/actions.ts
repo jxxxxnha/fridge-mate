@@ -2,12 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
+import { toExcludedGroupRows } from "@/lib/excluded-groups";
 import { toIdList } from "@/lib/ingredient-id-list";
 import { createClient } from "@/lib/supabase/server";
 
 // 재료 설정 저장 (MY-3). 마이페이지의 재료 설정에서 [저장]을 누르면 화면이 부른다.
-// 보유 양념과 제외 재료를 DB 함수 하나(update_ingredient_prefs)로 한 번에 바꾼다.
-// 하나라도 실패하면 아무것도 바뀌지 않는다 (supabase/migrations/20261217120000_update_ingredient_prefs.sql).
+// 보유 양념, 제외 재료와 묶음을 DB 함수 하나(update_ingredient_prefs)로 한 번에 바꾼다.
+// 하나라도 실패하면 아무것도 바뀌지 않는다 (supabase/migrations/20261228220000_excluded_groups.sql).
 
 export type SaveResult =
   | { status: "saved" }
@@ -21,10 +22,16 @@ export type SaveResult =
 const SAVE_FAILED: SaveResult = { status: "error", message: "저장 실패" };
 const NEEDS_LOGIN: SaveResult = { status: "error", message: "로그인 필요", needsLogin: true };
 
-export async function saveIngredientPrefs(stapleIds: unknown, excludedIds: unknown): Promise<SaveResult> {
+export async function saveIngredientPrefs(
+  stapleIds: unknown,
+  excludedIds: unknown,
+  /** 고른 묶음 전체. 저장된 묶음을 이 목록과 똑같이 맞춘다 */
+  excludedGroups: unknown,
+): Promise<SaveResult> {
   const staples = toIdList(stapleIds);
   const excluded = toIdList(excludedIds);
-  if (!staples || !excluded) return SAVE_FAILED;
+  const groups = toExcludedGroupRows(excludedGroups);
+  if (!staples || !excluded || !groups) return SAVE_FAILED;
 
   const supabase = await createClient();
   // DB 함수도 로그인을 다시 확인하지만, 로그인 오류를 먼저 알아보려고 여기서도 묻는다 (온보딩 저장과 같다)
@@ -39,6 +46,7 @@ export async function saveIngredientPrefs(stapleIds: unknown, excludedIds: unkno
   const { error } = await supabase.rpc("update_ingredient_prefs", {
     p_staple_ids: staples,
     p_excluded_ids: excluded,
+    p_excluded_groups: groups,
   });
   if (error) {
     // 28000 로그인 안 함: 위에서 확인한 사이 로그인이 풀린 경우

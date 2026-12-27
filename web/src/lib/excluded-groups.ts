@@ -5,6 +5,8 @@
 // 이름은 사전에서 번호를 찾는 데만 쓴다. 사전에 없는 이름이 있으면 tests/excluded-groups.test.mjs가 실패한다.
 // 양념이나 가공식품에 숨은 재료(간장과 햄에 든 밀 등)는 넣지 않는다. 제품마다 성분이 달라 다 맞출 수 없다.
 
+import { toIdList } from "@/lib/ingredient-id-list";
+
 /** 묶음 코드. DB의 user_excluded_groups_group_key_check와 같아야 한다 */
 export type ExcludedGroupKey =
   | "seafood"
@@ -104,6 +106,22 @@ export const EXCLUDED_GROUPS: readonly ExcludedGroup[] = [
   { key: "tomato", name: "토마토", members: ["방울토마토", "케첩", "토마토", "토마토페이스트", "토마토소스"] },
 ];
 
+/** 해산물을 나눈 소분류. 해산물 칸을 누르면 전체와 이 넷 가운데 고른다 */
+export const SEAFOOD_PARTS: readonly ExcludedGroupKey[] = ["fish", "crustacean", "shellfish", "cephalopod"];
+
+/** 고르는 화면의 묶음 아홉 칸. 적은 순서대로 한 줄에 세 개씩 보인다. 사진은 그 이름의 재료 사진을 쓴다. 나머지 묶음은 검색으로 찾는다 */
+export const EXCLUDED_GROUP_GRID: readonly { key: ExcludedGroupKey; photoName: string }[] = [
+  { key: "seafood", photoName: "새우" },
+  { key: "meat", photoName: "소고기" },
+  { key: "egg", photoName: "달걀" },
+  { key: "dairy", photoName: "우유" },
+  { key: "wheat", photoName: "밀가루" },
+  { key: "soy", photoName: "두부" },
+  { key: "nut", photoName: "견과류" },
+  { key: "sesame", photoName: "깨" },
+  { key: "mushroom", photoName: "표고버섯" },
+];
+
 const GROUP_BY_KEY = new Map<string, ExcludedGroup>(EXCLUDED_GROUPS.map((group) => [group.key, group]));
 
 /** DB에서 읽은 고른 묶음 한 줄 (user_excluded_groups) */
@@ -137,4 +155,45 @@ export function resolveExcludedIds(
     }
   }
   return [...excluded];
+}
+
+export function getExcludedGroup(key: string): ExcludedGroup | undefined {
+  return GROUP_BY_KEY.get(key);
+}
+
+/** 저장된 묶음을 위 목록의 순서로 놓는다. DB는 순서를 정해 주지 않는다 */
+export function sortExcludedGroups<Row extends ExcludedGroupRow>(rows: readonly Row[]): Row[] {
+  const order = [...GROUP_BY_KEY.keys()];
+  return [...rows].sort((a, b) => order.indexOf(a.group_key) - order.indexOf(b.group_key));
+}
+
+/** 고른 묶음과 묶음에서 끈 재료가 모두 같은지. 순서는 보지 않는다 */
+export function hasSameGroups(a: readonly ExcludedGroupRow[], b: readonly ExcludedGroupRow[]): boolean {
+  return a.length === b.length && a.every((row) => b.some((other) => isSameGroup(row, other)));
+}
+
+export function isSameGroup(a: ExcludedGroupRow, b: ExcludedGroupRow): boolean {
+  return (
+    a.group_key === b.group_key &&
+    a.off_ingredient_ids.length === b.off_ingredient_ids.length &&
+    a.off_ingredient_ids.every((id) => b.off_ingredient_ids.includes(id))
+  );
+}
+
+/** 화면이 보낸 고른 묶음을 거른다 (온보딩, 재료 설정). 모르는 코드, 두 번 든 묶음, 틀린 번호가 하나라도 있으면 null */
+export function toExcludedGroupRows(value: unknown): { group_key: string; off_ingredient_ids: number[] }[] | null {
+  if (!Array.isArray(value)) return null;
+  const rows = [];
+  for (const item of value) {
+    const off = toIdList(item?.off_ingredient_ids);
+    if (!off) return null;
+    rows.push({ group_key: item.group_key, off_ingredient_ids: off });
+  }
+  return toExcludedGroupKeys(rows.map((row) => row.group_key)) && rows;
+}
+
+/** 화면이 보낸 묶음 코드 목록을 거른다. 모르는 코드나 같은 코드가 있으면 null */
+export function toExcludedGroupKeys(value: unknown): string[] | null {
+  if (!Array.isArray(value) || !value.every((key) => GROUP_BY_KEY.has(key))) return null;
+  return new Set(value).size === value.length ? value : null;
 }

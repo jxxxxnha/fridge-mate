@@ -78,15 +78,18 @@ export const getIngredientPrefs = cache(async (): Promise<IngredientPrefsSummary
   if (!claims) return null;
   const supabase = await createClient();
 
-  const { data, error } = await supabase
-    .from("user_ingredient_prefs")
-    .select("kind, ingredient_id, ingredients(name, is_basic_seasoning, is_always_available)")
-    .eq("user_id", claims.sub);
-  if (error) {
-    console.error("마이페이지: 재료 설정 조회 실패", error);
+  const [prefs, groups] = await Promise.all([
+    supabase
+      .from("user_ingredient_prefs")
+      .select("kind, ingredient_id, ingredients(name, is_basic_seasoning, is_always_available)")
+      .eq("user_id", claims.sub),
+    supabase.from("user_excluded_groups").select("group_key, off_ingredient_ids").eq("user_id", claims.sub),
+  ]);
+  if (prefs.error || groups.error) {
+    console.error("마이페이지: 재료 설정 조회 실패", prefs.error ?? groups.error);
     return null;
   }
-  return summarizeIngredientPrefs(data);
+  return summarizeIngredientPrefs(prefs.data, groups.data);
 });
 
 // 로그인 토큰의 app_metadata.provider는 처음 가입한 방식이다. 우리 앱은 카카오와 구글만 쓴다

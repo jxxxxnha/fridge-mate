@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FlowScreen } from "@/components/flow-screen";
 import { EXCLUDED_HINT, ExcludedPicker } from "@/components/ingredient/excluded-picker";
+import type { ExcludedSelection } from "@/components/ingredient/excluded-selection";
+import { IngredientChecklist, STAPLE_HINT } from "@/components/ingredient/ingredient-checklist";
 import type { DictionaryAlias, SelectedIngredient } from "@/components/ingredient/ingredient-search";
-import { STAPLE_HINT, StapleChecklist } from "@/components/ingredient/staple-checklist";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
+import { hasSameGroups } from "@/lib/excluded-groups";
 import { cn } from "@/lib/utils";
 import { saveIngredientPrefs, type SaveResult } from "./actions";
 import { useLeaveGuard } from "./use-leave-guard";
@@ -21,7 +23,7 @@ type Props = {
   aliases: readonly DictionaryAlias[];
   /** 지금 저장돼 있는 설정 */
   savedStapleIds: readonly number[];
-  savedExcluded: readonly SelectedIngredient[];
+  savedExcluded: ExcludedSelection;
 };
 
 type SaveError = Extract<SaveResult, { status: "error" }>;
@@ -45,9 +47,10 @@ function SettingsForm({ seasonings, ingredients, aliases, savedStapleIds, savedE
   const changed =
     !hasSameIds(staples, savedStapleIds) ||
     !hasSameIds(
-      new Set(excluded.map((item) => item.id)),
-      savedExcluded.map((item) => item.id),
-    );
+      new Set(excluded.items.map((item) => item.id)),
+      savedExcluded.items.map((item) => item.id),
+    ) ||
+    !hasSameGroups(excluded.groups, savedExcluded.groups);
 
   // 휴대폰의 뒤로 가기(버튼, 화면 밀기)도 화면의 뒤로 가기 버튼과 똑같이 묻는다
   const leave = useLeaveGuard({ changed, saving, asking, onAsk: () => setAsking(true) });
@@ -66,7 +69,8 @@ function SettingsForm({ seasonings, ingredients, aliases, savedStapleIds, savedE
       try {
         const result = await saveIngredientPrefs(
           [...staples],
-          excluded.map((item) => item.id),
+          excluded.items.map((item) => item.id),
+          excluded.groups,
         );
         if (result.status === "error") setSaveError(result);
         else leave();
@@ -123,9 +127,9 @@ function SettingsForm({ seasonings, ingredients, aliases, savedStapleIds, savedE
             보유 양념
           </h2>
           <p className="mt-1 mb-2 text-xs text-ink-sub">{STAPLE_HINT}</p>
-          <StapleChecklist
+          <IngredientChecklist
             label="보유 양념"
-            seasonings={seasonings}
+            items={seasonings}
             checked={staples}
             onToggle={toggleStaple}
             disabled={saving}
@@ -138,11 +142,13 @@ function SettingsForm({ seasonings, ingredients, aliases, savedStapleIds, savedE
           </h2>
           <p className="mt-1 mb-2 text-xs text-ink-sub">{EXCLUDED_HINT}</p>
           <ExcludedPicker
+            screen="settings"
             ingredients={ingredients}
             aliases={aliases}
             excluded={excluded}
             onChange={setExcluded}
             disabled={saving}
+            covered={asking}
           />
         </section>
       </div>
