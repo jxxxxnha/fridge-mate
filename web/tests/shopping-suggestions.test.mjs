@@ -6,11 +6,11 @@ import { createLoader } from "./load-module.mjs";
 async function render(loadRecipeData, recommendShopping) {
   const load = createLoader({
     "@/lib/recipe-recommendation-data": { loadRecipeData },
-    "@/lib/shopping-recommendation": { recommendShopping },
+    "@/lib/shopping-recommendation": { hasShoppingInput: () => true, recommendShopping },
     "next/image": { default: () => null },
   });
   const { ShoppingSuggestions } = load("app/(tabs)/fridge/list/shopping-suggestions.tsx");
-  return renderToStaticMarkup(await ShoppingSuggestions({ today: "2026-12-27" }));
+  return renderToStaticMarkup(await ShoppingSuggestions({ inventory: [], today: "2026-12-27" }));
 }
 
 test("늘어나는 요리가 없으면 숫자 대신 재료 조합 문구를 보여 준다", async () => {

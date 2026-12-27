@@ -69,7 +69,7 @@ async function Inventory({ searchParams }: Pick<PageProps<"/fridge/list">, "sear
     supabase
       .from("inventory")
       .select(
-        "id, quantity, unit, expires_at, expires_source, storage_type, ingredients (name, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, ingredient_aliases (alias))",
+        "id, ingredient_id, quantity, unit, expires_at, expires_source, storage_type, ingredients (name, owner_id, category, is_basic_seasoning, is_always_available, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days, ingredient_aliases (alias))",
         { count: "exact" },
       )
       .eq("user_id", user.id)
@@ -107,7 +107,7 @@ async function Inventory({ searchParams }: Pick<PageProps<"/fridge/list">, "sear
       <FridgeList items={items} today={today} />
       {items.length > 0 && (
         <Suspense fallback={null}>
-          <ShoppingSuggestions today={today} />
+          <ShoppingSuggestions inventory={result.data} today={today} />
         </Suspense>
       )}
       {/* 홈 화면에 추가할지(NOTI-6), 알림을 켤지(NOTI-3) 묻는다 */}

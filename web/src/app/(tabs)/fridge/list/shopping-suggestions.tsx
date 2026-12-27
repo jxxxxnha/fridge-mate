@@ -1,14 +1,18 @@
 import Image from "next/image";
 import { getIngredientPhoto } from "@/components/ingredient/ingredient-photos";
 import { loadRecipeData } from "@/lib/recipe-recommendation-data";
-import type { ShoppingItem } from "@/lib/shopping-recommendation";
+import type { ShoppingItem, ShoppingStock } from "@/lib/shopping-recommendation";
 
-export async function ShoppingSuggestions({ today }: { today: string }) {
+export async function ShoppingSuggestions({ inventory, today }: {
+  inventory: readonly ShoppingStock[];
+  today: string;
+}) {
   let items: ShoppingItem[];
   try {
-    // 모델은 냉장고 목록이나 레시피 탭을 열 때 미리 읽지 않는다.
-    const { input, ingredients } = await loadRecipeData({ forSearch: false });
-    const { recommendShopping } = await import("@/lib/shopping-recommendation");
+    // 목록과 같은 재고를 쓴다. 모델에 넣을 재료가 없으면 레시피와 사전을 읽지 않는다.
+    const { hasShoppingInput, recommendShopping } = await import("@/lib/shopping-recommendation");
+    if (!hasShoppingInput(inventory, today)) return null;
+    const { input, ingredients } = await loadRecipeData({ forSearch: false, inventory });
     items = recommendShopping(input, ingredients, today);
   } catch {
     console.error("장보기 추천 불러오기 실패");
