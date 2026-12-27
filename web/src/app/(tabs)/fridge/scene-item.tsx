@@ -132,7 +132,7 @@ export function SceneItem({ item, today, order, pourDelay, newOrder }: SceneItem
         photo={photo}
         expired={item.expired}
         kinds={item.kinds}
-        batches={item.batches.map(({ id, expiresAt, quantity, unit }) => ({ id, expiresAt, quantity, unit }))}
+        batches={item.batches.map(({ id, expiresAt, quantity, unit, noExpiry }) => ({ id, expiresAt, quantity, unit, noExpiry }))}
         today={today}
         className={className}
         style={style}

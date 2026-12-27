@@ -125,6 +125,8 @@ export type SceneRow = {
   /** null이면 수량을 모르는 묶음이다 (#344) */
   quantity: number | null;
   unit: string;
+  /** 기한 없음(소금, 물). 묶음 목록 창에서 날짜 자리를 비운다 (lib/expiry.ts의 isNoExpiry, 냉장고 목록과 같다) */
+  noExpiry: boolean;
 };
 
 /**
@@ -209,12 +211,23 @@ function countKinds(rows: readonly SceneRow[]): number {
   return new Set(rows.map((row) => row.ingredientId)).size;
 }
 
+/** 흔들리고 털기 뒤에 빛나는 아이콘: 지나지 않았고 가장 가까운 묶음이 0~3일 남음 (scene-item.tsx의 useFirst와 같다) */
+const isUseFirst = (group: Pick<JudgedGroup, "urgent" | "expired">) => group.urgent && !group.expired;
+
 /**
- * 임박 아이콘 수: 지나지 않았고 가장 가까운 묶음이 0~3일 남은 아이콘. 개수 줄의 "임박 N"과 털기에서 빛나는 수가 이것이다.
+ * 임박 아이콘 수: 지나지 않았고 가장 가까운 묶음이 0~3일 남은 아이콘. 개수 줄의 "임박 N"이 이것이다 (모든 장).
  * 같은 재료라도 냉장과 실온에 있으면 아이콘이 둘이라 둘로 센다
  */
 export function countExpiringGroups(rows: readonly SceneRow[], today: string): number {
-  return judge(groupRows(rows, today), today).filter((group) => group.urgent && !group.expired).length;
+  return judge(groupRows(rows, today), today).filter(isUseFirst).length;
+}
+
+/**
+ * 털기에서 빛나는 아이콘 수. 털기는 첫 장만 보여 주니 첫 장(pages[0])을 넘긴다. 털기 완료 창의 수가 이것이다.
+ * 임박 아이콘이 둘째 장에도 있으면 개수 줄의 "임박 N"보다 적다
+ */
+export function countUseFirst(items: readonly PlacedItem[]): number {
+  return items.filter(isUseFirst).length;
 }
 
 const days = (item: JudgedGroup) => item.daysLeft ?? 9999;

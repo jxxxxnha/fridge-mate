@@ -13,6 +13,7 @@ const {
   groupRows,
   countExpiringGroups,
   countRoomKinds,
+  countUseFirst,
   pourTiming,
   recentItemIds,
   FREEZER_SLOTS,
@@ -206,6 +207,17 @@ test("같은 곳의 같은 재료는 아이콘 하나이고, 기한 지난 묶�
   // 임박은 지나지 않은 아이콘 중 가장 가까운 묶음이 0~3일 남은 것: 두부, 냉장 달걀, 실온 달걀
   assert.equal(countExpiringGroups(rows, TODAY), 3);
   assert.equal(layoutRoom(rows, TODAY)[0][0].key, "room:7");
+});
+
+test("털기 완료 창의 수는 첫 장에서 빛나는 아이콘 수다. 개수 줄의 임박은 모든 장을 센다", () => {
+  // 오늘까지인 냉동 재료 4종: 냉동 칸은 한 장에 3개라 넷째는 둘째 장에 앉는다. 털기는 첫 장만 보여 준다
+  const rows = [1, 2, 3, 4].map((id) => row(id, "freezer", 0));
+  const { pages } = layoutFridge(rows, TODAY);
+  assert.deepEqual(pages.map((items) => items.length), [3, 1]);
+  assert.equal(countUseFirst(pages[0]), 3);
+  assert.equal(countExpiringGroups(rows, TODAY), 4);
+  // 지난 아이콘은 꼬리표만 달고 빛나지 않는다
+  assert.equal(countUseFirst(layoutFridge([row(1, "fridge", -1), row(2, "fridge", 2), row(3, "fridge", 5)], TODAY).pages[0]), 1);
 });
 
 test("묶음 순서는 소비기한 가까운 순이고 모르는 소비기한이 맨 뒤다. 모르는 소비기한도 한 가지로 센다", () => {

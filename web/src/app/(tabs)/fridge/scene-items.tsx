@@ -9,10 +9,11 @@ import { ChevronRight } from "lucide-react";
 import { getIngredientPhoto } from "@/components/ingredient/ingredient-photos";
 import { RetryButton } from "@/components/retry-button";
 import { buttonVariants } from "@/components/ui/button";
-import { getTodayKST } from "@/lib/expiry";
+import { getTodayKST, isNoExpiry } from "@/lib/expiry";
 import {
   countExpiringGroups,
   countRoomKinds,
+  countUseFirst,
   layoutFridge,
   layoutRoom,
   pourTiming,
@@ -64,7 +65,10 @@ export async function SceneItems({ place, searchParams }: { place: ScenePlace; s
   const result = await fetchAllRows((from, to) =>
     supabase
       .from("inventory")
-      .select("id, ingredient_id, expires_at, storage_type, quantity, unit, created_at, ingredients (name)", { count: "exact" })
+      .select(
+        "id, ingredient_id, expires_at, storage_type, quantity, unit, created_at, ingredients (name, shelf_life_fridge_days, shelf_life_freezer_days, shelf_life_room_days)",
+        { count: "exact" },
+      )
       .eq("user_id", user.id)
       .eq("status", "active")
       .order("expires_at", { ascending: true, nullsFirst: false })
@@ -85,6 +89,7 @@ export async function SceneItems({ place, searchParams }: { place: ScenePlace; s
     expiresAt: row.expires_at,
     quantity: row.quantity,
     unit: row.unit,
+    noExpiry: isNoExpiry(row.expires_at, row.ingredients),
   }));
   // 같은 곳의 같은 재료는 아이콘 하나다. 개수 줄의 수도 묶음이 아니라 재료 종류 수다 (fridge-layout.ts의 groupRows)
   const layout = layoutFridge(rows, today);
@@ -93,10 +98,10 @@ export async function SceneItems({ place, searchParams }: { place: ScenePlace; s
   const counts = { fridge: layout.fridge, freezer: layout.freezer, room: countRoomKinds(rows) };
   const empty = pages[0].length === 0;
 
-  // 개수 줄의 임박은 냉장·냉동·실온 모두에서 0~3일 남은 아이콘 수다. 지난 묶음은 세지 않는다.
-  // 털기는 이 화면의 아이콘만 센다. 털고 나서 빛나는 아이콘 수와 완료 창의 수가 같아진다. 이어지는 레시피는 홈 메모와 같은 계산이다
+  // 개수 줄의 임박은 냉장·냉동·실온 모두에서 0~3일 남은 아이콘 수다 (모든 장). 지난 묶음은 세지 않는다.
+  // 털기 완료 창의 수는 털기가 보여 주는 첫 장에서 빛나는 아이콘 수다. 털고 나서 빛나는 아이콘 수와 같다.
+  // 이어지는 레시피는 홈 메모와 같은 계산이다 (이 화면의 임박 재료 모두. 둘째 장의 재료도 넣는다)
   const summary = summarizeHome(result.data, today);
-  const hereRows = rows.filter((row) => (row.storageType === "room") === (place === "room"));
   const here = summarizeHome(
     result.data.filter((row) => (row.storage_type === "room") === (place === "room")),
     today,
@@ -146,7 +151,7 @@ export async function SceneItems({ place, searchParams }: { place: ScenePlace; s
       <CountRow place={place} counts={counts} expiring={countExpiringGroups(rows, today)} />
       <ShakeButton
         disabled={empty}
-        urgentCount={countExpiringGroups(hereRows, today)}
+        urgentCount={countUseFirst(pages[0])}
         ingredientIds={here.expiringIngredientIds}
         filteredHref={recipesPath({ ingredientIds: here.expiringIngredientIds })}
         pourMs={pour.endAt}
