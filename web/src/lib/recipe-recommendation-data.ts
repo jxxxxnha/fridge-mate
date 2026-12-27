@@ -219,7 +219,7 @@ export async function searchRecipes(query: string): Promise<DisplayRecipe[]> {
     aliases,
   });
 
-  const compare = createRecipeComparer(input);
+  const compare = createRecipeComparer(input, undefined, input.excluded_ids);
   const excluded = new Set(input.excluded_ids);
   return input.recipes
     .filter(({ recipe_id }) => matched.has(recipe_id))

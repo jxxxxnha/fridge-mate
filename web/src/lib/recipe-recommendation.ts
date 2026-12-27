@@ -135,7 +135,8 @@ export function byFewestMissing(a: ComparedRecipe, b: ComparedRecipe): number {
 
 /**
  * 레시피를 냉장고와 비교해 부족한 재료와 점수를 구하는 함수를 만든다.
- * 제외 재료와 추천 조건은 보지 않는다. 그 둘은 부르는 쪽에서 정한다.
+ * 제외 재료는 냉장고에 있어도 없는 것으로 보고, 대체 그룹에서는 후보에서 뺀다 (레시피 상세와 같은 기준).
+ * 제외 재료가 든 레시피를 뺄지와 추천 조건은 부르는 쪽에서 정한다.
  * 부족한 재료의 이름을 모르는 레시피는 null이다.
  */
 export function createRecipeComparer(
@@ -151,13 +152,16 @@ export function createRecipeComparer(
 
   for (const item of input.inventory) {
     const status = getExpiryStatus(item.expires_at, today);
-    if (status === "expired") continue;
+    if (status === "expired" || excluded.has(item.ingredient_id)) continue;
     available.add(item.ingredient_id);
     if (status === "expiring") expiring.add(item.ingredient_id);
   }
 
   const unmatchedName = (ingredient: RecipeInput["ingredients"][number]) =>
     ingredient.recipe_name?.trim() || ingredient.raw_text?.trim();
+  const isExcludedAlternative = (ingredient: RecipeInput["ingredients"][number]) =>
+    Boolean(ingredient.alternative_group?.trim()) && ingredient.ingredient_id !== null
+      && excluded.has(ingredient.ingredient_id);
 
   return (recipe) => {
     if (recipe.ingredients.some((ingredient) => ingredient.ingredient_id === null
@@ -169,13 +173,13 @@ export function createRecipeComparer(
     // 계산에서 빼기로 한 재료(맛술)는 사용자가 직접 추가해 번호가 이어졌어도 빼고 센다 (#303).
     const required = [...new Set(recipe.ingredients
       .filter((ingredient) => !ingredient.is_optional && ingredient.ingredient_id !== null
-        && ingredient.is_unmatched_seasoning !== true && !excluded.has(ingredient.ingredient_id))
+        && ingredient.is_unmatched_seasoning !== true && !isExcludedAlternative(ingredient))
       .map((ingredient) => ingredient.ingredient_id as number))];
     const coreUnits = new Map<string, { ids: number[]; names: string[]; group: boolean; minimum: number }>();
     for (const ingredient of recipe.ingredients) {
       if (ingredient.is_optional || ingredient.is_unmatched_seasoning === true
-        || (ingredient.ingredient_id !== null && (scoreSeasonings.has(ingredient.ingredient_id)
-          || excluded.has(ingredient.ingredient_id)))) continue;
+        || (ingredient.ingredient_id !== null && scoreSeasonings.has(ingredient.ingredient_id))
+        || isExcludedAlternative(ingredient)) continue;
       const group = ingredient.alternative_group?.trim();
       const key = group ? `group:${group}` : ingredient.ingredient_id !== null
         ? `id:${ingredient.ingredient_id}` : `name:${unmatchedName(ingredient)}`;

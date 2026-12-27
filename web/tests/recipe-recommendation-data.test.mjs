@@ -439,6 +439,40 @@ test("검색도 사전에 연결되지 않은 재료를 부족한 재료로 세�
   assert.deepEqual((await getRecipeRecommendations()).recipes, []);
 });
 
+test("검색도 냉장고에 있는 못 먹는 재료를 가진 것으로 세지 않는다", async () => {
+  const names = ["전복", "새우", "소라", "두부"];
+  const group = { alternative_group: "seafood", alternative_group_minimum: 2 };
+  const recipe_ingredients = [
+    ...[1, 2, 3].map((ingredient_id) => ({ recipe_id: 10, ingredient_id, ...group })),
+    // 11은 묶음이 아닌 필수 재료로 새우를 쓴다
+    ...[4, 2].map((ingredient_id) => ({ recipe_id: 11, ingredient_id })),
+  ].map((row, index) => ({ id: index + 1, raw_text: `${names[row.ingredient_id - 1]} 10g`, is_optional: false, ...row }));
+  const overrides = {
+    ingredients: [
+      ...names.map((name, index) => ({ id: index + 1, name, is_basic_seasoning: false, is_always_available: false })),
+      { id: 7, name: "물", is_basic_seasoning: true, is_always_available: true },
+    ],
+    recipes: [{ id: 10, title: "모듬해물찜", image_url: null }, { id: 11, title: "두부새우탕", image_url: null }],
+    recipe_ingredients,
+    user_ingredient_prefs: [{ user_id: "a", ingredient_id: 2, kind: "excluded" }],
+  };
+  const stock = [1, 2, 4].map((ingredient_id) => ({ ...inventory("a"), ingredient_id }));
+  const { getRecipeRecommendations, searchRecipes } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => clientFor("a", stock, overrides) },
+  });
+
+  const [steamed] = await searchRecipes("모듬해물찜");
+  assert.deepEqual(steamed.missing_ingredients, [{ ingredient_id: null, name: "전복·소라 중 2개" }]);
+  assert.deepEqual(steamed.excluded_ingredients, [{ ingredient_id: 2, name: "새우" }]);
+  // 추천 카드와 부족한 재료가 같다
+  const { recipes } = await getRecipeRecommendations();
+  assert.deepEqual(recipes.map((recipe) => recipe.recipe_id), [10]);
+  assert.deepEqual(recipes[0].missing_ingredients, steamed.missing_ingredients);
+
+  const [soup] = await searchRecipes("두부새우탕");
+  assert.deepEqual(soup.missing_ingredients, [{ ingredient_id: 2, name: "새우" }]);
+});
+
 test("비로그인은 검색도 거절한다", async () => {
   const { searchRecipes, RecommendationUnauthorizedError } = loadModule("lib/recipe-recommendation-data", {
     "@/lib/supabase/server": { createClient: async () => clientFor(null, []) },
