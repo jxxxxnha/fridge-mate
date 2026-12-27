@@ -106,7 +106,9 @@ function randomInput(seed) {
         recipe_name: random() < 0.8 ? `미연결${int(5)}` : null,
         raw_text: random() < 0.9 ? `원문${int(5)} 10g` : "",
         is_unmatched_seasoning: random() < 0.3 ? true : null,
-      })),
+      })).map((row) => (
+        // 이 표시는 미연결 재료에만 있다 (DB가 막는다). 직접 추가한 재료와 이어진 경우는 나눈 뒤에 생겨서 여기서 비교하지 않는다 (#303)
+        row.ingredient_id === null ? row : { ...row, is_unmatched_seasoning: null })),
     })),
     // 이름이 빠진 재료가 가끔 있다
     ingredient_names: Object.fromEntries(pick(allIds, 0.98).map((id) => [id, `재료${id}`])),

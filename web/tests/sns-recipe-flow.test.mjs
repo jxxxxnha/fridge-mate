@@ -59,6 +59,7 @@ function open(userId, excluded = {}) {
         ? { video_url: `https://www.youtube.com/watch?v=${source_id}`, channel_name: "채널", is_video_active: true, is_trending: false, is_recommendable: true }
         : null,
     })),
+    my_recipe_ingredient_links: [],
     recipe_ingredients: Object.entries(RECIPES).flatMap(([recipe_id, { items }]) =>
       items.map(([name, quantity, unit, is_optional = false], index) => {
         const ingredient = byName(name);
