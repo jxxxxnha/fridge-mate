@@ -80,6 +80,31 @@ const inventory = (user_id, status = "active") => ({
   user_id, status, ingredient_id: 1, quantity: 1, unit: "개", expires_at: null,
 });
 
+test("역할 열을 아직 올리지 않은 DB에서도 기존 레시피를 추천한다", async () => {
+  const client = clientFor("a", [inventory("a")]);
+  const originalFrom = client.from;
+  client.from = (table) => {
+    const query = originalFrom(table);
+    if (table === "recipe_ingredients") {
+      const originalSelect = query.select;
+      query.select = (columns, options) => {
+        originalSelect(columns, options);
+        if (columns.includes("alternative_group")) {
+          query.then = (resolve, reject) => Promise.resolve({
+            data: null, error: { code: "42703", message: "column recipe_ingredients.alternative_group_minimum does not exist" },
+          }).then(resolve, reject);
+        }
+        return query;
+      };
+    }
+    return query;
+  };
+  const { getRecipeRecommendations } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => client },
+  });
+  assert.deepEqual((await getRecipeRecommendations()).recipes.map((recipe) => recipe.recipe_id), [10]);
+});
+
 test("추천 제외 레시피만 빼고 나머지 순서를 유지한다", async () => {
   const client = clientFor("a", [inventory("a")], {
     recipes: [

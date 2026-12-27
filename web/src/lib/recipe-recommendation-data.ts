@@ -95,9 +95,20 @@ export async function loadRecipeData({ forSearch, inventory }: {
       : { data: [], error: null },
   ]);
 
-  if (inventoryResult.error || prefsResult.error || ingredientsResult.error || recipesResult.error || recipeIngredientsResult.error || linksResult.error || aliasesResult.error) {
+  // 마이그레이션을 아직 올리지 않은 미리보기 DB에서도 기존 레시피를 보여 준다.
+  const missingRoleColumns = recipeIngredientsResult.error
+    && "code" in recipeIngredientsResult.error && recipeIngredientsResult.error.code === "42703"
+    && recipeIngredientsResult.error.message.includes("alternative_group");
+  const legacyRecipeIngredientsResult = missingRoleColumns
+    ? await fetchAllRows((from, to) => supabase.from("recipe_ingredients")
+      .select("id, recipe_id, ingredient_id, is_optional, recipe_name, raw_text, is_unmatched_seasoning", { count: "exact" })
+      .order("id").range(from, to))
+    : null;
+  const ingredientError = legacyRecipeIngredientsResult?.error ?? (missingRoleColumns ? null : recipeIngredientsResult.error);
+
+  if (inventoryResult.error || prefsResult.error || ingredientsResult.error || recipesResult.error || ingredientError || linksResult.error || aliasesResult.error) {
     throw new Error("추천 데이터 조회 실패", {
-      cause: inventoryResult.error ?? prefsResult.error ?? ingredientsResult.error ?? recipesResult.error ?? recipeIngredientsResult.error ?? linksResult.error ?? aliasesResult.error,
+      cause: inventoryResult.error ?? prefsResult.error ?? ingredientsResult.error ?? recipesResult.error ?? ingredientError ?? linksResult.error ?? aliasesResult.error,
     });
   }
 
@@ -111,7 +122,10 @@ export async function loadRecipeData({ forSearch, inventory }: {
     link.recipe_ingredient_id !== null && link.ingredient_id !== null && Object.hasOwn(ingredient_names, link.ingredient_id)
       ? [[link.recipe_ingredient_id, link.ingredient_id] as const] : []));
   const recipeIngredientsById = new Map<number, RecipeIngredientRow[]>();
-  for (const item of recipeIngredientsResult.data) {
+  const ingredientRows = legacyRecipeIngredientsResult?.data?.map((item) => ({
+    ...item, alternative_group: null, alternative_group_minimum: null,
+  })) ?? recipeIngredientsResult.data!;
+  for (const item of ingredientRows) {
     const rows = recipeIngredientsById.get(item.recipe_id) ?? [];
     // 공식 재료와 이어진 행은 그대로 둔다
     rows.push(item.ingredient_id === null ? { ...item, ingredient_id: links.get(item.id) ?? null } : item);

@@ -73,6 +73,31 @@ async function detailWith(inventory, more) {
   return getRecipeDetail(1);
 }
 
+test("역할 열이 없는 DB에서도 레시피 상세 재료를 읽는다", async () => {
+  const client = clientFor([stock(2, 1, "개")]);
+  const originalFrom = client.from;
+  client.from = (table) => {
+    const query = originalFrom(table);
+    if (table === "recipe_ingredients") {
+      query.select = (columns) => {
+        if (columns.includes("alternative_group")) {
+          query.then = (resolve, reject) => Promise.resolve({
+            data: null, error: { code: "42703", message: "column recipe_ingredients.alternative_group_minimum does not exist" },
+          }).then(resolve, reject);
+        }
+        return query;
+      };
+    }
+    return query;
+  };
+  const { getRecipeDetail } = loadModule("lib/recipe-detail-data", {
+    "@/lib/supabase/server": { createClient: async () => client },
+  });
+  const detail = await getRecipeDetail(1);
+  assert.equal(detail.title, RECIPE.title);
+  assert.ok(detail.have.some((item) => item.name === "양파"));
+});
+
 test("레시피 원문을 보존하고 보유 판정에는 사전 재료 번호를 쓴다", async () => {
   const recipeRow = { ...row(1, onion, 0.5, "개"), raw_text: "●볶음: 햇양파 0.5개" };
   const detail = await detailWith([stock(2, 1, "개")], { rows: [recipeRow] });

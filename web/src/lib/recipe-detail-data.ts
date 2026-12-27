@@ -134,7 +134,7 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
   if (!user) throw new RecipeDetailUnauthorizedError("로그인 필요");
 
   // 재료 사전과 환산표는 이 레시피에 쓰인 재료만 함께 읽는다. 표 전체를 읽으면 1000행에서 잘린다.
-  const [recipeResult, rowsResult, linksResult, inventoryResult, prefsResult] = await Promise.all([
+  const [recipeResult, initialRowsResult, linksResult, inventoryResult, prefsResult] = await Promise.all([
     supabase.from("recipes")
       .select("title, image_url, servings, steps, source, source_id, social:recipe_social_metadata(video_url, channel_name, is_video_active)")
       .eq("id", id).maybeSingle(),
@@ -148,13 +148,25 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
       .order("expires_at", { ascending: true, nullsFirst: false }).order("id"),
     supabase.from("user_ingredient_prefs").select("ingredient_id, kind").eq("user_id", user.id),
   ]);
+  const missingRoleColumns = initialRowsResult.error?.code === "42703"
+    && initialRowsResult.error.message.includes("alternative_group");
+  const legacyRowsResult = missingRoleColumns
+    ? await supabase.from("recipe_ingredients")
+      .select("id, ingredient_id, raw_text, quantity, unit, is_optional, is_unmatched_seasoning, ingredient:ingredients(id, name, category, is_basic_seasoning, is_always_available, ingredient_unit_conversions(ingredient_id, unit, amount, base_unit))")
+      .eq("recipe_id", id).order("id")
+    : null;
+  const rowsResult = legacyRowsResult ?? initialRowsResult;
   const error = recipeResult.error ?? rowsResult.error ?? linksResult.error ?? inventoryResult.error ?? prefsResult.error;
   if (error) throw new Error("레시피 상세 조회 실패", { cause: error });
   const recipe = recipeResult.data;
   if (!recipe) return null;
 
   const links = new Map((linksResult.data ?? []).map((link) => [link.recipe_ingredient_id, link]));
-  const rows = (rowsResult.data ?? []).map((row) => {
+  const rows = (rowsResult.data ?? []).map((source) => {
+    const row = { ...source,
+      alternative_group: "alternative_group" in source ? source.alternative_group as string | null : null,
+      alternative_group_minimum: "alternative_group_minimum" in source ? source.alternative_group_minimum as number | null : null,
+    };
     const link = row.ingredient_id === null ? links.get(row.id) : undefined;
     if (!link || link.ingredient_id === null || link.name === null || link.category === null) return row;
     // 추가한 재료는 기본 양념이 될 수 없고 환산표도 없다
