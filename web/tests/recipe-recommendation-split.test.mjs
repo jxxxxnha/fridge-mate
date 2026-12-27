@@ -9,7 +9,7 @@ const { groupRecipes, recommendRecipes } = load("lib/recipe-recommendation");
 const { getExpiryStatus } = load("lib/expiry");
 const TODAY = "2026-12-12";
 
-/** 나누기 전(develop e3bf2ff)의 recommendRecipes()를 그대로 옮긴 것. 이름이 없는 재료의 경고만 뺐다 */
+/** 나누기 전(develop fc37f58)의 recommendRecipes()를 그대로 옮긴 것. 이름이 없는 재료의 경고만 뺐다 */
 function recommendBeforeSplit(input, today) {
   if (input.inventory.length === 0) return { recipes: [] };
   const scoreSeasonings = new Set([...input.basic_seasoning_ids, ...(input.recipe_seasoning_ids ?? [])]);
@@ -27,34 +27,41 @@ function recommendBeforeSplit(input, today) {
   for (const recipe of input.recipes) {
     const linkedIds = recipe.ingredients.map((ingredient) => ingredient.ingredient_id).filter((id) => id !== null);
     if (linkedIds.some((id) => excluded.has(id))) continue;
+    const counted = recipe.ingredients.filter((ingredient) =>
+      ingredient.ingredient_id === null && !ingredient.is_optional && ingredient.is_unmatched_seasoning !== true);
+    const unmatched = [...new Set(counted.map((ingredient) => ingredient.recipe_name?.trim() || ingredient.raw_text?.trim()))];
+    if (unmatched.some((name) => !name)) continue;
     const required = [...new Set(recipe.ingredients
       .filter((ingredient) => !ingredient.is_optional && ingredient.ingredient_id !== null)
       .map((ingredient) => ingredient.ingredient_id))];
     const core = required.filter((id) => !scoreSeasonings.has(id));
-    if (core.length === 0) continue;
+    if (core.length + unmatched.length === 0) continue;
     const owned = core.filter((id) => available.has(id));
-    const coverage = owned.length / core.length;
+    const coverage = owned.length / (core.length + unmatched.length);
     if (coverage < 0.5) continue;
     const missingCore = core.filter((id) => !available.has(id));
     const missingSeasonings = required.filter((id) =>
       scoreSeasonings.has(id) && id !== input.water_ingredient_id && !staples.has(id) && !available.has(id));
     const missing_ingredient_ids = [...missingCore, ...missingSeasonings];
     const uses_expiring_ids = owned.filter((id) => expiring.has(id));
-    const missingPenalty = 0.1 * missingCore.length / (missingCore.length + 1);
+    const missingCount = missingCore.length + unmatched.length;
+    const missingPenalty = 0.1 * missingCount / (missingCount + 1);
     const score = coverage * 0.6 + (uses_expiring_ids.length > 0 ? 0.3 : 0) - missingPenalty;
     if (missing_ingredient_ids.some((id) => !input.ingredient_names[id])) continue;
-    const missingNames = missingCore.map((id) => input.ingredient_names[id]);
+    const missingNames = [...missingCore.map((id) => input.ingredient_names[id]), ...unmatched];
     const names = missingNames.length > 0 ? `(${missingNames.join(", ")})` : "";
     recipes.push({
       recipe_id: recipe.recipe_id,
       score: Math.round(score * 100) / 100,
       coverage: Math.round(coverage * 100) / 100,
       missing_ingredient_ids,
+      missing_unmatched_names: unmatched,
       uses_expiring_ids,
-      reason: `임박 재료 ${uses_expiring_ids.length}개 활용 · 부족 재료 ${missingCore.length}개${names}`,
+      reason: `임박 재료 ${uses_expiring_ids.length}개 활용 · 부족 재료 ${missingCount}개${names}`,
     });
   }
-  const countCoreMissing = (recipe) => recipe.missing_ingredient_ids.filter((id) => !scoreSeasonings.has(id)).length;
+  const countCoreMissing = (recipe) => recipe.missing_ingredient_ids.filter((id) => !scoreSeasonings.has(id)).length
+    + recipe.missing_unmatched_names.length;
   recipes.sort((a, b) => b.score - a.score || countCoreMissing(a) - countCoreMissing(b) || a.recipe_id - b.recipe_id);
   return { recipes };
 }
@@ -95,6 +102,10 @@ function randomInput(seed) {
       ingredients: Array.from({ length: int(10) }, () => ({
         ingredient_id: random() < 0.1 ? null : allIds[int(allIds.length)],
         is_optional: random() < 0.15,
+        // 미연결 재료: 이름이 같은 줄, 이름이 비어 원문을 쓰는 줄, 둘 다 빈 줄, 계산에서 빼는 양념이 섞인다
+        recipe_name: random() < 0.8 ? `미연결${int(5)}` : null,
+        raw_text: random() < 0.9 ? `원문${int(5)} 10g` : "",
+        is_unmatched_seasoning: random() < 0.3 ? true : null,
       })),
     })),
     // 이름이 빠진 재료가 가끔 있다
@@ -160,4 +171,20 @@ test("소비기한이 지난 재료는 보유로 세지 않고 부족한 재료�
   assert.deepEqual(grouped.recommended, []);
   assert.deepEqual(ids(grouped.needs_more), [1, 2]);
   assert.deepEqual(grouped.needs_more[0].missing_ingredient_ids, [1]);
+});
+
+test("사전에 연결되지 않은 재료도 부족한 재료로 세어 두 묶음을 나눈다", () => {
+  const unmatched = (recipe_name) => ({ ingredient_id: null, recipe_name, is_optional: false });
+  const withUnmatched = (recipe_id, linked, names) =>
+    ({ recipe_id, ingredients: [...recipe(recipe_id, linked).ingredients, ...names.map(unmatched)] });
+  const grouped = groupRecipes(input({
+    recipes: [
+      withUnmatched(1, [1], ["더덕", "인삼", "참외"]),
+      withUnmatched(2, [1], ["더덕", "인삼"]), // 연결된 재료는 다 있지만 절반이 안 된다
+      withUnmatched(3, [1], ["더덕"]), // 딱 절반이라 추천이다
+    ],
+  }), TODAY);
+  assert.deepEqual(ids(grouped.recommended), [3]);
+  assert.deepEqual(ids(grouped.needs_more), [2, 1]);
+  assert.deepEqual(grouped.needs_more[0].missing_unmatched_names, ["더덕", "인삼"]);
 });
