@@ -51,8 +51,8 @@ create or replace function pg_temp.ck_stock(who uuid)
 returns text
 language sql
 as $$
-  select string_agg(format('%s %s%s%s', replace(i.name, '__cook_test__', ''), trim_scale(inv.quantity), inv.unit,
-    case when inv.status = 'active' then '' else '(' || inv.status || ')' end), ', ' order by i.name collate "C")
+  select string_agg(format('%s %s%s%s', replace(i.name, '__cook_test__', ''), coalesce(trim_scale(inv.quantity)::text, '수량없음'), inv.unit,
+    case when inv.status = 'active' then '' else '(' || inv.status || ')' end), ', ' order by i.name collate "C", inv.expires_at nulls last, inv.id)
   from public.inventory inv join public.ingredients i on i.id = inv.ingredient_id
   where inv.user_id = who and i.name like '\_\_cook\_test\_\_%';
 $$;
@@ -80,6 +80,7 @@ declare
   roll bigint;
   mixed bigint;
   first_request uuid := gen_random_uuid();
+  all_request uuid := gen_random_uuid();
   start_stock constant text := '달걀 6개, 당근 30g, 대파 30g, 두부 1모, 양배추 1개';
 begin
   select id into a from auth.users where email = 'test-a@example.com';
@@ -174,6 +175,31 @@ begin
     ('요청한 계정의 재고만 바뀜', '달걀 6개, 당근 30g, 대파 30g, 두부 0.5모, 양배추 1개', pg_temp.ck_stock(b)),
     ('먼저 쓴 계정의 재고는 그대로', '달걀 1개, 당근 20g, 대파 20g, 두부 0.3모, 양배추 0개(consumed)', pg_temp.ck_stock(a)),
     ('로그인 안 하면 못 부름', 'denied', pg_temp.ck_call('anon', gen_random_uuid(), chip, '[]'));
+
+  -- 5. 수량이 없는 재고(null). 양을 정해서는 못 빼고, 다 썼다고 할 때만 끝낸다
+  update public.inventory set quantity = null, unit = 'g' where user_id = b and ingredient_id = tofu;
+  insert into ck_result (test, expected, actual) values
+    ('수량이 없는 두부에서 150g을 빼 달라고 하면 거절', 'error 22023', pg_temp.ck_call(b::text, gen_random_uuid(), mixed, jsonb_build_array(
+      jsonb_build_object('ingredient_id', cabbage, 'mode', 'all'),
+      jsonb_build_object('ingredient_id', tofu, 'mode', 'quantity', 'quantity', 150, 'unit', 'g'))));
+  insert into ck_result (test, expected, actual) values
+    ('거절되면 앞에서 뺀 양배추도 그대로', '달걀 6개, 당근 30g, 대파 30g, 두부 수량없음g, 양배추 1개', pg_temp.ck_stock(b));
+
+  -- 200g과 수량이 없는 줄이 같이 있을 때. 200g을 먼저 빼고 모자란 만큼 없는 줄에서 빼야 하면 모두 되돌린다
+  insert into public.inventory (user_id, ingredient_id, source, quantity, unit, storage_type, expires_at, expires_source)
+  values (b, tofu, 'manual', 200, 'g', 'fridge', (now() at time zone 'Asia/Seoul')::date + 1, 'user');
+  insert into ck_result (test, expected, actual) values
+    ('두부 200g과 수량 없는 줄에서 250g을 빼 달라고 하면 거절', 'error 22023', pg_temp.ck_call(b::text, gen_random_uuid(), chip,
+      jsonb_build_array(jsonb_build_object('ingredient_id', tofu, 'mode', 'quantity', 'quantity', 250, 'unit', 'g'))));
+  insert into ck_result (test, expected, actual) values
+    ('두 줄 모두 그대로', '달걀 6개, 당근 30g, 대파 30g, 두부 200g, 두부 수량없음g, 양배추 1개', pg_temp.ck_stock(b)),
+    ('두부를 다 씀', 'completed', pg_temp.ck_call(b::text, all_request, chip,
+      jsonb_build_array(jsonb_build_object('ingredient_id', tofu, 'mode', 'all'))));
+  insert into ck_result (test, expected, actual) values
+    ('두 줄 모두 끝남', '달걀 6개, 당근 30g, 대파 30g, 두부 0g(consumed), 두부 0g(consumed), 양배추 1개', pg_temp.ck_stock(b)),
+    ('기록에 수량 없는 줄은 null로 남음', '[200, null]',
+      (select jsonb_path_query_array(properties, '$.ingredients[*].quantity')::text from public.event_logs
+       where user_id = b and event_name = 'cooking_completed' and properties ->> 'request_id' = all_request::text));
 
   -- 정리: 만든 것을 모두 지운다
   delete from public.event_logs where user_id in (a, b) and event_name = 'cooking_completed'

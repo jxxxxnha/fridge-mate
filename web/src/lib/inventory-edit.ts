@@ -38,6 +38,7 @@ export type InventoryEditCurrent = {
 
 /** 화면에서 받은 값 (모두 글자) */
 export type InventoryEditInput = {
+  /** 수량. 비우면 null로 저장한다 (있는데 얼마나 있는지 모름) */
   quantity: string
   unit: string
   storageType: string
@@ -53,7 +54,7 @@ export type InventoryEditErrors = Partial<Record<InventoryEditField, string>>
 
 /** inventory에 고쳐 넣을 칸 */
 export type InventoryUpdate = {
-  quantity: number
+  quantity: number | null
   unit: string
   storage_type: StorageType
   expires_at: string | null
@@ -76,6 +77,17 @@ export const QUANTITY_NOT_POSITIVE = "0보다 커야 함"
 // 앞의 "-"는 모양에서 받아 두고 "0보다 커야 함"으로 알려 준다 (직접 입력과 같다).
 // 수량 칸은 숫자와 소수점을 받으므로 ".5"(0.5)와 "1."(1)도 숫자로 받는다
 const QUANTITY_PATTERN = /^-?(\d+\.?\d*|\.\d+)$/
+
+/**
+ * 수량 칸에 친 글자에서 숫자와 첫 소수점만 남긴다. "-3" → "3", "1.2.3" → "1.23", "2개" → "2"
+ * 숫자가 하나도 없는 글자("조금")는 그대로 둔다. 지우면 칸이 비어서, 막히지 않고 "얼마나 있는지 모름"으로 저장된다.
+ */
+export function toQuantityText(value: string): string {
+  const kept = value.replace(/[^\d.]/g, "")
+  if (kept === "") return value
+  const dot = kept.indexOf(".")
+  return dot < 0 ? kept : kept.slice(0, dot + 1) + kept.slice(dot + 1).replace(/\./g, "")
+}
 
 // 같은 묶음 안에서 단위를 바꿀 때 곱할 수. 저장은 늘 g·ml로 하므로 kg·L만 1000이다
 const SAME_GROUP_FACTOR: Record<string, { group: string; factor: number }> = {
@@ -198,9 +210,10 @@ export function buildInventoryUpdate(
   const errors: InventoryEditErrors = {}
 
   const quantityText = input.quantity.trim()
-  const quantity = Number(quantityText)
-  if (quantityText === "") errors.quantity = "수량 없음"
-  else if (!QUANTITY_PATTERN.test(quantityText)) errors.quantity = "숫자가 아님"
+  const quantity = quantityText === "" ? null : Number(quantityText)
+  if (quantity === null) {
+    // 비운 칸은 "얼마나 있는지 모름"이다. 막지 않고 null로 저장한다
+  } else if (!QUANTITY_PATTERN.test(quantityText)) errors.quantity = "숫자가 아님"
   else if (quantity <= 0) errors.quantity = QUANTITY_NOT_POSITIVE
   else if (quantity > MAX_QUANTITY) errors.quantity = `${MAX_QUANTITY} 이하여야 함`
 
@@ -216,7 +229,7 @@ export function buildInventoryUpdate(
   // kg은 g으로, L는 ml로 바꿔서 저장한다 (설계 문서 6-2)
   const stored = errors.quantity || errors.unit ? null : toStoredAmount(quantity, input.unit as Unit)
   // 0.0000004kg처럼 바꾼 뒤 0이 되는 값은 "0보다 커야 함"을 피해 가므로 막는다
-  if (stored && stored.quantity <= 0) errors.quantity = "너무 작음"
+  if (stored && stored.quantity !== null && stored.quantity <= 0) errors.quantity = "너무 작음"
 
   if (!stored || Object.keys(errors).length > 0) return { ok: false, errors }
 

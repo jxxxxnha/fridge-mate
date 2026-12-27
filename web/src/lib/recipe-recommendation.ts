@@ -9,7 +9,8 @@ const MIN_COVERAGE = 0.5;
 export type RecommendationInput = {
   inventory: readonly {
     ingredient_id: number;
-    quantity: number;
+    /** 추천은 재료가 있는지만 보고 수량은 보지 않는다. 모르면 null */
+    quantity: number | null;
     unit: string;
     expires_at: string | null;
   }[];
