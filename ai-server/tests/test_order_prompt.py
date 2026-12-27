@@ -7,7 +7,8 @@
 import json
 import re
 import unittest
-from datetime import date
+from datetime import date, datetime, timezone
+from unittest.mock import patch
 
 from app import receipt_prompt
 from app.ingredients import default_units
@@ -64,6 +65,7 @@ class BuildPromptTest(unittest.TestCase):
         schema = ANSWER_SCHEMA["properties"]["items"]["items"]
         self.assertEqual(schema["required"], list(schema["properties"]))
         self.assertEqual(set(ANSWER_SCHEMA["required"]), set(ANSWER_SCHEMA["properties"]))
+        self.assertLess({"order_dates", "arrived_dates"}, set(ANSWER_SCHEMA["required"]))
         # 영수증 답의 칸은 모양까지 같다
         receipt = receipt_prompt.ANSWER_SCHEMA["properties"]["items"]["items"]["properties"]
         self.assertEqual({key: schema["properties"][key] for key in receipt}, receipt)
@@ -234,9 +236,34 @@ class HeaderTest(unittest.TestCase):
         self.assertEqual(self.header(order_dates=["2026-12-24"], arrived_dates=["12-20"]), ("2026-12-24", 5980))
 
     def test_date_without_year_is_the_nearest_past_day(self):
-        for text, day in (("12-27", "2026-12-27"), ("12-28", "2025-12-28"), ("1-3", "2026-01-03")):
+        for today, text, day in (
+            (date(2026, 12, 27), "12-27", "2026-12-27"),
+            (date(2026, 12, 27), "1-11", "2026-01-11"),
+            (date(2027, 1, 3), "12-28", "2026-12-28"),
+            (date(2028, 1, 3), "2-29", None),
+            (date(2028, 3, 1), "2-29", "2028-02-29"),
+        ):
+            with self.subTest(text, today=today):
+                parsed = parse_answer(answer(item(), order_dates=[], arrived_dates=[text]), UNITS, today=today)
+                self.assertEqual(parsed.result.purchased_at, day)
+
+    def test_day_coming_soon_is_not_last_year(self):
+        # LLM이 도착 예정일을 도착한 날로 적어도 1년 전으로 만들지 않는다. 연말이면 다가올 날이 내년이다
+        for text in ("12-28", "1-2", "1-10"):
             with self.subTest(text):
-                self.assertEqual(self.header(order_dates=[], arrived_dates=[text]), (day, 5980))
+                self.assertEqual(self.header(order_dates=[], arrived_dates=[text]), (None, 5980))
+                self.assertEqual(self.header(order_dates=[], arrived_dates=["12-23", text]), ("2026-12-23", 5980))
+
+    def test_today_is_korean_date(self):
+        # UTC로는 12월 26일, 한국에서는 12월 27일이다
+        now = datetime(2026, 12, 26, 16, tzinfo=timezone.utc)
+        with patch("app.order_prompt.datetime") as clock:
+            clock.now.side_effect = now.astimezone
+            result = parse_answer(answer(item(), order_dates=["2026-12-27"]), UNITS).result
+        self.assertEqual(result.purchased_at, "2026-12-27")
+
+    def test_same_day_written_twice_keeps_total(self):
+        self.assertEqual(self.header(order_dates=["2026-12-24", "12-24"]), ("2026-12-24", 5980))
 
     def test_future_date_is_not_used(self):
         self.assertEqual(self.header(order_dates=["2026-12-28"]), (None, 5980))

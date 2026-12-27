@@ -76,6 +76,8 @@ _TO_BASE = {"g": ("g", 1), "kg": ("g", 1000), "ml": ("ml", 1), "l": ("ml", 1000)
 _KST = timezone(timedelta(hours=9))
 # LLM이 적은 날짜. 연도가 안 보이는 화면이면 월과 일만 온다 (12-24)
 _DAY = re.compile(r"(?:(20\d{2})-)?(\d{1,2})-(\d{1,2})", re.ASCII)
+# 연도 없는 날짜가 이만큼 안쪽으로 다가올 날이면 작년이 아니라 도착 예정일로 본다
+_SOON = timedelta(days=14)
 
 
 def build_prompt(masked_text: str, ingredient_names: list[str]) -> str:
@@ -149,18 +151,24 @@ def _texts(values: Any) -> list[str]:
 
 
 def _past_day(text: str, today: date) -> date | None:
-    """날짜 글자를 오늘까지의 날짜로 바꾼다. 연도가 없으면 가장 가까운 지난 날로 보고, 틀리거나 오늘보다 뒤면 None이다."""
+    """날짜 글자를 오늘까지의 날짜로 바꾼다. 틀리거나 오늘보다 뒤면 None이다.
+
+    연도가 없으면 가장 가까운 지난 날로 본다. 곧 다가올 날이면 LLM이 도착 예정일을 잘못 적은 것으로 보고 버린다.
+    """
     found = _DAY.fullmatch(text)
     if not found:
         return None
     year, month, day = found.groups()
-    for candidate in (int(year),) if year else (today.year, today.year - 1):
+    # 연말에는 다가올 날이 내년이다. 늦은 해부터 본다
+    for candidate in (int(year),) if year else (today.year + 1, today.year, today.year - 1):
         try:
             result = date(candidate, int(month), int(day))
         except ValueError:
             continue
         if result <= today:
             return result
+        if result - today <= _SOON:
+            return None
     return None
 
 
@@ -193,11 +201,13 @@ def parse_answer(answer: str, default_units: Mapping[str, str], today: date | No
         items.append(_to_receipt_item(raw) if isinstance(raw, dict) else raw)
 
     ordered, arrived = _texts(data.get("order_dates")), _texts(data.get("arrived_dates"))
-    purchased_at = _purchased_at(ordered, arrived, today or datetime.now(_KST).date())
+    today = today or datetime.now(_KST).date()
+    purchased_at = _purchased_at(ordered, arrived, today)
     if purchased_at is None and (ordered or arrived):
         problems.append("쓸 수 있는 날짜가 없어 구매일을 비움")
     total_price = data.get("total_price")
-    if len(ordered) > 1:
+    # "2026-12-24"와 "12-24"는 같은 날이다. 날짜로 못 바꾼 글자는 그대로 센다
+    if len({_past_day(text, today) or text for text in ordered}) > 1:
         # 총액은 그중 한 주문의 값이다
         problems.append("주문 날짜가 여러 개라 총액을 비움")
         total_price = None
