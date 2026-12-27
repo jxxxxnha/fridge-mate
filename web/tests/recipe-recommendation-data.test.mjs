@@ -111,6 +111,28 @@ test("미연결 재료 이름을 카드의 부족 재료에 전달한다", async
   assert.deepEqual(result.recipes[0].missing_ingredients, [{ ingredient_id: null, name: "더덕" }]);
 });
 
+test("대체 그룹은 부족 목록에 둘 중 하나로 표시한다", async () => {
+  const client = clientFor("a", [inventory("a")], {
+    ingredients: [
+      { id: 1, name: "가지", is_basic_seasoning: false, is_always_available: false },
+      { id: 2, name: "새송이버섯", is_basic_seasoning: false, is_always_available: false },
+      { id: 3, name: "표고버섯", is_basic_seasoning: false, is_always_available: false },
+      { id: 4, name: "물", is_basic_seasoning: true, is_always_available: true },
+    ],
+    recipe_ingredients: [
+      { id: 1, recipe_id: 10, ingredient_id: 1, is_optional: false, alternative_group: null },
+      { id: 2, recipe_id: 10, ingredient_id: 2, is_optional: false, alternative_group: "mushroom" },
+      { id: 3, recipe_id: 10, ingredient_id: 3, is_optional: false, alternative_group: "mushroom" },
+    ],
+  });
+  const { getRecipeRecommendations } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => client },
+  });
+  const result = await getRecipeRecommendations();
+  assert.deepEqual(result.recipes[0].missing_ingredients,
+    [{ ingredient_id: null, name: "새송이버섯 또는 표고버섯" }]);
+});
+
 test("미연결 재료의 이름이 비면 원문을 카드의 부족 재료에 전달한다", async () => {
   const client = clientFor("a", [inventory("a")], {
     recipe_ingredients: [

@@ -84,7 +84,7 @@ class ReviewedUnmatchedSeedTests(unittest.TestCase):
             names = [row["recipe_name"] for row in csv.DictReader(source)]
         seed = (root / "supabase" / "seed.sql").read_text(encoding="utf-8")
         for name in names:
-            rows = [line for line in seed.splitlines() if line.endswith(f", {literal(name)}, true);")]
+            rows = [line for line in seed.splitlines() if f", {literal(name)}, true, " in line]
             self.assertTrue(rows, name)
             for row in rows:
                 self.assertIn("), null, ", row)

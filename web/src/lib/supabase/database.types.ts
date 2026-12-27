@@ -377,8 +377,11 @@ export type Database = {
       }
       recipe_ingredients: {
         Row: {
+          alternative_group: string | null
+          alternative_group_minimum: number | null
           id: number
           ingredient_id: number | null
+          ingredient_role: string | null
           is_optional: boolean
           is_unmatched_seasoning: boolean | null
           quantity: number | null
@@ -389,8 +392,11 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          alternative_group?: string | null
+          alternative_group_minimum?: number | null
           id?: never
           ingredient_id?: number | null
+          ingredient_role?: string | null
           is_optional?: boolean
           is_unmatched_seasoning?: boolean | null
           quantity?: number | null
@@ -400,8 +406,11 @@ export type Database = {
           unit?: string | null
         }
         Update: {
+          alternative_group?: string | null
+          alternative_group_minimum?: number | null
           id?: never
           ingredient_id?: number | null
+          ingredient_role?: string | null
           is_optional?: boolean
           is_unmatched_seasoning?: boolean | null
           quantity?: number | null

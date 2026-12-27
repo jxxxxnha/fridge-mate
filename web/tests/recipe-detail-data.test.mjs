@@ -80,6 +80,18 @@ test("레시피 원문을 보존하고 보유 판정에는 사전 재료 번호�
   assert.equal(detail.have[0].state, "enough");
 });
 
+test("대체 재료는 상세에서 한 줄로 보여 주고 하나만 보유해도 충족한다", async () => {
+  const rows = [
+    { ...row(1, onion, 1, "개"), alternative_group: "vegetable" },
+    { ...row(2, egg, 1, "개"), alternative_group: "vegetable" },
+  ];
+  const missing = await detailWith([], { rows });
+  assert.deepEqual(missing.missing.map((item) => item.rawText), ["양파 또는 달걀"]);
+  const owned = await detailWith([stock(2, 1, "개")], { rows });
+  assert.deepEqual(owned.have.map((item) => item.rawText), ["양파 또는 달걀"]);
+  assert.deepEqual(owned.missing, []);
+});
+
 test("필요한 양과 가진 양을 같은 기준 단위로 보여 주고 레시피 원래 단위는 괄호로 덧붙인다", async () => {
   const detail = await detailWith([stock(2, 80, "g")]);
   const onionRow = detail.missing.find((item) => item.name === "양파");

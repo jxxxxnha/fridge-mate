@@ -133,7 +133,7 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
   const [recipeResult, rowsResult, inventoryResult, prefsResult] = await Promise.all([
     supabase.from("recipes").select("title, image_url, servings, source, steps").eq("id", id).maybeSingle(),
     supabase.from("recipe_ingredients")
-      .select("id, ingredient_id, raw_text, quantity, unit, is_optional, ingredient:ingredients(id, name, category, is_basic_seasoning, is_always_available, ingredient_unit_conversions(ingredient_id, unit, amount, base_unit))")
+      .select("id, ingredient_id, raw_text, quantity, unit, is_optional, alternative_group, alternative_group_minimum, ingredient:ingredients(id, name, category, is_basic_seasoning, is_always_available, ingredient_unit_conversions(ingredient_id, unit, amount, base_unit))")
       .eq("recipe_id", id).order("id"),
     // 요리 완료(complete_cooking)가 재고를 빼는 순서로 읽는다
     supabase.from("inventory").select("id, ingredient_id, quantity, unit, expires_at").eq("user_id", user.id).eq("status", "active")
@@ -211,13 +211,49 @@ export async function getRecipeDetail(id: number): Promise<RecipeDetail | null> 
     else missing.push({ ...detail, state: "short" });
   }
 
+  // 대체 그룹은 원문 양을 보존해 한 줄로 묶고, 하나라도 보유하면 그룹 전체를 보유로 표시한다.
+  const alternatives = new Map<string, typeof rows>();
+  for (const row of rows) {
+    if (!row.alternative_group) continue;
+    const members = alternatives.get(row.alternative_group) ?? [];
+    members.push(row);
+    alternatives.set(row.alternative_group, members);
+  }
+  const groupedIds = new Set<number>();
+  const groupHave: DetailIngredient[] = [];
+  const groupMissing: DetailIngredient[] = [];
+  const groupUnknown: DetailIngredient[] = [];
+  for (const members of alternatives.values()) {
+    if (members.length < 2) continue;
+    const ids = new Set(members.map((row) => row.id));
+    const minimum = members[0].alternative_group_minimum ?? 1;
+    const owned = have.filter((row) => ids.has(row.id)).length;
+    const uncertain = unknown.filter((row) => ids.has(row.id)).length;
+    members.forEach((row) => groupedIds.add(row.id));
+    const item: DetailIngredient = {
+      id: members[0].id,
+      name: minimum === 1 ? members.map((row) => row.ingredient?.name ?? row.raw_text).join(" 또는 ")
+        : `${members.map((row) => row.ingredient?.name ?? row.raw_text).join("·")} 중 ${minimum}개`,
+      rawText: members.map((row) => row.raw_text).join(" 또는 "),
+      optional: false,
+      needed: null,
+      held: null,
+      state: "missing",
+    };
+    if (owned >= minimum) groupHave.push({ ...item, state: "present" });
+    else if (owned + uncertain >= minimum) groupUnknown.push({ ...item, state: "unknown" });
+    else groupMissing.push(item);
+  }
+
   return {
     title: recipe.title,
     imageUrl: recipe.image_url,
     servings: recipe.servings,
     source: recipe.source?.trim() || null,
     steps: Array.isArray(recipe.steps) ? recipe.steps.filter((step): step is string => typeof step === "string").map(cleanStep) : [],
-    have, missing, unknown,
+    have: [...have.filter((item) => !groupedIds.has(item.id)), ...groupHave],
+    missing: [...missing.filter((item) => !groupedIds.has(item.id)), ...groupMissing],
+    unknown: [...unknown.filter((item) => !groupedIds.has(item.id)), ...groupUnknown],
     cookingIngredients: Array.from(cooking.values(), (item) =>
       toCookingIngredient(item.ingredient, item.rows, item.stock, conversions)),
     hasSeasoning,
