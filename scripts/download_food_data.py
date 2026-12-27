@@ -26,7 +26,7 @@ def load_local_env():
             continue
         name, value = line.split("=", 1)
         name = name.strip().removeprefix("export ").strip()
-        if name in {"FOOD_SAFETY_API_KEY", "FOOD_INGREDIENT_API_KEY"}:
+        if name in {"FOOD_SAFETY_API_KEY", "FOOD_INGREDIENT_API_KEY", "YOUTUBE_API_KEY"}:
             value = value.strip()
             if value.startswith(('"', "'")):
                 quote = value[0]

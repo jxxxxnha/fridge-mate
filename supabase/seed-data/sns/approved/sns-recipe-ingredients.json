@@ -1,0 +1,23 @@
+[
+  {
+    "source": "YouTube",
+    "source_id": "NdR28feqF8U",
+    "source_text": "두부 반 모(150g), 소금 약간",
+    "ingredients": [
+      {
+        "raw_text": "두부 반 모(150g)",
+        "ingredient_name": "두부",
+        "quantity": 150,
+        "unit": "g",
+        "is_optional": false
+      },
+      {
+        "raw_text": "소금 약간",
+        "ingredient_name": "소금",
+        "quantity": null,
+        "unit": null,
+        "is_optional": false
+      }
+    ]
+  }
+]

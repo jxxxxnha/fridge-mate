@@ -16,6 +16,7 @@ function constant(path, name) {
 const AI = "../../ai-server/app/timeouts.py"
 const llm = constant(AI, "LLM_TIMEOUT_SECONDS")
 const minLlm = constant(AI, "MIN_LLM_SECONDS")
+const rules = constant(AI, "RULES_SECONDS")
 const aiServer = constant(AI, "RECOGNITION_TIMEOUT_SECONDS")
 const mockTimeout = constant(AI, "MOCK_TIMEOUT_SECONDS")
 const web = constant("../src/lib/ai-server.ts", "AI_TIMEOUT_MS") / 1000
@@ -29,7 +30,8 @@ test("시간 제한은 안쪽부터 짧다", () => {
 
 test("긴 영수증을 읽은 뒤에도 LLM을 끝까지 기다릴 수 있다", () => {
   // Railway에서 61줄 영수증의 사진 받기와 글자 읽기가 11~13초 걸렸다 (#128)
-  assert.ok(aiServer - llm >= 14)
+  // LLM이 실패하면 규칙으로 예비 결과를 만들 시간도 남긴다 (#282)
+  assert.ok(aiServer - llm - rules >= 14)
 })
 
 test("바깥쪽에는 답을 주고받고 저장할 여유가 있다", () => {
