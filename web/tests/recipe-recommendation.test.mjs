@@ -55,6 +55,86 @@ test("임박 재료가 점수를 올리고 양념은 부족 목록에만 들어�
   assert.equal(result.recipes[0].coverage, 0.5);
 });
 
+test("미연결 필수 재료는 부족으로 세고 미연결 양념은 계산에서 뺀다", () => {
+  const result = recommendRecipes(input({
+    inventory: [item(1), item(2)],
+    recipes: [
+      { recipe_id: 1, ingredients: [
+        { ingredient_id: 1, is_optional: false },
+        { ingredient_id: 2, is_optional: false },
+        { ingredient_id: null, recipe_name: "더덕", is_unmatched_seasoning: false, is_optional: false },
+        { ingredient_id: null, recipe_name: "맛술", is_unmatched_seasoning: true, is_optional: false },
+      ] },
+      { recipe_id: 2, ingredients: [
+        { ingredient_id: 1, is_optional: false },
+        { ingredient_id: null, recipe_name: "맛술", is_unmatched_seasoning: true, is_optional: false },
+      ] },
+    ],
+  }), TODAY);
+  assert.deepEqual(result.recipes.map((row) => row.recipe_id), [2, 1]);
+  assert.equal(result.recipes[0].coverage, 1);
+  assert.deepEqual(result.recipes[0].missing_unmatched_names, []);
+  assert.equal(result.recipes[1].coverage, 0.67);
+  assert.deepEqual(result.recipes[1].missing_unmatched_names, ["더덕"]);
+  assert.match(result.recipes[1].reason, /부족 재료 1개\(더덕\)/);
+});
+
+test("미연결 재료 때문에 가진 비율이 절반 미만이면 추천에서 뺀다", () => {
+  const result = recommendRecipes(input({
+    inventory: [item(1)],
+    recipes: [{ recipe_id: 1, ingredients: [
+      { ingredient_id: 1, is_optional: false },
+      { ingredient_id: null, recipe_name: "더덕", is_optional: false },
+      { ingredient_id: null, recipe_name: "인삼", is_optional: false },
+    ] }],
+  }), TODAY);
+  assert.deepEqual(result.recipes, []);
+});
+
+test("양념 여부를 아직 모르면 null로 두고 부족한 재료로 센다", () => {
+  const result = recommendRecipes(input({
+    inventory: [item(1)],
+    recipes: [{ recipe_id: 1, ingredients: [
+      { ingredient_id: 1, is_optional: false },
+      { ingredient_id: null, recipe_name: "코코아가루", is_unmatched_seasoning: null, is_optional: false },
+      { ingredient_id: null, recipe_name: "맛술", is_unmatched_seasoning: true, is_optional: false },
+    ] }],
+  }), TODAY);
+  assert.equal(result.recipes[0].coverage, 0.5);
+  assert.deepEqual(result.recipes[0].missing_unmatched_names, ["코코아가루"]);
+});
+
+test("실제 섭산삼 재료에서 꿀과 찹쌀가루가 있으면 더덕을 부족으로 보여 준다", () => {
+  const dataDir = path.join(srcDir, "../../supabase/seed-data");
+  const recipes = JSON.parse(fs.readFileSync(path.join(dataDir, "all-recipe-ingredients.json"), "utf8"));
+  const seopsansam = recipes.find((row) => String(row.source_id) === "992");
+  const mapping = fs.readFileSync(path.join(dataDir, "recipe-ingredient-map.csv"), "utf8");
+  const seasonings = fs.readFileSync(path.join(dataDir, "recipe-ingredient-unmatched-seasonings.csv"), "utf8");
+  assert.match(mapping, /^젖은 찹쌀가루,찹쌀가루$/m);
+  assert.match(mapping, /^다진 생강,생강$/m);
+  assert.match(mapping, /^황파프리카,파프리카$/m);
+  assert.match(seasonings, /^맛술,true$/m);
+  assert.match(seasonings, /^가루녹차,true$/m);
+  assert.match(seasonings, /^현미유,true$/m);
+  assert.doesNotMatch(seasonings, /^무가당 코코아가루,true$/m);
+  const ids = { "젖은 찹쌀가루": 2, 설탕: 40, 꿀: 1, 소금: 41, 튀김기름: 42 };
+  const ingredients = seopsansam.ingredients.map((row) => ({
+    ingredient_id: ids[row.ingredient_name] ?? null,
+    recipe_name: row.ingredient_name,
+    is_optional: row.is_optional,
+    is_unmatched_seasoning: row.ingredient_name === "가루녹차",
+  }));
+  const result = recommendRecipes(input({
+    inventory: [item(1), item(2)],
+    basic_seasoning_ids: [40, 41, 42, 43],
+    staple_ids: [40, 41, 42],
+    recipes: [{ recipe_id: 992, ingredients }],
+  }), TODAY);
+  assert.equal(result.recipes.length, 1);
+  assert.equal(result.recipes[0].coverage, 0.5);
+  assert.ok(result.recipes[0].missing_unmatched_names.includes("더덕"));
+});
+
 test("임박 재료가 여럿이어도 가점은 한 번만 준다", () => {
   const result = recommendRecipes(input({
     inventory: [item(1, "2026-12-14"), item(2, "2026-12-13")],
@@ -142,7 +222,7 @@ test("설계 문서 6-5의 입력 예시와 출력 예시가 일치한다", () =
   }, TODAY);
   assert.deepEqual(result, { recipes: [{
     recipe_id: 3, score: 0.65, coverage: 0.67,
-    missing_ingredient_ids: [12], uses_expiring_ids: [5],
+    missing_ingredient_ids: [12], missing_unmatched_names: [], uses_expiring_ids: [5],
     reason: "임박 재료 1개 활용 · 부족 재료 1개(대파)",
   }] });
 });
