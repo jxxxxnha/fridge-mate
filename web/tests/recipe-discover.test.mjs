@@ -71,7 +71,7 @@ test("냉장고가 비어도 10개씩, 끝까지 겹치지 않게 준다", async
   } while (page.has_more)
   assert.deepEqual(sizes, [10, 10, 10, 5])
   assert.deepEqual([...seen].sort((a, b) => a - b), recipes.map(({ id }) => id))
-  assert.deepEqual(await discover({ recipes }, seen), { recipes: [], has_more: false, needs_onboarding: true })
+  assert.deepEqual(await discover({ recipes }, seen), { recipes: [], has_more: false, hidden_ids: [], needs_onboarding: true })
 })
 
 test("남은 레시피가 딱 10개면 더 없다고 알린다", async () => {
@@ -133,6 +133,29 @@ test("보는 사이 못 먹는 재료를 고르면 그 뒤로 그 재료가 든 
     next.push(...ids(page))
   } while (page.has_more)
   assert.equal(new Set(next).size, next.length)
+  // 이미 본 카드 가운데 새우가 든 것은 화면이 이 번호로 뺀다. 첫 화면도 같은 번호를 받는다
+  const shrimp = recipes.map(({ id }) => id).filter((id) => id % 3 === 0)
+  assert.deepEqual(page.hidden_ids, shrimp)
+  assert.deepEqual((await discover({ recipes, excluded: [5] })).hidden_ids, shrimp)
+})
+
+test("이미 본 카드에서 못 먹는 재료가 든 것을 빼고 보던 자리를 지킨다", () => {
+  const { withoutHidden } = createLoader()("lib/discover-cards")
+  const cards = [1, 2, 3, 4].map((recipe_id) => ({ recipe_id }))
+  const left = (index, hidden) => {
+    const result = withoutHidden(cards, index, hidden)
+    return [result.cards.map((card) => card.recipe_id), result.index]
+  }
+  assert.deepEqual(left(2, []), [[1, 2, 3, 4], 2])
+  assert.deepEqual(left(2, [9]), [[1, 2, 3, 4], 2])
+  // 앞 카드가 빠지면 보던 카드(3)를 따라 당긴다
+  assert.deepEqual(left(2, [1]), [[2, 3, 4], 1])
+  // 보던 카드가 빠지면 다음 카드(4), 마지막 카드였으면 이어 받을 자리다
+  assert.deepEqual(left(2, [3]), [[1, 2, 4], 2])
+  assert.deepEqual(left(3, [4]), [[1, 2, 3], 3])
+  // 이어 받을 자리에서 기다리던 중이어도 그 자리다
+  assert.deepEqual(left(4, [1, 2]), [[3, 4], 2])
+  assert.deepEqual(left(3, [1, 2, 3, 4]), [[], 0])
 })
 
 test("카드에는 양념을 뺀 재료 이름을 레시피에 적힌 순서로 한 번씩 쓴다", async () => {
