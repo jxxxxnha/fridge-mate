@@ -78,6 +78,17 @@ export const QUANTITY_NOT_POSITIVE = "0보다 커야 함"
 // 수량 칸은 숫자와 소수점을 받으므로 ".5"(0.5)와 "1."(1)도 숫자로 받는다
 const QUANTITY_PATTERN = /^-?(\d+\.?\d*|\.\d+)$/
 
+/**
+ * 수량 칸에 친 글자에서 숫자와 첫 소수점만 남긴다. "-3" → "3", "1.2.3" → "1.23", "2개" → "2"
+ * 숫자가 하나도 없는 글자("조금")는 그대로 둔다. 지우면 칸이 비어서, 막히지 않고 "얼마나 있는지 모름"으로 저장된다.
+ */
+export function toQuantityText(value: string): string {
+  const kept = value.replace(/[^\d.]/g, "")
+  if (kept === "") return value
+  const dot = kept.indexOf(".")
+  return dot < 0 ? kept : kept.slice(0, dot + 1) + kept.slice(dot + 1).replace(/\./g, "")
+}
+
 // 같은 묶음 안에서 단위를 바꿀 때 곱할 수. 저장은 늘 g·ml로 하므로 kg·L만 1000이다
 const SAME_GROUP_FACTOR: Record<string, { group: string; factor: number }> = {
   g: { group: "g", factor: 1 },

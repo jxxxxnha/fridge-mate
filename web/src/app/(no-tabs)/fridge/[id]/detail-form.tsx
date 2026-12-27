@@ -29,6 +29,7 @@ import {
   INVENTORY_SOURCE_LABELS,
   QUANTITY_NOT_POSITIVE,
   resolveExpiry,
+  toQuantityText,
   type InventoryEditCurrent,
   type InventoryEditErrors,
 } from "@/lib/inventory-edit";
@@ -49,13 +50,6 @@ const INITIAL_STATE: UpdateState = { status: "idle" };
 type FinishError = { message: string; needsLogin: boolean; notFound: boolean };
 
 const outlineLink = cn(buttonVariants({ variant: "sub", size: "cta" }), "h-11");
-
-/** 수량 칸에 친 글자에서 숫자와 첫 소수점만 남긴다. "-3" → "3", "1.2.3" → "1.23" */
-function toQuantityText(value: string): string {
-  const kept = value.replace(/[^\d.]/g, "");
-  const dot = kept.indexOf(".");
-  return dot < 0 ? kept : kept.slice(0, dot + 1) + kept.slice(dot + 1).replace(/\./g, "");
-}
 
 /**
  * 재료 상세 화면의 폼. 맨 위에 사진, 이름, 남은 날이 있고, 수량, 단위, 보관 위치, 소비기한을 바로 고치고 [저장]을 누른다.
@@ -277,7 +271,7 @@ export function DetailForm({
               inputMode="decimal"
               autoComplete="off"
               value={quantity}
-              // 숫자와 소수점 하나만 받는다. "-"는 아예 들어가지 않는다
+              // 숫자와 소수점 하나만 받는다. 숫자 없이 글자만 치면 지우지 않고 저장할 때 막는다
               onChange={(e) => {
                 const text = toQuantityText(e.target.value);
                 setQuantity(text);
