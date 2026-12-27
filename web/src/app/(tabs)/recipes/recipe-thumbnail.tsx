@@ -10,7 +10,16 @@ import { cn } from "@/lib/utils";
 // 사진이 없거나 못 불러오면 같은 크기의 옅은 초록 칸에 그림 아이콘을 둔다.
 // 못 불러온 것을 알려면 onError를 받아야 해서 브라우저에서 도는 컴포넌트로 뺐다.
 // 사진은 식약처 서버 주소라 최적화 없이(unoptimized) 그대로 띄운다.
-export function RecipeThumbnail({ src, className }: { src: string | null; className?: string }) {
+export function RecipeThumbnail({
+  src,
+  loading,
+  className,
+}: {
+  src: string | null;
+  /** eager면 화면에 들어오기 전에 받아 둔다 (레시피 넘겨 보기의 다음 카드) */
+  loading?: "eager" | "lazy";
+  className?: string;
+}) {
   const [failed, setFailed] = useState(false);
 
   if (!src || failed) {
@@ -28,7 +37,15 @@ export function RecipeThumbnail({ src, className }: { src: string | null; classN
 
   return (
     <div className={cn("relative h-28 bg-main-tint", className)}>
-      <Image src={src} alt="" fill unoptimized className="object-cover" onError={() => setFailed(true)} />
+      <Image
+        src={src}
+        alt=""
+        fill
+        unoptimized
+        loading={loading}
+        className="object-cover"
+        onError={() => setFailed(true)}
+      />
     </div>
   );
 }
