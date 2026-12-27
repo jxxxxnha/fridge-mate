@@ -97,6 +97,53 @@ test("추천 제외 레시피만 빼고 나머지 순서를 유지한다", async
   assert.deepEqual(result.recipes.map((recipe) => recipe.recipe_id), [10, 12]);
 });
 
+test("미연결 재료 이름을 카드의 부족 재료에 전달한다", async () => {
+  const client = clientFor("a", [inventory("a")], {
+    recipe_ingredients: [
+      { id: 1, recipe_id: 10, ingredient_id: 1, is_optional: false },
+      { id: 2, recipe_id: 10, ingredient_id: null, recipe_name: "더덕", is_unmatched_seasoning: false, is_optional: false },
+      { id: 3, recipe_id: 10, ingredient_id: null, recipe_name: "맛술", is_unmatched_seasoning: true, is_optional: false },
+    ],
+  });
+  const { getRecipeRecommendations } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => client },
+  });
+  const result = await getRecipeRecommendations();
+  assert.deepEqual(result.recipes[0].missing_ingredients, [{ ingredient_id: null, name: "더덕" }]);
+});
+
+test("미연결 재료의 이름이 비면 원문을 카드의 부족 재료에 전달한다", async () => {
+  const client = clientFor("a", [inventory("a")], {
+    recipe_ingredients: [
+      { id: 1, recipe_id: 10, ingredient_id: 1, is_optional: false },
+      { id: 2, recipe_id: 10, ingredient_id: null, recipe_name: null, raw_text: "더덕 20g", is_unmatched_seasoning: null, is_optional: false },
+    ],
+  });
+  const { getRecipeRecommendations } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => client },
+  });
+  const result = await getRecipeRecommendations();
+  assert.deepEqual(result.recipes[0].missing_ingredients, [{ ingredient_id: null, name: "더덕 20g" }]);
+});
+
+test("생강 보유 시 연결된 다진 생강은 부족 재료가 아니다", async () => {
+  const client = clientFor("a", [inventory("a")], {
+    ingredients: [
+      { id: 1, name: "생강", is_basic_seasoning: false, is_always_available: false },
+      { id: 3, name: "물", is_basic_seasoning: true, is_always_available: true },
+    ],
+    recipe_ingredients: [
+      { id: 1, recipe_id: 10, ingredient_id: 1, recipe_name: "다진 생강", is_unmatched_seasoning: null, is_optional: false },
+    ],
+  });
+  const { getRecipeRecommendations } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => client },
+  });
+  const result = await getRecipeRecommendations();
+  assert.equal(result.recipes[0].coverage, 1);
+  assert.deepEqual(result.recipes[0].missing_ingredients, []);
+});
+
 test("로그인한 사용자 행만 계산하고 상태 변경을 다음 요청에 반영한다", async () => {
   const inventories = [inventory("a"), inventory("b", "consumed")];
   let userId = "a";
@@ -324,6 +371,26 @@ test("검색은 냉장고와 추천 조건을 보지 않고, 이름에 든 것�
   assert.ok(needs_more_recipes.every((recipe) => !("excluded_ingredients" in recipe)));
 });
 
+test("검색도 사전에 연결되지 않은 재료를 부족한 재료로 세고 카드에 이름을 보여 준다", async () => {
+  const unmatched = (id, recipe_id, recipe_name, is_unmatched_seasoning = null) =>
+    ({ id, recipe_id, ingredient_id: null, recipe_name, raw_text: `${recipe_name} 10g`, is_unmatched_seasoning, is_optional: false });
+  const overrides = {
+    recipes: [10, 11, 12].map((id) => ({ id, title: `더덕 요리 ${id}`, image_url: null })),
+    recipe_ingredients: [
+      unmatched(1, 10, "더덕"), unmatched(2, 10, "인삼"),
+      unmatched(3, 11, "더덕"),
+      unmatched(4, 12, "맛술", true), // 계산에서 빼는 양념만 있다
+    ],
+  };
+  const { getRecipeRecommendations, searchRecipes } = loadModule("lib/recipe-recommendation-data", {
+    "@/lib/supabase/server": { createClient: async () => clientFor("a", [], overrides) },
+  });
+  const found = await searchRecipes("더덕");
+  assert.deepEqual(found.map((recipe) => recipe.recipe_id), [12, 11, 10]);
+  assert.deepEqual(found.map((recipe) => recipe.missing_ingredients.map(({ name }) => name)), [[], ["더덕"], ["더덕", "인삼"]]);
+  assert.deepEqual((await getRecipeRecommendations()).recipes, []);
+});
+
 test("비로그인은 검색도 거절한다", async () => {
   const { searchRecipes, RecommendationUnauthorizedError } = loadModule("lib/recipe-recommendation-data", {
     "@/lib/supabase/server": { createClient: async () => clientFor(null, []) },
@@ -400,7 +467,7 @@ test("API가 비로그인에 401을 반환한다", async () => {
   assert.equal(response.status, 401);
 });
 
-test("API가 주소의 재료 번호를 정리해 추천 함수에 넘긴다", async () => {
+test("API가 주소의 재료 번호와 출처를 정리해 추천 함수에 넘긴다", async () => {
   let received;
   const { GET } = loadModule("app/api/recipes/recommend/route", {
     "next/server": { connection: async () => {} },
@@ -409,7 +476,7 @@ test("API가 주소의 재료 번호를 정리해 추천 함수에 넘긴다", a
       RecommendationUnauthorizedError: class extends Error {},
     },
   });
-  const response = await GET(new Request("http://localhost/api/recipes/recommend?ingredients=2,abc,2,999"));
+  const response = await GET(new Request("http://localhost/api/recipes/recommend?ingredients=2,abc,2,999&source=sns"));
   assert.equal(response.status, 200);
-  assert.deepEqual(received, { ingredientIds: [2, 999] });
+  assert.deepEqual(received, { ingredientIds: [2, 999], source: "sns" });
 });

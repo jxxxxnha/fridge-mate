@@ -56,3 +56,18 @@ Python 3.10 이상과 식품안전나라 Open API 인증키가 필요하다. 추
 개별 결과는 Git에서 제외된 `scripts/output/recipe-ingredients/results/`에 저장된다. 전체가 완료되면 `python3 scripts/parse_all_recipe_ingredients.py export`로 `supabase/seed-data/all-recipe-ingredients.json`을 만든다. 다른 컴퓨터에서는 이 전체 결과 파일을 완료 기록으로 읽어 다시 처리하지 않는다. 개별 결과를 고쳤다면 `export --refresh`로 전체 파일을 갱신한다. 기존 50개 `recipes.json`은 그대로 둔다. `python3 scripts/parse_all_recipe_ingredients.py review --seed 2026`으로 무작위 20개 원문 대조표를 만든다. 검토표는 기존 파일을 덮어쓰지 않는다. 검토표에 실제 확인 결과를 표시하고 PR에 요약한다. 자동 검증은 사람의 검토를 대신하지 않는다.
 
 현재 결과는 원본 1,156건과 재료 13,143줄이다. 원본 재료 칸이 빈 691·692·831번과 목록 기호만 있는 799번은 빈 배열로 두었다. 3069번의 단독 `10g`은 재료 이름을 알 수 없어 `확인 필요`로 표시했다. 원문에 수량만 있고 단위가 없는 항목은 수량과 단위를 `null`로 남겼다. 기존 무작위 20건 검토 기록은 `supabase/seed-data/recipe-ingredient-review-20-seed-2026.md`에 있다. 이후 리뷰에서 발견된 붙은 재료, 선택 표시, 이름, 단위 오류를 수정했으며 전체 결과의 자동 검증을 다시 실행했다. 수정된 레시피 543건은 사용자가 원문과 최종 결과를 모두 대조해 543건 모두 맞다고 확인했다. 기록은 `supabase/seed-data/recipe-ingredient-data-7-final-review.md`에 있다.
+
+## SNS 인기 메뉴 집계
+
+`python scripts/aggregate_sns_trend.py 수집표.xlsx --base-date 2026-12-26 --compare`는 수집표를 메뉴별로 집계하고 후보의 인기 표시를 판정해 화면에 출력한다. 표준 라이브러리만 쓰며 파일이나 DB에 쓰지 않는다. 기준과 판정 결과, 다시 계산하는 순서는 [SNS 인기 메뉴 선정 기준](../docs/SNS_인기_메뉴_기준.md)에 있다.
+
+메뉴를 묶는 규칙은 `scripts/sns_trend_menus.json`에 둔다. `label`은 수집표의 분류 이름, `include`와 `exclude`는 사람이 확인한 영상 ID, `search`는 아직 나누지 않은 영상을 찾는 정규식이다(제목의 공백을 지우고 비교한다). `candidates`의 `video_checked`는 대표 영상을 확인했고 AI 제작 표시가 없을 때만 `true`로 둔다. `true`가 아니면 채널 수와 상관없이 보류하고 `note`를 이유로 보여 준다. 수집표 원본은 커밋하지 않는다.
+
+시험은 `python scripts/test_aggregate_sns_trend.py`로 돌린다. 지어낸 데이터만 쓴다.
+
+## SNS 후보 수집과 영상 점검
+
+- `python scripts/collect_sns_candidates.py --base-date 2027-01-03`: 기준일까지 7일 동안 올라온 유튜브 영상을 모아 검수할 후보 표를 만든다. 검색어와 정렬 조건은 `scripts/sns_collect_config.json`에 있다.
+- `python scripts/check_sns_videos.py check 원본목록.csv --date 2027-01-25`: 이미 넣은 영상이 아직 열리는지 점검한다. `sql` 명령은 담당자가 확인한 링크만 끄는 SQL 파일을 만든다.
+
+둘 다 표준 라이브러리만 쓰고 DB에 연결하지 않는다. `YOUTUBE_API_KEY`가 필요하고 결과는 `scripts/output/`에 둔다. 실행법, 키 관리, 다시 돌리는 방법은 [SNS 후보 수집과 영상 점검 가이드](../docs/SNS_수집_점검_가이드.md)에 있다. 시험은 `python scripts/test_sns_collect.py`로 돌리며 지어낸 응답만 쓴다.

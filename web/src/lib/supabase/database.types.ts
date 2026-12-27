@@ -394,9 +394,11 @@ export type Database = {
           id: number
           ingredient_id: number | null
           is_optional: boolean
+          is_unmatched_seasoning: boolean | null
           quantity: number | null
           raw_text: string
           recipe_id: number
+          recipe_name: string | null
           unit: string | null
         }
         ComputedFields: never
@@ -404,18 +406,22 @@ export type Database = {
           id?: never
           ingredient_id?: number | null
           is_optional?: boolean
+          is_unmatched_seasoning?: boolean | null
           quantity?: number | null
           raw_text: string
           recipe_id: number
+          recipe_name?: string | null
           unit?: string | null
         }
         Update: {
           id?: never
           ingredient_id?: number | null
           is_optional?: boolean
+          is_unmatched_seasoning?: boolean | null
           quantity?: number | null
           raw_text?: string
           recipe_id?: number
+          recipe_name?: string | null
           unit?: string | null
         }
         Relationships: [
@@ -430,6 +436,51 @@ export type Database = {
             foreignKeyName: "recipe_ingredients_recipe_id_fkey"
             columns: ["recipe_id"]
             isOneToOne: false
+            referencedRelation: "recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recipe_social_metadata: {
+        Row: {
+          channel_name: string
+          is_recommendable: boolean
+          is_trending: boolean
+          is_video_active: boolean
+          published_at: string | null
+          recipe_id: number
+          reviewed_at: string
+          video_title: string
+          video_url: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel_name: string
+          is_recommendable?: boolean
+          is_trending?: boolean
+          is_video_active: boolean
+          published_at?: string | null
+          recipe_id: number
+          reviewed_at: string
+          video_title: string
+          video_url: string
+        }
+        Update: {
+          channel_name?: string
+          is_recommendable?: boolean
+          is_trending?: boolean
+          is_video_active?: boolean
+          published_at?: string | null
+          recipe_id?: number
+          reviewed_at?: string
+          video_title?: string
+          video_url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recipe_social_metadata_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: true
             referencedRelation: "recipes"
             referencedColumns: ["id"]
           },

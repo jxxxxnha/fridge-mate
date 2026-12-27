@@ -176,6 +176,13 @@ class RecognitionResult(BaseModel):
         examples=[23500],
     )
     items: list[RecognitionItem] = Field(description="인식한 품목 목록")
+    # 예비 결과일 때만 보낸다. false면 응답에 칸이 없어서 Gemini가 성공한 응답은 이 칸이 생기기 전과 똑같다
+    fallback: bool = Field(
+        default=False,
+        strict=True,
+        exclude_if=lambda value: not value,
+        description="LLM이 실패해서 규칙으로 만든 예비 결과면 true. 예비 결과가 아니면 이 칸을 보내지 않는다. 영수증만 해당한다",
+    )
 
     @model_validator(mode="after")
     def _clear_fields_for_source(self) -> "RecognitionResult":
@@ -184,6 +191,7 @@ class RecognitionResult(BaseModel):
             self.store_name = None
             self.purchased_at = None
             self.total_price = None
+            self.fallback = False
             for item in self.items:
                 item.price = None
         else:
