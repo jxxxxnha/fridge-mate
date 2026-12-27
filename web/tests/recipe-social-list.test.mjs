@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToReadableStream } from "react-dom/server";
 import { createLoader } from "./load-module.mjs";
 
 // 추천에는 SNS 레시피가 섞이지 않는지, SNS로 걸러도 순서, 점수, 부족한 재료가 그대로인지 본다 (#292, #293, #364)
@@ -152,6 +154,33 @@ test("SNS만 볼 때는 고른 재료가 없어도 조건을 통과하지 못한
   assert.equal(filtered_ingredients, undefined);
   // SNS로 거르지 않으면 레시피 전체가 되므로 전처럼 주지 않는다
   assert.equal((await getRecipeRecommendations({ includeNeedsMore: true })).needs_more_recipes, undefined);
+});
+
+test("냉장고가 비어도 SNS 주소에서는 아래 목록과 필터 해제를 보여 준다", async () => {
+  const empty = () => null;
+  const loadPage = createLoader({
+    "./uuid": createLoader()("lib/uuid"),
+    "next/server": { connection: async () => {} },
+    "next/link": { default: ({ href, children }) => createElement("a", { href }, children) },
+    "@/components/retry-button": {},
+    "@/components/ui/button": { buttonVariants: () => "" },
+    "@/lib/recipe-recommendation-data": {
+      getRecipeRecommendations: async () => ({
+        has_inventory: false, recipes: [], needs_more_recipes: [{ recipe_id: 1, title: "두부칩" }],
+      }),
+    },
+    "./notification-click-log": {},
+    "./recipe-card": { RecipeCardSkeleton: empty },
+    "./recipe-group": { RecipeGroup: ({ recipes }) => recipes[0].title },
+    "./recipe-search": { RecipeSearch: empty, RecipeSearchFallback: empty },
+    "./source-filter": { SourceFilter: empty },
+  });
+  const Page = loadPage("app/(tabs)/recipes/page.tsx").default;
+  const stream = await renderToReadableStream(createElement(Page, { searchParams: Promise.resolve({ source: "sns" }) }));
+  const html = await new Response(stream).text();
+  assert.match(html, /href="\/recipes"[^>]*>SNS 레시피 해제/);
+  assert.match(html, /두부칩/);
+  assert.doesNotMatch(html, /등록된 재료 없음/);
 });
 
 test("SNS 레시피에만 가진 재료의 이름을 붙인다", async () => {

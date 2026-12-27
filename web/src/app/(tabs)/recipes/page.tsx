@@ -101,7 +101,7 @@ async function Recipes({ searchParams }: { searchParams: RecipesSearchParams }) 
   }
 
   const filter = result.filtered_ingredients;
-  const filterHeader = result.has_inventory && filter && (
+  const filterHeader = (result.has_inventory || source === "sns") && filter && (
     <div className="flex items-center justify-between gap-2 pr-2 pl-5">
       <p className="min-w-0 text-[15px] font-semibold break-words break-keep">{filter.map((item) => item.name).join(", ")}</p>
       <Link
@@ -117,7 +117,8 @@ async function Recipes({ searchParams }: { searchParams: RecipesSearchParams }) 
   const sourceFilter = <SourceFilter current={source} allHref={filterHref()} snsHref={filterHref("sns")} />;
 
   const entry = from ?? "recommend";
-  if (source === "sns" && result.has_inventory) {
+  // 마지막 재료를 소진하고 돌아와도 SNS 목록과 필터 해제를 보여 준다.
+  if (source === "sns") {
     return (
       <>
         {clickLog}
