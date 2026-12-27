@@ -24,6 +24,8 @@ export type RecommendationInput = {
       ingredient_id: number | null;
       is_optional: boolean;
       recipe_name?: string | null;
+      /** recipe_name이 비었을 때 부족한 재료의 이름으로 쓰는 원문 */
+      raw_text?: string | null;
       is_unmatched_seasoning?: boolean | null;
     }[];
   }[];
@@ -64,10 +66,13 @@ export function recommendRecipes(
     if (status === "expiring") expiring.add(item.ingredient_id);
   }
 
+  const unmatchedName = (ingredient: RecommendationInput["recipes"][number]["ingredients"][number]) =>
+    ingredient.recipe_name?.trim() || ingredient.raw_text?.trim();
+
   const recipes: RecommendedRecipe[] = [];
   for (const recipe of input.recipes) {
     if (recipe.ingredients.some((ingredient) => ingredient.ingredient_id === null
-      && !ingredient.is_optional && ingredient.is_unmatched_seasoning !== true && !ingredient.recipe_name?.trim())) {
+      && !ingredient.is_optional && ingredient.is_unmatched_seasoning !== true && !unmatchedName(ingredient))) {
       console.warn(`레시피 ${recipe.recipe_id} 건너뜀: 미연결 재료 이름이 없다`);
       continue;
     }
@@ -83,8 +88,8 @@ export function recommendRecipes(
     const core = required.filter((id) => !scoreSeasonings.has(id));
     const unmatched = [...new Set(recipe.ingredients
       .filter((ingredient) => !ingredient.is_optional && ingredient.ingredient_id === null
-        && ingredient.is_unmatched_seasoning !== true && ingredient.recipe_name?.trim())
-      .map((ingredient) => ingredient.recipe_name!.trim()))];
+        && ingredient.is_unmatched_seasoning !== true)
+      .map((ingredient) => unmatchedName(ingredient)!))];
     if (core.length + unmatched.length === 0) continue;
 
     const owned = core.filter((id) => available.has(id));

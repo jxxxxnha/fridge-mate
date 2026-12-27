@@ -42,7 +42,7 @@ export async function getRecipeRecommendations(options: { ingredientIds?: number
     fetchAllRows((from, to) => supabase.from("recipes")
       .select("id, title, image_url", { count: "exact" }).eq("is_recommendable", true).order("id").range(from, to)),
     fetchAllRows((from, to) => supabase.from("recipe_ingredients")
-      .select("recipe_id, ingredient_id, is_optional, recipe_name, is_unmatched_seasoning", { count: "exact" }).order("id").range(from, to)),
+      .select("recipe_id, ingredient_id, is_optional, recipe_name, raw_text, is_unmatched_seasoning", { count: "exact" }).order("id").range(from, to)),
   ]);
 
   if (inventoryResult.error || prefsResult.error || ingredientsResult.error || recipesResult.error || recipeIngredientsResult.error) {
@@ -64,6 +64,7 @@ export async function getRecipeRecommendations(options: { ingredientIds?: number
     ingredient_id: number | null;
     is_optional: boolean;
     recipe_name: string | null;
+    raw_text: string;
     is_unmatched_seasoning: boolean | null;
   }[]>();
   for (const item of recipeIngredientsResult.data) {
@@ -72,6 +73,7 @@ export async function getRecipeRecommendations(options: { ingredientIds?: number
       ingredient_id: item.ingredient_id,
       is_optional: item.is_optional,
       recipe_name: item.recipe_name,
+      raw_text: item.raw_text,
       is_unmatched_seasoning: item.is_unmatched_seasoning,
     });
     recipeIngredientsById.set(item.recipe_id, rows);

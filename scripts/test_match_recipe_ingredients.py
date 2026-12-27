@@ -77,6 +77,18 @@ class ReviewedUnmatchedSeedTests(unittest.TestCase):
                 checked += 1
         self.assertGreater(checked, 0)
 
+    def test_non_ingredient_rows_are_unlinked_and_not_counted(self):
+        root = Path(__file__).resolve().parents[1]
+        data = root / "supabase" / "seed-data"
+        with (data / "recipe-ingredient-non-ingredients.csv").open(encoding="utf-8-sig", newline="") as source:
+            names = [row["recipe_name"] for row in csv.DictReader(source)]
+        seed = (root / "supabase" / "seed.sql").read_text(encoding="utf-8")
+        for name in names:
+            rows = [line for line in seed.splitlines() if line.endswith(f", {literal(name)}, true);")]
+            self.assertTrue(rows, name)
+            for row in rows:
+                self.assertIn("), null, ", row)
+
 
 if __name__ == "__main__":
     unittest.main()
