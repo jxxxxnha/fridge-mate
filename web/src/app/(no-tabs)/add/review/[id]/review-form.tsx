@@ -27,7 +27,7 @@ import {
   type ReviewDraft,
   type ReviewIngredient,
 } from "@/lib/review-draft";
-import { SOURCE_TYPE_LABELS, type SourceType } from "@/lib/source-type";
+import { RETAKE_LABELS, SOURCE_TYPE_LABELS, type SourceType } from "@/lib/source-type";
 import { cn } from "@/lib/utils";
 import { ANALYZE_FAIL_TITLES, RETRYABLE } from "../../photo/analyze-failed-view";
 import { ReviewItemRow } from "./review-item-row";
@@ -116,8 +116,8 @@ export function ReviewForm({
     };
   }, []);
 
-  // 무엇을 읽은 결과인지: 영수증이면 가게 이름(못 읽었으면 "영수증")과 구매일, 사진이면 "식재료 사진"
-  const source = (sourceType === "receipt" && storeName) || SOURCE_TYPE_LABELS[sourceType];
+  // 무엇을 읽은 결과인지: 영수증이면 가게 이름(못 읽었으면 "영수증")과 구매일, 주문내역이면 쇼핑앱 이름과 주문한 날, 사진이면 "식재료 사진"
+  const source = (sourceType !== "photo" && storeName) || SOURCE_TYPE_LABELS[sourceType];
   // 고치거나 지우면 개수와 묶음이 바로 바뀐다. 지운 품목은 있던 묶음에 자리를 남긴다
   const checkEntries = entries.filter((entry) => reviewReason(entry.draft) !== null);
   const readyEntries = entries.filter((entry) => reviewReason(entry.draft) === null);
@@ -292,7 +292,7 @@ export function ReviewForm({
           disabled={locked}
           className="flex h-11 shrink-0 items-center rounded-sm px-2 text-sm font-semibold text-ink-sub active:bg-ink/5 disabled:opacity-50"
         >
-          다시 찍기
+          {RETAKE_LABELS[sourceType]}
         </button>
       }
     >
@@ -417,7 +417,7 @@ export function ReviewForm({
                 계속 고치기
               </Button>
               <Button type="button" variant="sub" size="cta" onClick={asking === "retry" ? retry : retake}>
-                {asking === "retry" ? "다시 시도" : "다시 찍기"}
+                {asking === "retry" ? "다시 시도" : RETAKE_LABELS[sourceType]}
               </Button>
             </div>
           </div>

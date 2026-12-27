@@ -41,7 +41,10 @@ function setup({ user = { id: "signed-in-user" }, authError = null, insertError 
     "@/lib/supabase/server": { createClient: async () => client },
     "@/lib/uuid": load("lib/uuid", {}),
   })
-  const route = load("app/api/event-logs/route", { "@/lib/event-log": eventLog })
+  const route = load("app/api/event-logs/route", {
+    "@/lib/event-log": eventLog,
+    "@/lib/source-type": load("lib/source-type", {}),
+  })
   return { eventLog, route, inserts, recipeLookups }
 }
 
@@ -121,4 +124,12 @@ test("발송 기록과 인식 실패는 화면에서 보낼 수 없다", async (
     event_name: "recognition_failed", properties: { flow_id: null, source: "receipt", reason: "error", wait_ms: 1 },
   }))).status, 400)
   assert.equal(inserts.length, 0)
+})
+
+test("등록 시작은 정해진 등록 방식만 받는다", async () => {
+  const { route, inserts } = setup()
+  const started = (source) => route.POST(post({ event_name: "registration_started", properties: { flow_id: NID, source } }))
+  for (const source of ["receipt", "photo", "order_capture", "manual"]) assert.equal((await started(source)).status, 200, source)
+  for (const source of ["barcode", "", null, ["receipt"]]) assert.equal((await started(source)).status, 400, String(source))
+  assert.deepEqual(inserts.map((row) => row.properties.source), ["receipt", "photo", "order_capture", "manual"])
 })
