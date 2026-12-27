@@ -9,6 +9,7 @@ import {
   EXCLUDED_GROUP_GRID,
   EXCLUDED_GROUPS,
   getExcludedGroup,
+  groupMembers,
   resolveExcludedIds,
   SEAFOOD_PARTS,
 } from "@/lib/excluded-groups";
@@ -38,10 +39,11 @@ import { searchGroups, searchIngredients } from "./search-ingredients";
 // 제목은 부르는 쪽이 둔다. 온보딩은 처음 보는 사람도 바로 알게 "못 먹는 재료", 재료 설정은 앱에서 쓰는 이름 "제외 재료"다.
 
 /** 제목 아래 설명 한 줄. 두 화면이 같은 말을 써서 "제외"라는 이름을 온보딩에서 먼저 알린다 */
-export const EXCLUDED_HINT = "선택한 재료가 들어간 레시피는 추천에서 제외";
+export const EXCLUDED_HINT = "선택한 재료는 추천에서 제외";
 
 // 걸러 준다고 믿으면 위험해서 누르지 않아도 보이게 둔다. 알레르기 안내라 ~합니다로 쓴다 (DESIGN.md 2장의 예외)
 const EXCLUDED_NOTICE =
+  "대체 재료가 있는 레시피는 추천에 남을 수 있습니다. 조리 순서에 제외한 재료가 나오는지 확인이 필요합니다. " +
   "양념이나 가공식품에 든 재료까지 모두 제외하지는 못합니다. 알레르기가 있다면 제품 라벨 확인을 권장합니다.";
 
 const GRID_LABEL = "자주 빼는 재료";
@@ -86,10 +88,7 @@ export function ExcludedPicker({
   const membersByKey = useMemo(
     () =>
       new Map<string, SelectedIngredient[]>(
-        EXCLUDED_GROUPS.map(({ key, members }) => {
-          const names = new Set(members);
-          return [key, ingredients.filter((item) => names.has(item.name))];
-        }),
+        EXCLUDED_GROUPS.map((group) => [group.key, groupMembers(group, ingredients)]),
       ),
     [ingredients],
   );

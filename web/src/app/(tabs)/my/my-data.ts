@@ -4,6 +4,7 @@ import { cache } from "react";
 import { io } from "next/cache";
 import { firstDayOf, monthOfTimestamp, parseMonthRecords, type MonthRecords } from "@/lib/consumption-calendar";
 import { summarizeIngredientPrefs, type IngredientPrefsSummary } from "@/lib/ingredient-prefs-card";
+import { getDictionaryIngredients } from "@/lib/ingredient-dictionary";
 import { createClient } from "@/lib/supabase/server";
 
 // 마이페이지의 레이아웃(프로필, 냉털 성공, 재료 설정 카드)과 페이지(소비 기록 캘린더)가 같이 읽는 값.
@@ -89,7 +90,15 @@ export const getIngredientPrefs = cache(async (): Promise<IngredientPrefsSummary
     console.error("마이페이지: 재료 설정 조회 실패", prefs.error ?? groups.error);
     return null;
   }
-  return summarizeIngredientPrefs(prefs.data, groups.data);
+  if (groups.data.length === 0) return summarizeIngredientPrefs(prefs.data, [], []);
+
+  const dictionary = await getDictionaryIngredients(supabase);
+  if (dictionary.error) {
+    console.error("마이페이지: 재료 사전 조회 실패", dictionary.error);
+    return null;
+  }
+  const choosable = dictionary.data.filter((item) => !item.is_always_available);
+  return summarizeIngredientPrefs(prefs.data, groups.data, choosable);
 });
 
 // 로그인 토큰의 app_metadata.provider는 처음 가입한 방식이다. 우리 앱은 카카오와 구글만 쓴다

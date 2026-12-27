@@ -161,6 +161,12 @@ export function getExcludedGroup(key: string): ExcludedGroup | undefined {
   return GROUP_BY_KEY.get(key);
 }
 
+/** 묶음에 든 재료 중 현재 사전에서 고를 수 있는 것만 사전 순서대로 돌려준다 */
+export function groupMembers<Item extends { name: string }>(group: ExcludedGroup, ingredients: readonly Item[]): Item[] {
+  const names = new Set(group.members);
+  return ingredients.filter((item) => names.has(item.name));
+}
+
 /** 저장된 묶음을 위 목록의 순서로 놓는다. DB는 순서를 정해 주지 않는다 */
 export function sortExcludedGroups<Row extends ExcludedGroupRow>(rows: readonly Row[]): Row[] {
   const order = [...GROUP_BY_KEY.keys()];

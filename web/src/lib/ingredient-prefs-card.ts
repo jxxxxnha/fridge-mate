@@ -1,7 +1,7 @@
 // 마이페이지 재료 설정 카드 (시안 04 v7). 온보딩과 재료 설정(/my/ingredients, MY-3)에서 고른 보유 양념과 제외 재료를 칩으로 보여 준다.
 // DB를 부르지 않는 순수 함수만 둔다. 읽는 곳은 app/(tabs)/my/my-data.ts의 getIngredientPrefs다.
 
-import { getExcludedGroup, resolveExcludedIds, sortExcludedGroups, type ExcludedGroupRow } from "@/lib/excluded-groups";
+import { getExcludedGroup, groupMembers, sortExcludedGroups, type ExcludedGroupRow } from "@/lib/excluded-groups";
 
 /** 한 묶음에 칩으로 보이는 재료 수. 넘으면 나머지를 "외 N개"로 줄인다 (시안 v7) */
 export const PREF_CHIP_LIMIT = 4;
@@ -33,6 +33,7 @@ export type PrefRow = {
 export function summarizeIngredientPrefs(
   rows: readonly PrefRow[],
   groupRows: readonly ExcludedGroupRow[],
+  ingredients: readonly { id: number; name: string }[],
 ): IngredientPrefsSummary {
   const staples = new Map<number, string>();
   const excluded = new Map<number, string>();
@@ -42,11 +43,17 @@ export function summarizeIngredientPrefs(
     if (row.kind === "staple" && ingredient.is_basic_seasoning) staples.set(row.ingredient_id, ingredient.name);
     else if (row.kind === "excluded") excluded.set(row.ingredient_id, ingredient.name);
   }
-  const groups = sortExcludedGroups(groupRows).flatMap(({ group_key }) => {
+  const groups = sortExcludedGroups(groupRows).flatMap(({ group_key, off_ingredient_ids }) => {
     const group = getExcludedGroup(group_key);
-    return group ? [{ id: group.key, name: group.name }] : [];
+    if (!group) return [];
+    const members = groupMembers(group, ingredients);
+    const off = new Set(off_ingredient_ids);
+    const active = members.filter(({ id }) => !off.has(id));
+    if (active.length === 0) return [];
+    for (const { id } of active) excluded.delete(id);
+    const name = active.length === members.length ? group.name : `${group.name} ${active.length}/${members.length}`;
+    return [{ id: group.key, name }];
   });
-  for (const id of resolveExcludedIds([], groupRows, toItems(excluded))) excluded.delete(id);
   return { staples: toChips(toItems(staples)), excluded: toChips([...groups, ...toItems(excluded)]) };
 }
 
