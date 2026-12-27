@@ -45,6 +45,8 @@ type RecipeIngredientRow = {
   recipe_name: string | null;
   raw_text: string;
   is_unmatched_seasoning: boolean | null;
+  alternative_group: string | null;
+  alternative_group_minimum: number | null;
 };
 
 // 기본 양념 체크 목록에는 넣지 않고, 추천의 보유 비율에서만 제외한다.
@@ -83,7 +85,7 @@ export async function loadRecipeData({ forSearch, inventory }: {
       .select("id, title, image_url, source, social:recipe_social_metadata(is_trending, is_recommendable)", { count: "exact" })
       .eq("is_recommendable", true).order("id").range(from, to)),
     fetchAllRows((from, to) => supabase.from("recipe_ingredients")
-      .select("id, recipe_id, ingredient_id, is_optional, recipe_name, raw_text, is_unmatched_seasoning", { count: "exact" }).order("id").range(from, to)),
+      .select("id, recipe_id, ingredient_id, is_optional, recipe_name, raw_text, is_unmatched_seasoning, alternative_group, alternative_group_minimum", { count: "exact" }).order("id").range(from, to)),
     // 사전에 없는 레시피 재료 가운데 내가 추가한 재료와 이름이 같은 것 (#303). 추가한 재료가 없으면 빈 목록이다
     fetchAllRows((from, to) => supabase.from("my_recipe_ingredient_links")
       .select("recipe_ingredient_id, ingredient_id", { count: "exact" }).order("recipe_ingredient_id").range(from, to)),
@@ -93,9 +95,20 @@ export async function loadRecipeData({ forSearch, inventory }: {
       : { data: [], error: null },
   ]);
 
-  if (inventoryResult.error || prefsResult.error || ingredientsResult.error || recipesResult.error || recipeIngredientsResult.error || linksResult.error || aliasesResult.error) {
+  // 마이그레이션을 아직 올리지 않은 미리보기 DB에서도 기존 레시피를 보여 준다.
+  const missingRoleColumns = recipeIngredientsResult.error
+    && "code" in recipeIngredientsResult.error && recipeIngredientsResult.error.code === "42703"
+    && recipeIngredientsResult.error.message.includes("alternative_group");
+  const legacyRecipeIngredientsResult = missingRoleColumns
+    ? await fetchAllRows((from, to) => supabase.from("recipe_ingredients")
+      .select("id, recipe_id, ingredient_id, is_optional, recipe_name, raw_text, is_unmatched_seasoning", { count: "exact" })
+      .order("id").range(from, to))
+    : null;
+  const ingredientError = legacyRecipeIngredientsResult?.error ?? (missingRoleColumns ? null : recipeIngredientsResult.error);
+
+  if (inventoryResult.error || prefsResult.error || ingredientsResult.error || recipesResult.error || ingredientError || linksResult.error || aliasesResult.error) {
     throw new Error("추천 데이터 조회 실패", {
-      cause: inventoryResult.error ?? prefsResult.error ?? ingredientsResult.error ?? recipesResult.error ?? recipeIngredientsResult.error ?? linksResult.error ?? aliasesResult.error,
+      cause: inventoryResult.error ?? prefsResult.error ?? ingredientsResult.error ?? recipesResult.error ?? ingredientError ?? linksResult.error ?? aliasesResult.error,
     });
   }
 
@@ -109,7 +122,10 @@ export async function loadRecipeData({ forSearch, inventory }: {
     link.recipe_ingredient_id !== null && link.ingredient_id !== null && Object.hasOwn(ingredient_names, link.ingredient_id)
       ? [[link.recipe_ingredient_id, link.ingredient_id] as const] : []));
   const recipeIngredientsById = new Map<number, RecipeIngredientRow[]>();
-  for (const item of recipeIngredientsResult.data) {
+  const ingredientRows = legacyRecipeIngredientsResult?.data?.map((item) => ({
+    ...item, alternative_group: null, alternative_group_minimum: null,
+  })) ?? recipeIngredientsResult.data!;
+  for (const item of ingredientRows) {
     const rows = recipeIngredientsById.get(item.recipe_id) ?? [];
     // 공식 재료와 이어진 행은 그대로 둔다
     rows.push(item.ingredient_id === null ? { ...item, ingredient_id: links.get(item.id) ?? null } : item);
@@ -146,7 +162,8 @@ export async function loadRecipeData({ forSearch, inventory }: {
         const name = ingredient_names[ingredient_id];
         if (!name) throw new Error(`재료 ${ingredient_id}의 이름이 없다`);
         return { ingredient_id, name };
-      }), ...result.missing_unmatched_names.map((name) => ({ ingredient_id: null, name }))],
+      }), ...result.missing_unmatched_names.map((name) => ({ ingredient_id: null, name })),
+      ...(result.missing_alternative_names ?? []).map((name) => ({ ingredient_id: null, name }))],
       // 냉장고 재료와 사전을 같이 읽어서, 그 사이에 사전에 새로 들어온 재료는 이름이 없을 수 있다.
       // 카드의 그림에만 쓰는 값이라 그 재료만 빼고 추천은 그대로 보여 준다
       expiring_ingredients: result.uses_expiring_ids.flatMap((ingredient_id) => {
@@ -202,7 +219,7 @@ export async function searchRecipes(query: string): Promise<DisplayRecipe[]> {
     aliases,
   });
 
-  const compare = createRecipeComparer(input);
+  const compare = createRecipeComparer(input, undefined, input.excluded_ids);
   const excluded = new Set(input.excluded_ids);
   return input.recipes
     .filter(({ recipe_id }) => matched.has(recipe_id))
