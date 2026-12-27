@@ -5,16 +5,16 @@ import Link from "next/link";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { EXCLUDED_HINT } from "@/components/ingredient/excluded-picker";
+import { EXCLUDED_HINT, ExcludedPicker } from "@/components/ingredient/excluded-picker";
+import type { ExcludedSelection } from "@/components/ingredient/excluded-selection";
+import { STAPLE_HINT } from "@/components/ingredient/ingredient-checklist";
 import { IngredientPhotoGrid } from "@/components/ingredient/ingredient-photo-grid";
 import type { DictionaryAlias, SelectedIngredient } from "@/components/ingredient/ingredient-search";
-import { STAPLE_HINT } from "@/components/ingredient/staple-checklist";
 import { ImageConsentText } from "@/components/image-consent-text";
 import { afterSkipPath, DISCOVER_PATH, onboardingPath } from "@/lib/safe-next-path";
 import { cn } from "@/lib/utils";
 import { giveImageConsentInOnboarding } from "../consent/actions";
 import { completeOnboarding, type OnboardingResult } from "./actions";
-import { ExcludedStep } from "./excluded-step";
 import { INGREDIENTS_HINT, IngredientsStep } from "./ingredients-step";
 import { toSelection } from "./selection";
 
@@ -41,7 +41,7 @@ type Props = {
   aliases: readonly DictionaryAlias[];
   /** 온보딩 전에 재료 설정에서 미리 고른 것. 골라진 채로 시작한다 */
   savedStapleIds: readonly number[];
-  savedExcluded: readonly SelectedIngredient[];
+  savedExcluded: ExcludedSelection;
   /** 마친 뒤 갈 주소 (page.tsx가 safeNextPath로 거른 값) */
   next: string;
   /** 사진 보관 동의 단계를 보여 줄지. 이미 동의했으면 false */
@@ -79,13 +79,14 @@ function Flow({
   const [owned, setOwned] = useState<readonly SelectedIngredient[]>([]);
   // 재료 설정에서 미리 고르지 않았으면 모두 빈 칸이다. 체크하지 않아도 추천 수는 줄지 않는다 (설계 문서 4장 레시피 추천 2번)
   const [staples, setStaples] = useState<ReadonlySet<number>>(() => new Set(savedStapleIds));
-  // 고른 순서대로 칩을 쌓는다
+  // 고른 순서대로 칩을 쌓는다. 묶음이 재료보다 앞이다
   const [excluded, setExcluded] = useState(savedExcluded);
   // 처음에 골라진 채로 보여 준 것. 여기서 빠진 것만 사용자가 뺀 것이다.
   // 동의를 저장하면 서버가 화면을 다시 그려서 props가 바뀔 수 있다. 그때 새로 온 것은 보여 준 적이 없어서 처음 값을 들고 있는다
   const [shown] = useState(() => ({
     stapleIds: savedStapleIds,
-    excludedIds: savedExcluded.map((item) => item.id),
+    excludedIds: savedExcluded.items.map((item) => item.id),
+    groups: savedExcluded.groups,
   }));
   const [saving, startSaving] = useTransition();
   const [saveError, setSaveError] = useState<OnboardingResult | null>(null);
@@ -158,6 +159,8 @@ function Flow({
           selection.removedStapleIds,
           selection.removedExcludedIds,
           to,
+          selection.excludedGroups,
+          selection.removedGroupKeys,
         );
         if (result?.status === "error") setSaveError(result);
       } catch (error) {
@@ -254,7 +257,8 @@ function Flow({
               <p className="mx-1 mt-3.5 text-[13px] font-bold text-main">{staples.size}개 선택</p>
             </>
           ) : (
-            <ExcludedStep
+            <ExcludedPicker
+              screen="onboarding"
               ingredients={ingredients}
               aliases={aliases}
               excluded={excluded}

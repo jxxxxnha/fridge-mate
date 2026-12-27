@@ -24,8 +24,6 @@ export function IngredientsStep(props: {
       gridNames={COMMON_INGREDIENTS}
       gridLabel="자주 쓰는 재료"
       searchPlaceholder="다른 재료 검색 (예: 고구마, 상추)"
-      chips="outside-grid"
-      showCount
     />
   );
 }
