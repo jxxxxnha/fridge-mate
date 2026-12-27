@@ -10,7 +10,15 @@ import { getIngredientPhoto } from "@/components/ingredient/ingredient-photos";
 import { RetryButton } from "@/components/retry-button";
 import { buttonVariants } from "@/components/ui/button";
 import { getTodayKST } from "@/lib/expiry";
-import { layoutFridge, layoutRoom, pourTiming, recentItemIds } from "@/lib/fridge-layout";
+import {
+  countExpiringGroups,
+  countRoomKinds,
+  layoutFridge,
+  layoutRoom,
+  pourTiming,
+  recentItemIds,
+  type PlacedItem,
+} from "@/lib/fridge-layout";
 import { summarizeHome } from "@/lib/home-dashboard";
 import { recipesPath } from "@/lib/recipes-path";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
@@ -56,7 +64,7 @@ export async function SceneItems({ place, searchParams }: { place: ScenePlace; s
   const result = await fetchAllRows((from, to) =>
     supabase
       .from("inventory")
-      .select("id, ingredient_id, expires_at, storage_type, created_at, ingredients (name)", { count: "exact" })
+      .select("id, ingredient_id, expires_at, storage_type, quantity, unit, created_at, ingredients (name)", { count: "exact" })
       .eq("user_id", user.id)
       .eq("status", "active")
       .order("expires_at", { ascending: true, nullsFirst: false })
@@ -71,27 +79,34 @@ export async function SceneItems({ place, searchParams }: { place: ScenePlace; s
 
   const rows = result.data.map((row) => ({
     id: row.id,
+    ingredientId: row.ingredient_id,
     name: row.ingredients.name,
     storageType: row.storage_type,
     expiresAt: row.expires_at,
+    quantity: row.quantity,
+    unit: row.unit,
   }));
+  // 같은 곳의 같은 재료는 아이콘 하나다. 개수 줄의 수도 묶음이 아니라 재료 종류 수다 (fridge-layout.ts의 groupRows)
   const layout = layoutFridge(rows, today);
   const pages = place === "room" ? layoutRoom(rows, today) : layout.pages;
   const roomRows = rows.filter((row) => row.storageType === "room");
-  const counts = { fridge: layout.fridge, freezer: layout.freezer, room: roomRows.length };
+  const counts = { fridge: layout.fridge, freezer: layout.freezer, room: countRoomKinds(rows) };
   const empty = pages[0].length === 0;
 
-  // 개수 줄의 임박은 홈 메모와 같은 계산이다 (냉장·냉동·실온 모두, 0~3일 남음. 지난 재료는 세지 않는다).
-  // 털기는 이 화면의 재료만 센다. 털고 나서 빛나는 재료 수와 완료 창의 수, 이어지는 레시피가 같아진다
+  // 개수 줄의 임박은 냉장·냉동·실온 모두에서 0~3일 남은 아이콘 수다. 지난 묶음은 세지 않는다.
+  // 털기는 이 화면의 아이콘만 센다. 털고 나서 빛나는 아이콘 수와 완료 창의 수가 같아진다. 이어지는 레시피는 홈 메모와 같은 계산이다
   const summary = summarizeHome(result.data, today);
+  const hereRows = rows.filter((row) => (row.storageType === "room") === (place === "room"));
   const here = summarizeHome(
     result.data.filter((row) => (row.storage_type === "room") === (place === "room")),
     today,
   );
 
-  // 방금 등록하고 왔으면 최근에 넣은 재료가 튀어나온다. 그 재료가 있는 맨 앞 장을 펴서 보이게 한다
+  // 방금 등록하고 왔으면 최근에 넣은 재료가 튀어나온다. 그 재료가 있는 맨 앞 장을 펴서 보이게 한다.
+  // 아이콘에 모인 묶음 중 하나라도 방금 넣었으면 그 아이콘이 튀어나온다
   const newIds = added ? recentItemIds(result.data) : new Set<number>();
-  const startPage = pages.findIndex((items) => items.some((item) => newIds.has(item.id)));
+  const isNew = (item: PlacedItem) => item.batches.some((batch) => newIds.has(batch.id));
+  const startPage = pages.findIndex((items) => items.some(isNew));
   // 털기는 첫 장만 움직인다 (털기를 누르면 첫 장으로 돌아간다)
   const pour = pourTiming(pages[0]);
 
@@ -100,7 +115,7 @@ export async function SceneItems({ place, searchParams }: { place: ScenePlace; s
       {/* 한 장(냉동 3칸·냉장 11칸, 실온 16칸)보다 많으면 옆으로 넘겨 본다. 칸 이름의 수는 장마다 같은 전체 수다 */}
       <ScenePager pageCount={pages.length} startPage={startPage < 0 ? null : startPage} clearAdded={added}>
         {pages.map((items, index) => {
-          const newOnPage = items.filter((item) => newIds.has(item.id));
+          const newOnPage = items.filter(isNew);
           return (
             <ScenePage key={index} index={index} place={place}>
               {place === "room" ? (
@@ -113,11 +128,12 @@ export async function SceneItems({ place, searchParams }: { place: ScenePlace; s
               )}
               {items.map((item, order) => (
                 <SceneItem
-                  key={item.id}
+                  key={item.key}
                   item={item}
+                  today={today}
                   order={order}
                   pourDelay={index === 0 ? pour.delays[order] : 0}
-                  newOrder={newIds.has(item.id) ? newOnPage.indexOf(item) : null}
+                  newOrder={isNew(item) ? newOnPage.indexOf(item) : null}
                 />
               ))}
             </ScenePage>
@@ -127,10 +143,10 @@ export async function SceneItems({ place, searchParams }: { place: ScenePlace; s
       {empty && <SceneEmpty place={place} roomNames={roomRows.map((row) => row.name)} />}
       {/* 털기 완료 창 뒤를 어둡게 하는 층. 임박 재료(z 35)만 이 위로 올라온다 (globals.css의 fm-dim) */}
       <div aria-hidden className="fm-dim" />
-      <CountRow place={place} counts={counts} expiring={summary.expiringCount} />
+      <CountRow place={place} counts={counts} expiring={countExpiringGroups(rows, today)} />
       <ShakeButton
         disabled={empty}
-        urgentCount={here.expiringCount}
+        urgentCount={countExpiringGroups(hereRows, today)}
         ingredientIds={here.expiringIngredientIds}
         filteredHref={recipesPath({ ingredientIds: here.expiringIngredientIds })}
         pourMs={pour.endAt}

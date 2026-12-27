@@ -79,6 +79,7 @@
   --color-line-strong: var(--line-strong);
   --color-warn: var(--warn);
   --color-warn-tint: var(--warn-tint);
+  --color-expired: var(--expired);
   --color-main: var(--main);
   --color-main-foreground: var(--main-foreground);
   --color-main-tint: var(--main-tint);
@@ -193,7 +194,8 @@
   --line: #dce4e3; /* 구분선 */
   --line-strong: #b9c5c3; /* 입력 칸과 흰 버튼 테두리. 밝은 배경에서 흰 칸이 구분되게 시안의 --line보다 진하게 했다 */
   --warn: #a84817; /* 지남, 오늘까지, 오류. 화면 배경(--screen) 아래쪽 회색에서도 읽히게 시안(#b5501a)보다 조금 진하다 */
-  --warn-tint: #fbede4; /* 지남, 오늘까지의 옅은 바탕 (재료 상세) */
+  --warn-tint: #fbede4; /* 오늘까지의 옅은 바탕 (재료 상세), 0~3일 남음 칩 바탕 (묶음 목록 창) */
+  --expired: #6a7372; /* "N일 지남" 칩 바탕. 글씨는 흰색 (4.8:1). 지난 재료는 서둘러 쓸 대상이 아니라 주황과 나눈다 */
   --main: #467c1a; /* 메인 그린 */
   --main-foreground: #ffffff; /* 메인 그린 바탕 위 글자 */
   --main-tint: #eef6dc; /* 고른 칸의 옅은 바탕 */

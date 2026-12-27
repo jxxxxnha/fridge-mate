@@ -6,6 +6,7 @@ import { getDaysLeft, getExpiryStatus } from "@/lib/expiry";
 // - 지난 재료(expired)는 꼬리표만 단다. 흔들림, 털기 뒤의 빛과 "먼저 쓰기"는 0~3일 남은 재료만이다 (scene-item.tsx, 홈 메모와 같다)
 // - 한 장보다 많은 재료는 다음 장에 같은 순서로 이어서 놓는다. 장면을 옆으로 넘겨 본다 (시안은 개수에만 센다)
 // - 실온 재료는 실온 칸 장면(layoutRoom, 시안 02-4)에 놓는다. 냉장고 안에는 없다
+// - 같은 곳의 같은 재료는 소비기한이 여러 가지여도 아이콘 하나다. 기한이 지난 묶음만 따로 아이콘 하나로 모은다 (같은 재료 묶음 규칙, 시안 02-2)
 // 좌표는 시안(390 × 844) 기준이다. 화면에 맞추는 계산은 fridge-scene.tsx가 한다.
 // 칸 표의 털기 값(tx, ty, hop, spin, sc, k, du)과 pourTiming()은 털기 움직임(DESIGN-5, globals.css의 fm-pour-*)이 쓴다.
 
@@ -112,16 +113,34 @@ const ITEM_LOOKS: Readonly<Record<string, { scale: number; rotate: number }>> = 
   멸치: { scale: 0.9, rotate: 0 },
 };
 
-/** 냉장고 목록과 같은 순서(소비기한 가까운 순)로 받는 재료 한 줄 */
+/** 냉장고 목록과 같은 순서(소비기한 가까운 순)로 받는 재료 한 줄. 같은 재료라도 소비기한이 다르면 줄(묶음)이 따로다 */
 export type SceneRow = {
   id: number;
+  /** 사전 번호. 같은 재료끼리 묶을 때 이름 대신 이 값을 본다 */
+  ingredientId: number;
   name: string;
   /** 보관 위치 코드 (설계 문서 6-3). "fridge", "freezer"는 냉장고 안, "room"은 실온 칸에 놓는다 */
   storageType: string;
   expiresAt: string | null;
+  quantity: number;
+  unit: string;
 };
 
-export type PlacedItem = SceneRow & {
+/**
+ * 장면에 놓는 아이콘 하나. 같은 곳(냉장·냉동·실온)의 같은 재료 묶음을 모은 것이다 (같은 재료 묶음 규칙 3장).
+ * 기한이 지난 묶음은 따로 모아 아이콘이 하나 더 생긴다. 그래서 한 재료가 한 곳에 아이콘을 최대 둘 가진다.
+ * id, expiresAt은 소비기한이 가장 가까운 묶음의 값이다. 꼬리표와 놓는 순서가 이 묶음을 따른다
+ */
+export type SceneGroup = SceneRow & {
+  /** 아이콘을 구별하는 값. 재료 번호, 보관 위치, 지남 여부로 만든다 */
+  key: string;
+  /** 이 아이콘에 모인 묶음. 소비기한 가까운 순이고, 모르는 묶음이 맨 뒤다. 첫 묶음이 id, expiresAt의 묶음이다 */
+  batches: SceneRow[];
+  /** 소비기한 가짓수. 2 이상이면 아이콘에 숫자 동그라미를 단다. 모르는 소비기한도 한 가지로 센다 */
+  kinds: number;
+};
+
+export type PlacedItem = SceneGroup & {
   slot: Slot;
   /** 그림 왼쪽 위 (시안 좌표) */
   x: number;
@@ -134,38 +153,74 @@ export type PlacedItem = SceneRow & {
   daysLeft: number | null;
   /** 임박(0~3일 남음)이거나 지남. 꼬리표를 단다 */
   urgent: boolean;
-  /** 지남. 꼬리표만 달고 흔들리거나 털기 뒤에 빛나지 않는다 */
+  /** 지남. 회색 꼬리표만 달고 흔들리거나 털기 뒤에 빛나지 않는다 */
   expired: boolean;
 };
 
 export type FridgeLayout = {
-  /** 장마다 놓인 재료. 재료가 없어도 한 장은 있다 */
+  /** 장마다 놓인 아이콘. 재료가 없어도 한 장은 있다 */
   pages: PlacedItem[][];
-  /** 냉장·냉동 재료 수 (모든 장) */
+  /** 냉장·냉동 재료 종류 수 (모든 장). 묶음이나 아이콘 수가 아니라 재료 수다 */
   fridge: number;
   freezer: number;
 };
 
-type JudgedRow = Omit<PlacedItem, "slot" | "x" | "y" | "size" | "rotate">;
+type JudgedGroup = Omit<PlacedItem, "slot" | "x" | "y" | "size" | "rotate">;
 
-function judge(rows: readonly SceneRow[], today: string): JudgedRow[] {
-  return rows.map((row) => {
-    const status = row.expiresAt === null ? null : getExpiryStatus(row.expiresAt, today);
+const isExpired = (row: SceneRow, today: string) =>
+  row.expiresAt !== null && getExpiryStatus(row.expiresAt, today) === "expired";
+
+// 소비기한을 모르는 묶음은 맨 뒤 (시안과 같은 9999). 정렬은 같은 값끼리 받은 순서를 지킨다
+const rowDays = (row: SceneRow, today: string) => (row.expiresAt === null ? 9999 : getDaysLeft(row.expiresAt, today));
+
+/**
+ * 같은 곳의 같은 재료 묶음을 아이콘 하나로 모은다. 기한이 지난 묶음은 지나지 않은 묶음과 따로 모은다.
+ * 아이콘 순서는 각 아이콘의 첫 묶음이 받은 순서다
+ */
+export function groupRows(rows: readonly SceneRow[], today: string): SceneGroup[] {
+  const groups = new Map<string, SceneRow[]>();
+  for (const row of rows) {
+    const key = `${row.storageType}:${row.ingredientId}${isExpired(row, today) ? ":expired" : ""}`;
+    const batches = groups.get(key);
+    if (batches) batches.push(row);
+    else groups.set(key, [row]);
+  }
+  return [...groups].map(([key, batches]) => {
+    const sorted = [...batches].sort((a, b) => rowDays(a, today) - rowDays(b, today));
+    return { ...sorted[0], key, batches: sorted, kinds: new Set(sorted.map((row) => row.expiresAt)).size };
+  });
+}
+
+function judge(groups: readonly SceneGroup[], today: string): JudgedGroup[] {
+  return groups.map((group) => {
+    const status = group.expiresAt === null ? null : getExpiryStatus(group.expiresAt, today);
     return {
-      ...row,
-      daysLeft: row.expiresAt === null ? null : getDaysLeft(row.expiresAt, today),
+      ...group,
+      daysLeft: group.expiresAt === null ? null : getDaysLeft(group.expiresAt, today),
       urgent: status !== null && status !== "fresh",
       expired: status === "expired",
     };
   });
 }
 
-// 소비기한을 모르는 재료는 맨 뒤 (시안과 같은 9999). 정렬은 같은 값끼리 받은 순서를 지킨다
-const days = (item: JudgedRow) => item.daysLeft ?? 9999;
-/** 꼬리표를 다는 재료부터, 그다음은 남은 날이 적은 순 */
-const byUrgency = (a: JudgedRow, b: JudgedRow) => Number(b.urgent) - Number(a.urgent) || days(a) - days(b);
+/** 재료 종류 수. 기한이 지나서 아이콘이 둘로 나뉜 재료도 하나로 센다 */
+function countKinds(rows: readonly SceneRow[]): number {
+  return new Set(rows.map((row) => row.ingredientId)).size;
+}
 
-function place(item: JudgedRow, slot: Slot): PlacedItem {
+/**
+ * 임박 아이콘 수: 지나지 않았고 가장 가까운 묶음이 0~3일 남은 아이콘. 개수 줄의 "임박 N"과 털기에서 빛나는 수가 이것이다.
+ * 같은 재료라도 냉장과 실온에 있으면 아이콘이 둘이라 둘로 센다
+ */
+export function countExpiringGroups(rows: readonly SceneRow[], today: string): number {
+  return judge(groupRows(rows, today), today).filter((group) => group.urgent && !group.expired).length;
+}
+
+const days = (item: JudgedGroup) => item.daysLeft ?? 9999;
+/** 꼬리표를 다는 재료부터(지남 → 오늘까지 → 남은 날 적은 순), 그다음은 남은 날이 적은 순, 소비기한을 모르는 재료가 맨 뒤 */
+const byUrgency = (a: JudgedGroup, b: JudgedGroup) => Number(b.urgent) - Number(a.urgent) || days(a) - days(b);
+
+function place(item: JudgedGroup, slot: Slot): PlacedItem {
   const look = ITEM_LOOKS[item.name];
   const size = Math.round(ITEM_SIZE * (look?.scale ?? 1));
   return { ...item, slot, x: Math.round(slot.cx - size / 2), y: slot.floor - size, size, rotate: look?.rotate ?? 0 };
@@ -173,7 +228,7 @@ function place(item: JudgedRow, slot: Slot): PlacedItem {
 
 /** 냉장고 안에 냉장·냉동 재료를 놓는다. today는 "YYYY-MM-DD" (한국 시간 오늘, getTodayKST) */
 export function layoutFridge(rows: readonly SceneRow[], today: string): FridgeLayout {
-  const all = judge(rows, today);
+  const all = judge(groupRows(rows, today), today);
   const freezer = all.filter((item) => item.storageType === "freezer").sort((a, b) => days(a) - days(b));
   const fridge = all.filter((item) => item.storageType === "fridge").sort(byUrgency);
   // 장 수는 냉동과 냉장 중 칸이 더 많이 필요한 쪽을 따른다. 다른 쪽은 뒷장의 칸이 빈다
@@ -190,17 +245,24 @@ export function layoutFridge(rows: readonly SceneRow[], today: string): FridgeLa
       .slice(page * FRIDGE_SLOTS.length, (page + 1) * FRIDGE_SLOTS.length)
       .map((item, i) => place(item, FRIDGE_SLOTS[i])),
   ]);
-  return { pages, fridge: fridge.length, freezer: freezer.length };
+  return {
+    pages,
+    fridge: countKinds(rows.filter((row) => row.storageType === "fridge")),
+    freezer: countKinds(rows.filter((row) => row.storageType === "freezer")),
+  };
 }
 
 /** 실온 칸에 실온 재료를 놓는다. 한 장(16칸)보다 많으면 다음 장에 이어서 놓는다. 재료가 없어도 한 장은 있다 */
 export function layoutRoom(rows: readonly SceneRow[], today: string): PlacedItem[][] {
-  const room = judge(rows, today)
-    .filter((item) => item.storageType === "room")
-    .sort(byUrgency);
+  const room = judge(groupRows(rows.filter((row) => row.storageType === "room"), today), today).sort(byUrgency);
   return Array.from({ length: Math.max(1, Math.ceil(room.length / ROOM_SLOTS.length)) }, (_, page) =>
     room.slice(page * ROOM_SLOTS.length, (page + 1) * ROOM_SLOTS.length).map((item, i) => place(item, ROOM_SLOTS[i])),
   );
+}
+
+/** 실온 재료 종류 수 (개수 줄의 "실온 N") */
+export function countRoomKinds(rows: readonly SceneRow[]): number {
+  return countKinds(rows.filter((row) => row.storageType === "room"));
 }
 
 export type PourTiming = {
