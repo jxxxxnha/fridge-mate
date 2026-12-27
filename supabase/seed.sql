@@ -6767,7 +6767,7 @@ values ('미역 오이초무침', '오독한 미역과 아삭한 오이를 새�
 on conflict (source, source_id) do update set title = excluded.title, description = excluded.description, steps = excluded.steps, recipe_type = excluded.recipe_type, cook_method = excluded.cook_method, servings = excluded.servings, cook_time_min = excluded.cook_time_min, image_url = excluded.image_url, is_recommendable = excluded.is_recommendable;
 
 insert into public.recipes (title, description, steps, recipe_type, cook_method, servings, cook_time_min, image_url, source, source_id, is_recommendable)
-values ('기본 달걀말이', '대파와 당근을 송송 다져 폭신하게 말아낸 집밥 달걀말이', '["대파와 당근을 곱게 다져 달걀, 소금과 함께 잘 풀어준다.", "약불로 달군 팬에 식용유를 얇게 두르고 달걀물을 1/3만 부어 반쯤 익으면 돌돌 만다.", "남은 달걀물을 나눠 부어가며 두툼하게 말아낸다.", "한 김 식힌 뒤 먹기 좋은 두께로 썰어 담는다."]'::jsonb, '반찬', '굽기', 2, 10, null, 'team', 'rolled-egg', true)
+values ('기본 달걀말이', '대파와 당근을 송송 다져 폭신하게 말아낸 집밥 달걀말이', '["대파와 당근을 곱게 다져 달걀, 소금과 함께 잘 풀어준다.", "약불로 달군 팬에 식용유를 얇게 두르고 달걀물을 1/3만 부어 반쯤 익으면 돌돌 만다.", "남은 달걀물을 나눠 부어가며 두툼하게 말아낸다.", "한 김 식힌 뒤 먹기 좋은 두께로 썰어 담는다."]'::jsonb, '반찬', '굽기', 2, 10, '/recipes/rolled-egg.webp', 'team', 'rolled-egg', true)
 on conflict (source, source_id) do update set title = excluded.title, description = excluded.description, steps = excluded.steps, recipe_type = excluded.recipe_type, cook_method = excluded.cook_method, servings = excluded.servings, cook_time_min = excluded.cook_time_min, image_url = excluded.image_url, is_recommendable = excluded.is_recommendable;
 
 insert into public.recipes (title, description, steps, recipe_type, cook_method, servings, cook_time_min, image_url, source, source_id, is_recommendable)
@@ -6779,11 +6779,11 @@ values ('김 달걀말이', '달걀 사이에 김을 넣어 감칠맛과 모양�
 on conflict (source, source_id) do update set title = excluded.title, description = excluded.description, steps = excluded.steps, recipe_type = excluded.recipe_type, cook_method = excluded.cook_method, servings = excluded.servings, cook_time_min = excluded.cook_time_min, image_url = excluded.image_url, is_recommendable = excluded.is_recommendable;
 
 insert into public.recipes (title, description, steps, recipe_type, cook_method, servings, cook_time_min, image_url, source, source_id, is_recommendable)
-values ('뚝배기 달걀찜', '폭신하고 부드럽게 부풀어 오르는 기본 뚝배기 달걀찜', '["볼에 달걀, 물, 소금을 넣고 잘 푼다.", "뚝배기에 달걀물을 붓고 중불에서 가장자리가 익기 시작할 때까지 저어준다.", "몽글몽글해지면 약불로 줄이고 뚜껑을 덮어 3~4분간 뜸을 들인다.", "송송 썬 대파, 참기름, 깨를 올려 마무리한다."]'::jsonb, '반찬', '끓이기', 2, 12, null, 'team', 'steamed-egg', true)
+values ('뚝배기 달걀찜', '폭신하고 부드럽게 부풀어 오르는 기본 뚝배기 달걀찜', '["볼에 달걀, 물, 소금을 넣고 잘 푼다.", "뚝배기에 달걀물을 붓고 중불에서 가장자리가 익기 시작할 때까지 저어준다.", "몽글몽글해지면 약불로 줄이고 뚜껑을 덮어 3~4분간 뜸을 들인다.", "송송 썬 대파, 참기름, 깨를 올려 마무리한다."]'::jsonb, '반찬', '끓이기', 2, 12, '/recipes/steamed-egg.webp', 'team', 'steamed-egg', true)
 on conflict (source, source_id) do update set title = excluded.title, description = excluded.description, steps = excluded.steps, recipe_type = excluded.recipe_type, cook_method = excluded.cook_method, servings = excluded.servings, cook_time_min = excluded.cook_time_min, image_url = excluded.image_url, is_recommendable = excluded.is_recommendable;
 
 insert into public.recipes (title, description, steps, recipe_type, cook_method, servings, cook_time_min, image_url, source, source_id, is_recommendable)
-values ('달걀후라이', '가장 기본이지만 언제나 든든한 반숙·완숙 달걀후라이', '["중약불로 달군 팬에 식용유를 두르고 달걀을 깨뜨려 올린다.", "소금을 살짝 뿌리고 원하는 익힘(반숙·완숙)까지 구워낸다."]'::jsonb, '반찬', '굽기', 1, 5, null, 'team', 'fried-egg', true)
+values ('달걀후라이', '가장 기본이지만 언제나 든든한 반숙·완숙 달걀후라이', '["중약불로 달군 팬에 식용유를 두르고 달걀을 깨뜨려 올린다.", "소금을 살짝 뿌리고 원하는 익힘(반숙·완숙)까지 구워낸다."]'::jsonb, '반찬', '굽기', 1, 5, '/recipes/fried-egg.webp', 'team', 'fried-egg', true)
 on conflict (source, source_id) do update set title = excluded.title, description = excluded.description, steps = excluded.steps, recipe_type = excluded.recipe_type, cook_method = excluded.cook_method, servings = excluded.servings, cook_time_min = excluded.cook_time_min, image_url = excluded.image_url, is_recommendable = excluded.is_recommendable;
 
 insert into public.recipes (title, description, steps, recipe_type, cook_method, servings, cook_time_min, image_url, source, source_id, is_recommendable)
@@ -6843,7 +6843,7 @@ values ('새우 볶음밥', '탱글한 새우와 채소, 굴소스로 완성하�
 on conflict (source, source_id) do update set title = excluded.title, description = excluded.description, steps = excluded.steps, recipe_type = excluded.recipe_type, cook_method = excluded.cook_method, servings = excluded.servings, cook_time_min = excluded.cook_time_min, image_url = excluded.image_url, is_recommendable = excluded.is_recommendable;
 
 insert into public.recipes (title, description, steps, recipe_type, cook_method, servings, cook_time_min, image_url, source, source_id, is_recommendable)
-values ('햄 야채볶음밥', '냉장고 자투리 채소와 햄으로 뚝딱 만드는 기본 볶음밥', '["햄, 당근, 양파, 애호박을 잘게 깍둑썰고 대파는 송송 썬다.", "달군 팬에 식용유를 두르고 대파와 당근, 양파, 애호박, 햄 순으로 볶는다.", "한쪽에 달걀을 풀어 스크램블한 뒤 밥을 넣고 고루 볶는다.", "굴소스와 소금으로 간을 맞춰 마무리한다."]'::jsonb, '밥', '볶기', 1, 12, null, 'team', 'spam-fried-rice', true)
+values ('햄 야채볶음밥', '냉장고 자투리 채소와 햄으로 뚝딱 만드는 기본 볶음밥', '["햄, 당근, 양파, 애호박을 잘게 깍둑썰고 대파는 송송 썬다.", "달군 팬에 식용유를 두르고 대파와 당근, 양파, 애호박, 햄 순으로 볶는다.", "한쪽에 달걀을 풀어 스크램블한 뒤 밥을 넣고 고루 볶는다.", "굴소스와 소금으로 간을 맞춰 마무리한다."]'::jsonb, '밥', '볶기', 1, 12, '/recipes/spam-fried-rice.webp', 'team', 'spam-fried-rice', true)
 on conflict (source, source_id) do update set title = excluded.title, description = excluded.description, steps = excluded.steps, recipe_type = excluded.recipe_type, cook_method = excluded.cook_method, servings = excluded.servings, cook_time_min = excluded.cook_time_min, image_url = excluded.image_url, is_recommendable = excluded.is_recommendable;
 
 insert into public.recipes (title, description, steps, recipe_type, cook_method, servings, cook_time_min, image_url, source, source_id, is_recommendable)
