@@ -5,7 +5,7 @@ import test from "node:test";
 import ts from "typescript";
 import { fileURLToPath } from "node:url";
 
-// 알림 시각과 시작 일수의 표기와 저장 (MY-2)
+// 알림 시각, 시작 일수, 알림 종류별 켜기·끄기의 표기와 저장 (MY-2)
 const webDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 function loadModule(relativePath, mocks = {}) {
@@ -63,7 +63,7 @@ async function save(name, value, { userId = "A", row = { id: "A" }, error = null
   const originalError = console.error;
   console.error = () => {};
   try {
-    return { result: await actions[name](value), updates, revalidated };
+    return { result: await actions[name](...(Array.isArray(value) ? value : [value])), updates, revalidated };
   } finally {
     console.error = originalError;
   }
@@ -99,5 +99,41 @@ test("로그인이 풀렸거나 고친 행이 없으면 저장 실패다", async
     const { result, revalidated } = await save("saveNotifyHour", 9, options);
     assert.deepEqual(result, { status: "error", message: "저장 실패" });
     assert.deepEqual(revalidated, []);
+  }
+});
+
+test("끼니별 시각 범위는 DB check와 같고 서로 겹치지 않는다", () => {
+  assert.deepEqual(settings.MEAL_HOURS, {
+    breakfast: [5, 6, 7, 8, 9, 10], lunch: [11, 12, 13, 14], dinner: [15, 16, 17, 18, 19, 20, 21],
+  });
+  assert.deepEqual(settings.MEALS.map((meal) => meal.label), ["아침", "점심", "저녁"]);
+});
+
+test("켜기·끄기와 끼니 시각은 고른 칸 하나만 저장한다", async () => {
+  const off = await save("saveNotifySwitch", ["recipe_notify_enabled", false]);
+  assert.deepEqual(off.result, { status: "saved" });
+  assert.deepEqual(off.updates, [{ table: "profiles", values: { recipe_notify_enabled: false }, id: "A" }]);
+  const meal = await save("saveNotifySwitch", ["breakfast_notify_enabled", true]);
+  assert.deepEqual(meal.updates, [{ table: "profiles", values: { breakfast_notify_enabled: true }, id: "A" }]);
+  const hour = await save("saveMealHour", ["dinner", 21]);
+  assert.deepEqual(hour.updates, [{ table: "profiles", values: { dinner_notify_hour: 21 }, id: "A" }]);
+});
+
+test("다른 칸 이름, 참·거짓이 아닌 값, 끼니 범위 밖의 시각은 DB에 보내지 않는다", async () => {
+  for (const args of [
+    ["nickname", true], ["image_consent_at", false], ["notify_hour", true], ["__proto__", true],
+    ["recipe_notify_enabled", "false"], ["recipe_notify_enabled", 0], ["recipe_notify_enabled", null],
+  ]) {
+    const { result, updates } = await save("saveNotifySwitch", args);
+    assert.equal(result.status, "error", JSON.stringify(args));
+    assert.deepEqual(updates, []);
+  }
+  for (const args of [
+    ["breakfast", 11], ["lunch", 10], ["lunch", 15], ["dinner", 22], ["dinner", 17.5], ["dinner", "17"],
+    ["supper", 18], ["toString", 18], ["__proto__", 18], [null, 12],
+  ]) {
+    const { result, updates } = await save("saveMealHour", args);
+    assert.equal(result.status, "error", JSON.stringify(args));
+    assert.deepEqual(updates, []);
   }
 });

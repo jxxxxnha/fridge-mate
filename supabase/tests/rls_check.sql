@@ -277,13 +277,23 @@ begin
     ('A가 자기 온보딩 완료 표시', 'ok 1', pg_temp.rls_try(a, format(
       $q$update public.profiles set onboarded_at = now() where id = %L$q$, a))),
     ('A가 자기 알림 설정 고치기', 'ok 1', pg_temp.rls_try(a, format(
-      $q$update public.profiles set notify_days_before = 5, notify_enabled = false where id = %L$q$, a))),
+      $q$update public.profiles set notify_days_before = 5, expiry_notify_enabled = false where id = %L$q$, a))),
     ('알림 시작 0일은 거절', 'denied', pg_temp.rls_try(a, format(
       $q$update public.profiles set notify_days_before = 0 where id = %L$q$, a))),
     ('알림 시작 11일은 거절', 'denied', pg_temp.rls_try(a, format(
       $q$update public.profiles set notify_days_before = 11 where id = %L$q$, a))),
     ('A가 자기 닉네임·알림 시각 고치기', 'ok 1', pg_temp.rls_try(a, format(
-      $q$update public.profiles set nickname = '__rls_test__', notify_hour = 9 where id = %L$q$, a)));
+      $q$update public.profiles set nickname = '__rls_test__', notify_hour = 9 where id = %L$q$, a))),
+    ('A가 자기 레시피 추천 알림 설정 고치기', 'ok 1', pg_temp.rls_try(a, format(
+      $q$update public.profiles set recipe_notify_enabled = false, breakfast_notify_enabled = true,
+         breakfast_notify_hour = 7, lunch_notify_enabled = false, lunch_notify_hour = 12,
+         dinner_notify_enabled = false, dinner_notify_hour = 19 where id = %L$q$, a))),
+    ('아침 알림 11시는 거절', 'denied', pg_temp.rls_try(a, format(
+      $q$update public.profiles set breakfast_notify_hour = 11 where id = %L$q$, a))),
+    ('점심 알림 10시는 거절', 'denied', pg_temp.rls_try(a, format(
+      $q$update public.profiles set lunch_notify_hour = 10 where id = %L$q$, a))),
+    ('저녁 알림 22시는 거절', 'denied', pg_temp.rls_try(a, format(
+      $q$update public.profiles set dinner_notify_hour = 22 where id = %L$q$, a)));
 
   -- 사진 보관 동의 시각(PRIV-2)은 본인도 직접 고치지 못하고 give_image_consent()로만 채운다.
   -- test-a의 원래 동의 시각을 적어 두고 비운 뒤 시험하고, 끝나면 되돌린다
@@ -348,7 +358,9 @@ begin
     ('B가 A profiles 고치기 (0행)', 'ok 0', pg_temp.rls_try(b, format(
       $q$update public.profiles set nickname = '해킹' where id = %L$q$, a))),
     ('B가 A 알림 설정 고치기 (0행)', 'ok 0', pg_temp.rls_try(b, format(
-      $q$update public.profiles set notify_days_before = 1, notify_enabled = false where id = %L$q$, a))),
+      $q$update public.profiles set notify_days_before = 1, expiry_notify_enabled = false where id = %L$q$, a))),
+    ('B가 A 레시피 추천 알림 고치기 (0행)', 'ok 0', pg_temp.rls_try(b, format(
+      $q$update public.profiles set recipe_notify_enabled = false, dinner_notify_hour = 20 where id = %L$q$, a))),
     ('B가 A user_id로 행동 기록', 'denied', pg_temp.rls_try(b, format(
       $q$insert into public.event_logs (user_id, event_name) values (%L, 'x')$q$, a))),
     ('A가 자기 냉장고 주인을 B로 바꾸기', 'denied', pg_temp.rls_try(a, format(

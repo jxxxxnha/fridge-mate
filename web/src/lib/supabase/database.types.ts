@@ -304,44 +304,65 @@ export type Database = {
       }
       profiles: {
         Row: {
+          breakfast_notify_enabled: boolean
+          breakfast_notify_hour: number
           created_at: string
+          dinner_notify_enabled: boolean
+          dinner_notify_hour: number
+          expiry_notify_enabled: boolean
           id: string
           image_consent_at: string | null
           invite_code_id: number | null
           invited_at: string | null
           last_notified_on: string | null
+          lunch_notify_enabled: boolean
+          lunch_notify_hour: number
           nickname: string | null
           notify_days_before: number
-          notify_enabled: boolean
           notify_hour: number
           onboarded_at: string | null
+          recipe_notify_enabled: boolean
         }
         ComputedFields: never
         Insert: {
+          breakfast_notify_enabled?: boolean
+          breakfast_notify_hour?: number
           created_at?: string
+          dinner_notify_enabled?: boolean
+          dinner_notify_hour?: number
+          expiry_notify_enabled?: boolean
           id: string
           image_consent_at?: string | null
           invite_code_id?: number | null
           invited_at?: string | null
           last_notified_on?: string | null
+          lunch_notify_enabled?: boolean
+          lunch_notify_hour?: number
           nickname?: string | null
           notify_days_before?: number
-          notify_enabled?: boolean
           notify_hour?: number
           onboarded_at?: string | null
+          recipe_notify_enabled?: boolean
         }
         Update: {
+          breakfast_notify_enabled?: boolean
+          breakfast_notify_hour?: number
           created_at?: string
+          dinner_notify_enabled?: boolean
+          dinner_notify_hour?: number
+          expiry_notify_enabled?: boolean
           id?: string
           image_consent_at?: string | null
           invite_code_id?: number | null
           invited_at?: string | null
           last_notified_on?: string | null
+          lunch_notify_enabled?: boolean
+          lunch_notify_hour?: number
           nickname?: string | null
           notify_days_before?: number
-          notify_enabled?: boolean
           notify_hour?: number
           onboarded_at?: string | null
+          recipe_notify_enabled?: boolean
         }
         Relationships: [
           {
