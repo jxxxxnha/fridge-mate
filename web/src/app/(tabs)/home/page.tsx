@@ -5,16 +5,18 @@ import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { dailyMagnets } from "@/lib/daily-magnets";
 import { getTodayKST } from "@/lib/expiry";
 import { summarizeHome } from "@/lib/home-dashboard";
+import { readShoppingList } from "@/lib/shopping-list";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import { createClient } from "@/lib/supabase/server";
 import { DateMagnets } from "./date-magnets";
 import { FridgeDoor } from "./fridge-door";
 import { Polaroid } from "./polaroid";
+import { ShoppingNote } from "./shopping-note";
 import { MemoError, TodayMemo } from "./today-memo";
 
 // 홈 (HOME-1, DESIGN-4 시안 01 닫힌 냉장고 문). 첫 화면이다 (/ → /home).
 // 알림을 못 받는 사람도 앱을 열면 곧 상하는 재료가 바로 보이게 한다 (설계 문서 4장 소비기한 알림).
-// 문에 오늘 날짜 자석, 임박 재료 메모, 오늘의 추천 레시피 폴라로이드를 붙인다. [냉장고 열기]는 fridge-door.tsx에 있다.
+// 문에 오늘 날짜 자석, 장보기 목록 포스트잇, 임박 재료 메모, 오늘의 추천 레시피 폴라로이드를 붙인다. [냉장고 열기]는 fridge-door.tsx에 있다.
 // 등록·수정·다 먹음 뒤 바로 반영되도록 캐시하지 않고 요청마다 읽는다. 바꾸는 쪽이 revalidatePath("/home")을 부른다.
 export default function HomePage() {
   return (
@@ -60,6 +62,12 @@ async function DoorItems() {
   if (!user) redirect("/login");
 
   const magnets = dailyMagnets(today, { userId: user.id });
+  // 담은 장보기 목록은 재고와 같이 읽기 시작하고, 늦어도 날짜와 메모는 먼저 보인다
+  const shoppingNote = (
+    <Suspense fallback={null}>
+      <ShoppingNote list={readShoppingList(supabase, user.id)} magnet={magnets.shopping} />
+    </Suspense>
+  );
 
   // 냉장고 목록(fridge/page.tsx)과 같은 조건, 같은 순서로 읽는다. 그래야 메모의 임박 재료가 냉장고 목록과 같은 순서로 보인다.
   // 정렬: 소비기한 가까운 순, 소비기한 없는 재료는 맨 아래, 같으면 최근에 넣은 것 위, 마지막은 id.
@@ -80,6 +88,7 @@ async function DoorItems() {
     return (
       <>
         <DateMagnets today={today} />
+        {shoppingNote}
         <MemoError magnet={magnets.memo} />
       </>
     );
@@ -90,6 +99,7 @@ async function DoorItems() {
   return (
     <>
       <DateMagnets today={today} />
+      {shoppingNote}
       <TodayMemo
         total={summary.total}
         items={summary.expiring.map(({ item, daysLeft }) => ({
