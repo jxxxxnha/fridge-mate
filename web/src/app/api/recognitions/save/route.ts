@@ -160,7 +160,7 @@ export async function POST(request: Request) {
     if (!merges) return needsChoice(matches)
     return inventory.rows.map((row, index) => {
       const target = merges.get(index)
-      return target === undefined ? row : { ...row, merge_into: target }
+      return target === undefined ? row : { ...row, merge_into: target.id, merge_expires_at: target.expires_at }
     })
   }
   const saveRows = (rows: InventoryRow[]) =>

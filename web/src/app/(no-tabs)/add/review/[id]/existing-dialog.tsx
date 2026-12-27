@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Check, ChevronLeft } from "lucide-react";
 import { getIngredientPhoto } from "@/components/ingredient/ingredient-photos";
-import { formatQuantity, formatUntil } from "@/components/ingredient/format";
-import { mergedQuantity, type ExistingMatch, type MergeChoice } from "@/lib/batch-merge";
-import type { ReviewDraft } from "@/lib/review-draft";
+import { formatUntil } from "@/components/ingredient/format";
+import { addQuantity, batchQuantityAt, mergedTotals, type ExistingMatch, type MergeChoice } from "@/lib/batch-merge";
+import { formatReviewQuantity, type ReviewDraft } from "@/lib/review-draft";
 import { cn } from "@/lib/utils";
 
 /** 창이 흐려지며 내려가는 시간 (globals.css의 .fm-dialog.is-closing, 털기 완료 창과 같다) */
@@ -18,6 +18,8 @@ type Pick = "merge" | "new";
 // 언제 뜨는지는 lib/batch-merge.ts가 정한다: 같은 곳·같은 재료·같은 단위에 소비기한이 같은 묶음이 있거나, 새 재료의 소비기한을 몰라서 물어야 할 때.
 // 재료마다 한 장씩 [기존 재료에 더하기] / [다른 소비기한으로 저장]을 고르고, 다 고르면 "이대로 등록할까요?"로 한 번 더 묻는다.
 // [이전]으로 앞 재료로 돌아가면 고른 버튼에 체크가 있다. [아니오]는 마지막 재료로 돌아간다.
+// 같은 영수증의 두 줄이 같은 묶음을 물으면(달걀 1개, 달걀 2개), 앞 장에서 더한 양을 다음 장의 "있는 묶음"에 넣어 보여 준다.
+// 등록 확인에는 더하는 묶음마다 한 줄로 저장될 총량을 보여 준다.
 // 어두운 곳을 누르거나 뒤로·Esc를 누르면 고른 것을 버리고 확인 화면으로 돌아간다. 저장은 하지 않는다
 export function ExistingDialog({
   matches,
@@ -51,7 +53,10 @@ export function ExistingDialog({
   const total = matches.length;
   const match = matches[Math.min(step, total - 1)];
   const nameOf = (index: number) => drafts[index]?.name ?? drafts[index]?.raw_name ?? "";
-  const amount = (quantity: number, unit: string) => `${formatQuantity(quantity)}${unit}`;
+  // 확인 화면의 수량과 같은 표기다. 0.004g처럼 작은 양도 0으로 줄이지 않는다
+  const amount = (quantity: number, unit: string) => `${formatReviewQuantity(quantity)}${unit}`;
+  const merged = matches.map((_, i) => picks[i] === "merge");
+  const have = batchQuantityAt(matches, merged, Math.min(step, total - 1));
 
   function choose(pick: Pick) {
     const next = picks.slice();
@@ -75,17 +80,23 @@ export function ExistingDialog({
     dialog.current?.close();
   }
 
-  // 등록 확인 창의 요약. 물은 재료는 고른 것, 나머지는 이름을 모아 "새로 넣음"
+  // 등록 확인 창의 요약. 더하는 묶음은 묶음마다 한 줄과 저장될 총량, 따로 넣는 재료는 한 줄씩, 나머지는 이름을 모아 "새로 넣음"
   const asked = new Set(matches.map((m) => m.index));
   const others = [...new Set(drafts.flatMap((draft, index) => (asked.has(index) ? [] : [nameOf(index)])))];
-  const summary = [
-    ...matches.map((m, i) => ({
-      key: `m${m.index}`,
-      name: nameOf(m.index),
-      text: picks[i] === "merge" ? "기존 재료에 더함" : "다른 소비기한으로 저장",
-    })),
-    ...(others.length > 0 ? [{ key: "others", name: others.join(" · "), text: "새로 넣음" }] : []),
-  ];
+  const totals = mergedTotals(matches, merged);
+  const listed = new Set<number>();
+  const summary: { key: string; name: string; text: string; total?: string }[] = [];
+  matches.forEach((m, i) => {
+    if (!merged[i]) {
+      summary.push({ key: `m${m.index}`, name: nameOf(m.index), text: "다른 소비기한으로 저장" });
+      return;
+    }
+    if (listed.has(m.batch.id)) return;
+    listed.add(m.batch.id);
+    const sum = totals.get(m.batch.id) ?? m.batch.quantity;
+    summary.push({ key: `b${m.batch.id}`, name: nameOf(m.index), text: "기존 재료에 더함", total: `총 ${amount(sum, m.batch.unit)}` });
+  });
+  if (others.length > 0) summary.push({ key: "others", name: others.join(" · "), text: "새로 넣음" });
 
   return (
     <dialog
@@ -99,7 +110,14 @@ export function ExistingDialog({
         // close 이벤트는 닫은 뒤 한 박자 늦게 온다. 그사이 다시 열렸으면(개발 모드에서 두 번 붙였다 뗌) 지난 닫힘이라 무시한다
         if (event.currentTarget.open) return;
         if (confirmed.current) {
-          onDone(matches.map((m, i) => ({ index: m.index, merge_into: picks[i] === "merge" ? m.batch.id : null })));
+          // 더하기는 창에 보여 준 묶음의 소비기한도 같이 보낸다. 그사이 고쳐졌으면 서버가 다시 묻는다
+          onDone(
+            matches.map((m, i) =>
+              picks[i] === "merge"
+                ? { index: m.index, merge_into: m.batch.id, batch_expires_at: m.batch.expires_at }
+                : { index: m.index, merge_into: null, batch_expires_at: null },
+            ),
+          );
         } else {
           onCancel();
         }
@@ -115,7 +133,10 @@ export function ExistingDialog({
             {summary.map((row) => (
               <div key={row.key} className="flex justify-between gap-2">
                 <dt className="min-w-0 break-keep wrap-anywhere">{row.name}</dt>
-                <dd className="shrink-0 font-bold text-ink">{row.text}</dd>
+                <dd className="shrink-0 text-right font-bold text-ink">
+                  <span className="block">{row.text}</span>
+                  {row.total && <span className="block tabular-nums">{row.total}</span>}
+                </dd>
               </div>
             ))}
           </dl>
@@ -157,7 +178,7 @@ export function ExistingDialog({
             <div className="flex justify-between gap-2">
               <dt className="shrink-0">있는 묶음</dt>
               <dd className="text-right font-bold text-ink tabular-nums">
-                {formatUntil(match.batch.expires_at)} {amount(match.batch.quantity, match.batch.unit)}
+                {formatUntil(match.batch.expires_at)} {amount(have, match.batch.unit)}
               </dd>
             </div>
             <div className="flex justify-between gap-2">
@@ -171,7 +192,7 @@ export function ExistingDialog({
             picked={picks[step] === "merge"}
             onClick={() => choose("merge")}
             label="기존 재료에 더하기"
-            detail={`총 ${amount(mergedQuantity(match), match.batch.unit)}`}
+            detail={`총 ${amount(addQuantity(have, match.incoming.quantity), match.batch.unit)}`}
             tone="sub"
           />
           <ChoiceButton

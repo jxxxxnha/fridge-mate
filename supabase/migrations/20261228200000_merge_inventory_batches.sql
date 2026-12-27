@@ -10,7 +10,9 @@
 -- 1) save_recognition: 영수증·사진 확인 화면의 저장. 받는 값에 merge_into가 생겼다
 --    - merge_into가 있으면 그 줄에 양을 더한다. 사용자가 "이미 있는 재료" 창에서 [기존 재료에 더하기]를 고른 것이다.
 --      창은 소비기한이 같거나 새 재료의 소비기한을 모를 때만 뜬다. 그래서 새 재료의 소비기한이 있으면 그 줄과 같아야 한다.
---      그 줄이 그사이 바뀌었으면(다 먹음, 고침) 아무것도 저장하지 않고 merge_target_changed를 낸다. 서버가 다시 묻는다
+--      merge_expires_at은 창에 보여 준 그 줄의 소비기한이다(모르면 null). 그 줄의 소비기한이 이 값과 같아야 한다.
+--      새 재료의 소비기한을 모를 때 다른 기기에서 그 줄의 소비기한을 고쳤어도 그대로 더하지 않기 위해서다.
+--      그 줄이 그사이 바뀌었으면(다 먹음, 소비기한을 고침) 아무것도 저장하지 않고 merge_target_changed를 낸다. 서버가 다시 묻는다
 --    - merge_into가 없으면 새 줄이다. 단, 이번 저장에서 먼저 새로 넣은 줄과 재료·곳·단위·소비기한이 같으면 그 줄에 더한다
 --      (같은 영수증에 같은 상품이 두 번 찍힌 경우)
 -- 2) save_manual_entry: 직접 입력 저장. 창을 띄우지 않고 같은 소비기한의 줄이 있으면 더한다.
@@ -19,6 +21,7 @@
 -- 오류 코드 (raise exception의 errcode):
 -- - 28000 not_logged_in, P0002 recognition_not_found, 22023 invalid_input / invalid_ai_index / duplicate_ai_index: 전과 같다
 -- - FM409 merge_target_changed: 더하려던 줄이 없거나 조건이 바뀜
+-- - 22023 invalid_input: merge_into가 있는데 merge_expires_at 칸이 없음
 
 create or replace function public.save_recognition(
   p_recognition_id bigint,
@@ -45,6 +48,7 @@ declare
   -- 이번 저장에서 새로 넣은 줄
   v_inserted bigint[] := '{}';
   v_merge bigint;
+  v_merge_expires date;
   v_target bigint;
   v_ingredient bigint;
   v_quantity numeric;
@@ -117,6 +121,10 @@ begin
     v_target := null;
 
     if v_merge is not null then
+      if not (v_inv ? 'merge_expires_at') then
+        raise exception 'invalid_input' using errcode = '22023';
+      end if;
+      v_merge_expires := (v_inv ->> 'merge_expires_at')::date;
       -- 사용자가 고른 묶음에 더한다. 고른 뒤에 그 줄이 바뀌었으면 저장 전체를 되돌린다
       update public.inventory i
       set quantity = i.quantity + v_quantity
@@ -130,6 +138,7 @@ begin
         and v_quantity is not null
         and (i.expires_at is null or i.expires_at >= v_today)
         and (v_expires is null or i.expires_at = v_expires)
+        and i.expires_at is not distinct from v_merge_expires
       returning i.id into v_target;
       if v_target is null then
         raise exception 'merge_target_changed' using errcode = 'FM409';
@@ -190,7 +199,7 @@ grant execute on function public.save_recognition(bigint, jsonb, jsonb) to authe
 --   (web/src/lib/manual-entry.ts의 buildInventoryDraft가 만든 값 + 사전 번호). 빈 날짜는 null이다.
 --   하나의 jsonb로 받는 것은 비어 있을 수 있는 날짜를 null로 넘기기 위해서다 (따로 받으면 TypeScript 타입이 null을 받지 않는다)
 -- 값 검사(수량, 단위, 날짜)는 Next.js 서버가 하고, 표의 check 조건이 한 번 더 막는다
-create function public.save_manual_entry(p_entry jsonb)
+create or replace function public.save_manual_entry(p_entry jsonb)
 returns jsonb
 language plpgsql
 security invoker

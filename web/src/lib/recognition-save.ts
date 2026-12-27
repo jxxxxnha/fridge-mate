@@ -72,6 +72,8 @@ export type RecognitionItemRow = {
 export type InventoryRow = {
   /** 양을 더할 냉장고 묶음 번호. 사용자가 [기존 재료에 더하기]를 고른 재료만 있다 */
   merge_into?: number
+  /** 그 묶음의 소비기한으로 창에 보여 준 값. DB 함수가 지금 값과 다르면 저장하지 않는다 (merge_into가 있을 때만) */
+  merge_expires_at?: string | null
   ai_index: number | null
   ingredient_id: number
   quantity: number
@@ -129,7 +131,10 @@ export function parseSaveRequest(body: unknown, today: string): SaveRequest | nu
   return { recognition_id, items: parsed, choices: parsedChoices }
 }
 
-/** 없으면 null, 맞으면 그 값, 틀리면 undefined. 재료 순서는 items 안이고 한 번씩만 온다 */
+/**
+ * 없으면 null, 맞으면 그 값, 틀리면 undefined. 재료 순서는 items 안이고 한 번씩만 온다.
+ * 더하기(merge_into가 묶음 번호)면 창에 보여 준 묶음의 소비기한(batch_expires_at, 모르면 null)이 꼭 있어야 한다
+ */
 function parseChoices(value: unknown, itemCount: number): MergeChoice[] | null | undefined {
   if (value === undefined || value === null) return null
   if (!Array.isArray(value) || value.length > itemCount) return undefined
@@ -137,12 +142,20 @@ function parseChoices(value: unknown, itemCount: number): MergeChoice[] | null |
   const parsed: MergeChoice[] = []
   for (const raw of value) {
     if (typeof raw !== "object" || raw === null) return undefined
-    const { index, merge_into } = raw as Record<string, unknown>
+    const { index, merge_into, batch_expires_at } = raw as Record<string, unknown>
     if (!Number.isInteger(index) || (index as number) < 0 || (index as number) >= itemCount) return undefined
     if (seen.has(index as number)) return undefined
     if (merge_into !== null && !isPositiveInt(merge_into)) return undefined
+    if (merge_into !== null && !("batch_expires_at" in (raw as object))) return undefined
+    if (batch_expires_at !== undefined && batch_expires_at !== null && !(typeof batch_expires_at === "string" && isValidDate(batch_expires_at))) {
+      return undefined
+    }
     seen.add(index as number)
-    parsed.push({ index: index as number, merge_into: merge_into as number | null })
+    parsed.push({
+      index: index as number,
+      merge_into: merge_into as number | null,
+      batch_expires_at: merge_into === null ? null : (batch_expires_at as string | null),
+    })
   }
   return parsed
 }

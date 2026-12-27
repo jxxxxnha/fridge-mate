@@ -210,11 +210,17 @@ test("냉장고에 소비기한이 같은 묶음이 있으면 저장하지 않�
   assert.equal(calls.length, 0)
   assert.equal(events.length, 0)
 
-  const saved = await save([shown[0], egg], { flow_id: FLOW_ID, choices: [{ index: 1, merge_into: 31 }] })
+  const saved = await save([shown[0], egg], {
+    flow_id: FLOW_ID,
+    choices: [{ index: 1, merge_into: 31, batch_expires_at: "2099-12-30" }],
+  })
   assert.equal(saved.status, "saved")
   assert.equal(calls.length, 1)
   assert.equal(calls[0].p_inventory[1].merge_into, 31)
+  // DB 함수가 한 번 더 확인하게 창에 보여 준 소비기한도 보낸다
+  assert.equal(calls[0].p_inventory[1].merge_expires_at, "2099-12-30")
   assert.equal("merge_into" in calls[0].p_inventory[0], false)
+  assert.equal("merge_expires_at" in calls[0].p_inventory[0], false)
   assert.equal(events.length, 1)
   assert.equal(events[0].properties.flow_id, FLOW_ID)
 })
@@ -224,8 +230,22 @@ test("[다른 소비기한으로 저장]을 고르면 더하지 않고, 고른 �
   assert.equal((await separate.save([egg], { choices: [{ index: 0, merge_into: null }] })).status, "saved")
   assert.equal("merge_into" in separate.calls[0].p_inventory[0], false)
   const stale = saveServer({ inventory: [eggBatch()] })
-  assert.equal((await stale.save([egg], { choices: [{ index: 0, merge_into: 99 }] })).status, "needs_choice")
+  assert.equal(
+    (await stale.save([egg], { choices: [{ index: 0, merge_into: 99, batch_expires_at: "2099-12-30" }] })).status,
+    "needs_choice",
+  )
   assert.equal(stale.calls.length, 0)
+})
+
+test("소비기한을 모르는 재료를 더하기로 골랐는데 그사이 묶음의 소비기한이 바뀌면 다시 묻는다", async () => {
+  // 창에는 12/30 묶음으로 보였는데 다른 기기에서 12/31로 고쳤다
+  const unknown = { ...egg, expires_at: null, expires_source: null }
+  const { save, calls, events } = saveServer({ inventory: [{ ...eggBatch(), expires_at: "2099-12-31" }] })
+  const asked = await save([unknown], { choices: [{ index: 0, merge_into: 31, batch_expires_at: "2099-12-30" }] })
+  assert.equal(asked.status, "needs_choice")
+  assert.equal(asked.matches[0].batch.expires_at, "2099-12-31")
+  assert.equal(calls.length, 0)
+  assert.equal(events.length, 0)
 })
 
 test("고른 묶음이 저장하는 사이 사라지면 한 번 더 정해서 새 묶음으로 저장한다", async () => {
@@ -238,7 +258,7 @@ test("고른 묶음이 저장하는 사이 사라지면 한 번 더 정해서 �
       return { data: null, error: { code: "FM409", message: "merge_target_changed" } }
     },
   })
-  const saved = await save([egg], { choices: [{ index: 0, merge_into: 31 }] })
+  const saved = await save([egg], { choices: [{ index: 0, merge_into: 31, batch_expires_at: "2099-12-30" }] })
   assert.equal(saved.status, "saved")
   assert.equal(calls.length, 2)
   assert.equal("merge_into" in calls[1].p_inventory[0], false)
@@ -255,7 +275,7 @@ test("더할 묶음이 저장하는 사이 바뀌면 저장하지 않고 바뀐 
       return { data: null, error: { code: "FM409", message: "merge_target_changed" } }
     },
   })
-  const asked = await save([egg], { choices: [{ index: 0, merge_into: 31 }] })
+  const asked = await save([egg], { choices: [{ index: 0, merge_into: 31, batch_expires_at: "2099-12-30" }] })
   assert.equal(asked.status, "needs_choice")
   assert.equal(asked.matches[0].batch.id, 32)
   assert.equal(calls.length, 1)
