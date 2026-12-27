@@ -76,8 +76,8 @@ class JudgeTest(unittest.TestCase):
         self.assert_held("pending_full_video_review", meta={"review_status": "pending_full_video_review"})
         self.assert_held("is_active", meta={"is_active": False})
         self.assert_held("is_active", meta={"is_active": "true"})
-        self.assert_held("마늘 환산", meta={"inventory_review": ["마늘 환산"]})
-        self.assert_held("재고 비교", meta={"inventory_review": None})
+        self.assert_held("빠진 재료 확인", meta={"inventory_review": ["빠진 재료 확인"]})
+        self.assert_held("확인할 것이 남음", meta={"inventory_review": None})
 
     def test_five_pending_candidates_load_nothing(self):
         pending = {"review_status": "pending_full_video_review", "is_active": False}
@@ -108,20 +108,31 @@ class JudgeTest(unittest.TestCase):
         self.assertEqual((result, mapped[0]["ingredient_name"], mapped[0]["raw_text"]), ("승인", "달걀", "계란 1개"))
         self.assertEqual(mapped[0]["recipe_name"], "계란")  # 원래 이름도 남긴다
 
-    def test_units_must_be_comparable(self):
-        self.assert_held("비교할 수 없음", items=[item(ingredient_name="마늘", quantity=1, unit="큰술")])
-        self.assert_held("비교할 수 없음", items=[item(quantity=1, unit="스푼")])
-        self.assert_held("비교할 수 없음", items=[item(quantity=1, unit="쪽")])
-        self.assert_held("분량이 없음", items=[item(quantity=None, unit=None)])
+    def test_incomparable_amount_is_approved_with_note(self):
+        for change, reason in (({"ingredient_name": "마늘", "quantity": 1, "unit": "큰술"}, "비교할 수 없음"),
+                               ({"quantity": 1, "unit": "스푼"}, "비교할 수 없음"),
+                               ({"quantity": 1, "unit": "쪽"}, "비교할 수 없음"),
+                               ({"quantity": None, "unit": None}, "분량이 없음")):
+            [(_, mapped, _, result, notes)] = audit([entry(items=[item(**change)])], DICTIONARY, set())
+            self.assertEqual((result, len(notes)), ("승인", 1), change)
+            self.assertTrue(notes[0].startswith("참고: ") and reason in notes[0], notes)
+            # 분량은 바꾸지 않고 적힌 그대로 넣는다.
+            self.assertEqual((mapped[0]["quantity"], mapped[0]["unit"]), (change["quantity"], change["unit"]))
         for quantity, unit in ((150, "g"), (0.15, "kg"), (1, "모")):
-            self.assertEqual(verdict(entry(items=[item(quantity=quantity, unit=unit)]))[0][0], "승인")
+            self.assertEqual(verdict(entry(items=[item(quantity=quantity, unit=unit)])), [("승인", [])])
+
+    def test_note_does_not_hide_other_problems(self):
+        spoon = item(quantity=1, unit="스푼")
+        self.assert_held("is_active", items=[spoon], meta={"is_active": False})
+        self.assert_held("없는재료: 재료 사전에 없음", items=[spoon, item(ingredient_name="없는재료")])
+        self.assertEqual(verdict(entry(items=[spoon], meta={"ai_disclosed": True})), [("제외", ["AI 제작 표시가 있음"])])
 
     def test_units_are_ignored_when_not_deducted(self):
         for extra in (item(is_optional=True, quantity=1, unit="스푼"),
                       item(ingredient_name="간장", quantity=2, unit="스푼"),
                       item(ingredient_name="간장", quantity=None, unit=None),
                       item(ingredient_name="물", quantity=None, unit=None)):
-            self.assertEqual(verdict(entry(items=[item(), extra]))[0][0], "승인", extra)
+            self.assertEqual(verdict(entry(items=[item(), extra])), [("승인", [])], extra)
 
     def test_bad_items(self):
         for change in ({"quantity": -1}, {"quantity": 0}, {"quantity": True}, {"quantity": "1"},
