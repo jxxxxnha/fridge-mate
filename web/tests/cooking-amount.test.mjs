@@ -15,7 +15,7 @@ const js = ts.transpileModule(source, {
 }).outputText;
 const mod = { exports: {} };
 new Function("module", "exports", js)(mod, mod.exports);
-const { cookingStep, countUsedUp, formatAmount, formatCookingAmount, parseUsage, stepAmount } = mod.exports;
+const { completionItem, cookingStep, countUsedUp, formatAmount, formatCookingAmount, parseUsage, stepAmount } = mod.exports;
 
 test("재고 단위로 바꾼 긴 소수는 소수 둘째 자리까지 줄인다", () => {
   assert.equal(formatCookingAmount(50 / 150), "0.33");
@@ -100,4 +100,19 @@ test("다 쓰게 되는 재고 줄을 소비기한이 빠른 것부터 센다", 
   assert.equal(countUsedUp([1, 2], 2.5), 1);
   assert.equal(countUsedUp([1, 2], 3), 2);
   assert.equal(countUsedUp([0.1, 0.2], 0.3), 2);
+});
+
+test("보유량을 다 써도 화면에 보인 양으로 보낸다", () => {
+  const egg = { ingredientId: 1, mode: "quantity", held: 0.5, unit: "개" };
+  // "all"로 보내면 창을 연 뒤에 새로 넣은 재고까지 모두 지워진다
+  assert.deepEqual(completionItem(egg, 0.5), { ingredient_id: 1, mode: "quantity", quantity: 0.5, unit: "개" });
+  assert.deepEqual(completionItem(egg, 0.25), { ingredient_id: 1, mode: "quantity", quantity: 0.25, unit: "개" });
+  assert.deepEqual(completionItem(egg, 3), { ingredient_id: 1, mode: "quantity", quantity: 0.5, unit: "개" });
+  assert.equal(completionItem(egg, 0), null);
+});
+
+test("단위를 바꿀 수 없는 재료만 전부로 보낸다", () => {
+  const milk = { ingredientId: 2, mode: "all" };
+  assert.deepEqual(completionItem(milk, 1), { ingredient_id: 2, mode: "all" });
+  assert.equal(completionItem(milk, 0), null);
 });
