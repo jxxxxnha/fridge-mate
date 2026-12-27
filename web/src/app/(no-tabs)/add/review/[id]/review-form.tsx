@@ -8,6 +8,7 @@ import type { DictionaryAlias } from "@/components/ingredient/ingredient-search"
 import { FlowScreen } from "@/components/flow-screen";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
+import { afterRegisterPath } from "@/lib/after-register";
 import { getTodayKST } from "@/lib/expiry";
 import { recognitionFlow } from "@/lib/registration-flow";
 import { MAX_SAVE_ITEMS, type SaveResponse } from "@/lib/recognition-save";
@@ -167,8 +168,8 @@ export function ReviewForm({
       if (result.ok) {
         // 이미 저장돼 있던 경우(두 번 누름, 다시 보냄)도 저장된 것이라 똑같이 냉장고로 간다.
         // 기록을 바꿔서 뒤로 가기로 확인 화면에 다시 오지 않게 한다.
-        // ?added=1: 냉장고 안이 방금 넣은 재료가 있는 장을 펴서 튀어나오게 한다 (fridge/page.tsx)
-        router.replace("/fridge?added=1");
+        // 넣은 재료가 모두 실온이면 실온 칸으로 간다
+        router.replace(afterRegisterPath(live.map((draft) => draft.storage_type)));
         return;
       }
       setSaveError({ message: SAVE_ERROR_MESSAGES[result.reason], needsLogin: result.reason === "not_logged_in" });
