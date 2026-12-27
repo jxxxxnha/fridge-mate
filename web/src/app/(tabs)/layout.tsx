@@ -1,4 +1,5 @@
 import { PushSubscriptionCheck } from "@/components/push-subscription-check";
+import { ShoppingAddedNotice } from "@/components/shopping-added-notice";
 import { TabBar } from "@/components/tab-bar";
 
 // 탭 바가 있는 화면의 틀. (tabs) 폴더 이름은 주소에 들어가지 않는다.
@@ -8,6 +9,7 @@ export default function TabsLayout({ children }: LayoutProps<"/">) {
     <>
       <main className="flex flex-1 flex-col">{children}</main>
       <TabBar />
+      <ShoppingAddedNotice />
       <PushSubscriptionCheck />
     </>
   );

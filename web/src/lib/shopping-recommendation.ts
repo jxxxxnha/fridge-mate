@@ -62,10 +62,27 @@ function score(indices: number[]) {
   });
 }
 
+const recommendedIds = (input: RecommendationInput, today: string) =>
+  groupRecipes(input, today).recommended.map(({ recipe_id }) => recipe_id);
+
+/** 이 재료 하나를 사면 레시피 탭의 추천에 새로 들어오는 레시피 번호. 추천 순서대로다 */
+export function addedRecipeIds(
+  input: RecommendationInput,
+  ingredientId: number,
+  today = getTodayKST(),
+  before: ReadonlySet<number> = new Set(recommendedIds(input, today)),
+): number[] {
+  // 수량과 단위는 추천 기준에 영향을 주지 않는다. 구매는 항상 원래 재고에서 한 품목씩 가정한다.
+  const inventory = [...input.inventory, { ingredient_id: ingredientId, quantity: 1, unit: "개", expires_at: null }];
+  return recommendedIds({ ...input, inventory }, today).filter((id) => !before.has(id));
+}
+
+/** listedIds는 이미 장보기 목록에 담은 재료다. 빼고 나서 5개를 고른다 */
 export function recommendShopping(
   input: RecommendationInput,
   ingredients: readonly Ingredient[],
   today = getTodayKST(),
+  listedIds: readonly number[] = [],
 ): ShoppingItem[] {
   const seasonings = new Set([
     input.water_ingredient_id, ...input.basic_seasoning_ids, ...(input.recipe_seasoning_ids ?? []),
@@ -74,7 +91,7 @@ export function recommendShopping(
     .filter((item) => item.owner_id === null && item.category !== "sauce" && !seasonings.has(item.id))
     .map(({ name, id }) => [name, id]));
   const ids = model.names.map((name) => official.get(name));
-  const blocked = new Set(input.excluded_ids);
+  const blocked = new Set([...input.excluded_ids, ...listedIds]);
   const available = new Set<number>();
   for (const item of input.inventory) {
     // 기한이 지난 재료도 재구매 후보에서는 뺀다.
@@ -89,11 +106,8 @@ export function recommendShopping(
     id !== undefined && !blocked.has(id) ? [{ id, index: i, score: scores[i] }] : []);
   // Python의 top_five와 동일하게 동점은 모델에 저장된 순서를 따른다.
   const top = candidates.sort((a, b) => b.score - a.score || a.index - b.index).slice(0, 5);
-  const before = groupRecipes(input, today).recommended.length;
-  return top.map(({ id }) => {
-    // 수량과 단위는 추천 기준에 영향을 주지 않는다. 구매는 항상 원래 재고에서 한 품목씩 가정한다.
-    const inventory = [...input.inventory, { ingredient_id: id, quantity: 1, unit: "개", expires_at: null }];
-    const after = groupRecipes({ ...input, inventory }, today).recommended.length;
-    return { ingredient_id: id, name: input.ingredient_names[id], added_recipes: after - before };
-  });
+  const before = new Set(recommendedIds(input, today));
+  return top.map(({ id }) => ({
+    ingredient_id: id, name: input.ingredient_names[id], added_recipes: addedRecipeIds(input, id, today, before).length,
+  }));
 }

@@ -704,6 +704,40 @@ export type Database = {
           },
         ]
       }
+      shopping_list: {
+        Row: {
+          added_at: string
+          ingredient_id: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_at?: string
+          ingredient_id: number
+          user_id: string
+        }
+        Update: {
+          added_at?: string
+          ingredient_id?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shopping_list_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shopping_list_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_excluded_groups: {
         Row: {
           group_key: string

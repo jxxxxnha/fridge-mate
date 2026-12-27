@@ -7,7 +7,7 @@ const json = (name) => JSON.parse(readFileSync(new URL(name, import.meta.url), "
 const model = json("../src/lib/shopping-model.json");
 const cases = json("shopping-cases.json");
 const load = createLoader({ "@/lib/shopping-model.json": { default: model } });
-const { hasShoppingInput, recommendShopping } = load("lib/shopping-recommendation");
+const { addedRecipeIds, hasShoppingInput, recommendShopping } = load("lib/shopping-recommendation");
 const { recommendRecipes } = load("lib/recipe-recommendation");
 const today = "2026-12-27";
 const ingredients = model.names.map((name, i) => ({
@@ -101,8 +101,21 @@ test("하나씩 추가한 뒤 레시피 탭에 새로 들어오는 수와 같고
     const inventory = [...input.inventory, stock(ingredient_id)];
     const after = recommendRecipes({ ...input, inventory }, today);
     assert.equal(after.recipes.length - before.recipes.length, added_recipes);
+    // 02-6에 보여 주는 레시피는 개수와 순서가 레시피 탭과 같다
+    const known = new Set(before.recipes.map(({ recipe_id }) => recipe_id));
+    assert.deepEqual(
+      addedRecipeIds(input, ingredient_id, today),
+      after.recipes.map(({ recipe_id }) => recipe_id).filter((recipe_id) => !known.has(recipe_id)),
+    );
   }
   assert.deepEqual(recommendRecipes(input, today), before);
+});
+
+test("장보기 목록에 담은 재료를 빼고 다음 순위로 5개를 채운다", () => {
+  const { items, expected } = cases[0];
+  const result = recommendShopping(inputFor(items), ingredients, today, [id(expected[0]), id(expected[2])]);
+  assert.equal(result.length, 5);
+  assert.deepEqual(result.slice(0, 3).map(({ name }) => name), [expected[1], expected[3], expected[4]]);
 });
 
 test("학습 파일에 양념·소스·항상 있는 재료가 없다", () => {
