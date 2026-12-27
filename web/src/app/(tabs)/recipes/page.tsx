@@ -17,21 +17,23 @@ import {
 } from "@/lib/recipe-recommendation-data";
 import { splitByTier } from "@/lib/recipe-recommendation";
 import { recipeSearchQuery } from "@/lib/recipe-search";
-import { pickTrending } from "@/lib/recipe-social";
 import { notificationIdFromParams, recipesFilterPath, recipesFromParam, recipesPath } from "@/lib/recipes-path";
 import { NotificationClickLog } from "./notification-click-log";
-import { RecipeCardSkeleton } from "./recipe-card";
+import { RecipeCard, RecipeCardSkeleton } from "./recipe-card";
 import { RecipeGroup } from "./recipe-group";
 import { RecipeSearch, RecipeSearchFallback } from "./recipe-search";
 import { SourceFilter } from "./source-filter";
 
 // 양파처럼 흔한 재료는 레시피 500개쯤에 들어간다. 재료가 더 필요한 레시피와 검색 결과는 이만큼씩 나눠 보여 준다
 const GROUP_PAGE_SIZE = 20;
+// SNS 레시피만 볼 때 `재료가 조금 더 필요한 SNS 레시피`에서 처음에 보이는 수 (시안 03 SNS 레시피 없을 때)
+const SNS_NEEDS_MORE_COUNT = 4;
 
 // 추천 목록 (RECIPE-3, 시안 03). 내 냉장고 재료로 만들 수 있는 레시피를 추천 순서대로 보여 준다.
 // 추천 계산(RECIPE-2)을 같은 서버 안에서 바로 부른다. /api/recipes/recommend와 같은 결과다.
 // 재료 상세에서 열면(from=ingredient) 재료가 더 필요한 레시피도 같이 받는다. 이 묶음은 API에 없다 (설계 문서 6-5).
-// SNS 필터(source=sns)를 켜면 같은 결과에서 SNS 레시피만 남긴다. 추천 API와 같은 조건이다.
+// 추천에는 SNS 레시피를 섞지 않고, SNS 필터(source=sns)를 켜면 SNS 레시피만 보여 준다. 추천 API와 같은 조건이다.
+// SNS 레시피는 적어서 이때도 재료가 더 필요한 레시피를 같이 받아 아래에 보여 준다.
 // 검색어(q)가 있으면 추천 대신 검색 결과를 보여 준다. 이때 ingredients, source, from은 쓰지 않는다.
 // 재료를 바꾸고 돌아왔을 때 바로 반영되도록 캐시하지 않고 요청마다 계산한다.
 type RecipesSearchParams = Promise<{
@@ -80,7 +82,7 @@ async function Recipes({ searchParams }: { searchParams: RecipesSearchParams }) 
   const clickLog = from === "notification" && <NotificationClickLog notificationId={notificationId} />;
   let result: DisplayRecommendationResult;
   try {
-    result = await getRecipeRecommendations({ ingredientIds, includeNeedsMore: from === "ingredient", source });
+    result = await getRecipeRecommendations({ ingredientIds, includeNeedsMore: from === "ingredient" || source === "sns", source });
   } catch (error) {
     // Next.js가 렌더링 중에 던지는 내부 신호는 잡지 않고 그대로 넘긴다
     unstable_rethrow(error);
@@ -114,23 +116,31 @@ async function Recipes({ searchParams }: { searchParams: RecipesSearchParams }) 
   const filterHref = (next?: typeof source) => recipesFilterPath({ ingredientIds, source: next, from });
   const sourceFilter = <SourceFilter current={source} allHref={filterHref()} snsHref={filterHref("sns")} />;
 
-  // 추천이 없을 때는 냉장고가 비었는지에 따라 문구만 다르다. SNS 필터 때문에 비었을 수 있으면 필터부터 풀게 한다.
-  // 레시피 탭에는 오른쪽 아래 등록 버튼이 없어서 [재료 등록]이 이 화면의 주 버튼이다.
-  // 높이는 내 냉장고의 빈 화면(fridge-list.tsx)과 같게 둔다
-  const needsMore = result.has_inventory ? (result.needs_more_recipes ?? []) : [];
-  if (result.recipes.length === 0 && needsMore.length === 0) {
-    const action = !result.has_inventory
-      ? { href: "/add", label: "재료 등록" }
-      : source
-        ? { href: filterHref(), label: "SNS 해제" }
-        : filter
-          ? { href: recipesPath(), label: "전체 추천" }
-          : { href: "/add", label: "재료 등록" };
+  const entry = from ?? "recommend";
+  if (source === "sns" && result.has_inventory) {
     return (
       <>
         {clickLog}
         {filterHeader}
-        {result.has_inventory && source && sourceFilter}
+        {sourceFilter}
+        <SnsRecipes recipes={result.recipes} needsMore={result.needs_more_recipes ?? []} allHref={filterHref()} entry={entry} />
+      </>
+    );
+  }
+
+  // 추천이 없을 때는 냉장고가 비었는지에 따라 문구만 다르다.
+  // 레시피 탭에는 오른쪽 아래 등록 버튼이 없어서 [재료 등록]이 이 화면의 주 버튼이다.
+  // 높이는 내 냉장고의 빈 화면(fridge-list.tsx)과 같게 둔다
+  const needsMore = result.has_inventory ? (result.needs_more_recipes ?? []) : [];
+  if (result.recipes.length === 0 && needsMore.length === 0) {
+    const action = result.has_inventory && filter
+      ? { href: recipesPath(), label: "전체 추천" }
+      : { href: "/add", label: "재료 등록" };
+    return (
+      <>
+        {clickLog}
+        {filterHeader}
+        {result.has_inventory && sourceFilter}
         <div className="flex flex-col items-center gap-4 px-5 py-16">
           <p role="status" className="text-ink-sub">
             {result.has_inventory ? "맞는 레시피 없음" : "등록된 재료 없음"}
@@ -146,18 +156,12 @@ async function Recipes({ searchParams }: { searchParams: RecipesSearchParams }) 
     );
   }
 
-  const entry = from ?? "recommend";
-  // 요즘 인기는 추천 조건을 통과한 레시피에서만 고른다. 아래 목록에서 빼지 않아 추천 순서는 그대로다.
-  // SNS 목록에서는 같은 카드가 바로 아래에 또 나오므로 두지 않는다. 카드의 `인기` 표시로 구분한다
-  const trending = source ? [] : pickTrending(result.recipes);
-  const trendingGroup = trending.length > 0 && <RecipeGroup title="요즘 인기" recipes={trending} entry={entry} />;
   // 재료가 더 필요한 레시피는 재료 상세에서 열었을 때만 있다
   return (
     <>
       {clickLog}
       {filterHeader}
       {sourceFilter}
-      {trendingGroup}
       {result.recipes.length > 0 && <RecommendedGroups recipes={result.recipes} entry={entry} />}
       {needsMore.length > 0 && (
         <RecipeGroup
@@ -167,6 +171,58 @@ async function Recipes({ searchParams }: { searchParams: RecipesSearchParams }) 
           entry={entry}
           pageSize={GROUP_PAGE_SIZE}
         />
+      )}
+    </>
+  );
+}
+
+// SNS 레시피만 볼 때의 목록 (시안 03 SNS 레시피). 추천 조건을 통과한 것을 나누지 않고 한 목록으로 보여 주고,
+// 그 아래에 재료가 더 필요한 SNS 레시피를 둔다. 통과한 것이 없으면 목록 자리에 없다고 알린다
+function SnsRecipes({ recipes, needsMore, allHref, entry }: {
+  recipes: DisplayRecipe[];
+  needsMore: DisplayRecipe[];
+  allHref: string;
+  entry: RecipeEntry;
+}) {
+  return (
+    <>
+      {recipes.length > 0 ? (
+        <section aria-labelledby="sns-recipes" className="px-5 pb-5">
+          <h2 id="sns-recipes" className="pb-2.5 text-[13px] break-keep text-ink-sub tabular-nums">
+            SNS 레시피 {recipes.length}개 · 필수 재료가 1개까지만 부족한 것
+          </h2>
+          <ul className="flex flex-col gap-2.5">
+            {recipes.map((recipe) => (
+              <li key={recipe.recipe_id}>
+                <RecipeCard recipe={recipe} entry={entry} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : (
+        <div className="flex flex-col items-center gap-1.5 px-5 pt-5 pb-5.5 text-center break-keep">
+          <p role="status" className="text-[17px] font-extrabold">지금 재료로 만들 수 있는 SNS 레시피 없음</p>
+          <p className="text-[13px] text-ink-sub">필수 재료가 1개까지만 부족한 레시피만 보임</p>
+          {/* 높이는 시안대로 40px이고 누르는 곳만 44px이다 */}
+          <Link
+            href={allHref}
+            className={cn(buttonVariants({ variant: "sub", size: "cta" }), "relative mt-2 h-10 text-sm font-bold before:absolute before:-inset-x-px before:-inset-y-[3px]")}
+          >
+            SNS 레시피 해제
+          </Link>
+        </div>
+      )}
+      {needsMore.length > 0 && (
+        <div className="relative pt-4 before:absolute before:inset-x-5 before:top-0 before:border-t before:border-line">
+          <RecipeGroup
+            id="sns-needs-more"
+            title="재료가 조금 더 필요한 SNS 레시피"
+            recipes={needsMore}
+            entry={entry}
+            pageSize={GROUP_PAGE_SIZE}
+            initialCount={SNS_NEEDS_MORE_COUNT}
+          />
+        </div>
       )}
     </>
   );
@@ -235,10 +291,10 @@ function LoadFailed() {
 // 불러오는 동안 카드 자리에 같은 크기의 빈 칸을 둔다. 다 불러와도 화면이 덜컹이지 않는다
 function RecipeListSkeleton() {
   return (
-    <div role="status" className="flex flex-col gap-2.5 px-5 pt-2 pb-5">
+    <div role="status" className="flex flex-col gap-2.5 px-5 pt-1 pb-5">
       <span className="sr-only">불러오는 중</span>
       {/* 출처 필터(source-filter.tsx) 자리. 검색 결과와 빈 냉장고에는 필터가 없어서 이만큼 올라간다 */}
-      <div aria-hidden className="mb-1.5 h-11 w-34 rounded-sm bg-ink/5 motion-safe:animate-pulse" />
+      <div aria-hidden className="mb-0.5 h-8.5 w-39 rounded-sm bg-ink/5 motion-safe:animate-pulse" />
       {[0, 1, 2, 3].map((index) => (
         <RecipeCardSkeleton key={index} />
       ))}

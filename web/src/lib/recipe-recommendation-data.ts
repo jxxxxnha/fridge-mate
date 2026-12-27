@@ -29,6 +29,8 @@ export type DisplayRecipe = RecommendedRecipe & {
   expiring_ingredients: { ingredient_id: number; name: string }[];
   /** SNS 레시피의 출처와 인기 여부. 식약처 레시피는 null이다 */
   sns: RecipeSns | null;
+  /** 이 레시피의 재료 가운데 가진 것. 순서는 owned_ingredient_ids와 같다. 그림을 보여 주는 SNS 레시피에만 있다 */
+  owned_ingredients?: { ingredient_id: number; name: string }[];
   /** 이 레시피에 든 제외 재료(못 먹는 재료). 검색 결과에만 있다. 추천은 제외 재료가 든 레시피를 뺀다 */
   excluded_ingredients?: { ingredient_id: number; name: string }[];
 };
@@ -37,7 +39,7 @@ export type DisplayRecommendationResult = {
   has_inventory: boolean;
   recipes: DisplayRecipe[];
   filtered_ingredients?: { ingredient_id: number; name: string }[];
-  /** 추천 조건을 통과하지 못한 레시피. 부족한 재료가 적은 순서다. includeNeedsMore로 부르고 재료로 거를 때만 있다 */
+  /** 추천 조건을 통과하지 못한 레시피. 부족한 재료가 적은 순서다. includeNeedsMore로 부르고, 재료나 SNS로 거를 때만 있다 */
   needs_more_recipes?: DisplayRecipe[];
 };
 
@@ -116,7 +118,7 @@ export async function loadRecipeData({ forSearch, inventory }: {
       .select("id, name, category, owner_id, is_basic_seasoning, is_always_available", { count: "exact" }).order("id").range(from, to)),
     fetchAllRows((from, to) => supabase.from("recipes")
       // SNS 정보는 같은 요청에서 붙여 읽는다. 행이 없는 레시피도 빠지지 않고 null로 온다
-      .select("id, title, image_url, source, social:recipe_social_metadata(is_trending, is_recommendable)", { count: "exact" })
+      .select("id, title, image_url, source, social:recipe_social_metadata(channel_name, is_trending, is_recommendable)", { count: "exact" })
       .eq("is_recommendable", true).order("id").range(from, to)),
     fetchAllRows((from, to) => supabase.from("recipe_ingredients")
       .select("id, recipe_id, ingredient_id, is_optional, recipe_name, raw_text, is_unmatched_seasoning, ingredient_role, alternative_group, alternative_group_minimum", { count: "exact" }).order("id").range(from, to)),
@@ -206,18 +208,21 @@ export async function loadRecipeData({ forSearch, inventory }: {
         ({ ingredient_id: null, name, kind: supportNames.has(name) ? "support" : "core" } as const)),
       ...(result.missing_alternative_names ?? []).map((name) => ({ ingredient_id: null, name, kind: "core" } as const)),
     ];
+    const sns = toRecipeSns(recipe.source, recipe.social);
+    // 냉장고 재료와 사전을 같이 읽어서, 그 사이에 사전에 새로 들어온 재료는 이름이 없을 수 있다.
+    // 카드의 그림에만 쓰는 값이라 그 재료만 빼고 추천은 그대로 보여 준다
+    const named = (ids: readonly number[]) => ids.flatMap((ingredient_id) => {
+      const name = ingredient_names[ingredient_id];
+      return name ? [{ ingredient_id, name }] : [];
+    });
     return {
       ...result,
       title: recipe.title,
       image_url: recipe.image_url,
-      sns: toRecipeSns(recipe.source, recipe.social),
+      sns,
+      ...(sns ? { owned_ingredients: named(result.owned_ingredient_ids) } : {}),
       missing_ingredients: MISSING_KINDS.flatMap((kind) => missing.filter((item) => item.kind === kind)),
-      // 냉장고 재료와 사전을 같이 읽어서, 그 사이에 사전에 새로 들어온 재료는 이름이 없을 수 있다.
-      // 카드의 그림에만 쓰는 값이라 그 재료만 빼고 추천은 그대로 보여 준다
-      expiring_ingredients: result.uses_expiring_ids.flatMap((ingredient_id) => {
-        const name = ingredient_names[ingredient_id];
-        return name ? [{ ingredient_id, name }] : [];
-      }),
+      expiring_ingredients: named(result.uses_expiring_ids),
     };
   };
 
@@ -236,10 +241,13 @@ export async function getRecipeRecommendations(
   const toDisplayRecipes = (results: RecommendedRecipe[]): DisplayRecipe[] => results.filter((result) =>
     selectedIds.length === 0 || (recipeIngredientsById.get(result.recipe_id) ?? [])
       .some(({ ingredient_id, is_optional }) => !is_optional && ingredient_id !== null && selectedIdSet.has(ingredient_id)),
-  ).map(toDisplayRecipe).filter(({ sns }) => options.source !== "sns" || sns !== null);
+  ).map(toDisplayRecipe)
+    // 추천에는 SNS 레시피를 섞지 않는다. SNS로 거를 때만 SNS 레시피를 준다
+    .filter(({ sns }) => (sns !== null) === (options.source === "sns"));
 
-  // 거를 재료 없이 부르면 레시피 전체가 "재료가 더 필요한 레시피"가 되므로 나누지 않는다
-  const grouped = options.includeNeedsMore && selectedIds.length > 0 ? groupRecipes(input) : null;
+  // 재료나 SNS로 거르지 않고 부르면 레시피 전체가 "재료가 더 필요한 레시피"가 되므로 나누지 않는다
+  const isFiltered = selectedIds.length > 0 || options.source === "sns";
+  const grouped = options.includeNeedsMore && isFiltered ? groupRecipes(input) : null;
   return {
     has_inventory: input.inventory.length > 0,
     ...(selectedIds.length > 0 ? {

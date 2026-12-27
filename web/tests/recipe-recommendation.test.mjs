@@ -397,7 +397,7 @@ test("설계 문서 6-5의 입력 예시와 출력 예시가 일치한다", () =
   assert.deepEqual(result, { recipes: [{
     recipe_id: 3, tier: 2, score: 0.67, coverage: 0.67, missing_core_count: 1, missing_support_count: 0,
     missing_ingredient_ids: [12], missing_unmatched_names: [], missing_support_ids: [], missing_support_names: [],
-    uses_expiring_ids: [5],
+    owned_ingredient_ids: [1, 5], uses_expiring_ids: [5],
     reason: "임박 재료 1개 활용 · 필수 재료 1개 부족(대파) · 보조 재료 0개 부족",
   }] });
 });

@@ -6,7 +6,7 @@ const SNS_PLATFORMS = ["YouTube", "Instagram"] as const;
 export type SnsPlatform = (typeof SNS_PLATFORMS)[number];
 
 /** 목록에 붙이는 출처 정보. SNS 레시피가 아니면 null이다 */
-export type RecipeSns = { platform: SnsPlatform; is_trending: boolean };
+export type RecipeSns = { platform: SnsPlatform; channel_name: string; is_trending: boolean };
 
 /** 상세에 보여 주는 출처 정보. videoUrl이 null이면 링크를 두지 않는다 */
 export type RecipeSnsDetail = { platform: SnsPlatform; channelName: string; videoUrl: string | null };
@@ -20,14 +20,12 @@ export function isSocialRecommendable(social: { is_recommendable: boolean } | nu
   return social?.is_recommendable !== false;
 }
 
-export function toRecipeSns(source: string | null, social: { is_trending: boolean } | null | undefined): RecipeSns | null {
+export function toRecipeSns(
+  source: string | null,
+  social: { channel_name: string; is_trending: boolean } | null | undefined,
+): RecipeSns | null {
   const platform = snsPlatform(source);
-  return platform && social ? { platform, is_trending: social.is_trending } : null;
-}
-
-/** 추천 결과에서 인기 표시가 켜진 레시피만 순서대로 고른다. 추천 조건은 이미 통과한 것들이다 */
-export function pickTrending<T extends { sns: RecipeSns | null }>(recipes: readonly T[]): T[] {
-  return recipes.filter(({ sns }) => sns?.is_trending);
+  return platform && social ? { platform, channel_name: social.channel_name, is_trending: social.is_trending } : null;
 }
 
 export function toRecipeSnsDetail(
