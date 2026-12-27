@@ -380,9 +380,11 @@ export type Database = {
           id: number
           ingredient_id: number | null
           is_optional: boolean
+          is_unmatched_seasoning: boolean | null
           quantity: number | null
           raw_text: string
           recipe_id: number
+          recipe_name: string | null
           unit: string | null
         }
         ComputedFields: never
@@ -390,18 +392,22 @@ export type Database = {
           id?: never
           ingredient_id?: number | null
           is_optional?: boolean
+          is_unmatched_seasoning?: boolean | null
           quantity?: number | null
           raw_text: string
           recipe_id: number
+          recipe_name?: string | null
           unit?: string | null
         }
         Update: {
           id?: never
           ingredient_id?: number | null
           is_optional?: boolean
+          is_unmatched_seasoning?: boolean | null
           quantity?: number | null
           raw_text?: string
           recipe_id?: number
+          recipe_name?: string | null
           unit?: string | null
         }
         Relationships: [
