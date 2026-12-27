@@ -7,13 +7,14 @@
 - 상품 이름 안의 개수("300g, 2개")와 주문 수량("· 3개")을 곱해 산 개수로 만든다
 - "500ml x 6개입"은 포장 하나의 용량(3000ml)으로 바꾼다
 - 하나 값이면 주문 수량을 곱한다
-- 주문 날짜가 하나일 때만 구매일로 쓴다
+- 구매일은 주문한 날, 안 보이면 도착한 날이다. 여러 개면 가장 이른 날을 쓴다
 
 app/order_capture.py가 이 순서로 부른다.
 """
 
 import re
 from collections.abc import Mapping
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -45,6 +46,7 @@ for _name, _shape in _ITEM_PROPERTIES.items():
 _HEADER: dict[str, Any] = {
     "store_name": RECEIPT_SCHEMA["properties"]["store_name"],
     "order_dates": {"type": "array", "items": {"type": "string"}},
+    "arrived_dates": {"type": "array", "items": {"type": "string"}},
     "total_price": RECEIPT_SCHEMA["properties"]["total_price"],
 }
 
@@ -70,6 +72,10 @@ ANSWER_SCHEMA: dict[str, Any] = {
 # 포장 하나에 같은 용량이 몇 개 들었는지 분명한 글자 (500ml x 6개입, 80g*4)
 _EACH_AMOUNT = re.compile(r"(\d+(?:\.\d+)?)\s?(kg|g|ml|l)\s?[xX×*＊]\s?(\d{1,3})(?!\d)", re.IGNORECASE)
 _TO_BASE = {"g": ("g", 1), "kg": ("g", 1000), "ml": ("ml", 1), "l": ("ml", 1000)}
+
+_KST = timezone(timedelta(hours=9))
+# LLM이 적은 날짜. 연도가 안 보이는 화면이면 월과 일만 온다 (12-24)
+_DAY = re.compile(r"(?:(20\d{2})-)?(\d{1,2})-(\d{1,2})", re.ASCII)
 
 
 def build_prompt(masked_text: str, ingredient_names: list[str]) -> str:
@@ -137,10 +143,44 @@ def _to_receipt_item(raw: Mapping[str, Any]) -> dict[str, Any]:
     return item
 
 
-def parse_answer(answer: str, default_units: Mapping[str, str]) -> ParsedReceipt:
+def _texts(values: Any) -> list[str]:
+    """날짜 목록에서 겹치지 않는 글자. 목록이 아니면 비고, 글자가 아닌 것이 섞여도 멈추지 않게 글자로 바꾼다."""
+    return list(dict.fromkeys(str(value).strip() for value in values)) if isinstance(values, list) else []
+
+
+def _past_day(text: str, today: date) -> date | None:
+    """날짜 글자를 오늘까지의 날짜로 바꾼다. 연도가 없으면 가장 가까운 지난 날로 보고, 틀리거나 오늘보다 뒤면 None이다."""
+    found = _DAY.fullmatch(text)
+    if not found:
+        return None
+    year, month, day = found.groups()
+    for candidate in (int(year),) if year else (today.year, today.year - 1):
+        try:
+            result = date(candidate, int(month), int(day))
+        except ValueError:
+            continue
+        if result <= today:
+            return result
+    return None
+
+
+def _purchased_at(ordered: list[str], arrived: list[str], today: date) -> str | None:
+    """산 날. 주문한 날이 먼저고, 쓸 수 있는 주문한 날이 없으면 도착한 날이다.
+
+    여러 개면 가장 이른 날을 쓴다. 소비기한을 이 날부터 세므로, 늦게 잡는 것보다 이르게 잡는 쪽이 안전하다.
+    """
+    for texts in (ordered, arrived):
+        days = [day for text in texts if (day := _past_day(text, today))]
+        if days:
+            return min(days).isoformat()
+    return None
+
+
+def parse_answer(answer: str, default_units: Mapping[str, str], today: date | None = None) -> ParsedReceipt:
     """LLM 답을 6-4 양식으로 바꾼다. 틀린 값을 다루는 방법은 receipt_prompt.parse_answer와 같다.
 
     취소·반품한 상품은 뺀다. 답 전체를 쓸 수 없으면 receipt_prompt.AnswerError를 낸다.
+    today는 한국 기준 오늘이고, 시험할 때만 넣는다.
     """
     data = _load_json(answer)
     problems: list[str] = []
@@ -152,18 +192,20 @@ def parse_answer(answer: str, default_units: Mapping[str, str]) -> ParsedReceipt
             continue
         items.append(_to_receipt_item(raw) if isinstance(raw, dict) else raw)
 
-    dates = data.get("order_dates")
-    # 목록에 글자가 아닌 것이 섞여도 멈추지 않게 글자로 바꿔 센다
-    different = list(dict.fromkeys(str(day).strip() for day in dates)) if isinstance(dates, list) else []
+    ordered, arrived = _texts(data.get("order_dates")), _texts(data.get("arrived_dates"))
+    purchased_at = _purchased_at(ordered, arrived, today or datetime.now(_KST).date())
+    if purchased_at is None and (ordered or arrived):
+        problems.append("쓸 수 있는 날짜가 없어 구매일을 비움")
     total_price = data.get("total_price")
-    if len(different) > 1:
-        problems.append("주문 날짜가 여러 개라 구매일과 총액을 비움")
+    if len(ordered) > 1:
+        # 총액은 그중 한 주문의 값이다
+        problems.append("주문 날짜가 여러 개라 총액을 비움")
         total_price = None
 
     parsed = to_result(
         {
             "store_name": data.get("store_name"),
-            "purchased_at": different[0] if len(different) == 1 else None,
+            "purchased_at": purchased_at,
             "total_price": total_price,
             "items": items,
         },

@@ -165,7 +165,7 @@ class RecognitionResult(BaseModel):
     )
     purchased_at: OptionalDate = Field(
         default=None,
-        description="영수증에서 읽은 구매일, 주문내역이면 주문한 날 (YYYY-MM-DD). 주문 날짜가 여러 개거나 사진이면 null",
+        description="영수증에서 읽은 구매일, 주문내역이면 주문한 날, 안 보이면 도착한 날 (YYYY-MM-DD). 여러 개면 가장 이른 날. 사진이면 null",
     )
     total_price: int | None = Field(
         default=None,

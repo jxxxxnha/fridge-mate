@@ -7,6 +7,7 @@
 import json
 import re
 import unittest
+from datetime import date
 
 from app import receipt_prompt
 from app.ingredients import default_units
@@ -26,7 +27,7 @@ def item(**changes):
 
 
 def answer(*items, **header):
-    base = {"store_name": "가짜장보기", "order_dates": ["2026-12-24"], "total_price": 5980}
+    base = {"store_name": "가짜장보기", "order_dates": ["2026-12-24"], "arrived_dates": [], "total_price": 5980}
     return json.dumps({**base, **header, "items": list(items)}, ensure_ascii=False)
 
 
@@ -213,21 +214,38 @@ class ItemTest(unittest.TestCase):
 
 class HeaderTest(unittest.TestCase):
     def header(self, **changes):
-        result = parse_answer(answer(item(), **changes), UNITS).result
+        result = parse_answer(answer(item(), **changes), UNITS, today=date(2026, 12, 27)).result
         return result.purchased_at, result.total_price
 
     def test_one_date(self):
         self.assertEqual(self.header(order_dates=["2026-12-24", "2026-12-24 "]), ("2026-12-24", 5980))
 
-    def test_several_dates_leave_date_and_total_empty(self):
-        # 총액은 그중 한 주문의 값이라 같이 비운다
-        self.assertEqual(self.header(order_dates=["2026-12-24", "2026-12-20"]), (None, None))
-        self.assertEqual(self.header(order_dates=["2026-12-24", "12-20"]), (None, None))
+    def test_several_order_dates_use_the_earliest(self):
+        # 총액은 그중 한 주문의 값이라 비운다
+        self.assertEqual(self.header(order_dates=["2026-12-24", "2026-12-20"]), ("2026-12-20", None))
+        self.assertEqual(self.header(order_dates=["2026-12-24", "12-20"]), ("2026-12-20", None))
+        self.assertEqual(self.header(order_dates=["2026-12-24", "모름"]), ("2026-12-24", None))
+
+    def test_arrived_date_only_without_order_date(self):
+        self.assertEqual(self.header(order_dates=[], arrived_dates=["12-23"]), ("2026-12-23", 5980))
+        self.assertEqual(self.header(order_dates=[], arrived_dates=["12-23", "12-21"]), ("2026-12-21", 5980))
+        self.assertEqual(self.header(order_dates=["2026-02-30"], arrived_dates=["12-23"]), ("2026-12-23", 5980))
+        # 주문한 날이 있으면 더 이른 도착 날짜가 있어도 주문한 날이다. 다른 주문의 도착 날짜일 수 있다
+        self.assertEqual(self.header(order_dates=["2026-12-24"], arrived_dates=["12-20"]), ("2026-12-24", 5980))
+
+    def test_date_without_year_is_the_nearest_past_day(self):
+        for text, day in (("12-27", "2026-12-27"), ("12-28", "2025-12-28"), ("1-3", "2026-01-03")):
+            with self.subTest(text):
+                self.assertEqual(self.header(order_dates=[], arrived_dates=[text]), (day, 5980))
+
+    def test_future_date_is_not_used(self):
+        self.assertEqual(self.header(order_dates=["2026-12-28"]), (None, 5980))
+        self.assertEqual(self.header(order_dates=["2026-12-28"], arrived_dates=["2026-12-26"]), ("2026-12-26", 5980))
 
     def test_no_usable_date(self):
-        for dates in ([], None, "2026-12-24", ["12-24"], ["0026-12-24"], ["2026-02-30"], [None], [["2026-12-24"]]):
+        for dates in ([], None, "2026-12-24", ["0026-12-24"], ["2026-02-30"], ["2-30"], [None], [["2026-12-24"]]):
             with self.subTest(dates):
-                self.assertEqual(self.header(order_dates=dates), (None, 5980))
+                self.assertEqual(self.header(order_dates=dates, arrived_dates=dates), (None, 5980))
 
     def test_unusable_answer(self):
         for text in ("주문내역을 읽을 수 없습니다", "[]", "{}", '{"items": null}'):
@@ -235,7 +253,7 @@ class HeaderTest(unittest.TestCase):
                 parse_answer(text, UNITS)
 
     def test_problems_do_not_leak_order_text(self):
-        problems = parse_answer(answer(item(name="홍길동", quantity=-1), order_dates=["홍길동"]), UNITS).problems
+        problems = parse_answer(answer(item(name="홍길동", quantity=-1), order_dates=["홍길동"], arrived_dates=["홍길동"]), UNITS).problems
         self.assertTrue(problems)
         self.assertNotIn("홍길동", " ".join(problems))
 
