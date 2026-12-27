@@ -13,9 +13,18 @@ export const DOOR_CENTER_Y = 422;
 
 /**
  * 메모 아래끝이 시안 가운데에서 내려온 거리.
- * 메모(위 384, 178 × 196)를 -2° 기울인 아래 모서리까지다. 이름이 길어 메모나 폴라로이드가 이보다 내려오면 paper-frame.tsx가 바꿔 알린다
+ * 메모(시안 v7 위 404, 178 × 196)를 -2° 기울인 아래 모서리까지다. 이름이 길어 메모나 폴라로이드가 이보다 내려오면 paper-frame.tsx가 바꿔 알린다
  */
-export const MEMO_LOW = 161;
+export const MEMO_LOW = 181;
+
+/** 날짜 자석의 위 좌표 (시안 v7). date-magnets.tsx가 쓴다 */
+export const DATE_TOP = 63;
+
+/**
+ * 날짜 자석 위끝이 시안 가운데에서 올라간 거리. 짧은 화면에서 날짜가 화면 위로 잘리지 않게 fridge-door.tsx가 쓴다.
+ * 숫자 자석은 기울이고 위로 올려 놓아서(date-magnets.tsx) 날짜 칸 위끝보다 6쯤 더 올라온다
+ */
+export const DATE_RISE = DOOR_CENTER_Y - DATE_TOP + 6;
 
 /** 아래끝 값을 문에 알리는 CSS 변수. fridge-door.tsx의 --u 계산이 읽는다 */
 export const DOOR_LOW_VAR = "--door-low";

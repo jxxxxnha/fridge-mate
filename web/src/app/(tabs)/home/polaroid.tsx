@@ -36,8 +36,8 @@ export async function Polaroid({ ingredientIds, magnet }: { ingredientIds: numbe
   if (!recipe?.image_url) return null;
 
   return (
-    // 시안 좌표 왼쪽 212, 위 396, 폭 158, 3° 기울임
-    <PaperFrame name="polaroid" left={212} top={396} width={158} tilt={3}>
+    // 시안 v7 좌표 왼쪽 212, 위 411, 폭 158, 3° 기울임
+    <PaperFrame name="polaroid" left={212} top={411} width={158} tilt={3}>
       {/* 홈에서 누른 것도 추천 목록에서 누른 것으로 센다 (설계 문서 6-6 recipe_clicked의 recommend) */}
       <RecipeLink recipeId={recipe.recipe_id} entry="recommend" className="group relative flex flex-col">
         <PolaroidSheet />

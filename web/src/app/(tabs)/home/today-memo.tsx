@@ -18,10 +18,10 @@ const PAPER_STYLE: CSSProperties = {
   padding: `${u(26)} ${u(16)} ${u(8)}`,
 };
 
-// 시안 좌표 왼쪽 22, 위 384, 폭 178, -2° 기울임
+// 시안 v7 좌표 왼쪽 22, 위 404, 폭 178, -2° 기울임
 function MemoFrame({ children }: { children: ReactNode }) {
   return (
-    <PaperFrame name="memo" left={22} top={384} width={178} tilt={-2}>
+    <PaperFrame name="memo" left={22} top={404} width={178} tilt={-2}>
       {children}
     </PaperFrame>
   );
