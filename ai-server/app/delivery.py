@@ -5,8 +5,10 @@
 
 개인정보 가리기(app/privacy.py)가 끝난 글자를 받는다. 주소와 전화번호가 [주소], [전화번호]로 바뀌어 있어야 한다.
 
-1. 주문내역 캡처로 보일 때만 아래 규칙이 모두 돈다 (_is_order_capture). 영수증처럼 보이면 배송 정보가 분명한 줄만 뺀다
-   (_drop_clear_lines). 승인번호가 같이 찍힌 주문내역, 잘린 화면, 배달 전표가 여기로 온다. 보통 마트 영수증은 한 글자도 바꾸지 않는다.
+1. 영수증 주소(drop_delivery_info)에서는 주문내역 캡처로 보일 때만 아래 규칙이 모두 돈다 (_is_order_capture). 영수증처럼 보이면
+   배송 정보가 분명한 줄만 뺀다 (_drop_clear_lines). 승인번호가 같이 찍힌 주문내역, 잘린 화면, 배달 전표가 여기로 온다.
+   보통 마트 영수증은 한 글자도 바꾸지 않는다.
+   주문내역 캡처 주소(drop_order_delivery_info)에서는 따지지 않고 아래 규칙이 항상 모두 돌고, 더 드문 이름표(_ORDER_LABELS)도 찾는다.
 2. 받는사람, 배송지, 요청사항 같은 이름표에서 구역이 시작한다. 품목, 날짜, 결제 금액이 나오면 끝난다.
    구역 안에서는 무슨 말인지 몰라도 뺀다. 요청사항은 몇 줄이든 아무 말이나 올 수 있기 때문이다.
 3. 구역 밖에서는 이름, 요청하는 말, 공동현관 비밀번호로 보이는 줄만 뺀다.
@@ -91,7 +93,8 @@ _UNIT = re.compile(
 _TAIL = re.compile(r"\s\d{1,3}\s+\d[\d.,]*\s?[*＊]?\s*$")
 _DAY = r"20\d{2}\s?[-./년]\s?\d{1,2}\s?[-./월]\s?\d{1,2}(?!\d)\s?일?\.?(?:\s?\([월화수목금토일]\))?"
 _SHORT_DAY = r"(?<!\d)\d{1,2}\s?(?:/|월)\s?\d{1,2}(?![\d/])\s?일?(?:\s?\([월화수목금토일]\))?"
-_BUNDLE = re.compile(r"[가-힣]\s?\S*\s?\d{2,4}\s?(?:ml|g)?\s?[*＊xX×]\s?\d{1,2}(?!\d)")  # 칠성사이다 355*24
+# 칠성사이다 355*24. 한글마다 다시 훑으면 긴 줄에서 느려서, 낱말의 처음과 한글 뒤 빈칸에서만 찾기 시작한다
+_BUNDLE = re.compile(r"(?:(?<!\S)[^\s가-힣]*[가-힣]|(?<=[가-힣])\s)\S*\s?\d{2,4}\s?(?:ml|g)?\s?[*＊xX×]\s?\d{1,2}(?!\d)")
 _COMPACT_DAY = r"(?<!\d)20\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?!\d)"
 _DATE = re.compile(rf"(?<!\d){_DAY}|{_SHORT_DAY}|{_COMPACT_DAY}")
 _ORDER_WORD = r"(?:주문|결제|구매|판매)\s?(?:일시|일자|날짜|일)?"
@@ -148,7 +151,47 @@ _ADDRESS_DETAIL = re.compile(r"\d+\s?동\s*\d+\s?호|(?:아파트|빌라|오피�
 _NUMBER_LABEL = re.compile(r"(?:주문|운송장|송장|배송|결제|등기|접수)\s?번[호흐]|주문\s?No\.?", re.IGNORECASE)
 _NUMBER_TOKEN = re.compile(r"[#(\[]*(?:[A-Za-z]{0,4}[\dOIl][A-Za-z\d]*(?:[-—–_.][A-Za-z\d]+)*|[-—–_:：]|[가-힣]+번호)[)\]]*|복사(?:하기)?|[:：]")
 _LONG_NUMBER = re.compile(r"(?<![\d-])\d{10,}(?!\d)")
-_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+# 긴 낱말을 글자마다 다시 훑지 않게 낱말의 처음에서만 찾는다. 바로 이어 붙은 메일 주소는 뒤쪽 반복이 같이 찾는다
+_EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+(?:[.+][\w.+-]*@[\w-]+(?:\.[\w-]+)+)*")
+
+# --- 주문내역 캡처 주소에서만 찾는 것 ----------------------------------------------------
+# 위 이름표보다 드문 말이다. 영수증 주소의 결과가 바뀌지 않게 따로 둔다
+_ORDER_LABELS = re.compile(
+    r"(?:(?:(?:배송|배달|상품|택배|선물|직접|대리)\s?)?(?:받(?:는|을|으실|으시는)\s?(?:분|사람|고객|이)|수령[인자]?)"
+    r"|수신자|발신[인자]|송금인|보내는\s?이|(?:고객님?|회원)\s?(?:이름|성함|성명)"
+    r"|(?:담당\s?)?(?:배송|배달|택배)\s?(?:기사|담당자?)님?(?!\s?(?:시\s?)?(?:요청|전달|메모|메시지|메세지))"
+    r"|쿠팡\s?친구|선물하신\s?분|(?:환불|입금|가상|송금)\s?계좌|(?:개인\s?)?통관\s?(?:고유\s?)?(?:부호|번호)|(?:[가-힣]{2,4}\s?)?아이디|생년월일)"
+    r"\s?(?:명|이름|성함|정보|번호)?(?=\s|[:：(]|$)"
+)
+# 아이디를 부르는 말 (gildong123님)
+_ORDER_ID = re.compile(r"(?<![A-Za-z]\s)(?<![A-Za-z\d가-힣])[A-Za-z][A-Za-z\d_.*-]{2,29}(?=\s?님)")
+_COURIER_NUMBER = re.compile(r"([가-힣A-Za-z]{1,8}(?:택배|통운))\s+(?=\d[\d-]{8,})")
+# 칸 맨 앞에 있고 "번호"라는 말이 없는 주문번호와 송장번호 (주문ID 12345678, 송장 1234-5678-9012). 주문한 날은 번호로 보지 않는다
+_BARE_NUMBER_LABEL = re.compile(
+    rf"(?:^|(?<=\s\s))(?:주문|운송장|송장)\s?(?:ID|아이디|코드)?\s{{0,3}}[:：]?\s{{0,3}}(?!{_DAY}(?![-\d])|{_COMPACT_DAY}(?!-\d)|\d{{2}}-\d{{2}}-\d{{2}}(?![-\d]))(?=[A-Za-z]{{0,4}}-?\d[\d-]{{6,}}(?![\d,]*\s?원))",
+    re.IGNORECASE,
+)
+# 날짜로 시작하는 주문번호 (20261224-0001234, ORD-20261224-0001234)
+_DATED_NUMBER = re.compile(r"(?<![A-Za-z\d-])(?:[A-Za-z]{1,5}-?)?20\d{6}-\d{4,}(?!\d)")
+# 이름표 아랫줄에 영문이 섞여 떨어진 주문번호 (20261224ABC123)
+_MIXED_NUMBER = re.compile(rf"\W*(?!(?:{_DAY}|{_COMPACT_DAY})\W*$)(?=(?:\D*\d){{3}})[A-Za-z\d][A-Za-z\d_-]{{7,}}\W*")
+_POSTAL_LABEL = re.compile(r"우편\s?번호(?=\W*\d{5}(?!\d))")
+_POSTAL_LINE = re.compile(r"\s*[(\[]\s?\d{5}\s?[)\]]\s*")
+# 이름표 없이 적힌 공동현관 비밀번호 (현관 1234 누르세요, 도어락 1234)
+_ORDER_DOOR_CODE = re.compile(
+    r"(?:현관|출입|정문|후문|입구|로비|도어\s?락|택배함|무인함)\s?문?\s?(?:비밀\s?번호|비밀|비번|번호|코드|암호)?(?:은|는)?\s*[:：]?\s*[#*＊]?\d{3,8}(?!\d)"
+    r"|누르(?!미)"
+)
+# 이름을 부르는 말 (홍길동 님의 주문이, 홍길동 회원님)
+_ORDER_CALLED = re.compile(rf"(?<![가-힣*＊])(?!{_NOT_PERSON}\s?님)[가-힣*＊]{{2,4}}\s?(?:고객\s?|회원\s?)?님(?=[\s,.!~]|$|의|께|이|을|은|도|에게)")
+# 아파트라는 말 없이 상표 이름만 붙은 동과 호수 (사아자이 101동 1203호)
+_ORDER_UNIT = re.compile(r"^\W*(?:[가-힣A-Za-z\d]+\s*)?\d{2,4}\s?동\s*\d{1,4}\s?호(?![가-힣])")
+# 줄이 바뀐 주소의 아랫줄 (사아자이 101-1203, 235 사아시티 101동). 주소 줄 바로 아래에서만 본다
+_ADDRESS_TAIL = re.compile(r"(?:^|\s)\d{1,4}\s?-\s?\d{2,4}\s?호?\W*$|\d{1,4}\s?[동호]\W*$")
+# 국민은행. 재료인 "은행", "국산 은행", "깐은행"과 나눈다
+_BANK = re.compile(r"[가-힣A-Za-z]*[가-힣A-Za-z](?<![깐생])은행\W*")
+_BIRTHDAY = re.compile(r"생년월일\W*$")
+_BIRTH_DATE = re.compile(r"\W*(?:19|20)\d{2}\s?[-./년]\s?\d{1,2}\s?[-./월]\s?\d{1,2}\s?일?\W*")
 
 # 이름표 뒤로 이만큼 빼도 품목이 안 나오면 구역이 끝난 것으로 본다
 _MAX_SECTION = 8
@@ -243,6 +286,13 @@ def _is_asking(line: str) -> bool:
     return bool(_AT_DOOR.search(line)) and not _STATUS.search(line) and not _is_item(line)
 
 
+def _is_order_asking(line: str) -> bool:
+    """주문내역 주소에서만 더 찾는 요청하는 말과 비밀번호. 영수증 주소가 빼는 말은 여기서도 모두 뺀다."""
+    if _is_item(line):
+        return False
+    return any(pattern.search(line) for pattern in (_ORDER_DOOR_CODE, _CLEAR_ASKING, _ORDER_CALLED, _ORDER_UNIT))
+
+
 def _is_door_code(line: str) -> bool:
     if len(re.findall(r"\d", line)) < 3 or re.search(r"\d{9,}|\d,\d{3}", line) or not _CODE_WORDS.search(line):
         return False
@@ -286,13 +336,15 @@ def _strip_number(text: str) -> tuple[str, bool]:
         text = text[len(token):]
 
 
-def _remove_numbers(lines: list[str]) -> list[str]:
+def _remove_numbers(lines: list[str], always: bool) -> list[str]:
     """주문번호와 운송장번호를 지운다. 번호가 이름표 아래로 떨어져도 세 줄까지 본다."""
     result = []
     waiting = 0
     for line in lines:
         original = line
         line = _EMAIL.sub("", line)
+        if always:
+            line = _DATED_NUMBER.sub("", line)
         label = _NUMBER_LABEL.search(line)
         if label:
             rest, found = _strip_number(line[label.end():])
@@ -301,7 +353,9 @@ def _remove_numbers(lines: list[str]) -> list[str]:
             waiting = 1 if found else 3
         elif waiting:
             waiting -= 1
-            if re.match(r"\W*[A-Za-z]{0,4}\d[\d\s—–_-]{3,}(?![\d.,]*\s?(?:원|개))", line) and not re.match(
+            if always and _MIXED_NUMBER.fullmatch(line) and not _is_item(line):
+                continue
+            if not (always and re.match(r"\W*\d+\s?(?:ml|k?g)", line, re.IGNORECASE)) and re.match(r"\W*[A-Za-z]{0,4}\d[\d\s—–_-]{3,}(?![\d.,]*\s?(?:원|개))", line) and not re.match(
                 rf"\W*(?:{_DAY}(?![-\d])|{_COMPACT_DAY})", line
             ):
                 line, _ = _strip_number(line)
@@ -319,12 +373,69 @@ def drop_delivery_info(masked_text: str) -> str:
     """
     if not _is_order_capture(masked_text):
         return _drop_clear_lines(masked_text)
-    lines = _remove_numbers(masked_text.split("\n"))
+    return _drop(masked_text)
+
+
+def drop_order_delivery_info(masked_text: str) -> str:
+    """배송 정보와 주문번호를 항상 뺀다. 사용자가 주문내역 캡처라고 고른 사진에만 쓴다.
+
+    화면이 잘려 주문내역으로 볼 말이 없거나 카드 전표가 같이 찍혀도 이름과 비밀번호가 남지 않는다.
+    masked_text는 mask_personal_info를 거친 글자여야 한다.
+    """
+    lines = _remove_birth_dates([_mark_order_labels(line) for line in masked_text.split("\n")])
+    return _drop("\n".join(lines), always=True)
+
+
+def _remove_birth_dates(lines: list[str]) -> list[str]:
+    """이름표 아래로 떨어진 생년월일을 지운다. 그대로 두면 주문한 날로 읽힌다. 세 줄까지 보고 첫 날짜만 지운다."""
+    result = []
+    waiting = 0
+    for line in lines:
+        if waiting and _BIRTH_DATE.fullmatch(line):
+            waiting = 0
+            continue
+        if re.search(r"주문|결제", line) or re.fullmatch(r"\W*\d{6,8}\W*", line):
+            waiting = 0  # 생년월일이 이미 나왔거나(900102) 다른 날짜의 이름표다
+        waiting = 3 if _BIRTHDAY.search(line) else max(waiting - 1, 0)
+        result.append(line)
+    return result
+
+
+def _mark_order_labels(line: str) -> str:
+    """주문내역 주소에서만 찾는 이름표를 _drop이 아는 말로 바꾼다. 상품으로 보이는 칸은 건드리지 않는다."""
+    line = _ORDER_ID.sub(MEMBER_NAME, line)
+    line = _COURIER_NUMBER.sub(r"\1  운송장번호 ", line)
+    line = _BARE_NUMBER_LABEL.sub("주문번호 ", line)
+    line = _POSTAL_LABEL.sub("배송지", line)
+    parts = re.split(r"(\s{2,}|\s*[|｜]\s*)", line)  # 짝수 번째가 칸, 홀수 번째가 칸 사이다
+    for index in range(0, len(parts), 2):
+        cell = _DECORATION.sub("", parts[index])
+        found = _ORDER_LABELS.match(cell)
+        if found and not _is_item(cell) and not _NOT_LABEL.match(cell[found.end():]):
+            # 생년월일은 말을 남겨 둔다. 지우면 _what_to_keep이 주문 날짜로 본다
+            birthday = " 생년월일" if found.group().startswith("생") else ""
+            parts[index] = f"주문자{birthday}{cell[found.end():]}"
+    return "".join(parts)
+
+
+def _drop(masked_text: str, always: bool = False) -> str:
+    """always는 주문내역 캡처 주소에서만 켠다. 영수증 주소의 결과가 바뀌지 않게, 더 넓게 빼는 규칙을 여기로 나눈다."""
+    lines = _remove_numbers(masked_text.split("\n"), always)
     dropped = [False] * len(lines)
     contact = [False] * len(lines)
 
     left = 0  # 구역이 앞으로 몇 줄까지 이어질 수 있는지. 0이면 구역 밖이다
     waiting_name = False  # 이름표에 값이 없어서 다음 줄이 이름일 차례
+
+    def is_product_above(following: str) -> bool:
+        if not always:
+            return _is_price_row(following)
+        # "총 결제금액 5,980원"은 상품 가격이 아니다. 그 윗줄은 이름이나 요청사항일 수 있다. "총 2개  5,980원"은 상품 가격이다
+        text = _DECORATION.sub("", following)
+        if re.match(r"총\s?\d+\s?[개건](?!\s*(?:상품|주문|결제))|(?:옵션|수량)\s*[:：\d]", text):
+            return True
+        return _is_price_row(following) and not _STOP.match(text)
+
     for index, line in enumerate(lines):
         following = lines[index + 1] if index + 1 < len(lines) else ""
         labels = {_label(cell) for cell in _CELL.split(line)} - {""}
@@ -345,6 +456,9 @@ def drop_delivery_info(masked_text: str) -> str:
         if _is_asking(line) or _is_door_code(line) or _NAME_NIM.search(line) or _UNIT_NUMBER.match(line):
             dropped[index] = True
             continue
+        if always and (_POSTAL_LINE.fullmatch(line) or _is_order_asking(line)):
+            dropped[index] = True
+            continue
         if index and dropped[index - 1] and _ONLY_NUMBER.fullmatch(line):
             dropped[index] = True
             continue
@@ -352,7 +466,7 @@ def drop_delivery_info(masked_text: str) -> str:
             continue
         name_here = waiting_name and _is_name(line)
         waiting_name = False
-        is_product = _is_item(line) or _is_price_row(following) or _is_ingredient(line)
+        is_product = _is_item(line) or is_product_above(following) or (_is_ingredient(line) and not (always and _BANK.fullmatch(line)))
         if not name_here and (is_product or _DATE.search(line) or _STOP.match(_DECORATION.sub("", line))):
             left = 0
             continue
@@ -368,14 +482,19 @@ def drop_delivery_info(masked_text: str) -> str:
         below = index > 0 and contact[index - 1]
         following = lines[index + 1] if index + 1 < len(lines) else ""
         short = _SHORT_WORD.fullmatch(line)
-        is_name = _is_name(line) and not (below and not above and _is_price_row(following))
+        is_name = _is_name(line) and not (below and not above and is_product_above(following))
         if above and short and not is_name:
             # 이름은 전화번호 위에 온다. 흔하지 않은 성씨도 있어서 짧은 말이면 이름으로 본다
             is_name = not (_is_ingredient(line) or re.search(_STORE_WORD, line) or _STOP.match(short.group(1)))
+        if always and is_name and index + 1 < len(lines) and dropped[index + 1]:
+            # 전화번호와 주소가 잘려서 이름이 이름표 없는 요청사항 바로 위에 온 화면
+            dropped[index] = True
         if (above or below) and (is_name or _BADGE_LINE.fullmatch(line) or _ADDRESS_DETAIL.search(line)):
             dropped[index] = contact[index] = True
     for index in range(1, len(lines)):
-        if contact[index - 1] and not dropped[index] and not _is_item(lines[index]) and _ADDRESS_DETAIL.search(lines[index]):
+        if not contact[index - 1] or dropped[index] or _is_item(lines[index]):
+            continue
+        if _ADDRESS_DETAIL.search(lines[index]) or (always and _ADDRESS_TAIL.search(lines[index])):
             dropped[index] = contact[index] = True
 
     result = []
