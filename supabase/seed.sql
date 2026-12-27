@@ -1618,6 +1618,10 @@ insert into public.ingredient_aliases (alias, ingredient_id)
 values ('바게트', (select id from public.ingredients where name = '빵' and owner_id is null))
 on conflict (alias) do update set ingredient_id = excluded.ingredient_id;
 
+insert into public.ingredient_aliases (alias, ingredient_id)
+values ('참치캔', (select id from public.ingredients where name = '참치' and owner_id is null))
+on conflict (alias) do update set ingredient_id = excluded.ingredient_id;
+
 insert into public.ingredient_unit_conversions (ingredient_id, unit, amount, base_unit)
 values ((select id from public.ingredients where name = '감자' and owner_id is null), '개', 100, 'g')
 on conflict (ingredient_id, unit) do update set amount = excluded.amount, base_unit = excluded.base_unit;
@@ -6835,7 +6839,7 @@ values ('달걀볶음밥', '파기름과 굴소스로 고슬고슬하게 볶은 
 on conflict (source, source_id) do update set title = excluded.title, description = excluded.description, steps = excluded.steps, recipe_type = excluded.recipe_type, cook_method = excluded.cook_method, servings = excluded.servings, cook_time_min = excluded.cook_time_min, image_url = excluded.image_url, is_recommendable = excluded.is_recommendable;
 
 insert into public.recipes (title, description, steps, recipe_type, cook_method, servings, cook_time_min, image_url, source, source_id, is_recommendable)
-values ('새우 볶음밥', '탱글한 새우와 채소, 굴소스로 완성하는 중식풍 볶음밥', '["당근과 양파는 잘게 다지고 대파는 송송 썬다. 새우는 씻어 물기를 뺀다.", "팬에 식용유를 두르고 대파와 새우를 볶다가 당근과 양파를 넣어 익힌다.", "한쪽에 달걀을 풀어 스크램블로 익힌 뒤 밥을 넣어 함께 볶는다.", "굴소스, 간장, 후춧가루로 간을 맞춰 완성한다."]'::jsonb, '밥', '볶기', 1, 12, null, 'team', 'shrimp-fried-rice', true)
+values ('새우 볶음밥', '탱글한 새우와 채소, 굴소스로 완성하는 중식풍 볶음밥', '["당근과 양파는 잘게 다지고 대파는 송송 썬다. 새우는 씻어 물기를 뺀다.", "팬에 식용유를 두르고 대파와 새우를 볶다가 당근과 양파를 넣어 익힌다.", "한쪽에 달걀을 풀어 스크램블로 익힌 뒤 밥을 넣어 함께 볶는다.", "굴소스, 간장, 후춧가루로 간을 맞춰 완성한다."]'::jsonb, '밥', '볶기', 1, 12, '/recipes/shrimp-fried-rice.webp', 'team', 'shrimp-fried-rice', true)
 on conflict (source, source_id) do update set title = excluded.title, description = excluded.description, steps = excluded.steps, recipe_type = excluded.recipe_type, cook_method = excluded.cook_method, servings = excluded.servings, cook_time_min = excluded.cook_time_min, image_url = excluded.image_url, is_recommendable = excluded.is_recommendable;
 
 insert into public.recipes (title, description, steps, recipe_type, cook_method, servings, cook_time_min, image_url, source, source_id, is_recommendable)
@@ -7292,6 +7296,18 @@ on conflict (source, source_id) do update set title = excluded.title, descriptio
 
 insert into public.recipes (title, description, steps, recipe_type, cook_method, servings, cook_time_min, image_url, source, source_id, is_recommendable)
 values ('군만두', '물과 기름을 함께 써 겉은 바삭하고 속은 촉촉하게 구워낸 군만두', '["달군 팬에 식용유를 두르고 만두를 나란히 올려 바닥면이 노릇해질 때까지 굽는다.", "물을 50ml 정도 붓고 즉시 뚜껑을 덮어 중약불에서 4~5분간 쪄 익힌다.", "뚜껑을 열고 남은 수분을 날리며 바닥을 바삭하게 마무리한다."]'::jsonb, '일품', '굽기', 2, 12, null, 'team', 'dumpling-panfry', true)
+on conflict (source, source_id) do update set title = excluded.title, description = excluded.description, steps = excluded.steps, recipe_type = excluded.recipe_type, cook_method = excluded.cook_method, servings = excluded.servings, cook_time_min = excluded.cook_time_min, image_url = excluded.image_url, is_recommendable = excluded.is_recommendable;
+
+insert into public.recipes (title, description, steps, recipe_type, cook_method, servings, cook_time_min, image_url, source, source_id, is_recommendable)
+values ('간장계란밥', '달걀과 간장, 참기름으로 간단하게 완성하는 한 끼 식사', '["대파를 잘게 썬다.", "팬에 식용유를 두르고 달걀프라이를 만든다.", "그릇에 밥을 담고 달걀프라이를 올린다.", "간장, 참기름, 대파를 넣고 비벼 먹는다."]'::jsonb, '밥', '굽기', 1, 5, '/recipes/soy-sauce-egg-rice.webp', 'team', 'soy-sauce-egg-rice', true)
+on conflict (source, source_id) do update set title = excluded.title, description = excluded.description, steps = excluded.steps, recipe_type = excluded.recipe_type, cook_method = excluded.cook_method, servings = excluded.servings, cook_time_min = excluded.cook_time_min, image_url = excluded.image_url, is_recommendable = excluded.is_recommendable;
+
+insert into public.recipes (title, description, steps, recipe_type, cook_method, servings, cook_time_min, image_url, source, source_id, is_recommendable)
+values ('전자레인지 계란찜', '달걀과 물로 전자레인지에 간편하게 만드는 부드러운 반찬', '["달걀을 그릇에 넣고 풀어준다.", "물과 소금을 넣고 골고루 섞는다.", "잘게 썬 대파를 넣는다.", "전자레인지용 용기에 담아 뚜껑을 느슨하게 덮고 2분간 가열한다.", "상태를 확인하며 30초씩 추가 가열해 속까지 익힌다."]'::jsonb, '반찬', '기타', 1, 10, '/recipes/microwave-steamed-egg.webp', 'team', 'microwave-steamed-egg', true)
+on conflict (source, source_id) do update set title = excluded.title, description = excluded.description, steps = excluded.steps, recipe_type = excluded.recipe_type, cook_method = excluded.cook_method, servings = excluded.servings, cook_time_min = excluded.cook_time_min, image_url = excluded.image_url, is_recommendable = excluded.is_recommendable;
+
+insert into public.recipes (title, description, steps, recipe_type, cook_method, servings, cook_time_min, image_url, source, source_id, is_recommendable)
+values ('간단 계란국', '별도의 육수 없이 간단하게 끓이는 1인분 달걀국', '["대파와 양파를 먹기 좋은 크기로 썬다.", "냄비에 물과 양파를 넣고 끓인다.", "간장과 소금을 넣어 간을 맞춘다.", "풀어둔 달걀을 천천히 넣는다.", "달걀이 익으면 대파를 넣고 마무리한다."]'::jsonb, '국&찌개', '끓이기', 1, 10, '/recipes/simple-egg-drop-soup.webp', 'team', 'simple-egg-drop-soup', true)
 on conflict (source, source_id) do update set title = excluded.title, description = excluded.description, steps = excluded.steps, recipe_type = excluded.recipe_type, cook_method = excluded.cook_method, servings = excluded.servings, cook_time_min = excluded.cook_time_min, image_url = excluded.image_url, is_recommendable = excluded.is_recommendable;
 
 delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = '식품안전나라' and source_id = '18');
@@ -54748,6 +54764,60 @@ values ((select id from public.recipes where source = 'team' and source_id = 'du
 
 insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning)
 values ((select id from public.recipes where source = 'team' and source_id = 'dumpling-panfry'), (select id from public.ingredients where name = '물' and owner_id is null), '물 50ml', 50, 'ml', false, '물', null);
+
+delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = 'team' and source_id = 'soy-sauce-egg-rice');
+
+insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning)
+values ((select id from public.recipes where source = 'team' and source_id = 'soy-sauce-egg-rice'), (select id from public.ingredients where name = '달걀' and owner_id is null), '달걀 1개', 1, '개', false, '달걀', null);
+
+insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning)
+values ((select id from public.recipes where source = 'team' and source_id = 'soy-sauce-egg-rice'), (select id from public.ingredients where name = '밥' and owner_id is null), '밥 200g', 200, 'g', false, '밥', null);
+
+insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning)
+values ((select id from public.recipes where source = 'team' and source_id = 'soy-sauce-egg-rice'), (select id from public.ingredients where name = '대파' and owner_id is null), '대파 10g', 10, 'g', true, '대파', null);
+
+insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning)
+values ((select id from public.recipes where source = 'team' and source_id = 'soy-sauce-egg-rice'), (select id from public.ingredients where name = '간장' and owner_id is null), '간장 10ml', 10, 'ml', false, '간장', null);
+
+insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning)
+values ((select id from public.recipes where source = 'team' and source_id = 'soy-sauce-egg-rice'), (select id from public.ingredients where name = '참기름' and owner_id is null), '참기름 5ml', 5, 'ml', false, '참기름', null);
+
+insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning)
+values ((select id from public.recipes where source = 'team' and source_id = 'soy-sauce-egg-rice'), (select id from public.ingredients where name = '식용유' and owner_id is null), '식용유 5ml', 5, 'ml', false, '식용유', null);
+
+delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = 'team' and source_id = 'microwave-steamed-egg');
+
+insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning)
+values ((select id from public.recipes where source = 'team' and source_id = 'microwave-steamed-egg'), (select id from public.ingredients where name = '달걀' and owner_id is null), '달걀 2개', 2, '개', false, '달걀', null);
+
+insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning)
+values ((select id from public.recipes where source = 'team' and source_id = 'microwave-steamed-egg'), (select id from public.ingredients where name = '대파' and owner_id is null), '대파 10g', 10, 'g', true, '대파', null);
+
+insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning)
+values ((select id from public.recipes where source = 'team' and source_id = 'microwave-steamed-egg'), (select id from public.ingredients where name = '물' and owner_id is null), '물 100ml', 100, 'ml', false, '물', null);
+
+insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning)
+values ((select id from public.recipes where source = 'team' and source_id = 'microwave-steamed-egg'), (select id from public.ingredients where name = '소금' and owner_id is null), '소금 1g', 1, 'g', false, '소금', null);
+
+delete from public.recipe_ingredients where recipe_id = (select id from public.recipes where source = 'team' and source_id = 'simple-egg-drop-soup');
+
+insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning)
+values ((select id from public.recipes where source = 'team' and source_id = 'simple-egg-drop-soup'), (select id from public.ingredients where name = '달걀' and owner_id is null), '달걀 1개', 1, '개', false, '달걀', null);
+
+insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning)
+values ((select id from public.recipes where source = 'team' and source_id = 'simple-egg-drop-soup'), (select id from public.ingredients where name = '대파' and owner_id is null), '대파 20g', 20, 'g', true, '대파', null);
+
+insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning)
+values ((select id from public.recipes where source = 'team' and source_id = 'simple-egg-drop-soup'), (select id from public.ingredients where name = '양파' and owner_id is null), '양파 30g', 30, 'g', true, '양파', null);
+
+insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning)
+values ((select id from public.recipes where source = 'team' and source_id = 'simple-egg-drop-soup'), (select id from public.ingredients where name = '물' and owner_id is null), '물 350ml', 350, 'ml', false, '물', null);
+
+insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning)
+values ((select id from public.recipes where source = 'team' and source_id = 'simple-egg-drop-soup'), (select id from public.ingredients where name = '간장' and owner_id is null), '간장 5ml', 5, 'ml', false, '간장', null);
+
+insert into public.recipe_ingredients (recipe_id, ingredient_id, raw_text, quantity, unit, is_optional, recipe_name, is_unmatched_seasoning)
+values ((select id from public.recipes where source = 'team' and source_id = 'simple-egg-drop-soup'), (select id from public.ingredients where name = '소금' and owner_id is null), '소금 1g', 1, 'g', false, '소금', null);
 
 commit;
 

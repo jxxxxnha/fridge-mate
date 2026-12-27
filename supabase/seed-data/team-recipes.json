@@ -6474,7 +6474,7 @@
     "cook_method": "볶기",
     "servings": 1,
     "cook_time_min": 12,
-    "image_url": null,
+    "image_url": "/recipes/shrimp-fried-rice.webp",
     "steps": [
       "당근과 양파는 잘게 다지고 대파는 송송 썬다. 새우는 씻어 물기를 뺀다.",
       "팬에 식용유를 두르고 대파와 새우를 볶다가 당근과 양파를 넣어 익힌다.",
@@ -16101,6 +16101,177 @@
         "ingredient_name": "물",
         "quantity": 50,
         "unit": "ml",
+        "is_optional": false
+      }
+    ]
+  },
+  {
+    "source": "team",
+    "source_id": "soy-sauce-egg-rice",
+    "title": "간장계란밥",
+    "description": "달걀과 간장, 참기름으로 간단하게 완성하는 한 끼 식사",
+    "recipe_type": "밥",
+    "cook_method": "굽기",
+    "servings": 1,
+    "cook_time_min": 5,
+    "image_url": "/recipes/soy-sauce-egg-rice.webp",
+    "steps": [
+      "대파를 잘게 썬다.",
+      "팬에 식용유를 두르고 달걀프라이를 만든다.",
+      "그릇에 밥을 담고 달걀프라이를 올린다.",
+      "간장, 참기름, 대파를 넣고 비벼 먹는다."
+    ],
+    "ingredients": [
+      {
+        "raw_text": "달걀 1개",
+        "ingredient_name": "달걀",
+        "quantity": 1,
+        "unit": "개",
+        "is_optional": false
+      },
+      {
+        "raw_text": "밥 200g",
+        "ingredient_name": "밥",
+        "quantity": 200,
+        "unit": "g",
+        "is_optional": false
+      },
+      {
+        "raw_text": "대파 10g",
+        "ingredient_name": "대파",
+        "quantity": 10,
+        "unit": "g",
+        "is_optional": true
+      },
+      {
+        "raw_text": "간장 10ml",
+        "ingredient_name": "간장",
+        "quantity": 10,
+        "unit": "ml",
+        "is_optional": false
+      },
+      {
+        "raw_text": "참기름 5ml",
+        "ingredient_name": "참기름",
+        "quantity": 5,
+        "unit": "ml",
+        "is_optional": false
+      },
+      {
+        "raw_text": "식용유 5ml",
+        "ingredient_name": "식용유",
+        "quantity": 5,
+        "unit": "ml",
+        "is_optional": false
+      }
+    ]
+  },
+  {
+    "source": "team",
+    "source_id": "microwave-steamed-egg",
+    "title": "전자레인지 계란찜",
+    "description": "달걀과 물로 전자레인지에 간편하게 만드는 부드러운 반찬",
+    "recipe_type": "반찬",
+    "cook_method": "기타",
+    "servings": 1,
+    "cook_time_min": 10,
+    "image_url": "/recipes/microwave-steamed-egg.webp",
+    "steps": [
+      "달걀을 그릇에 넣고 풀어준다.",
+      "물과 소금을 넣고 골고루 섞는다.",
+      "잘게 썬 대파를 넣는다.",
+      "전자레인지용 용기에 담아 뚜껑을 느슨하게 덮고 2분간 가열한다.",
+      "상태를 확인하며 30초씩 추가 가열해 속까지 익힌다."
+    ],
+    "ingredients": [
+      {
+        "raw_text": "달걀 2개",
+        "ingredient_name": "달걀",
+        "quantity": 2,
+        "unit": "개",
+        "is_optional": false
+      },
+      {
+        "raw_text": "대파 10g",
+        "ingredient_name": "대파",
+        "quantity": 10,
+        "unit": "g",
+        "is_optional": true
+      },
+      {
+        "raw_text": "물 100ml",
+        "ingredient_name": "물",
+        "quantity": 100,
+        "unit": "ml",
+        "is_optional": false
+      },
+      {
+        "raw_text": "소금 1g",
+        "ingredient_name": "소금",
+        "quantity": 1,
+        "unit": "g",
+        "is_optional": false
+      }
+    ]
+  },
+  {
+    "source": "team",
+    "source_id": "simple-egg-drop-soup",
+    "title": "간단 계란국",
+    "description": "별도의 육수 없이 간단하게 끓이는 1인분 달걀국",
+    "recipe_type": "국&찌개",
+    "cook_method": "끓이기",
+    "servings": 1,
+    "cook_time_min": 10,
+    "image_url": "/recipes/simple-egg-drop-soup.webp",
+    "steps": [
+      "대파와 양파를 먹기 좋은 크기로 썬다.",
+      "냄비에 물과 양파를 넣고 끓인다.",
+      "간장과 소금을 넣어 간을 맞춘다.",
+      "풀어둔 달걀을 천천히 넣는다.",
+      "달걀이 익으면 대파를 넣고 마무리한다."
+    ],
+    "ingredients": [
+      {
+        "raw_text": "달걀 1개",
+        "ingredient_name": "달걀",
+        "quantity": 1,
+        "unit": "개",
+        "is_optional": false
+      },
+      {
+        "raw_text": "대파 20g",
+        "ingredient_name": "대파",
+        "quantity": 20,
+        "unit": "g",
+        "is_optional": true
+      },
+      {
+        "raw_text": "양파 30g",
+        "ingredient_name": "양파",
+        "quantity": 30,
+        "unit": "g",
+        "is_optional": true
+      },
+      {
+        "raw_text": "물 350ml",
+        "ingredient_name": "물",
+        "quantity": 350,
+        "unit": "ml",
+        "is_optional": false
+      },
+      {
+        "raw_text": "간장 5ml",
+        "ingredient_name": "간장",
+        "quantity": 5,
+        "unit": "ml",
+        "is_optional": false
+      },
+      {
+        "raw_text": "소금 1g",
+        "ingredient_name": "소금",
+        "quantity": 1,
+        "unit": "g",
         "is_optional": false
       }
     ]
