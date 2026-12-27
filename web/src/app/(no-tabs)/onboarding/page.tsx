@@ -7,11 +7,12 @@ import { onboardingPath, safeNextPath } from "@/lib/safe-next-path";
 import { createClient } from "@/lib/supabase/server";
 import { OnboardingFlow } from "./onboarding-flow";
 
-// 온보딩 (AUTH-3). 레시피 넘겨 보기의 [내 재료로 추천받기]로 오고, 마치지 않은 사람이 냉장고를 열면 여기로 보낸다 (fridge/layout.tsx).
+// 온보딩 (AUTH-3). 마치지 않은 사람이 로그인하거나 초대 코드를 넣으면 먼저 나온다. 냉장고를 열 때도 여기로 보낸다 (fridge/layout.tsx).
+// 건너뛴 사람은 레시피 넘겨 보기로 가고, 거기서 [내 재료로 추천받기]로 다시 올 수 있다.
 // 사진 보관 동의(PRIV-2, 아직 동의하지 않았을 때만), 집에 있는 식재료, 집에 있는 기본 양념, 못 먹는 재료 순서다.
 // 동의는 누르는 즉시 저장하고, 고른 재료는 마치거나 건너뛸 때 한 번에 저장하고 ?next= 주소로 간다.
 // 재료 설정에서 미리 고른 양념과 못 먹는 재료는 골라진 채로 시작한다.
-// ?next=는 마친 뒤 갈 화면이다. 없으면 홈으로 간다.
+// ?next=는 마친 뒤 갈 화면이다. 없으면 홈으로 간다. 건너뛰면 레시피 넘겨 보기로 간다 (afterSkipPath).
 export default function OnboardingPage({
   searchParams,
 }: {

@@ -6,7 +6,7 @@ import { toIdList } from "@/lib/ingredient-id-list";
 import { safeNextPath } from "@/lib/safe-next-path";
 import { createClient } from "@/lib/supabase/server";
 
-// 온보딩 저장 (AUTH-3). [완료]나 [건너뛰기]를 누르면 화면이 부른다.
+// 온보딩 저장 (AUTH-3). [완료]를 누르거나, 고른 것이 있을 때(냉장고에서 왔으면 늘) [건너뛰기]를 누르면 화면이 부른다.
 // 고른 식재료(냉장고), 양념, 못 먹는 재료, 온보딩 완료 시각을 DB 함수 하나(complete_onboarding)로 한 번에 저장한다.
 // 하나라도 실패하면 아무것도 저장되지 않는다 (supabase/migrations/20261228130000_onboarding_keeps_unseen_prefs.sql).
 // 재료 설정에서 미리 골랐다가 여기서 뺀 양념과 못 먹는 재료는 따로 보내서 지운다. 고른 목록에 없다고 지우지 않는다.

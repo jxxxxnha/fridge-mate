@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
       if (isInviteRequired() && !hasInviteClaim(data.user)) {
         return NextResponse.redirect(new URL(invitePath(next), origin))
       }
-      // 온보딩을 마치지 않았어도 가려던 화면이 있으면 바로 연다. 없으면 홈 대신 레시피 넘겨 보기로 보낸다.
+      // 온보딩을 마치지 않았으면 온보딩으로 보낸다 (AUTH-3). 가려던 화면이 있으면 온보딩 전이어도 그 화면을 연다.
       // 확인에 실패하면 로그인까지 막지 않고 원래 가려던 화면으로 보낸다. 홈이 다시 확인한다 (onboarding-gate.tsx)
       const { data: profile, error: profileError } = await supabase
         .from("profiles")

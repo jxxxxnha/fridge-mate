@@ -4,6 +4,7 @@ import { DISCOVER_PATH } from "@/lib/safe-next-path";
 import { FridgeDoor } from "./fridge-door";
 
 // 홈 탭의 틀 (HOME-1). 첫 화면이라 온보딩을 마치지 않았으면 여기서 레시피 넘겨 보기로 보낸다 (onboarding-gate.tsx).
+// 온보딩은 로그인할 때 먼저 묻는다. 건너뛴 사람이 앱을 열 때마다 다시 묻지 않게 여기서는 온보딩으로 보내지 않는다.
 // 확인이 끝난 뒤에 홈을 그려서, 넘어가기 전에 홈이 잠깐 보이지 않게 한다 (냉장고 layout과 같은 방식).
 export default function HomeLayout({ children }: LayoutProps<"/home">) {
   return (

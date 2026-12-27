@@ -8,7 +8,7 @@
 
 export const DEFAULT_AFTER_LOGIN = "/home"
 
-/** 레시피 넘겨 보기. 온보딩을 마치지 않은 사람에게는 이 화면이 홈을 대신한다 */
+/** 레시피 넘겨 보기. 온보딩을 건너뛴 사람에게는 이 화면이 홈을 대신한다 */
 export const DISCOVER_PATH = "/discover"
 
 /**
@@ -43,11 +43,19 @@ export function safeNextPath(value: string | null | undefined): string {
 
 /**
  * 로그인하거나 초대 코드를 넣은 뒤 갈 곳. next는 가려던 주소다 (safeNextPath를 거친 값).
- * 온보딩을 마치지 않았어도 가려던 화면이 있으면 거기로 간다. 없으면 홈 대신 레시피 넘겨 보기로 간다.
+ * 온보딩을 마치지 않았으면 온보딩부터 한다. 공유받은 레시피처럼 가려던 화면이 있으면 거기로 바로 간다.
  * 냉장고처럼 온보딩이 먼저 필요한 화면은 그 화면이 온보딩으로 보낸다 (onboarding-gate.tsx)
  */
 export function afterLoginPath(next: string, needsOnboarding: boolean): string {
-  return needsOnboarding && next === DEFAULT_AFTER_LOGIN ? DISCOVER_PATH : next
+  return needsOnboarding && next === DEFAULT_AFTER_LOGIN ? onboardingPath(next) : next
+}
+
+/**
+ * 온보딩을 건너뛴 뒤 갈 곳. next는 마친 뒤에 갈 주소다. 레시피 넘겨 보기로 간다.
+ * 냉장고에서 온 사람은 냉장고로 간다. 넘겨 보기로 보내면 냉장고를 열 때마다 온보딩이 나와서 볼 수가 없다
+ */
+export function afterSkipPath(next: string): string {
+  return next.startsWith("/fridge") ? next : DISCOVER_PATH
 }
 
 /** 온보딩 주소. 마친 뒤 돌아갈 주소(safeNextPath를 거친 값)를 ?next=로 붙인다. 홈이면 붙이지 않는다 */

@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
-import { redirect } from "next/navigation";
 import { io } from "next/cache";
+import { GoTo } from "@/components/go-to";
 import { createClient } from "@/lib/supabase/server";
 
 // 온보딩을 마치지 않았으면 다른 화면으로 보낸다 (AUTH-3). 홈(첫 화면)과 냉장고의 layout에서 쓴다.
 // 홈은 레시피 넘겨 보기로, 냉장고는 온보딩으로 보낸다.
 // 로그인할 때만 확인하면, 앱을 다시 연 사람은 온보딩을 하지 않았는데도 빈 홈을 본다.
-// 그래서 앱을 열 때 보는 화면에서 다시 확인한다. [완료]와 [건너뛰기] 모두 onboarded_at을 채우므로
-// 둘 중 하나를 누르면 다시 보내지 않는다. 다른 탭에서는 확인하지 않는다 (요청마다 DB를 읽지 않으려고).
+// 그래서 앱을 열 때 보는 화면에서 다시 확인한다. [완료]를 누르면 onboarded_at이 채워져서
+// 다시 보내지 않는다. [건너뛰기]는 고른 것이 있거나 냉장고에서 왔을 때만 채운다 (onboarding-flow.tsx). 다른 탭에서는 확인하지 않는다 (요청마다 DB를 읽지 않으려고).
 // layout에서 Suspense 안에 두고, 확인이 끝난 뒤에 화면을 그린다. 같이 그리면 넘어가기 전에 화면이 잠깐 보인다.
 // sendTo는 온보딩을 마치지 않은 사람을 보낼 주소다
 export async function OnboardingGate({ sendTo, children }: { sendTo: string; children: ReactNode }) {
@@ -34,8 +34,6 @@ export async function OnboardingGate({ sendTo, children }: { sendTo: string; chi
     console.error("온보딩 여부 확인 실패", sendTo, error);
     return children;
   }
-  if (profile && profile.onboarded_at === null) {
-    redirect(sendTo);
-  }
+  if (profile && profile.onboarded_at === null) return <GoTo href={sendTo} />;
   return children;
 }

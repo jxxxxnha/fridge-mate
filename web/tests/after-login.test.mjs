@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createLoader } from "./load-module.mjs";
 
-// 로그인하거나 초대 코드를 넣은 뒤 가는 곳. 온보딩을 마치지 않았어도 온보딩으로 보내지 않는다
+// 로그인하거나 초대 코드를 넣은 뒤 가는 곳. 온보딩을 마치지 않았으면 온보딩이 먼저다
 
 function supabase({ profile, profileError = null, invited = true }) {
   return {
@@ -66,9 +66,9 @@ const NEW = { profile: { onboarded_at: null } };
 const DONE = { profile: { onboarded_at: "2026-12-01T00:00:00Z" } };
 
 for (const [name, go] of [["로그인", afterLogin], ["초대 코드", afterInvite]]) {
-  test(`${name}: 온보딩을 마치지 않았으면 레시피 넘겨 보기로 간다`, async () => {
-    assert.equal(await go(null, NEW), "/discover");
-    assert.equal(await go("/home", NEW), "/discover");
+  test(`${name}: 온보딩을 마치지 않았으면 온보딩부터 한다`, async () => {
+    assert.equal(await go(null, NEW), "/onboarding");
+    assert.equal(await go("/home", NEW), "/onboarding");
   });
 
   test(`${name}: 공유받은 레시피처럼 가려던 화면이 있으면 온보딩 전이어도 바로 연다`, async () => {
@@ -85,7 +85,7 @@ for (const [name, go] of [["로그인", afterLogin], ["초대 코드", afterInvi
   });
 
   test(`${name}: 바깥 주소로는 보내지 않는다`, async () => {
-    assert.equal(await go("//example.com", NEW), "/discover");
+    assert.equal(await go("//example.com", NEW), "/onboarding");
   });
 }
 

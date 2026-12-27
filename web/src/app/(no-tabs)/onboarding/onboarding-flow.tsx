@@ -10,12 +10,13 @@ import { IngredientPhotoGrid } from "@/components/ingredient/ingredient-photo-gr
 import type { DictionaryAlias, SelectedIngredient } from "@/components/ingredient/ingredient-search";
 import { STAPLE_HINT } from "@/components/ingredient/staple-checklist";
 import { ImageConsentText } from "@/components/image-consent-text";
-import { onboardingPath } from "@/lib/safe-next-path";
+import { afterSkipPath, DISCOVER_PATH, onboardingPath } from "@/lib/safe-next-path";
 import { cn } from "@/lib/utils";
 import { giveImageConsentInOnboarding } from "../consent/actions";
 import { completeOnboarding, type OnboardingResult } from "./actions";
 import { ExcludedStep } from "./excluded-step";
 import { INGREDIENTS_HINT, IngredientsStep } from "./ingredients-step";
+import { toSelection } from "./selection";
 
 type Item = { id: number; name: string };
 
@@ -64,6 +65,7 @@ function Flow({
   next,
   askConsent,
 }: Props) {
+  const router = useRouter();
   const steps = askConsent ? STEPS_WITH_CONSENT : STEPS_WITHOUT_CONSENT;
   const [stepIndex, setStepIndex] = useState(0);
   const step = steps[stepIndex];
@@ -129,22 +131,33 @@ function Flow({
     });
   }
 
-  // [완료]와 [건너뛰기] 모두 그때까지 고른 것을 저장하고 next 주소(기본은 홈)로 간다
-  function save() {
+  const selection = toSelection({ owned, staples, excluded, shown });
+
+  // [건너뛰기]. 고른 것이 없으면 저장하지 않고 레시피 넘겨 보기로 간다. 온보딩을 마친 것으로 적지 않아서,
+  // 거기서 [내 재료로 추천받기]와 [못 먹는 재료 고르기]를 계속 볼 수 있다. 고른 것이 있으면 잃지 않게 저장한다.
+  // 냉장고에서 온 사람은 고른 것이 없어도 저장한다. 마친 것으로 적지 않으면 냉장고가 다시 여기로 보낸다
+  function skip() {
+    if (busy) return;
+    const to = afterSkipPath(next);
+    if (to === DISCOVER_PATH && !selection.isChanged) router.replace(to);
+    else save(to);
+  }
+
+  // 그때까지 고른 것을 저장하고 to 주소로 간다. [완료]는 next(기본은 홈)로 간다
+  function save(to: string) {
     if (busy) return;
     setSaveError(null);
     startSaving(async () => {
-      // 성공하면 서버가 next 주소로 보내므로 돌아오는 값이 없다. 실패했을 때만 이유가 온다.
+      // 성공하면 서버가 to 주소로 보내므로 돌아오는 값이 없다. 실패했을 때만 이유가 온다.
       // 고른 것은 그대로 둔다. 다시 누르면 같은 값으로 저장한다
       try {
-        const excludedIds = excluded.map((item) => item.id);
         const result = await completeOnboarding(
-          owned.map((item) => item.id),
-          [...staples],
-          excludedIds,
-          shown.stapleIds.filter((id) => !staples.has(id)),
-          shown.excludedIds.filter((id) => !excludedIds.includes(id)),
-          next,
+          selection.ingredientIds,
+          selection.stapleIds,
+          selection.excludedIds,
+          selection.removedStapleIds,
+          selection.removedExcludedIds,
+          to,
         );
         if (result?.status === "error") setSaveError(result);
       } catch (error) {
@@ -189,7 +202,7 @@ function Flow({
           <Button
             type="button"
             variant="ghost"
-            onClick={save}
+            onClick={skip}
             disabled={busy}
             className="h-11 rounded-sm px-2 text-sm font-semibold text-ink-sub active:bg-ink/5"
           >
@@ -286,7 +299,7 @@ function Flow({
             </Button>
           </>
         ) : step === "excluded" ? (
-          <Button type="button" variant="main" size="cta" onClick={save} disabled={busy}>
+          <Button type="button" variant="main" size="cta" onClick={() => save(next)} disabled={busy}>
             {saving ? "저장 중" : "완료"}
           </Button>
         ) : (

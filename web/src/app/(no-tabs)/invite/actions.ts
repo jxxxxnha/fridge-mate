@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 // 코드 확인과 횟수 세기는 DB 함수 redeem_invite_code가 한 트랜잭션에서 한다
 // (supabase/migrations/20261219120000_beta_invite_codes.sql).
 // 통과하면 로그인 토큰을 새로 받아 초대 표시(app_metadata.beta_invited)를 넣는다. 그래야 proxy가 DB를 읽지 않고 통과시킨다.
-// 그다음 next로 간다. next가 없으면 홈으로, 온보딩을 마치지 않았으면 레시피 넘겨 보기로 간다.
+// 그다음 next로 간다. next가 없으면 홈으로, 온보딩을 마치지 않았으면 온보딩으로 간다.
 
 export type InviteResult = {
   status: "error";
