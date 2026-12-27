@@ -8,6 +8,7 @@ export function FlowScreen({
   title,
   icon,
   fallback,
+  beforeBack,
   action,
   className,
   children,
@@ -17,6 +18,8 @@ export function FlowScreen({
   icon?: "back" | "close";
   /** 앱 안에서 돌아갈 화면이 없을 때 갈 곳 */
   fallback?: string;
+  /** 나가기 전에 부른다. false를 돌려주면 나가지 않는다 (back-button.tsx) */
+  beforeBack?: () => boolean;
   /** 위쪽 줄 오른쪽에 두는 버튼 (인식 결과의 [다시 찍기]) */
   action?: ReactNode;
   /** 아래 고정 바가 홈 바 자리를 직접 비우는 화면은 pb-0을 넘긴다 */
@@ -31,7 +34,7 @@ export function FlowScreen({
       )}
     >
       <header className="flex h-14 items-center gap-0.5 pr-2 pl-1.5">
-        <BackButton icon={icon} fallback={fallback} />
+        <BackButton icon={icon} fallback={fallback} beforeBack={beforeBack} />
         {title && <h1 className="min-w-0 flex-1 text-[17px] font-bold">{title}</h1>}
         {action}
       </header>

@@ -11,8 +11,8 @@ import { FridgeList, type FridgeItem } from "../fridge-list";
 import { FridgePrompt } from "../fridge-prompt";
 import { FridgeScreen } from "../fridge-screen";
 
-// 내 냉장고 목록 (FRIDGE-1, DESIGN-3 시안 02-1). 냉장고 안 장면(/fridge)의 [냉장고 | 목록]과 홈의 메모에서 온다.
-// 상태가 있음(active)인 내 재료만 소비기한 가까운 순으로 보여 준다. 장면에 다 못 놓은 재료와 실온 재료도 여기서 본다.
+// 내 냉장고 목록 (FRIDGE-1, DESIGN-3 시안 02-1). 냉장고 안과 실온 칸 장면의 [냉장고 | 실온 | 목록]과 홈의 메모에서 온다.
+// 상태가 있음(active)인 내 재료만 소비기한 가까운 순으로 보여 준다. 냉장·냉동·실온 재료를 한 번에 본다.
 // 등록·수정·다 먹음 뒤 바로 반영되도록 캐시하지 않고 요청마다 읽는다.
 // 바꾸는 쪽이 revalidatePath("/fridge", "layout")를 불러 장면과 이 목록을 같이 새로 그린다.
 export default function FridgeListPage({ searchParams }: PageProps<"/fridge/list">) {

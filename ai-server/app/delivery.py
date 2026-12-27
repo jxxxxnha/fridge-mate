@@ -165,8 +165,12 @@ def _is_item(text: str) -> bool:
 
 
 def _is_price_row(line: str) -> bool:
-    """윗줄이 상품 이름일 때 오는 줄 (1,500원 / 300g, 2개 / 수량 1개)."""
-    return bool(re.match(r"\W*(?:\d|수량|옵션|총|가격|판매가)", line)) and _is_item(line)
+    """윗줄이 상품 이름일 때 오는 줄 (1,500원 / 300g, 2개 / 수량 1개 / 총 2개  5,980원).
+
+    "총 결제금액 5,980원"은 상품 가격이 아니다. 그 윗줄은 이름이나 요청사항일 수 있다.
+    """
+    found = re.match(r"\W*(?:\d|수량|옵션|총\s?수량|총\s?\d+\s?[개건](?!\s*(?:상품|주문|결제))|가격|판매가)", line)
+    return bool(found) and _is_item(line)
 
 
 def _is_ingredient(line: str) -> bool:
