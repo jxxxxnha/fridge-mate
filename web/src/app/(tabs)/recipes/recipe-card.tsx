@@ -2,11 +2,17 @@ import Image from "next/image";
 import { ChevronRight } from "lucide-react";
 import { getIngredientPhoto } from "@/components/ingredient/ingredient-photos";
 import type { RecipeEntry } from "@/lib/event-log";
-import type { DisplayRecipe } from "@/lib/recipe-recommendation-data";
+import type { DisplayRecipe, MissingKind } from "@/lib/recipe-recommendation-data";
 import { RecipeLink } from "./recipe-link";
 import { RecipeThumbnail } from "./recipe-thumbnail";
 
 const MAX_MISSING_NAMES = 3;
+
+const MISSING_LABELS: readonly { kind: MissingKind; label: string }[] = [
+  { kind: "core", label: "필수 재료" },
+  { kind: "support", label: "보조 재료" },
+  { kind: "seasoning", label: "양념" },
+];
 
 const CARD_CLASS = "block overflow-hidden rounded-sm border border-line bg-background";
 
@@ -16,7 +22,7 @@ const CARD_CLASS = "block overflow-hidden rounded-sm border border-line bg-backg
 // - 임박: 사진 위 꼬리표에 개수, 오른쪽 아래 동그라미에 그 재료들의 그림. 0개면 둘 다 뺀다.
 //   사진 위에 얹는 색이라 다크 모드에서도 바뀌지 않는 값을 쓴다 (냉장고 안 장면의 꼬리표와 같다)
 // - SNS 출처: 사진 오른쪽 위 꼬리표. 인기 표시가 켜진 레시피는 옆에 `인기`를 하나 더 둔다. 식약처 레시피에는 없다
-// - 부족: 기본 양념까지 포함한 목록. 없으면 줄을 뺀다.
+// - 부족: 필수 재료, 보조 재료, 양념을 줄로 나눈다. 부족한 것이 없는 줄은 뺀다.
 //   목록은 재료가 있는지만 보고 상세는 양과 선택 재료까지 보여 줘서(설계 문서 6-2 표),
 //   "부족한 재료 없음"이라고 적으면 상세의 부족한 재료와 어긋날 수 있다
 // - 제외 재료: 검색 결과에만 있다. 추천과 달리 못 먹는 재료가 든 레시피도 나오므로 빼놓지 않고 모두 쓴다
@@ -48,7 +54,17 @@ export function RecipeCard({ recipe, entry }: { recipe: DisplayRecipe; entry: Re
           {recipe.excluded_ingredients && recipe.excluded_ingredients.length > 0 && (
             <ExcludedIngredients items={recipe.excluded_ingredients} />
           )}
-          {recipe.missing_ingredients.length > 0 && <MissingIngredients items={recipe.missing_ingredients} />}
+          {MISSING_LABELS.map(({ kind, label }) => {
+            const items = recipe.missing_ingredients.filter((item) => item.kind === kind);
+            return items.length > 0 && (
+              <MissingIngredients
+                key={kind}
+                // 여러 종류 중 골라 쓰는 재료는 한 칩에 묶여 있어서 칩 수 대신 부족한 수를 쓴다
+                label={`${label} ${kind === "core" ? recipe.missing_core_count : items.length}개 부족`}
+                items={items}
+              />
+            );
+          })}
         </div>
         <ChevronRight aria-hidden className="size-4.5 shrink-0 text-ink-muted" strokeWidth={1.8} />
       </div>
@@ -66,14 +82,14 @@ function SnsTags({ sns }: { sns: NonNullable<DisplayRecipe["sns"]> }) {
   );
 }
 
-// 부족한 재료 칩. 이름을 3개까지 쓰고, 나머지는 "외 n개"로 줄인다.
+// 부족한 재료 칩 한 줄. 이름을 3개까지 쓰고, 나머지는 "외 n개"로 줄인다.
 // 모서리는 온보딩 시안(14)의 재료 칩과 같은 6px이다. 누르는 칩이 아니고 고른 재료도 아니라서 초록 대신 옅은 회색을 쓴다
-function MissingIngredients({ items }: { items: DisplayRecipe["missing_ingredients"] }) {
+function MissingIngredients({ label, items }: { label: string; items: DisplayRecipe["missing_ingredients"] }) {
   const rest = items.length - MAX_MISSING_NAMES;
 
   return (
     <div className="mt-1.5 flex items-start gap-2 text-xs">
-      <span className="shrink-0 leading-5 text-ink-sub">부족</span>
+      <span className="shrink-0 leading-5 text-ink-sub tabular-nums">{label}</span>
       <ul className="flex min-w-0 flex-wrap gap-1">
         {items.slice(0, MAX_MISSING_NAMES).map(({ ingredient_id, name }) => (
           <li
